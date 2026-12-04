@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | Bozza |
+| Stato | Completata (branch `feature/stable-ids`) |
 | Data | 2026-12-04 |
 | Backlog | SPEC.md §6, Fase 1, punto 2 |
 | Problema collegato | SPEC.md §5.2 |
@@ -121,15 +121,15 @@ Inoltre: rispondere in modo sbagliato a una domanda in pratica e verificare che 
 - `tests/smoke_test.py` deve passare senza modifiche alla logica (tema chiaro e scuro, viewport mobile).
 
 ## 6. Criteri di accettazione
-- [ ] `bank.json` contiene 260 oggetti, ID da `q-0001` a `q-0260`, nello stesso ordine e con lo stesso contenuto di prima (verificabile confrontando i campi con la versione precedente).
-- [ ] `python3 tools/validate.py` → OK, con gli stessi 75 WARN di prima e nessuno nuovo.
-- [ ] `tools/migrate_ids.py` eseguito una seconda volta non modifica il file.
-- [ ] `python3 tests/smoke_test.py` → OK.
-- [ ] `python3 tests/migration_test.py` → OK su tutti i casi di §5.1.
-- [ ] Prova manuale: con un `saa_wrong` vecchio nel browser, dopo l'aggiornamento il numero di errori in home è lo stesso e "Ripassa errori" mostra le stesse domande di prima.
-- [ ] Prova manuale: esame completo (65 domande, timer, consegna) e ripasso di un argomento funzionano come prima.
-- [ ] Nessuno scroll orizzontale a 360 px, nessun cambiamento visivo.
-- [ ] Documentazione aggiornata (§4.6).
+- [x] `bank.json` contiene 260 oggetti, ID da `q-0001` a `q-0260`, nello stesso ordine e con lo stesso contenuto di prima (verificabile confrontando i campi con la versione precedente).
+- [x] `python3 tools/validate.py` → OK, con gli stessi 75 WARN di prima e nessuno nuovo.
+- [x] `tools/migrate_ids.py` eseguito una seconda volta non modifica il file.
+- [x] `python3 tests/smoke_test.py` → OK.
+- [x] `python3 tests/migration_test.py` → OK su tutti i casi di §5.1.
+- [x] Prova manuale: con un `saa_wrong` vecchio nel browser, dopo l'aggiornamento il numero di errori in home è lo stesso e "Ripassa errori" mostra le stesse domande di prima.
+- [x] Prova manuale: esame completo (65 domande, timer, consegna) e ripasso di un argomento funzionano come prima.
+- [x] Nessuno scroll orizzontale a 360 px, nessun cambiamento visivo.
+- [x] Documentazione aggiornata (§4.6).
 
 ## 7. Rischi
 | Rischio | Mitigazione |
@@ -151,3 +151,9 @@ Inoltre: rispondere in modo sbagliato a una domanda in pratica e verificare che 
 ## 9. Decisioni
 - Indentazione di `bank.json`: **1 spazio**, un oggetto per blocco (diff leggibili). Deciso il 2026-12-04.
 - `updated` per le 260 domande esistenti: **data della migrazione**. Deciso il 2026-12-04.
+
+## 10. Note di implementazione
+- In `index.html` le domande si leggono con `Q(it)` / `BY_ID[id]`; `wrongIds()` legge `saa_wrong` scartando id sconosciuti e valori non validi; `migrateLS()` gira una volta dopo il caricamento della banca.
+- Caso in più rispetto a §5.1, coperto dal test: un `saa_wrong` che è JSON valido ma non un array (`{"a":1}`) viene ignorato senza errori.
+- Con `saa_ver=2` gli id sconosciuti restano in `saa_wrong` (non contati né proposti) finché la domanda non viene risposta di nuovo: `track()` riscrive la lista partendo da `wrongIds()`, quindi li elimina al primo salvataggio.
+- Prova manuale automatizzata a 360 px: esame completo 65 domande (20/17/15/13), timer 130:00, consegna, punteggio, storico; pratica sull'argomento vpc. Nessun errore JS, nessuno scroll orizzontale.

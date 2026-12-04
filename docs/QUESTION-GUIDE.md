@@ -12,7 +12,13 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 - **"Choose two":** 5 opzioni, 2 corrette, testo che termina con "(Choose two.)".
 - **Lingua:** inglese, nomi ufficiali dei servizi ("Amazon S3 Glacier Deep Archive", "AWS IAM Identity Center").
 
-## Spiegazione (campo 5)
+## Campi della domanda
+- `id`: per una domanda nuova usa il prossimo id libero (lo stampa `python3 tools/validate.py`, es. `q-0261`). Non cambiare mai l'id di una domanda esistente e non riusare l'id di una domanda cancellata.
+- `updated`: data di oggi (`YYYY-MM-DD`) quando crei la domanda o ne cambi il significato (testo, opzioni, risposta, spiegazione).
+- `refs`: gli URL della documentazione ufficiale AWS usati per verificare i fatti della domanda.
+- Formato completo in `docs/SPEC.md` §4.
+
+## Spiegazione (campo `explanation`)
 1. Perché la risposta corretta soddisfa i requisiti, citando il vincolo decisivo.
 2. Perché ciascuna alternativa non va (una frase per distrattore).
 3. Se un valore è cambiato di recente: nota finale con data e fonte, applicando la regola dei 3 mesi.
