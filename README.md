@@ -1,0 +1,24 @@
+# Simulatore AWS SAA-C03
+
+Simulatore d'esame per AWS Certified Solutions Architect – Associate: 260 domande in stile esame, esame completo da 65 domande in 130 minuti, pratica per dominio e argomento, ripasso degli errori, 22 schede di ripasso con diagrammi.
+
+## Avvio rapido
+```bash
+python3 -m http.server 8791 --directory public
+# apri http://localhost:8791
+```
+
+## Controlli
+```bash
+python3 tools/validate.py          # integrità e qualità della banca domande
+python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richiede playwright)
+```
+
+## Documenti
+- `CLAUDE.md` — regole del progetto per Claude Code
+- `docs/SPEC.md` — funzioni, modello dati, problemi noti, backlog
+- `docs/QUESTION-GUIDE.md` — come scrivere e verificare le domande
+- `docs/KICKOFF-PROMPT.md` — prompt pronti per iniziare con Claude Code
+
+## Pubblicazione
+L'app è statica: basta pubblicare la cartella `public/` su qualsiasi hosting statico (S3 + CloudFront, Amplify Hosting, GitHub Pages).

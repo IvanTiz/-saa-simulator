@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulatore SAA-C03</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm exam-room instrument, precise, no noise
+   IDEA: an engineering datasheet / exam console: cobalt strip, exact panels
+   PICTURE: the live question card, plus a review atlas of architecture diagrams
+   COLOUR and TYPE: cobalt #1240e0, white, black, pale #eef2ff; Space Grotesk + Inter
+   LAYOUT: title strip with tabs, one working column up to 900px, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d2ee,#2b355a);--co:#1240e0;--co2:light-dark(#1240e0,#7d98ff);--ok:light-dark(#0b7a3e,#4fd18b);--bad:light-dark(#c0262d,#ff6b6b);--flag:#e8a20c}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#0b0d12;--mute:#5a6275;--zone:#eef2ff;--line:#c9d2ee;--co2:#1240e0;--ok:#0b7a3e;--bad:#c0262d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0d18;--ink:#e9ecf5;--mute:#9aa3b8;--zone:#141a2e;--line:#2b355a;--co2:#7d98ff;--ok:#4fd18b;--bad:#ff6b6b}}
+:root[data-theme=dark]{--bg:#0a0d18;--ink:#e9ecf5;--mute:#9aa3b8;--zone:#141a2e;--line:#2b355a;--co2:#7d98ff;--ok:#4fd18b;--bad:#ff6b6b}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--co2)}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:var(--co);color:#fff}
+.strip .wrap{display:flex;align-items:center;gap:12px 16px;min-height:64px;flex-wrap:wrap;padding-block:10px}
+.strip h1{font-size:20px;font-weight:700;flex:1;min-width:200px}
+.strip small{opacity:.85;font-size:13px;font-weight:500}
+.tbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.16);border-radius:6px;padding:6px 10px;font:600 15px "Space Grotesk",sans-serif;white-space:nowrap}
+.chip.warn{background:#e8452c}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border:1.5px solid rgba(255,255,255,.45);border-radius:8px;color:#fff;min-height:40px;padding:6px 14px;font-weight:600}
+.tabs button.on{background:#fff;color:var(--co);border-color:#fff}
+</style>
+<header class="strip"><div class="wrap">
+  <h1>Simulatore AWS SAA-C03 <small id="sub">· caricamento…</small></h1>
+  <nav class="tabs" id="tabs"><button class="on" data-v="home">Simulatore</button><button data-v="atlas">Ripasso</button></nav>
+  <div class="tbar hide" id="tbar"><span class="chip" id="qpos">1/65</span><span class="chip" id="timer">130:00</span></div>
+</div></header>
+
+<style>
+.btn{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);padding:10px 18px;font-weight:600}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:24px 0}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.card h2{font-size:21px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card .btn{margin-top:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;flex:1 1 140px}
+.spec{background:var(--zone);border-radius:12px;padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:24px}
+.spec div{display:flex;flex-direction:column}.spec b{font:700 24px "Space Grotesk",sans-serif;color:var(--co2)}.spec span{font-size:13px;color:var(--mute)}
+.hist h3{font-size:17px;margin:24px 0 8px}
+.hist table{width:100%;border-collapse:collapse;font-size:15px}
+.hist td,.hist th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.hist td.n{text-align:right;font-variant-numeric:tabular-nums}
+.weak{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<main class="wrap" id="home">
+  <div class="spec">
+    <div><b>65</b><span>domande per esame</span></div>
+    <div><b>130 min</b><span>tempo a disposizione</span></div>
+    <div><b>720</b><span>punteggio minimo (100–1000)</span></div>
+    <div><b id="bankN">–</b><span>domande nella banca</span></div>
+  </div>
+  <div class="cards">
+    <div class="card"><h2>Esame completo</h2><p>65 domande a caso con i pesi ufficiali (30/26/24/20%). Timer di 130 minuti, domande da segnare per la revisione, correzione con spiegazioni alla consegna.</p><button class="btn pri" id="goExam" disabled>Inizia esame</button></div>
+    <div class="card"><h2>Pratica mirata</h2><p>Feedback immediato con spiegazione, schema e pagine della dispensa.</p>
+      <div class="row"><select id="pDom" aria-label="Dominio"><option value="0">Tutti i domini</option><option value="1">1 · Secure</option><option value="2">2 · Resilient</option><option value="3">3 · High-Performing</option><option value="4">4 · Cost-Optimized</option></select>
+      <select id="pTop" aria-label="Argomento"><option value="">Tutti gli argomenti</option></select>
+      <select id="pN" aria-label="Numero domande"><option>10</option><option selected>20</option><option>30</option><option value="999">Tutte</option></select></div>
+      <button class="btn pri" id="goPrac" disabled>Inizia pratica</button></div>
+    <div class="card"><h2>Ripassa errori</h2><p>Solo le domande che hai sbagliato. Una domanda esce dalla lista quando la indovini.</p><p class="num" style="font-size:28px;color:var(--co2)" id="wrongN">0</p><button class="btn pri" id="goWrong">Ripassa</button></div>
+  </div>
+  <div class="hist" id="weak"></div>
+  <div class="hist" id="hist"></div>
+  <p class="note" style="margin:24px 0 40px">Il punteggio è una stima lineare: AWS usa una scala propria e 15 delle 65 domande reali non contano. Le domande sono originali, scritte sulla Exam Guide SAA-C03, sulla tua dispensa Architecting on AWS 7.12.9 e sulla documentazione AWS. Non sono domande d'esame reali. Storico ed errori restano salvati solo in questo browser.</p>
+</main>
+
+<style>
+.q{margin:22px 0 12px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tag{font-size:13px;font-weight:600;background:var(--zone);color:var(--co2);border-radius:6px;padding:4px 9px}
+.tag.multi{background:var(--co);color:#fff}
+.qt{font-size:18px;line-height:1.55;white-space:pre-wrap;margin:0 0 18px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;font-size:16px;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--co2)}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:600 14px "Space Grotesk",sans-serif}
+.opt.multi .k{border-radius:6px}
+.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.opt.sel{border-color:var(--co2);background:var(--zone);box-shadow:inset 0 0 0 1.5px var(--co2)}
+.opt.sel::after{content:"✓";margin-left:auto;font-weight:700;color:var(--co2);padding-left:8px}
+.pick{margin:12px 0 0;font-size:15px;font-weight:600;color:var(--co2);min-height:22px}.opt.sel .k{background:var(--co);border-color:var(--co);color:#fff}
+.opt.ok{border-color:var(--ok)}.opt.ok .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{border-color:var(--bad)}.opt.no .k{background:var(--bad);border-color:var(--bad);color:#fff}
+.exp{margin-top:16px;border-left:4px solid var(--co2);background:var(--zone);padding:14px 16px;border-radius:0 10px 10px 0;font-size:15px}
+.exp>b{display:block;margin-bottom:4px}
+.exp .ref{margin-top:10px;font-size:14px;color:var(--mute)}
+.exp details{margin-top:10px}
+.exp summary{cursor:pointer;font-weight:600;color:var(--co2);min-height:32px;display:flex;align-items:center}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0;align-items:center}
+.ctrl .sp{flex:1}
+.btn.flag.on{background:var(--flag);border-color:var(--flag);color:#111}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin:12px 0 4px}
+.grid button{height:40px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);font:600 14px "Space Grotesk",sans-serif;position:relative}
+.grid .a{background:var(--zone);border-color:var(--co2)}
+.grid .cur{outline:2px solid var(--co);outline-offset:1px}
+.grid .f::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--flag)}
+.grid .r{border-color:var(--ok)}.grid .w{border-color:var(--bad)}
+details.nav{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:40px}
+details.nav summary{cursor:pointer;font-weight:600;min-height:28px}
+.legend{font-size:13px;color:var(--mute)}
+.confirm{background:var(--zone);border-radius:10px;padding:14px 16px;margin-top:10px;font-size:15px}
+</style>
+<main class="wrap hide" id="exam">
+  <div class="q">
+    <div class="meta"><span class="tag" id="qDom"></span><span class="tag" id="qTop"></span><span class="tag multi hide" id="qMulti">Choose two</span></div>
+    <p class="qt" id="qText"></p>
+    <div class="opts" id="opts" role="group" aria-label="Risposte"></div>
+    <p class="pick" id="pickInfo" aria-live="polite"></p>
+    <div class="exp hide" id="exp"></div>
+  </div>
+  <div class="ctrl">
+    <button class="btn" id="prev">← Indietro</button>
+    <button class="btn flag" id="flag">Segna da rivedere</button>
+    <span class="sp"></span>
+    <button class="btn pri hide" id="check">Verifica</button>
+    <button class="btn pri" id="next">Avanti →</button>
+  </div>
+  <details class="nav" open><summary>Navigatore domande</summary>
+    <div class="grid" id="grid"></div>
+    <p class="legend">Bordo blu = risposta data · punto giallo = da rivedere</p>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="quit">Esci senza salvare</button><span style="flex:1"></span><button class="btn pri" id="finish">Consegna</button></div>
+    <div class="confirm hide" id="conf"></div>
+  </details>
+</main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;margin:28px 0;align-items:center}
+.score{font:700 clamp(56px,12vw,88px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.verdict{font:700 22px "Space Grotesk",sans-serif;margin-top:6px}
+.verdict.pass{color:var(--ok)}.verdict.fail{color:var(--bad)}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar .l{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;gap:8px}
+.bar .l span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .t{height:12px;background:var(--zone);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--co2)}
+.bar .t i.lo{background:var(--bad)}
+.rev{margin:10px 0 40px}
+.rev .item{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.rev .item.w{border-left:5px solid var(--bad)}.rev .item.r{border-left:5px solid var(--ok)}
+.rev .qt{font-size:16px;margin-bottom:12px}
+.rev .opt{cursor:default;min-height:0;padding:9px 12px;font-size:15px}
+.tw{margin:8px 0 18px}.tw h3{font-size:17px;margin-bottom:8px}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.qt{font-size:17px}}
+</style>
+<main class="wrap hide" id="res">
+  <div class="hero">
+    <div><div class="score" id="sc">0</div><div class="verdict" id="vd"></div><p class="note" id="sd"></p></div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="tw" id="tweak"></div>
+  <div class="row"><select id="filt" aria-label="Filtro revisione"><option value="w">Solo sbagliate</option><option value="f">Segnate da rivedere</option><option value="a">Tutte</option></select><button class="btn pri" id="home2">Torna alla home</button></div>
+  <div class="rev" id="rev"></div>
+</main>
+
+<style>
+.jump{display:flex;gap:6px;overflow-x:auto;padding:16px 0 10px;scrollbar-width:thin}
+.jump button{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;white-space:nowrap}
+.tcard{border:1.5px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+.tcard h2{font-size:22px}
+.tcard .src{font-size:14px;color:var(--mute);margin:6px 0 12px}
+.tcard ul{margin:12px 0;padding-left:20px}.tcard li{margin:5px 0}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:15px}
+.dg{background:var(--zone);border-radius:10px;padding:10px;margin:10px 0}
+.dg svg{display:block;width:100%;height:auto}
+.dg rect.b{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.dg rect.o{fill:none;stroke:var(--co2);stroke-width:1.5;stroke-dasharray:6 4}
+.dg rect.h{fill:var(--co)}
+.dg rect.r{fill:var(--bad)}.dg rect.g{fill:var(--ok)}
+.dg circle.h{fill:var(--co)}
+.dg polygon.h{fill:var(--co)}
+.dg text{fill:var(--ink);font:13px Inter,sans-serif}
+.dg text.t{font-weight:600}
+.dg text.s{font-size:11.5px;fill:var(--mute)}
+.dg text.w{fill:#fff;font-weight:600}
+.dg line,.dg path{stroke:var(--mute);stroke-width:1.6;fill:none}
+.dg .ar{marker-end:url(#ah)}
+.dg .ds{stroke-dasharray:5 4}
+.dg marker path{fill:var(--mute);stroke:none}
+</style>
+<main class="wrap hide" id="atlas">
+  <div class="jump" id="jump"></div>
+  <p class="note">Ogni scheda riassume l'argomento con parole mie, rimanda alle pagine della tua dispensa e alla documentazione AWS ufficiale, e apre una pratica dedicata.</p>
+  <div id="tcards"></div>
+</main>
+
+<script>
+{
+const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
+const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
+const MIX={1:20,2:17,3:15,4:13};
+let B=[],T={};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const L="ABCDE";
+
+/* ---------- diagram kit ---------- */
+const R=(x,y,w,h,c="b")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" class="${c}"/>`;
+const X=(x,y,s,c="",a="middle")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const A=(x1,y1,x2,y2,c="ar")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`;
+const P=(d,c="ar")=>`<path d="${d}" class="${c}"/>`;
+const SV=(w,h,body,label)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker></defs>${body}</svg>`;
+const Bx=(x,y,w,h,t,s,c="b")=>R(x,y,w,h,c)+X(x+w/2,y+(s?h/2-2:h/2+5),t,c==="h"?"w":"t")+(s?X(x+w/2,y+h/2+15,s,c==="h"?"w":"s"):"");
+const DG={
+vpc:()=>{let b=R(10,10,620,280,"o")+X(24,32,"Region · VPC 10.0.0.0/16","t","start")+Bx(270,40,100,30,"Internet GW","","h");
+ for(const o of[0,300]){b+=R(30+o,82,280,198,"o")+X(44+o,102,o?"AZ b":"AZ a","t","start")+R(45+o,112,250,66)+X(170+o,131,"Public subnet","t")+Bx(115+o,143,110,26,"NAT gateway","","h")+R(45+o,192,250,74)+X(175+o,214,"Private subnet","t","start")+X(175+o,246,"0.0.0.0/0 → NAT","s","start")+Bx(60+o,226,90,28,"EC2","","h")+A(105+o,226,150+o,170)+A(170+o,143,o?350:290,72)}
+ return SV(640,300,b,"VPC across two AZs with one NAT gateway per AZ")},
+sgnacl:()=>SV(640,270,R(20,24,600,210,"o")+X(36,48,"Subnet · Network ACL: stateless · allow + deny · rules in number order","t","start")+[60,340].map(o=>R(o,68,240,140)+X(o+120,92,"Security group","t")+X(o+120,112,"stateful · allow only · ENI level","s")+Bx(o+70,135,100,44,"EC2","","h")).join("")+X(320,258,"Return traffic: the SG allows it automatically, the NACL needs ephemeral ports 1024-65535","s"),"Security groups inside a subnet protected by a network ACL"),
+conn:()=>{let b="";const hub=[170,150];const sp=[[30,40,"VPC A"],[215,40,"VPC B"],[30,232,"VPC C"],[215,232,"VPN"],[10,135,"DX gateway"]];
+ for(const[x,y,t]of sp){const w=t==="DX gateway"?90:90;b+=A(x+w/2,y+15,hub[0],hub[1],"")+Bx(x,y,w,30,t)}
+ b+=`<circle cx="170" cy="150" r="40" class="h"/>`+X(170,146,"Transit","w")+X(170,162,"Gateway","w")+X(170,288,"Transitive hub · route tables for isolation","s");
+ b+=X(490,30,"Peering: one-to-one, not transitive","t")+Bx(350,48,80,30,"A")+Bx(450,48,80,30,"B")+Bx(550,48,70,30,"C")+A(430,63,450,63,"")+A(530,63,550,63,"")+X(490,100,"A cannot reach C through B","s");
+ b+=R(350,125,270,62)+X(485,148,"Gateway endpoint","t")+X(485,170,"S3, DynamoDB · route table target · free","s")+R(350,200,270,62)+X(485,223,"Interface endpoint (PrivateLink)","t")+X(485,245,"ENI with private IP · paid · reachable via DX/VPN","s");
+ return SV(640,300,b,"Transit Gateway, peering and VPC endpoints")},
+iam:()=>{const st=["Explicit deny in any applicable policy?","Does the organization SCP allow the action?","Does an identity- or resource-based policy allow it?","Do the permissions boundary and session policy allow it?"];let b="";
+ st.forEach((s,i)=>{const y=12+i*58;b+=R(20,y,420,38)+X(230,y+24,s,"t")+A(440,y+19,498,y+19)+Bx(500,y+2,120,34,"DENY","","r")+X(470,y+13,i?"no":"yes","s")+A(230,y+38,230,y+58)+X(240,y+52,i?"yes":"no","s","start")});
+ b+=Bx(170,244,120,36,"ALLOW","","g")+X(470,266,"Default: implicit deny","s");
+ return SV(640,292,b,"IAM policy evaluation logic")},
+wa:()=>{let b=`<polygon points="20,72 320,14 620,72" class="h"/>`+X(320,60,"AWS Well-Architected Framework","w");
+ [["Operational","Excellence"],["Security",""],["Reliability",""],["Performance","Efficiency"],["Cost","Optimization"],["Sustain-","ability"]].forEach((p,i)=>{const x=30+i*100;b+=R(x,82,90,118)+X(x+45,p[1]?136:144,p[0],"t")+(p[1]?X(x+45,154,p[1],"t"):"")});
+ b+=R(20,208,600,26)+X(320,226,"Well-Architected Tool · lenses · periodic risk reviews","s");return SV(640,244,b,"The six pillars of the Well-Architected Framework")},
+ec2:()=>{const r=[["On-Demand","no commitment, per second",0,"0%"],["Savings Plans","1-3 years · Compute = most flexible",.72,"up to 72%"],["Reserved Instances","Standard or Convertible",.72,"up to 72%"],["Spot","2-minute interruption notice",.9,"up to 90%"]];let b=X(400,20,"Discount vs On-Demand","s");
+ r.forEach((v,i)=>{const y=34+i*56;b+=X(20,y+14,v[0],"t","start")+X(20,y+32,v[1],"s","start")+R(250,y,Math.max(4,300*v[2]),24,"h")+X(258+Math.max(4,300*v[2]),y+17,v[3],"t","start")});return SV(640,260,b,"EC2 purchasing options and discounts")},
+s3:()=>{const r=[["S3 Standard","milliseconds","—"],["Intelligent-Tiering","milliseconds (auto tiers)","—"],["Standard-IA","milliseconds","30 days"],["One Zone-IA","milliseconds · 1 AZ","30 days"],["Glacier Instant Retrieval","milliseconds","90 days"],["Glacier Flexible Retrieval","minutes – hours","90 days"],["Glacier Deep Archive","12 – 48 hours","180 days"]];
+ let b=X(30,20,"Storage class (storage cost ↓ going down)","s","start")+X(340,20,"Retrieval","s","start")+X(530,20,"Min. duration","s","start");
+ r.forEach((v,i)=>{const y=30+i*37;b+=R(20,y,290,30,i<2?"h":"b")+X(34,y+20,v[0],i<2?"w":"t","start")+X(340,y+20,v[1],"","start")+X(530,y+20,v[2],"","start")});return SV(640,292,b,"S3 storage classes")},
+db:()=>{let b="";[["AZ a",20],["AZ b",225],["Other Region",440]].forEach(([t,x])=>{b+=R(x,20,185,180,"o")+X(x+12,42,t,"t","start")});
+ b+=Bx(42,96,140,44,"Primary","","h")+Bx(247,58,140,44,"Standby","no reads")+Bx(247,136,140,44,"Read replica","reads")+Bx(462,96,140,44,"Read replica","promote for DR");
+ b+=A(182,108,247,82)+A(182,124,247,156,"ar ds")+A(182,118,462,118,"ar ds");
+ b+=X(320,226,"Solid line → Standby: synchronous replication, automatic failover, same endpoint","s")+X(320,248,"Dashed → Read replica: asynchronous, scales reads, must be promoted (new endpoint)","s");return SV(640,260,b,"RDS Multi-AZ and read replicas")},
+ddb:()=>{let b="";[["Lazy loading (cache-aside)",20,"miss: the app reads the DB and writes to cache · stale data possible → TTL"],["Write-through",146,"every write updates DB and cache · fresh data, slower writes"]].forEach(([t,y,s])=>{b+=X(20,y,t,"t","start")+Bx(20,y+14,100,36,"App","","h")+Bx(250,y+14,120,36,"Cache")+Bx(500,y+14,120,36,"Database")+A(120,y+32,250,y+32)+P(`M70 ${y+50} V${y+68} H560 V${y+52}`)+X(320,y+88,s,"s")});return SV(640,250,b,"Caching strategies: lazy loading and write-through")},
+elb:()=>{let b=Bx(260,8,120,30,"Users","","h")+A(320,38,320,58)+Bx(60,58,520,36,"Application Load Balancer · nodes in every AZ · health checks");
+ [[60,"AZ a"],[330,"AZ b"]].forEach(([x,t])=>{b+=R(x,112,250,130,"o")+X(x+14,134,t,"t","start")});
+ [130,240,400,510].forEach(cx=>{b+=A(cx,94,cx,160)+Bx(cx-45,160,90,36,"EC2")});
+ b+=Bx(60,256,520,28,"Auto Scaling group · min 2 · desired 4 · max 8 · target tracking","","h");return SV(640,292,b,"ALB and Auto Scaling group across two AZs")},
+msg:()=>{let b=Bx(20,110,110,40,"Producer","","h")+A(130,130,180,130)+Bx(180,110,110,40,"SNS topic");
+ [["SQS thumbnail","Lambda",30],["SQS metadata","ECS task",110],["SQS moderation","EC2 worker",190]].forEach(([q,c,y])=>{b+=A(290,130,350,y+20)+Bx(350,y,130,40,q)+A(480,y+20,515,y+20)+Bx(515,y,105,40,c)});
+ b+=X(320,256,"Fan-out: each queue gets a copy · independent retries · DLQ after maxReceiveCount","s");return SV(640,266,b,"SNS fan-out to multiple SQS queues")},
+edge:()=>{let b=X(20,18,"Failover (active-passive)","t","start")+Bx(20,48,110,36,"Route 53","","h")+Bx(190,28,160,36,"Primary · ALB")+Bx(190,94,160,36,"Secondary · S3")+A(130,60,190,46)+A(130,72,190,112,"ar ds")+X(270,82,"health check","s");
+ b+=X(400,18,"Weighted (canary)","t","start")+Bx(400,48,100,36,"Route 53","","h")+Bx(530,28,90,36,"Blue 90%")+Bx(530,94,90,36,"Green 10%")+A(500,60,530,46)+A(500,72,530,112);
+ b+=X(20,168,"CloudFront","t","start")+Bx(20,182,100,36,"Users","","h")+A(120,200,180,200)+Bx(180,182,170,36,"Edge location (cache)")+A(350,200,400,200)+Bx(400,182,220,36,"Origin: S3 (OAC) o ALB")+X(320,248,"Cache hit at the edge · miss → origin · origin group for failover","s");return SV(640,260,b,"Route 53 routing and CloudFront")},
+sec:()=>{let b=Bx(20,30,150,40,"KMS key","","h")+X(95,90,"GenerateDataKey","s")+A(170,50,250,50)+Bx(250,22,170,56,"Data key","plaintext + encrypted")+A(335,78,335,128)+Bx(250,128,170,40,"Encrypt the file locally")+A(420,148,460,148)+R(460,110,160,80)+X(540,138,"Encrypted file","t")+X(540,158,"+ encrypted data key","s")+X(540,176,"stored together","s");
+ b+=X(320,226,"KMS Encrypt handles up to 4 KB · larger payloads use envelope encryption","s");return SV(640,240,b,"Envelope encryption with KMS")},
+dr:()=>{let b=X(320,24,"DR strategies: from cheapest to fastest","t");[["Backup & restore","RPO/RTO: hours","backups only"],["Pilot light","tens of minutes","data live, compute off"],["Warm standby","minutes","scaled-down copy on"],["Active/active","near zero","2 Regions serving"]].forEach((v,i)=>{const x=20+i*155;b+=R(x,44,140,84,i===3?"h":"b")+X(x+70,70,v[0],i===3?"w":"t")+X(x+70,92,v[1],i===3?"w":"s")+X(x+70,112,v[2],i===3?"w":"s")});
+ b+=A(20,152,620,152)+X(20,174,"Lower cost and complexity","s","start")+X(620,174,"Lower RPO/RTO","s","end");return SV(640,190,b,"Disaster recovery strategies")},
+infra:()=>{let b=R(20,20,420,220,"o")+X(36,44,"Region (≥ 3 AZs, low-latency private network)","t","start");
+ ["AZ a","AZ b","AZ c"].forEach((t,i)=>{const x=40+i*133;b+=R(x,60,120,160)+X(x+60,84,t,"t")+R(x+15,100,90,40,"h")+X(x+60,125,"data center","w")+R(x+15,155,90,40,"h")+X(x+60,180,"data center","w")});
+ [["Edge location","CloudFront, Route 53",40],["Local Zone","near large cities",110],["Outposts","in your data center",180]].forEach(([t,s,y])=>{b+=Bx(465,y,155,52,t,s)});return SV(640,256,b,"Regions, Availability Zones and edge")},
+data:()=>{let b="";const r1=[["Sources","IoT, app, log",20],["Kinesis / Firehose","streaming",235],["S3 data lake","Parquet + partitions",450]],r2=[["QuickSight","dashboard",20],["Athena · Redshift · EMR","query and analysis",235],["Glue","ETL + Data Catalog",450]];
+ r1.forEach(([t,s,x])=>{b+=Bx(x,30,170,56,t,s)});r2.forEach(([t,s,x])=>{b+=Bx(x,140,170,56,t,s)});
+ b+=A(190,58,235,58)+A(405,58,450,58)+A(535,86,535,140)+A(450,168,405,168)+A(235,168,190,168);return SV(640,220,b,"Analytics pipeline on AWS")}
+};
+const diag=t=>DG[t]?`<div class="dg">${DG[t]()}</div>`:"";
+const refHTML=t=>{const x=T[t];if(!x)return"";return `<div class="ref">Topic: <b>${esc(x.n)}</b> · Course guide: ${esc(x.m)}</div><details><summary>Diagram and review notes</summary>${diag(t)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></details>`};
+
+let S=null,tick=null,view="home";
+function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classList.toggle("hide",x!==v);$("tbar").classList.toggle("hide",v!=="exam");$("tabs").classList.toggle("hide",v==="exam");
+ for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
+function home(){
+  clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
+  $("bankN").textContent=B.length;
+  const w=LS.get("saa_wrong",[]).filter(i=>B[i]);$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
+  const h=LS.get("saa_hist",[]);
+  $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
+  const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+  $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
+}
+function build(ids,mode){
+  S={mode,items:ids.map(i=>({i,o:shuf(B[i][3].map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
+  if(mode==="exam"){S.end=Date.now()+130*60000;tick=setInterval(clock,1000);clock()}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
+  $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
+  $("sub").textContent="· "+(mode==="exam"?"esame":mode==="wrong"?"ripasso errori":"pratica");
+  show("exam");render();
+}
+function startExam(){let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.map((q,i)=>q[0]===d?i:-1).filter(i=>i>=0));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.map((q,i)=>(!d||q[0]===d)&&(!t||q[1]===t)?i:-1).filter(i=>i>=0);if(pool.length)build(shuf(pool).slice(0,n),"prac")}
+function startWrong(){const w=LS.get("saa_wrong",[]).filter(i=>B[i]);if(w.length)build(shuf(w),"wrong")}
+function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<600000);if(r<=0)finish()}
+const isRight=it=>{const a=B[it.i][4];return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
+function optsHTML(it,reveal){
+  const q=B[it.i],multi=q[4].length>1;
+  return it.o.map((k,p)=>{let c="opt"+(multi?" multi":"");
+    if(reveal){if(q[4].includes(k))c+=" ok";else if(it.sel.includes(k))c+=" no"}else if(it.sel.includes(k))c+=" sel";
+    return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${it.sel.includes(k)}"><span class="k">${L[p]}</span><span>${esc(q[3][k])}</span></button>`}).join("");
+}
+function expHTML(it){const q=B[it.i],ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q[4].map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q[5])}${refHTML(q[1])}`}
+function render(){
+  const it=S.items[S.cur],q=B[it.i],multi=q[4].length>1,n=S.items.length;
+  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q[0]} · ${DS[q[0]]}`;$("qMulti").classList.toggle("hide",!multi);
+  $("qTop").textContent=S.mode==="exam"?"":(T[q[1]]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
+  $("qText").textContent=q[2];
+  const rev=S.mode!=="exam"&&it.done;
+  $("opts").innerHTML=optsHTML(it,rev);
+  const e=$("exp");if(rev){e.innerHTML=expHTML(it);e.classList.remove("hide")}else e.classList.add("hide");
+  $("check").disabled=it.done||it.sel.length!==q[4].length;setTimeout(paint,0);
+  $("prev").disabled=S.cur===0;$("next").disabled=S.cur===n-1;
+  $("flag").classList.toggle("on",it.f);$("flag").textContent=it.f?"Segnata ✓":"Segna da rivedere";
+  $("grid").innerHTML=S.items.map((x,i)=>{let c=[];if(x.sel.length)c.push("a");if(x.f)c.push("f");if(i===S.cur)c.push("cur");if(S.mode!=="exam"&&x.done)c.push(isRight(x)?"r":"w");return `<button class="${c.join(" ")}" data-i="${i}" aria-label="Domanda ${i+1}">${i+1}</button>`}).join("");
+  $("conf").classList.add("hide");
+}
+function pick(k){
+  const it=S.items[S.cur];if(it.done)return;const need=B[it.i][4].length;
+  if(need===1)it.sel=[k];else{if(it.sel.includes(k))it.sel=it.sel.filter(x=>x!==k);else if(it.sel.length<need)it.sel=it.sel.concat(k);else it.sel=it.sel.slice(1).concat(k)}
+  paint();
+}
+function paint(){
+  const it=S.items[S.cur],need=B[it.i][4].length;
+  if(!it.done)for(const b of $("opts").querySelectorAll(".opt")){const on=it.sel.includes(+b.dataset.k);b.classList.toggle("sel",on);b.setAttribute("aria-checked",on)}
+  const ls=it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", ");
+  $("pickInfo").textContent=it.done?"":need>1?(it.sel.length?`Selezionate ${it.sel.length}/${need}: ${ls}`:`Scegli ${need} risposte`):(it.sel.length?`Risposta registrata: ${ls} ✓`:"Tocca una risposta");
+  $("check").disabled=it.done||it.sel.length!==need;
+  const g=$("grid").children[S.cur];if(g)g.classList.toggle("a",it.sel.length>0);
+}
+function check(){const it=S.items[S.cur];if(!it.sel.length)return;it.done=true;track([it]);render()}
+function track(items){const w=new Set(LS.get("saa_wrong",[]));const st=LS.get("saa_topic",{});
+  for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it);if(ok)w.delete(it.i);else w.add(it.i);const t=B[it.i][1];st[t]=st[t]||{c:0,n:0};st[t].n++;if(ok)st[t].c++}
+  LS.set("saa_wrong",[...w]);LS.set("saa_topic",st)}
+function askFinish(){
+  const un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;const c=$("conf");
+  c.innerHTML=`${un?`<b>${un}</b> domande senza risposta. `:""}${fl?`<b>${fl}</b> segnate da rivedere. `:""}Confermi? <div class="row" style="margin-top:10px"><button class="btn" id="cNo">Continua</button><button class="btn pri" id="cYes">Sì, consegna</button></div>`;
+  c.classList.remove("hide");$("cNo").onclick=()=>c.classList.add("hide");$("cYes").onclick=finish;
+}
+function finish(){
+  clearInterval(tick);if(S.mode==="exam")track(S.items);
+  const items=S.mode==="exam"?S.items:S.items.filter(x=>x.done);
+  const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
+  $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
+  $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`;
+  $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>B[x.i][0]===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
+  const tm={};for(const it of items){const t=B[it.i][1];tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
+  const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
+  $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
+  if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?"Esame":S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc});LS.set("saa_hist",h.slice(0,30))}
+  S.items=items;show("res");review();
+}
+function review(){
+  const f=$("filt").value;const list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
+  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=B[it.i],ok=isRight(it);return `<div class="item ${ok?"r":"w"}"><div class="meta"><span class="tag">#${i+1} · ${DS[q[0]]}</span><span class="tag">${esc(T[q[1]]?.n||"")}</span>${q[4].length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q[2])}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
+}
+function atlas(){
+  const cnt={};for(const q of B)cnt[q[1]]=(cnt[q[1]]||0)+1;
+  const keys=Object.keys(T);
+  $("jump").innerHTML=keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
+  $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button></div></section>`}).join("");
+}
+$("goExam").onclick=startExam;$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
+$("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
+$("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
+$("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}};
+$("flag").onclick=()=>{const it=S.items[S.cur];it.f=!it.f;render()};
+$("check").onclick=check;
+$("grid").onclick=e=>{const b=e.target.closest("button");if(b){S.cur=+b.dataset.i;render();window.scrollTo(0,0)}};
+$("finish").onclick=askFinish;$("quit").onclick=home;$("home2").onclick=home;$("filt").onchange=review;
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else show("atlas")};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("keydown",e=>{if(view!=="exam"||!S||["SELECT","SUMMARY","A"].includes(e.target.tagName))return;
+  if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
+  else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
+Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json())]).then(([b,t])=>{
+  B=b;T=t;
+  $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
+  $("goExam").disabled=false;$("goPrac").disabled=false;atlas();home();
+}).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
+}
+</script>
+</body>
+</html>

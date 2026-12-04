@@ -1,0 +1,526 @@
+{
+"wa": {
+"n": "Well-Architected Framework",
+"m": "Module 1 · pp. 44-48",
+"p": [
+"Six pillars: Operational Excellence, Security, Reliability, Performance Efficiency, Cost Optimization, Sustainability.",
+"Security: implement a strong identity foundation, maintain traceability, apply security at all layers, automate security best practices, protect data in transit and at rest, keep people away from data, prepare for security events.",
+"Reliability: automatically recover from failure, test recovery procedures, scale horizontally to increase aggregate workload availability, stop guessing capacity, manage change through automation.",
+"Performance Efficiency: democratize advanced technologies, go global in minutes, use serverless architectures, experiment more often, consider mechanical sympathy.",
+"Cost Optimization: implement cloud financial management, adopt a consumption model, measure overall efficiency, stop spending money on undifferentiated heavy lifting, analyze and attribute expenditure.",
+"Operational Excellence: perform operations as code, make frequent, small, reversible changes, anticipate failure, learn from all operational failures.",
+"Exam tip: identify the pillar from the verb in the principle (recover/test → Reliability; identity/traceability → Security)."
+],
+"l": [
+[
+"Well-Architected Framework",
+"https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+],
+[
+"Well-Architected Tool",
+"https://docs.aws.amazon.com/wellarchitected/latest/userguide/intro.html"
+]
+]
+},
+"infra": {
+"n": "Global infrastructure",
+"m": "Module 1 · pp. 34-43 · Module 12 · pp. 583-586",
+"p": [
+"Region = geographic area with at least 3 isolated Availability Zones; AZ = one or more data centers with redundant power and networking.",
+"Choosing a Region: compliance and data residency, latency to users, service availability, cost.",
+"Local Zones: compute close to large cities for single-digit millisecond latency.",
+"Edge locations: CloudFront, Route 53, Global Accelerator, Shield, WAF.",
+"Outposts: AWS infrastructure in your own data center, extending a VPC from the parent Region.",
+"Wavelength: compute inside carrier 5G networks."
+],
+"l": [
+[
+"Regions e AZ",
+"https://aws.amazon.com/about-aws/global-infrastructure/regions_az/"
+],
+[
+"AWS Outposts",
+"https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+]
+]
+},
+"iam": {
+"n": "IAM, policies and multi-account",
+"m": "Module 2 · pp. 72-98",
+"p": [
+"Default = implicit deny; an explicit allow grants access; an explicit deny always wins.",
+"Identity-based policies (users, groups, roles) vs resource-based policies (bucket policy, key policy, trust policy, with a Principal element).",
+"Permissions boundaries and SCPs never grant permissions: they set the maximum. Effective permissions = intersection.",
+"SCPs also apply to the root user of member accounts (not to the management account).",
+"Roles = temporary credentials (STS): EC2 instance profiles, cross-account access, federation.",
+"IAM Identity Center for workforce access to many accounts; Amazon Cognito for application users.",
+"Root user: MFA, no access keys, use only for the few tasks that require it."
+],
+"l": [
+[
+"Logica di valutazione delle policy",
+"https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+],
+[
+"Service control policies",
+"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+],
+[
+"Permissions boundaries",
+"https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+]
+]
+},
+"vpc": {
+"n": "VPC: subnets, internet gateway, NAT",
+"m": "Module 3 · pp. 118-134",
+"p": [
+"A VPC is Regional and spans all AZs; each subnet lives in exactly one AZ.",
+"AWS reserves 5 IP addresses per subnet (a /24 leaves 251).",
+"Public subnet = route 0.0.0.0/0 to an internet gateway; instances need a public IPv4 address or Elastic IP.",
+"NAT gateway in a public subnet: outbound-only traffic for private subnets. High availability needs one NAT gateway per AZ.",
+"Egress-only internet gateway = the IPv6 equivalent of NAT.",
+"Elastic IP: static public IPv4 address that can be remapped to another instance."
+],
+"l": [
+[
+"Subnet",
+"https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+],
+[
+"NAT gateway",
+"https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+]
+]
+},
+"sgnacl": {
+"n": "Security groups vs network ACLs",
+"m": "Module 3 · pp. 136-142",
+"p": [
+"Security group: stateful, ENI/instance level, allow rules only, all rules evaluated.",
+"Network ACL: stateless, subnet level, allow and deny rules, evaluated in number order (first match wins).",
+"A new security group has no inbound rules and allows all outbound. The default NACL allows everything; a custom NACL denies everything.",
+"NACLs need ephemeral ports 1024-65535 for return traffic.",
+"Security group referencing: use another security group as the source; it follows Auto Scaling.",
+"To block an IP address use a NACL deny rule or AWS WAF, not a security group."
+],
+"l": [
+[
+"Security group",
+"https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+],
+[
+"Network ACL",
+"https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+]
+]
+},
+"conn": {
+"n": "Connectivity: endpoints, peering, Transit Gateway, VPN, Direct Connect",
+"m": "Module 10 · pp. 466-488",
+"p": [
+"Gateway endpoint: S3 and DynamoDB only, free, a route table target, not reachable from on premises.",
+"Interface endpoint (AWS PrivateLink): ENI with a private IP, paid, for most services; reachable over Direct Connect or VPN.",
+"PrivateLink endpoint service (behind an NLB): exposes a single service and works with overlapping CIDRs.",
+"VPC peering: one-to-one, not transitive, no overlapping CIDRs, works cross-account and cross-Region.",
+"Transit Gateway: transitive hub-and-spoke for VPCs, VPN and Direct Connect; TGW route tables provide isolation.",
+"Site-to-Site VPN: IPsec over the internet, ready in minutes. Direct Connect: dedicated link, weeks to provision, not encrypted by default (VPN over DX or MACsec).",
+"Inter-AZ data transfer is charged; same-AZ traffic over private IPs is free."
+],
+"l": [
+[
+"PrivateLink e endpoint",
+"https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html"
+],
+[
+"Transit Gateway",
+"https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+],
+[
+"VPC peering",
+"https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+]
+]
+},
+"ec2": {
+"n": "EC2: instance types, purchasing options, placement",
+"m": "Module 4 · pp. 168-195",
+"p": [
+"Instance type name = family + generation + attributes + size (m8g.2xlarge: g = Graviton).",
+"Families: M general purpose, C compute optimized, R/X memory optimized, I/D storage optimized, P/G/Trn/Inf accelerated, T burstable.",
+"On-Demand → Savings Plans (Compute = most flexible; EC2 Instance) → Reserved Instances (Standard / Convertible) → Spot (up to 90% off, 2-minute notice).",
+"Dedicated Host: socket and core visibility for BYOL. Dedicated Instance: single-tenant hardware.",
+"Placement groups: cluster (low latency, one AZ), spread (max 7 running instances per AZ), partition (Kafka, Cassandra, HDFS).",
+"User data = script at first boot. Instance metadata (169.254.169.254, IMDSv2) = instance info and role credentials.",
+"Golden AMI for fast launches; AMIs are Regional (copy them for DR)."
+],
+"l": [
+[
+"Nomi dei tipi di istanza",
+"https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html"
+],
+[
+"Opzioni di acquisto",
+"https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html"
+],
+[
+"Placement group",
+"https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+]
+]
+},
+"ebs": {
+"n": "EBS and instance store",
+"m": "Module 4 · pp. 184-189",
+"p": [
+"An EBS volume is tied to one AZ; snapshots are incremental, stored in S3, Regional and can be copied across Regions.",
+"gp3: 3,000 IOPS and 125 MiB/s baseline at any size, up to 80,000 IOPS and 2,000 MiB/s provisioned separately (limits raised September 2025), about 20% cheaper per GB than gp2.",
+"io2 Block Express: up to 256,000 IOPS, sub-millisecond latency and 99.999% durability for critical databases.",
+"st1: sequential throughput (logs, big data). sc1: cold data at the lowest cost. Neither can be a boot volume.",
+"Instance store: very fast local NVMe but ephemeral (lost on stop or hardware failure).",
+"Fast Snapshot Restore removes first-access latency; EBS Snapshots Archive lowers cost for long-term retention."
+],
+"l": [
+[
+"Tipi di volume EBS",
+"https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+]
+]
+},
+"s3": {
+"n": "Amazon S3",
+"m": "Module 5 · pp. 225-248",
+"p": [
+"Classes: Standard → Intelligent-Tiering → Standard-IA (30-day minimum) → One Zone-IA → Glacier Instant Retrieval (ms, 90 days) → Glacier Flexible Retrieval (minutes to hours) → Glacier Deep Archive (12-48 hours, 180 days).",
+"S3 Express One Zone: single-digit millisecond latency, directory buckets, one AZ.",
+"Security: Block Public Access, bucket policies, Access Points, presigned URLs, SSE-S3 / SSE-KMS / SSE-C / DSSE-KMS, aws:SecureTransport.",
+"Versioning (required for replication), MFA Delete, Object Lock (governance or compliance mode).",
+"Replication CRR/SRR; lifecycle rules transition and expire objects and abort incomplete multipart uploads.",
+"Performance: multipart upload from 100 MB, Transfer Acceleration for distant uploads, parallel requests across prefixes.",
+"Costs: storage, requests and retrievals, data transfer out; Requester Pays; S3 Storage Lens."
+],
+"l": [
+[
+"Classi di storage",
+"https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+],
+[
+"Lifecycle",
+"https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+],
+[
+"Object Lock",
+"https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+]
+]
+},
+"files": {
+"n": "File systems and data migration",
+"m": "Module 5 · pp. 249-260",
+"p": [
+"Amazon EFS: NFS for Linux, multi-AZ, elastic; Standard / Infrequent Access / Archive classes with lifecycle; Elastic throughput; One Zone option.",
+"FSx for Windows File Server: SMB, Active Directory, DFS. FSx for Lustre: HPC, linked to S3. FSx for NetApp ONTAP: NFS + SMB + iSCSI. FSx for OpenZFS.",
+"Storage Gateway: S3 File Gateway (NFS/SMB → S3 with local cache), Volume Gateway (iSCSI), Tape Gateway (virtual tape library).",
+"DataSync: scheduled, verified online transfers from NFS/SMB/HDFS to S3, EFS or FSx.",
+"Transfer Family: managed SFTP/FTPS into S3 or EFS.",
+"Snowball Edge is no longer available to new customers: AWS points to DataSync and Data Transfer Terminal for migrations."
+],
+"l": [
+[
+"Amazon EFS",
+"https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+],
+[
+"S3 File Gateway",
+"https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+],
+[
+"AWS DataSync",
+"https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+]
+]
+},
+"db": {
+"n": "RDS, Aurora and database migration",
+"m": "Module 6 · pp. 282-294, 312-314",
+"p": [
+"Multi-AZ DB instance: synchronous standby, automatic failover, same endpoint, standby not readable.",
+"Read replica: asynchronous, scales reads, can be cross-Region; must be promoted for DR (new endpoint).",
+"Encryption only at creation: for an existing DB, snapshot → encrypted copy → restore.",
+"Automated backups up to 35 days with point-in-time recovery; RDS Proxy for connection spikes (Lambda).",
+"Aurora: 6 copies across 3 AZs, up to 15 replicas, fast failover, Serverless v2, Global Database (RPO ~1 s, RTO < 1 min), I/O-Optimized.",
+"DMS (full load + CDC) and SCT for heterogeneous migrations. Purpose-built databases: Neptune (graph), Timestream, DocumentDB, Keyspaces."
+],
+"l": [
+[
+"RDS Multi-AZ",
+"https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+],
+[
+"Aurora",
+"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+],
+[
+"AWS DMS",
+"https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+]
+]
+},
+"ddb": {
+"n": "DynamoDB and caching",
+"m": "Module 6 · pp. 295-311",
+"p": [
+"Partition key (+ sort key); a GSI can be added any time, an LSI only at table creation.",
+"Eventually consistent reads (default) or strongly consistent reads (twice the RCUs; not supported on GSIs or DAX).",
+"On-demand for unpredictable traffic, provisioned + auto scaling for steady traffic; Standard-IA table class when storage dominates.",
+"TTL, Streams, PITR up to 35 days, global tables (multi-Region, multi-active).",
+"DAX: microsecond, API-compatible cache. ElastiCache Redis OSS/Valkey (data structures, replication) vs Memcached (simple, no persistence).",
+"Lazy loading = load on cache miss (stale data possible); write-through = update cache on every write; add a TTL to both."
+],
+"l": [
+[
+"DynamoDB",
+"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+],
+[
+"Caching best practice",
+"https://aws.amazon.com/caching/best-practices/"
+]
+]
+},
+"mon": {
+"n": "Monitoring and auditing",
+"m": "Module 7 · pp. 336-354",
+"p": [
+"EC2 basic metrics every 5 minutes (detailed monitoring: 1 minute); memory and disk usage need the CloudWatch agent.",
+"Alarm states: OK, ALARM, INSUFFICIENT_DATA; actions: SNS, Auto Scaling, EC2 actions (recover, reboot, stop).",
+"CloudTrail: who made which API call, when and from which IP. Event history covers 90 days; create a trail to S3 for longer retention, with log file integrity validation.",
+"VPC Flow Logs: IP traffic metadata with ACCEPT/REJECT per ENI, subnet or VPC.",
+"AWS Config: configuration history and compliance rules with remediation.",
+"EventBridge: event rules and schedules targeting Lambda, SQS, Step Functions."
+],
+"l": [
+[
+"CloudWatch",
+"https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+],
+[
+"CloudTrail",
+"https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+]
+]
+},
+"elb": {
+"n": "Load balancing and Auto Scaling",
+"m": "Module 7 · pp. 356-374",
+"p": [
+"ALB (Layer 7): path, host and header routing, Lambda and IP targets, SNI. NLB (Layer 4): TCP/UDP, static IPs, ultra-low latency. GWLB: third-party appliances (GENEVE).",
+"Deregistration delay for in-flight requests; health checks on target groups.",
+"Auto Scaling group: launch template, min / desired / max, subnets in multiple AZs.",
+"Scaling policies: target tracking (thermostat), step, simple, scheduled, predictive.",
+"Enable ELB health checks on the Auto Scaling group (by default it only uses EC2 status checks).",
+"Lifecycle hooks, warm pools, instance refresh, mixed instances policy (On-Demand base + Spot)."
+],
+"l": [
+[
+"Elastic Load Balancing",
+"https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+],
+[
+"EC2 Auto Scaling",
+"https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+]
+]
+},
+"iac": {
+"n": "Automation and infrastructure as code",
+"m": "Module 8 · pp. 399-412",
+"p": [
+"CloudFormation: template → stack; change sets to preview changes; drift detection; StackSets for multiple accounts and Regions.",
+"DeletionPolicy Retain / Snapshot protects data when a stack is deleted.",
+"AWS CDK: infrastructure as code in TypeScript, Python or Java that synthesizes CloudFormation templates.",
+"Elastic Beanstalk: PaaS that manages EC2, Auto Scaling and ELB for you.",
+"Systems Manager: Session Manager (no bastion or SSH), Patch Manager, Run Command, Parameter Store, Automation."
+],
+"l": [
+[
+"CloudFormation",
+"https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+],
+[
+"Systems Manager",
+"https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html"
+]
+]
+},
+"cont": {
+"n": "Containers",
+"m": "Module 9 · pp. 432-448",
+"p": [
+"Loose coupling and microservices: components scale and fail independently.",
+"Amazon ECR: container registry with image scanning (enhanced = Amazon Inspector).",
+"Amazon ECS: cluster, task definition, service (desired count, ELB integration). Amazon EKS: managed Kubernetes, good for portability.",
+"AWS Fargate: no servers to manage; Fargate Spot for interruptible tasks.",
+"Fargate is the typical answer for serverless containers. App Runner closed to new customers on April 30, 2026."
+],
+"l": [
+[
+"Amazon ECS",
+"https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html"
+],
+[
+"Amazon EKS",
+"https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+]
+]
+},
+"msg": {
+"n": "Serverless and messaging",
+"m": "Module 11 · pp. 505-532 · Module 4 · pp. 197-200",
+"p": [
+"Lambda: 128 MB-10 GB memory (CPU scales with memory), provisioned concurrency against cold starts, arm64 is cheaper. Timeout: 15 minutes in exam material; 30 minutes for on-demand Event Functions since November 19, 2026.",
+"SQS standard (at-least-once, best-effort ordering) vs FIFO (exactly-once, ordering per message group). Visibility timeout, DLQ, delay queue, long polling.",
+"SNS: pub/sub, subscription filter policies, fan-out SNS → multiple SQS queues.",
+"Kinesis Data Streams: ordering per shard, multiple consumers, replay from 24 hours up to 365 days. Amazon Data Firehose: managed delivery to S3 or Redshift.",
+"Step Functions: Standard (up to 1 year, exactly-once, task tokens) vs Express (5 minutes, high volume).",
+"API Gateway: throttling, usage plans and API keys, caching, Cognito or Lambda authorizers. Amazon MQ for JMS/AMQP."
+],
+"l": [
+[
+"Amazon SQS",
+"https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+],
+[
+"Fan-out SNS",
+"https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html"
+],
+[
+"Quote Lambda",
+"https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+],
+[
+"Step Functions",
+"https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html"
+]
+]
+},
+"edge": {
+"n": "Route 53, CloudFront, Global Accelerator",
+"m": "Module 12 · pp. 551-571",
+"p": [
+"Routing policies: simple, weighted (canary), latency, failover (active-passive with health checks), geolocation, geoproximity (bias), multivalue answer (up to 8), IP-based.",
+"Alias records for the zone apex pointing to ALB, CloudFront or S3 (alias queries to AWS resources are free); a CNAME is not allowed at the apex.",
+"Private hosted zones for VPCs only; Route 53 Resolver endpoints for hybrid DNS.",
+"CloudFront: edge caching, OAC to S3, signed URLs (one file) and signed cookies (many files), geo restriction, origin groups for failover.",
+"CloudFront Functions (lightweight) vs Lambda@Edge (complex logic).",
+"Global Accelerator: static anycast IPs, TCP/UDP, failover in seconds; no caching."
+],
+"l": [
+[
+"Policy di routing Route 53",
+"https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+],
+[
+"CloudFront",
+"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+],
+[
+"Global Accelerator",
+"https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+]
+]
+},
+"sec": {
+"n": "Data protection and threat detection",
+"m": "Module 12 · pp. 572-581 · Module 5 · p. 234",
+"p": [
+"KMS: customer managed keys (key policy, rotation, CloudTrail audit), envelope encryption above 4 KB, multi-Region keys. CloudHSM = dedicated single-tenant HSM.",
+"Secrets Manager with native rotation; Parameter Store for configuration (SecureString without rotation). ACM for free public certificates with automatic renewal.",
+"Shield Standard (Layer 3/4, free) and Shield Advanced (SRT, cost protection). WAF: SQLi/XSS, rate-based, geo match, IP sets.",
+"Firewall Manager: central policies across the organization. Network Firewall: stateful IPS inside the VPC.",
+"GuardDuty = threat detection. Inspector = vulnerabilities. Macie = PII in S3. Security Hub = findings aggregation. Detective = investigation."
+],
+"l": [
+[
+"Concetti KMS",
+"https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+],
+[
+"AWS WAF, Shield, Firewall Manager",
+"https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html"
+],
+[
+"GuardDuty",
+"https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+]
+]
+},
+"dr": {
+"n": "Backup and disaster recovery",
+"m": "Module 13 · pp. 608-631",
+"p": [
+"RPO = how much data you can lose (measured in time). RTO = how long the service can be down.",
+"Backup and restore (hours), pilot light (data live, compute off: tens of minutes), warm standby (scaled-down copy always running: minutes), multi-site active/active (near zero).",
+"AWS Backup: central backup plans, cross-Region and cross-account copies, Vault Lock (WORM).",
+"AWS Elastic Disaster Recovery: block-level replication, RPO in seconds, RTO in minutes.",
+"Copy AMIs and snapshots to the DR Region and keep infrastructure as code to rebuild it.",
+"Route 53 failover / Global Accelerator to shift traffic; Aurora Global Database and DynamoDB global tables for data."
+],
+"l": [
+[
+"Whitepaper DR su AWS",
+"https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+],
+[
+"AWS Backup",
+"https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+]
+]
+},
+"cost": {
+"n": "Cost management",
+"m": "Module 4 · pp. 190-195 · Module 5 · p. 247",
+"p": [
+"Cost Explorer = analysis and forecasts. AWS Budgets = thresholds and alerts (also on forecasted spend). Cost Anomaly Detection = ML-based anomaly alerts.",
+"Cost and Usage Report / Data Exports = hourly, per-resource detail in S3, queried with Athena. Pricing Calculator = estimates before you build.",
+"Cost allocation tags to attribute spend; Trusted Advisor and Compute Optimizer for right-sizing and idle resources.",
+"Savings levers: Savings Plans and RIs, Spot, Graviton, gateway endpoints instead of NAT, CloudFront, S3 lifecycle, stopping dev/test outside business hours."
+],
+"l": [
+[
+"Billing and Cost Management",
+"https://docs.aws.amazon.com/cost-management/latest/userguide/what-is-costmanagement.html"
+],
+[
+"Savings Plans",
+"https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+]
+]
+},
+"data": {
+"n": "Analytics",
+"m": "Module 11 · pp. 525-527 (Kinesis) · rest: AWS documentation",
+"p": [
+"Athena: serverless SQL on S3, billed per data scanned (use Parquet and partitions).",
+"AWS Glue: serverless ETL and Data Catalog. Amazon EMR: Spark and Hadoop with cluster control.",
+"Amazon Redshift: columnar data warehouse (OLAP).",
+"QuickSight: BI dashboards (since 2025-2026 part of AWS Quick as Quick Sight; the exam guide still calls it QuickSight).",
+"Amazon Data Firehose: managed stream delivery. Managed Service for Apache Flink: real-time analytics. Amazon MSK: managed Kafka.",
+"Amazon OpenSearch Service: full-text search and log analytics."
+],
+"l": [
+[
+"Athena",
+"https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+],
+[
+"Kinesis Data Streams",
+"https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+],
+[
+"AWS Glue",
+"https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+]
+]
+}
+}

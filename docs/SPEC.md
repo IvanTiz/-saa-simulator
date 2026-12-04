@@ -1,0 +1,94 @@
+# Specifica — Simulatore AWS SAA-C03
+
+## 1. Obiettivo
+Allenarsi all'esame SAA-C03 con domande nello stile ufficiale, capire subito perché una risposta è giusta o sbagliata e ripassare sugli argomenti deboli, con riferimenti alla dispensa del corso e alla documentazione AWS.
+
+## 2. Formato dell'esame da riprodurre
+| Voce | Valore |
+|---|---|
+| Domande | 65 (all'esame reale 50 valutate + 15 non valutate, indistinguibili) |
+| Tempo | 130 minuti |
+| Punteggio | scala 100–1000, soglia 720 |
+| Tipi | multiple choice (1 su 4), multiple response ("Choose two", 2 su 5) |
+| Pesi dei domini | 1 Secure 30% · 2 Resilient 26% · 3 High-Performing 24% · 4 Cost-Optimized 20% |
+
+Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso per dominio, con l'ordine delle opzioni mescolato.
+
+## 3. Funzioni attuali (v1, in produzione come artifact)
+**Home**
+- Riquadro con i numeri dell'esame e la dimensione della banca.
+- **Esame completo:** 65 domande, timer (rosso sotto i 10 minuti, consegna automatica a 0), domande da segnare, navigatore a griglia, consegna con conferma.
+- **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, argomento, pagine della dispensa e il riquadro "Diagram and review notes".
+- **Ripassa errori:** solo le domande sbagliate; una domanda esce dalla lista quando la indovini.
+- **Argomenti da ripassare:** i 5 argomenti con la percentuale più bassa (minimo 3 risposte).
+- **Storico:** ultimi tentativi con data, modalità, corrette e punteggio stimato.
+
+**Domanda**
+- Tocco su un'opzione = selezione evidente (bordo, cerchio pieno, ✓) più il messaggio "Risposta registrata: X ✓" o "Selezionate n/2".
+- Tastiera: A–E per rispondere, frecce per navigare.
+
+**Risultati**
+- Punteggio stimato `round(100 + 900 × % corrette)`: è una stima lineare, non la scala reale di AWS.
+- Barre per dominio (rosse sotto il 70%), argomenti da ripassare di quel tentativo, revisione filtrabile (sbagliate / segnate / tutte) con le spiegazioni.
+
+**Ripasso**
+- 22 schede (una per argomento): diagramma SVG (16 argomenti ne hanno uno), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
+
+## 4. Modello dati
+### bank.json
+Array di domande; ogni domanda è un array posizionale:
+```json
+[2, "msg", "An order service calls …?", ["opt A", "opt B", "opt C", "opt D"], [0], "Explanation …"]
+```
+| Pos | Campo | Note |
+|---|---|---|
+| 0 | domain | 1–4 |
+| 1 | topic | chiave in topics.json |
+| 2 | question | inglese; le multi-answer finiscono con "(Choose two.)" |
+| 3 | options | 4 (single) o 5 (multi) |
+| 4 | answers | indici delle risposte corrette |
+| 5 | explanation | inglese; perché la giusta è giusta e le altre no |
+
+### topics.json
+```json
+"vpc": { "n": "VPC: subnets, internet gateway, NAT", "m": "Module 3 · pp. 118-134",
+         "p": ["key point", "…"], "l": [["Doc title", "https://docs.aws.amazon.com/…"]] }
+```
+Argomenti: wa, infra, iam, vpc, sgnacl, conn, ec2, ebs, s3, files, db, ddb, mon, elb, iac, cont, msg, edge, sec, dr, cost, data.
+I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
+
+### localStorage
+| Chiave | Contenuto |
+|---|---|
+| `saa_hist` | ultimi 30 tentativi `{t, m, c, n, s}` |
+| `saa_wrong` | indici delle domande sbagliate |
+| `saa_topic` | `{topic: {c, n}}` corrette / risposte per argomento |
+
+## 5. Problemi noti
+1. **75 domande** hanno la risposta corretta molto più lunga delle altre (vedi i WARN di `tools/validate.py`): all'esame vero le opzioni hanno lunghezze simili, quindi qui la lunghezza tradisce la risposta.
+2. Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.
+3. I dati restano in un solo browser: niente sincronizzazione tra telefono e PC, niente statistiche di team.
+4. Il punteggio è una stima lineare.
+5. Distribuzione tra argomenti non uniforme (conn, sec ed edge hanno più domande di iac, cost e data).
+
+## 6. Backlog proposto (in ordine)
+**Fase 1 — qualità dei contenuti**
+- [ ] Riequilibrare la lunghezza delle opzioni nelle 75 domande segnalate (accorciare la giusta, allungare i distrattori), senza cambiare il significato.
+- [ ] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID.
+- [ ] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento.
+- [ ] Portare ogni argomento ad almeno 10 domande; arrivare a 350–400 domande.
+
+**Fase 2 — app**
+- [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
+- [ ] PWA (manifest + service worker) per usarla offline in metro.
+- [ ] Esporta/importa i progressi in JSON (per passare da telefono a PC).
+- [ ] Modalità "esame reale": nessun filtro, nessun indizio sull'argomento, revisione solo a fine esame (c'è già, da rifinire).
+
+**Fase 3 — team (opzionale)**
+- [ ] Backend leggero (per esempio API Gateway + Lambda + DynamoDB, oppure Amplify) per sincronizzare i progressi e vedere le statistiche del team.
+- [ ] Login con Cognito.
+
+## 7. Criteri di accettazione generali
+- `tools/validate.py` → OK; `tests/smoke_test.py` → OK.
+- Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
+- Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
