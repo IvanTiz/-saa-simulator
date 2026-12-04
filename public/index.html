@@ -214,8 +214,15 @@ details.nav summary{cursor:pointer;font-weight:600;min-height:28px}
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
 const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
 const MIX={1:20,2:17,3:15,4:13};
-let B=[],T={};
+let B=[],T={},BY_ID={};
+// Questions are identified by their stable id (docs/specs/001-stable-ids.md), never by index.
+const Q=it=>BY_ID[it.id];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const wrongIds=()=>{const w=LS.get("saa_wrong",[]);return Array.isArray(w)?w.filter(id=>typeof id==="string"&&BY_ID[id]):[]};
+// v1 stored saa_wrong as bank indexes; the question at index i got id q-{i+1} in the migration.
+function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong",[]),out=[];
+  for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
+  LS.set("saa_wrong",out);LS.set("saa_ver",2)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -286,52 +293,52 @@ function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classLi
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
   $("bankN").textContent=B.length;
-  const w=LS.get("saa_wrong",[]).filter(i=>B[i]);$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
+  const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
   const h=LS.get("saa_hist",[]);
   $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
   const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
   $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
 }
 function build(ids,mode){
-  S={mode,items:ids.map(i=>({i,o:shuf(B[i][3].map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
+  S={mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
   if(mode==="exam"){S.end=Date.now()+130*60000;tick=setInterval(clock,1000);clock()}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
   $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
   $("sub").textContent="· "+(mode==="exam"?"esame":mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
 }
-function startExam(){let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.map((q,i)=>q[0]===d?i:-1).filter(i=>i>=0));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
-function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.map((q,i)=>(!d||q[0]===d)&&(!t||q[1]===t)?i:-1).filter(i=>i>=0);if(pool.length)build(shuf(pool).slice(0,n),"prac")}
-function startWrong(){const w=LS.get("saa_wrong",[]).filter(i=>B[i]);if(w.length)build(shuf(w),"wrong")}
+function startExam(){let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)).map(q=>q.id);if(pool.length)build(shuf(pool).slice(0,n),"prac")}
+function startWrong(){const w=wrongIds();if(w.length)build(shuf(w),"wrong")}
 function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<600000);if(r<=0)finish()}
-const isRight=it=>{const a=B[it.i][4];return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
+const isRight=it=>{const a=Q(it).answers;return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
 function optsHTML(it,reveal){
-  const q=B[it.i],multi=q[4].length>1;
+  const q=Q(it),multi=q.answers.length>1;
   return it.o.map((k,p)=>{let c="opt"+(multi?" multi":"");
-    if(reveal){if(q[4].includes(k))c+=" ok";else if(it.sel.includes(k))c+=" no"}else if(it.sel.includes(k))c+=" sel";
-    return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${it.sel.includes(k)}"><span class="k">${L[p]}</span><span>${esc(q[3][k])}</span></button>`}).join("");
+    if(reveal){if(q.answers.includes(k))c+=" ok";else if(it.sel.includes(k))c+=" no"}else if(it.sel.includes(k))c+=" sel";
+    return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${it.sel.includes(k)}"><span class="k">${L[p]}</span><span>${esc(q.options[k])}</span></button>`}).join("");
 }
-function expHTML(it){const q=B[it.i],ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q[4].map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q[5])}${refHTML(q[1])}`}
+function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${refHTML(q.topic)}`}
 function render(){
-  const it=S.items[S.cur],q=B[it.i],multi=q[4].length>1,n=S.items.length;
-  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q[0]} · ${DS[q[0]]}`;$("qMulti").classList.toggle("hide",!multi);
-  $("qTop").textContent=S.mode==="exam"?"":(T[q[1]]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
-  $("qText").textContent=q[2];
+  const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
+  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);
+  $("qTop").textContent=S.mode==="exam"?"":(T[q.topic]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
+  $("qText").textContent=q.question;
   const rev=S.mode!=="exam"&&it.done;
   $("opts").innerHTML=optsHTML(it,rev);
   const e=$("exp");if(rev){e.innerHTML=expHTML(it);e.classList.remove("hide")}else e.classList.add("hide");
-  $("check").disabled=it.done||it.sel.length!==q[4].length;setTimeout(paint,0);
+  $("check").disabled=it.done||it.sel.length!==q.answers.length;setTimeout(paint,0);
   $("prev").disabled=S.cur===0;$("next").disabled=S.cur===n-1;
   $("flag").classList.toggle("on",it.f);$("flag").textContent=it.f?"Segnata ✓":"Segna da rivedere";
   $("grid").innerHTML=S.items.map((x,i)=>{let c=[];if(x.sel.length)c.push("a");if(x.f)c.push("f");if(i===S.cur)c.push("cur");if(S.mode!=="exam"&&x.done)c.push(isRight(x)?"r":"w");return `<button class="${c.join(" ")}" data-i="${i}" aria-label="Domanda ${i+1}">${i+1}</button>`}).join("");
   $("conf").classList.add("hide");
 }
 function pick(k){
-  const it=S.items[S.cur];if(it.done)return;const need=B[it.i][4].length;
+  const it=S.items[S.cur];if(it.done)return;const need=Q(it).answers.length;
   if(need===1)it.sel=[k];else{if(it.sel.includes(k))it.sel=it.sel.filter(x=>x!==k);else if(it.sel.length<need)it.sel=it.sel.concat(k);else it.sel=it.sel.slice(1).concat(k)}
   paint();
 }
 function paint(){
-  const it=S.items[S.cur],need=B[it.i][4].length;
+  const it=S.items[S.cur],need=Q(it).answers.length;
   if(!it.done)for(const b of $("opts").querySelectorAll(".opt")){const on=it.sel.includes(+b.dataset.k);b.classList.toggle("sel",on);b.setAttribute("aria-checked",on)}
   const ls=it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", ");
   $("pickInfo").textContent=it.done?"":need>1?(it.sel.length?`Selezionate ${it.sel.length}/${need}: ${ls}`:`Scegli ${need} risposte`):(it.sel.length?`Risposta registrata: ${ls} ✓`:"Tocca una risposta");
@@ -339,8 +346,8 @@ function paint(){
   const g=$("grid").children[S.cur];if(g)g.classList.toggle("a",it.sel.length>0);
 }
 function check(){const it=S.items[S.cur];if(!it.sel.length)return;it.done=true;track([it]);render()}
-function track(items){const w=new Set(LS.get("saa_wrong",[]));const st=LS.get("saa_topic",{});
-  for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it);if(ok)w.delete(it.i);else w.add(it.i);const t=B[it.i][1];st[t]=st[t]||{c:0,n:0};st[t].n++;if(ok)st[t].c++}
+function track(items){const w=new Set(wrongIds());const st=LS.get("saa_topic",{});
+  for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it);if(ok)w.delete(it.id);else w.add(it.id);const t=Q(it).topic;st[t]=st[t]||{c:0,n:0};st[t].n++;if(ok)st[t].c++}
   LS.set("saa_wrong",[...w]);LS.set("saa_topic",st)}
 function askFinish(){
   const un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;const c=$("conf");
@@ -353,8 +360,8 @@ function finish(){
   const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
   $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
   $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`;
-  $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>B[x.i][0]===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
-  const tm={};for(const it of items){const t=B[it.i][1];tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
+  $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
+  const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
   $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
   if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
@@ -363,10 +370,10 @@ function finish(){
 }
 function review(){
   const f=$("filt").value;const list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
-  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=B[it.i],ok=isRight(it);return `<div class="item ${ok?"r":"w"}"><div class="meta"><span class="tag">#${i+1} · ${DS[q[0]]}</span><span class="tag">${esc(T[q[1]]?.n||"")}</span>${q[4].length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q[2])}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
+  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span><span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
 }
 function atlas(){
-  const cnt={};for(const q of B)cnt[q[1]]=(cnt[q[1]]||0)+1;
+  const cnt={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;
   const keys=Object.keys(T);
   $("jump").innerHTML=keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
   $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button></div></section>`}).join("");
@@ -385,7 +392,7 @@ document.addEventListener("keydown",e=>{if(view!=="exam"||!S||["SELECT","SUMMARY
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
 Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json())]).then(([b,t])=>{
-  B=b;T=t;
+  B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("goExam").disabled=false;$("goPrac").disabled=false;atlas();home();
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
