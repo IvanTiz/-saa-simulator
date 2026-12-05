@@ -158,16 +158,19 @@
   "topic": "edge",
   "question": "Static content in an S3 bucket is distributed through Amazon CloudFront. Users must not be able to fetch objects directly from S3. What is the recommended approach?",
   "options": [
-   "Make the bucket public and use signed URLs",
-   "Configure CloudFront origin access control (OAC) and allow only that distribution in the bucket policy",
-   "Enable S3 Transfer Acceleration",
-   "Use the S3 website endpoint with a Referer header check"
+   "Make the bucket public and require CloudFront signed URLs",
+   "Origin access control (OAC) on the distribution",
+   "Use the S3 website endpoint with a secret Referer header check",
+   "Enable S3 Transfer Acceleration on the bucket"
   ],
   "answers": [
    1
   ],
-  "explanation": "OAC lets CloudFront sign requests to S3; the bucket policy allows only that distribution. OAC replaces the legacy OAI and supports SSE-KMS.",
-  "updated": "2026-12-04"
+  "explanation": "OAC lets CloudFront sign requests to S3, and the bucket policy allows only that distribution, so direct S3 requests are denied. OAC replaces the legacy OAI and supports SSE-KMS. A public bucket or a Referer check can be bypassed.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0011",
@@ -549,16 +552,19 @@
   "topic": "edge",
   "question": "A website runs on EC2 behind an ALB. If it becomes unavailable, users must be sent automatically to a static maintenance page hosted on S3 in another Region. Which Route 53 configuration meets this requirement?",
   "options": [
-   "Weighted routing 100/0",
-   "Latency-based routing",
-   "Failover routing with a health check on the primary record",
+   "Weighted routing with weights 100/0 and no health checks",
+   "Latency-based routing between the ALB and the S3 Region",
+   "Failover routing with a health check on the primary",
    "Geolocation routing with a default record"
   ],
   "answers": [
    2
   ],
-  "explanation": "Failover routing is active-passive: the secondary record answers when the primary's health check fails.",
-  "updated": "2026-12-04"
+  "explanation": "Failover routing is active-passive: the secondary record (the S3 maintenance page) answers when the primary's health check fails.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0033",
@@ -807,16 +813,20 @@
   "topic": "db",
   "question": "Heavy reporting queries slow down the writer instance of an Aurora PostgreSQL cluster. Which solution improves resilience with the LEAST changes?",
   "options": [
-   "Increase the writer instance size",
-   "Add Aurora Replicas and point reporting to the cluster reader endpoint",
-   "Enable Multi-AZ on the writer",
-   "Export data to S3 nightly"
+   "Increase the instance class of the writer",
+   "Add Aurora Replicas and use the reader endpoint",
+   "Enable Multi-AZ for the writer instance",
+   "Export the data to S3 every night for reports"
   ],
   "answers": [
    1
   ],
   "explanation": "Aurora Replicas share the cluster storage and serve reads; the reader endpoint load-balances across them. They also act as failover targets.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0047",
@@ -862,16 +872,19 @@
   "topic": "edge",
   "question": "A media company serves images and videos from S3 to users worldwide. Users far from the bucket's Region report slow loading. What should be done?",
   "options": [
-   "Enable S3 Cross-Region Replication to every Region",
-   "Serve the content through an Amazon CloudFront distribution",
-   "Use larger S3 storage class",
+   "Replicate the bucket to every Region with S3 CRR",
+   "Serve the content through Amazon CloudFront",
+   "Move the objects to a faster S3 storage class",
    "Enable S3 Transfer Acceleration for downloads"
   ],
   "answers": [
    1
   ],
-  "explanation": "CloudFront caches content at edge locations close to users. Transfer Acceleration mainly speeds long-distance uploads.",
-  "updated": "2026-12-04"
+  "explanation": "CloudFront caches content at edge locations close to users. Transfer Acceleration mainly speeds long-distance uploads, and replicating to every Region adds cost and still needs routing.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0050",
@@ -1174,18 +1187,22 @@
   "topic": "db",
   "question": "An RDS for MySQL database is overloaded by read traffic. Which COMBINATION of actions reduces load on the primary? (Choose two.)",
   "options": [
-   "Create read replicas and direct read queries to them",
+   "Create read replicas and send reads to them",
    "Add an ElastiCache cache for frequent queries",
    "Send reads to the Multi-AZ standby instance",
-   "Increase allocated storage",
-   "Take more frequent snapshots"
+   "Increase allocated storage to raise baseline IOPS",
+   "Take more frequent snapshots of the primary"
   ],
   "answers": [
    0,
    1
   ],
   "explanation": "Read replicas and caching offload reads. In a classic Multi-AZ instance deployment the standby cannot serve reads.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0068",
@@ -1437,16 +1454,19 @@
   "topic": "edge",
   "question": "A website serves large amounts of static content directly from S3 and EC2 to users worldwide. Data transfer out costs are high. What should be done?",
   "options": [
-   "Enable S3 Versioning",
-   "Put Amazon CloudFront in front of the origins",
-   "Move the content to EBS",
-   "Use S3 Requester Pays for all users"
+   "Enable S3 Versioning on the content bucket",
+   "Use CloudFront in front of S3 and EC2",
+   "Move the static content to EBS volumes",
+   "Enable S3 Requester Pays for all users"
   ],
   "answers": [
    1
   ],
-  "explanation": "CloudFront caches at the edge and data transfer from origins to CloudFront is free, so delivery through CloudFront is usually cheaper and faster.",
-  "updated": "2026-12-04"
+  "explanation": "CloudFront caches at the edge, and data transfer from AWS origins to CloudFront is free, so delivery through CloudFront is usually cheaper and faster.",
+  "refs": [
+   "https://aws.amazon.com/cloudfront/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0083",
@@ -2065,16 +2085,19 @@
   "topic": "db",
   "question": "An existing unencrypted Amazon RDS for MySQL instance must be encrypted at rest. What should be done?",
   "options": [
-   "Enable encryption in the instance settings and reboot",
-   "Take a snapshot, copy it with encryption enabled, and restore a new instance from the encrypted copy",
-   "Enable encryption on the read replica and promote it",
-   "Enable SSE-S3 on the automated backups"
+   "Enable encryption in the instance settings, then reboot the instance",
+   "Snapshot it, copy the snapshot with encryption, restore from the copy",
+   "Create an encrypted read replica and promote it to primary",
+   "Enable SSE-S3 on the automated backups of the instance"
   ],
   "answers": [
    1
   ],
-  "explanation": "RDS encryption must be chosen at creation and cannot be turned on in place. The standard path is snapshot → encrypted copy → restore (then switch the application).",
-  "updated": "2026-12-04"
+  "explanation": "RDS encryption must be chosen at creation and cannot be turned on in place, and an unencrypted instance cannot have an encrypted read replica. The standard path is snapshot → encrypted copy → restore (then switch the application). Note: the current RDS documentation also describes an RDS Blue/Green Deployment with a new KMS key as a way to encrypt an existing instance; the classic exam answer is the snapshot copy.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0119",
@@ -2082,16 +2105,19 @@
   "topic": "db",
   "question": "An application should authenticate to Amazon RDS for MySQL without storing database passwords, using short-lived tokens tied to IAM roles. What should be used?",
   "options": [
-   "Secrets Manager rotation",
+   "Secrets Manager with automatic rotation",
    "IAM database authentication",
-   "Kerberos only",
-   "Security group rules"
+   "Kerberos authentication with AWS Directory Service",
+   "Security group rules for the application"
   ],
   "answers": [
    1
   ],
-  "explanation": "IAM database authentication issues authentication tokens (valid 15 minutes) generated from IAM credentials, so no password is stored in the application.",
-  "updated": "2026-12-04"
+  "explanation": "IAM database authentication issues authentication tokens (valid 15 minutes) generated from IAM credentials, so no password is stored in the application. Secrets Manager still stores a password, and Kerberos is not tied to IAM roles.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0120",
@@ -2271,7 +2297,7 @@
   "topic": "db",
   "question": "A read-heavy MySQL application on Amazon RDS (Multi-AZ DB instance deployment) is overloaded by reporting queries. What should the architect do to offload the reads?",
   "options": [
-   "Create read replicas and point the reporting queries to them",
+   "Create read replicas for the reporting queries",
    "Point the reporting queries to the Multi-AZ standby instance",
    "Add a second standby instance in a third AZ",
    "Increase the allocated storage to raise baseline IOPS"
@@ -2280,7 +2306,11 @@
    0
   ],
   "explanation": "In a Multi-AZ DB instance deployment the standby is synchronous and cannot serve reads. Read replicas (asynchronous) scale reads. The Multi-AZ DB cluster deployment is the option with two readable standbys.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0131",
@@ -2288,16 +2318,19 @@
   "topic": "db",
   "question": "Which statement about Amazon Aurora storage is correct?",
   "options": [
-   "Data is stored on a single EBS volume",
-   "Aurora keeps six copies of data across three Availability Zones in a shared, self-healing cluster volume",
-   "Aurora requires a separate standby instance for durability",
-   "Storage must be provisioned manually in advance"
+   "Data is stored on a single EBS volume attached to the writer",
+   "Six copies of data across three AZs in a shared cluster volume",
+   "A separate standby instance is required for durability",
+   "Storage must be provisioned in advance and resized manually"
   ],
   "answers": [
    1
   ],
-  "explanation": "Aurora's distributed cluster volume replicates 6 ways across 3 AZs and grows automatically. Replicas share the same storage, so failover is fast (typically under 30 seconds).",
-  "updated": "2026-12-04"
+  "explanation": "Aurora's distributed cluster volume replicates 6 ways across 3 AZs, is self-healing and grows automatically. Replicas share the same storage, so failover is fast (typically under 30 seconds).",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0132",
@@ -2305,16 +2338,20 @@
   "topic": "db",
   "question": "Point-in-time recovery is required for an RDS database to any second within the last 30 days. What should be configured?",
   "options": [
-   "Manual snapshots every day",
-   "Automated backups with a 30-day retention period",
-   "A read replica",
-   "Multi-AZ"
+   "Manual snapshots taken every day for 30 days",
+   "Automated backups with 30-day retention",
+   "A cross-Region read replica",
+   "A Multi-AZ DB instance deployment"
   ],
   "answers": [
    1
   ],
-  "explanation": "Automated backups (retention 1-35 days) plus transaction logs enable PITR to any second in the window (typically up to the last 5 minutes).",
-  "updated": "2026-12-04"
+  "explanation": "Automated backups (retention 1-35 days) plus transaction logs enable point-in-time recovery to any second in the window (typically up to the last 5 minutes). Daily snapshots only restore to the snapshot time.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0133",
@@ -2322,16 +2359,19 @@
   "topic": "db",
   "question": "An RDS read replica in another Region is used for DR. The primary Region fails. What must be done to make the replica writable?",
   "options": [
-   "Nothing, it becomes writable automatically",
-   "Promote the read replica to a standalone DB instance and point the application to its endpoint",
-   "Reboot the replica with failover",
-   "Enable Multi-AZ on the replica"
+   "Nothing, the replica becomes writable automatically",
+   "Promote the replica and point the application to it",
+   "Reboot the replica with failover to the other AZ",
+   "Enable Multi-AZ on the replica and fail over to it"
   ],
   "answers": [
    1
   ],
-  "explanation": "Cross-Region read replicas must be promoted (manual or scripted); promotion breaks replication and gives a new endpoint. Aurora Global Database offers managed cross-Region failover.",
-  "updated": "2026-12-04"
+  "explanation": "Cross-Region read replicas must be promoted (manually or with a script); promotion breaks replication and gives a standalone instance with its own endpoint. Aurora Global Database offers managed cross-Region failover.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0134",
@@ -2768,16 +2808,19 @@
   "topic": "edge",
   "question": "A company wants DNS to return up to eight healthy IP addresses of web servers at random, as a simple form of client-side load balancing with health checks. Which Route 53 routing policy should be used?",
   "options": [
-   "Simple",
-   "Multivalue answer",
-   "Weighted",
-   "Failover"
+   "Simple routing with several IP values",
+   "Multivalue answer routing",
+   "Weighted routing with equal weights",
+   "Failover routing"
   ],
   "answers": [
    1
   ],
-  "explanation": "Multivalue answer routing returns up to eight healthy records chosen at random. It is not a substitute for a load balancer but improves availability.",
-  "updated": "2026-12-04"
+  "explanation": "Multivalue answer routing returns up to eight healthy records chosen at random. Simple routing can return several values but has no health checks. It is not a substitute for a load balancer but improves availability.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0159",
@@ -2785,16 +2828,19 @@
   "topic": "edge",
   "question": "A CloudFront distribution must automatically switch to a secondary S3 origin in another Region if the primary origin returns 5xx errors. What should be configured?",
   "options": [
-   "Two distributions",
+   "Two distributions behind a Route 53 failover record",
    "An origin group with origin failover",
-   "Lambda@Edge redirect",
-   "Route 53 latency routing"
+   "A Lambda@Edge function that rewrites the origin",
+   "Route 53 latency routing between the two buckets"
   ],
   "answers": [
    1
   ],
-  "explanation": "Origin groups define primary and secondary origins; CloudFront fails over on configured status codes or connection failures.",
-  "updated": "2026-12-04"
+  "explanation": "Origin groups define primary and secondary origins; CloudFront fails over on configured status codes or connection failures, with no extra code.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0160",
@@ -3254,18 +3300,22 @@
   "topic": "db",
   "question": "A company migrates an Oracle database to Aurora PostgreSQL with minimal downtime. Which COMBINATION of services should be used? (Choose two.)",
   "options": [
-   "AWS Schema Conversion Tool (or DMS Schema Conversion) to convert schema and code",
-   "AWS Database Migration Service with ongoing replication (CDC)",
-   "AWS DataSync",
-   "AWS Application Migration Service",
-   "S3 Cross-Region Replication"
+   "AWS SCT or DMS Schema Conversion for the schema",
+   "AWS DMS with ongoing replication (CDC)",
+   "AWS DataSync to copy the Oracle data files",
+   "AWS Application Migration Service for the DB server",
+   "S3 Cross-Region Replication of database exports"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "Heterogeneous migrations need schema conversion (SCT) plus DMS for full load and change data capture to keep source and target in sync until cutover.",
-  "updated": "2026-12-04"
+  "explanation": "Heterogeneous migrations need schema conversion (AWS SCT or DMS Schema Conversion) for schema and code, plus DMS for full load and change data capture to keep source and target in sync until cutover.",
+  "refs": [
+   "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0187",
@@ -3290,7 +3340,7 @@
   "topic": "db",
   "question": "An application stores IoT sensor readings with timestamps and needs fast time-window queries and automatic data tiering. Which database fits best?",
   "options": [
-   "Amazon RDS",
+   "Amazon RDS for MySQL",
    "Amazon Timestream",
    "Amazon Neptune",
    "Amazon DocumentDB"
@@ -3299,7 +3349,10 @@
    1
   ],
   "explanation": "Timestream is a purpose-built time-series database with built-in time functions and memory/magnetic storage tiering.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0189",
@@ -3606,16 +3659,19 @@
   "topic": "edge",
   "question": "A CloudFront distribution must run lightweight header manipulation and URL rewrites at the edge for every viewer request with sub-millisecond startup and very high scale. What should be used?",
   "options": [
-   "Lambda@Edge",
+   "Lambda@Edge functions",
    "CloudFront Functions",
-   "API Gateway",
-   "An ALB rule"
+   "API Gateway with a Lambda proxy",
+   "ALB listener rules at the origin"
   ],
   "answers": [
    1
   ],
   "explanation": "CloudFront Functions (JavaScript) are built for lightweight, high-volume viewer request/response tasks. Lambda@Edge supports longer, more complex logic, network calls and origin events.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0207",
@@ -3623,16 +3679,19 @@
   "topic": "edge",
   "question": "Users must reach the apex domain example.com, which should point to an Application Load Balancer. A CNAME is not allowed at the zone apex. What should be used?",
   "options": [
-   "A CNAME record",
-   "A Route 53 alias record",
-   "An MX record",
-   "A TXT record"
+   "A CNAME record at the zone apex",
+   "A Route 53 alias record to the ALB",
+   "An MX record pointing to the ALB",
+   "A TXT record with the ALB DNS name"
   ],
   "answers": [
    1
   ],
   "explanation": "Alias records map names (including the apex) to AWS resources such as ALB, CloudFront, S3 websites and API Gateway, and alias queries to AWS resources are free.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0208",
@@ -3640,16 +3699,19 @@
   "topic": "edge",
   "question": "A company wants users mostly routed to the nearest Region but needs to shift more traffic toward us-east-1 by expanding its geographic area. Which routing policy supports this bias?",
   "options": [
-   "Geolocation",
-   "Geoproximity with a bias value",
-   "Latency",
-   "Weighted"
+   "Geolocation routing with a default record",
+   "Geoproximity routing with a bias",
+   "Latency-based routing with health checks",
+   "Weighted routing by Region"
   ],
   "answers": [
    1
   ],
-  "explanation": "Geoproximity routes by location of users and resources and lets you expand or shrink the area served by a resource with a bias.",
-  "updated": "2026-12-04"
+  "explanation": "Geoproximity routes by the location of users and resources and lets you expand or shrink the area served by a resource with a bias.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geoproximity.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0209",
@@ -3674,16 +3736,19 @@
   "topic": "edge",
   "question": "Internal applications in two VPCs need to resolve private DNS names (db.internal.example) that must not be visible on the internet. What should be used?",
   "options": [
-   "A public hosted zone",
-   "A Route 53 private hosted zone associated with both VPCs",
-   "Hosts files on each instance",
-   "CloudFront"
+   "A public hosted zone with records for the private IPs",
+   "A private hosted zone associated with both VPCs",
+   "A hosts file maintained on each instance",
+   "A CloudFront distribution with a private origin"
   ],
   "answers": [
    1
   ],
-  "explanation": "Private hosted zones answer only for associated VPCs. Route 53 Resolver endpoints extend resolution to and from on premises.",
-  "updated": "2026-12-04"
+  "explanation": "Route 53 private hosted zones answer only for associated VPCs. Route 53 Resolver endpoints extend resolution to and from on premises.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0211",
@@ -4147,16 +4212,20 @@
   "topic": "db",
   "question": "An Aurora cluster has very high, unpredictable I/O and I/O charges exceed 25% of the database bill. How can cost become more predictable and lower?",
   "options": [
-   "Switch to Aurora I/O-Optimized cluster configuration",
-   "Add read replicas",
-   "Use Multi-AZ",
-   "Enable Backtrack"
+   "Switch to the Aurora I/O-Optimized configuration",
+   "Add Aurora Replicas to spread the read I/O load",
+   "Move to a Multi-AZ DB cluster deployment",
+   "Enable Backtrack to reduce storage I/O"
   ],
   "answers": [
    0
   ],
-  "explanation": "Aurora I/O-Optimized removes per-I/O charges in exchange for higher instance/storage prices; it is cost-effective when I/O is a large share of the bill.",
-  "updated": "2026-12-04"
+  "explanation": "Aurora I/O-Optimized removes per-I/O charges in exchange for higher instance and storage prices; it is cost-effective when I/O exceeds about 25% of the bill.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-type.html",
+   "https://aws.amazon.com/rds/aurora/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0238",
@@ -4164,16 +4233,19 @@
   "topic": "db",
   "question": "A reporting database is used only 8 hours per weekday. How can RDS cost be reduced with the least effort?",
   "options": [
-   "Stop the DB instance outside business hours (scheduled with EventBridge + Lambda or Instance Scheduler)",
-   "Buy a 3-year Reserved Instance",
-   "Enable Multi-AZ",
-   "Add read replicas"
+   "Stop the instance outside business hours on a schedule",
+   "Buy a 3-year Reserved Instance for the DB instance",
+   "Move to a Multi-AZ deployment with two smaller instances",
+   "Add read replicas and downsize the primary instance"
   ],
   "answers": [
    0
   ],
-  "explanation": "Stopped RDS instances incur storage but not instance-hour charges (they restart automatically after 7 days, so schedule stops). Aurora Serverless v2 is an alternative.",
-  "updated": "2026-12-04"
+  "explanation": "Stopped RDS instances incur storage but not instance-hour charges. They restart automatically after 7 days, so schedule the stops (EventBridge + Lambda or Instance Scheduler). Aurora Serverless v2 is an alternative.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0239",
@@ -4181,16 +4253,19 @@
   "topic": "db",
   "question": "A production RDS database runs 24/7 at stable load for the next 3 years. How can its cost be reduced MOST?",
   "options": [
-   "Use RDS Reserved Instances",
-   "Use Spot Instances",
-   "Stop it at night",
-   "Use On-Demand only"
+   "Buy RDS Reserved Instances",
+   "Use Spot Instances for the DB instance",
+   "Stop the instance every night",
+   "Keep On-Demand and enable Multi-AZ"
   ],
   "answers": [
    0
   ],
-  "explanation": "RDS Reserved Instances offer significant discounts for steady 1- or 3-year usage. Spot is not available for RDS.",
-  "updated": "2026-12-04"
+  "explanation": "RDS Reserved Instances offer significant discounts for steady 1- or 3-year usage. Spot is not available for RDS, and stopping a 24/7 production database is not an option.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0240",
@@ -4287,16 +4362,19 @@
   "topic": "edge",
   "question": "A static website for a marketing campaign must be served globally at the lowest cost with no servers. What is the best design?",
   "options": [
-   "EC2 instances in every Region",
-   "S3 static content with CloudFront in front (OAC)",
-   "An ALB with Fargate",
-   "Elastic Beanstalk"
+   "EC2 instances in every Region behind Route 53",
+   "An S3 bucket behind CloudFront with OAC",
+   "An ALB with Fargate tasks in two Regions",
+   "An Elastic Beanstalk environment with Auto Scaling"
   ],
   "answers": [
    1
   ],
-  "explanation": "S3 + CloudFront delivers static sites serverlessly; CloudFront caching cuts origin requests and data transfer cost.",
-  "updated": "2026-12-04"
+  "explanation": "S3 + CloudFront delivers static sites serverlessly; CloudFront caching cuts origin requests and data transfer cost, and OAC keeps the bucket private.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0246",
