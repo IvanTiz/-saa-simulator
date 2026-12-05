@@ -4,6 +4,8 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 
 ## Stile esame
 - **Scenario, non definizione.** Un'azienda, un vincolo, una richiesta: "A company runs… must… Which solution meets these requirements?"
+- **Lunghezza come all'esame:** 50–90 parole (media della banca ≥ 55; le domande d'esempio ufficiali ne hanno circa 64). Struttura: azienda e contesto → problema o situazione attuale → 2–3 requisiti o vincoli → domanda finale con qualificatore. `validate.py` stampa la media nella riga `scenario:`.
+- **Fonti di stile ammesse:** solo le domande d'esempio ufficiali AWS e la guida d'esame. Mai siti di "dump" come ExamTopics, nemmeno parafrasati: sono domande d'esame trapelate e il regolamento delle certificazioni AWS ne vieta l'uso.
 - **Qualificatori espliciti** quando servono: *MOST cost-effective*, *LEAST operational overhead*, *MOST secure*, *highest availability*. Sono loro a decidere tra due risposte tecnicamente valide.
 - **Una sola risposta difendibile.** Se due opzioni sono entrambe corrette, aggiungi un vincolo allo scenario.
 - **Distrattori reali:** ogni opzione sbagliata è un servizio o una configurazione **che esiste**, usata nel posto sbagliato (es. Vault Lock in governance invece che compliance, AWS RAM per condividere tra Region). Mai funzionalità inventate.

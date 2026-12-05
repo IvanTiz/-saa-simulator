@@ -173,6 +173,10 @@ if not LONGEST_MIN <= share <= LONGEST_SHARE:
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
+words = [len(q["question"].split()) for q in valid]
+if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems average ~64 words
+    print(f"scenario: {sum(words) / len(words):.0f} words per question on average, "
+          f"{sum(w >= 50 for w in words)}/{len(words)} with 50+ words")
 print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
       f"{correct_longest}/{len(valid)} ({share:.0%}, expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
 for w in warnings:
