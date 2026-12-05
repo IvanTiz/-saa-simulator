@@ -25,16 +25,19 @@
   "topic": "sgnacl",
   "question": "A security team detects malicious traffic from a specific IP range targeting web servers in a public subnet. They must block that range immediately at the subnet level. What should they use?",
   "options": [
-   "Add a deny rule to the instances' security group",
-   "Add a deny rule for the IP range to the subnet's network ACL",
-   "Enable AWS Shield Standard",
-   "Remove the route to the internet gateway"
+   "A deny rule for the range in the instances' security group",
+   "A deny rule for the range in the subnet's network ACL",
+   "Enable AWS Shield Standard on the public subnet",
+   "Remove the route to the internet gateway from the subnet"
   ],
   "answers": [
    1
   ],
-  "explanation": "Security groups support allow rules only. Network ACLs support allow and deny rules, evaluated in rule-number order, at the subnet level.",
-  "updated": "2026-12-04"
+  "explanation": "Security groups support allow rules only. Network ACLs support allow and deny rules, evaluated in rule-number order, at the subnet level. Removing the internet gateway route would block all users.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0003",
@@ -79,16 +82,20 @@
   "topic": "sec",
   "question": "Data in S3 must be encrypted at rest. The company must control the key policy, audit every use of the key, and have the key rotated automatically. Which option meets these requirements with the LEAST operational overhead?",
   "options": [
-   "SSE-S3",
-   "SSE-KMS with a customer managed key and automatic rotation enabled",
-   "SSE-C with keys stored on premises",
+   "SSE-S3 with keys managed and rotated by Amazon S3",
+   "SSE-KMS with a customer managed key and rotation",
+   "SSE-C with keys stored and rotated on premises",
    "Client-side encryption with a custom library"
   ],
   "answers": [
    1
   ],
-  "explanation": "A customer managed KMS key gives you the key policy, CloudTrail logging of every use and automatic rotation. SSE-C and client-side encryption move key management and rotation onto you.",
-  "updated": "2026-12-04"
+  "explanation": "A customer managed KMS key gives you the key policy, CloudTrail logging of every use and automatic rotation. SSE-S3 gives no key policy or per-use audit, and SSE-C and client-side encryption move key management and rotation onto you.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0006",
@@ -113,16 +120,19 @@
   "topic": "sec",
   "question": "A web application behind an Application Load Balancer receives SQL injection and cross-site scripting attempts. Which service should mitigate these attacks?",
   "options": [
-   "AWS Shield Standard",
-   "Amazon GuardDuty",
-   "Amazon Inspector",
+   "AWS Shield Standard on the ALB",
+   "Amazon GuardDuty with Runtime Monitoring",
+   "Amazon Inspector scans of the instances",
    "AWS WAF associated with the ALB"
   ],
   "answers": [
    3
   ],
   "explanation": "AWS WAF inspects Layer 7 requests with managed rule groups for SQLi and XSS and integrates with ALB, CloudFront, API Gateway and AppSync. Shield = DDoS, GuardDuty = threat detection, Inspector = vulnerability scanning.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0008",
@@ -130,16 +140,19 @@
   "topic": "iam",
   "question": "A company uses AWS Organizations. No user in any member account, including the root user, may stop or delete AWS CloudTrail trails. What should be done?",
   "options": [
-   "Attach an IAM policy denying cloudtrail:StopLogging to all users",
-   "Apply a service control policy (SCP) that denies cloudtrail:StopLogging and cloudtrail:DeleteTrail to the OUs",
-   "Enable the AWS Config rule cloudtrail-enabled",
-   "Add a bucket policy to the CloudTrail log bucket"
+   "An IAM policy denying cloudtrail:StopLogging to all users",
+   "An SCP that denies the CloudTrail stop and delete actions",
+   "The AWS Config rule cloudtrail-enabled with auto remediation",
+   "A bucket policy on the CloudTrail log bucket"
   ],
   "answers": [
    1
   ],
-  "explanation": "SCPs cap the permissions available in member accounts and apply to the member account root user too. IAM policies cannot restrict the root user; Config only detects.",
-  "updated": "2026-12-04"
+  "explanation": "An SCP denying cloudtrail:StopLogging and cloudtrail:DeleteTrail caps the permissions available in member accounts and applies to the member account root user too. IAM policies cannot restrict the root user; Config only detects and reacts.",
+  "refs": [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0009",
@@ -147,16 +160,19 @@
   "topic": "iam",
   "question": "An application on EC2 must write to a DynamoDB table. What is the MOST secure way to grant access?",
   "options": [
-   "Store an IAM user's access keys in the application configuration",
-   "Store access keys in Secrets Manager and read them at startup",
-   "Attach an IAM role with least-privilege permissions through an instance profile",
-   "Use the account root user's access keys"
+   "An IAM user's access keys in the application configuration",
+   "Access keys stored in Secrets Manager and read at startup",
+   "An IAM role attached through an instance profile",
+   "The account root user's access keys"
   ],
   "answers": [
    2
   ],
-  "explanation": "An IAM role provides temporary credentials through the instance metadata service, rotated automatically. No long-term keys to leak.",
-  "updated": "2026-12-04"
+  "explanation": "An IAM role with least-privilege permissions provides temporary credentials through the instance metadata service, rotated automatically. No long-term keys to leak.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0010",
@@ -218,16 +234,19 @@
   "topic": "iam",
   "question": "Employees authenticate against the corporate Microsoft Active Directory. They need single sign-on to many AWS accounts in AWS Organizations with centrally managed permissions. What should be implemented?",
   "options": [
-   "IAM users in each account mirroring AD users",
-   "Amazon Cognito user pools",
-   "AWS IAM Identity Center connected to AD, with permission sets",
+   "IAM users in each account that mirror the AD users",
+   "Amazon Cognito user pools federated with AD",
+   "IAM Identity Center connected to AD, with permission sets",
    "Root credentials shared through a password vault"
   ],
   "answers": [
    2
   ],
-  "explanation": "IAM Identity Center federates with an external identity source and assigns permission sets across the organization's accounts. Cognito targets application end users, not workforce access.",
-  "updated": "2026-12-04"
+  "explanation": "AWS IAM Identity Center federates with an external identity source such as Active Directory and assigns permission sets across the organization's accounts. Cognito targets application end users, not workforce access.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0014",
@@ -252,16 +271,19 @@
   "topic": "iam",
   "question": "An application in Account B must read objects from an S3 bucket in Account A. The security team forbids long-term credentials. What is the MOST secure solution?",
   "options": [
-   "Create an IAM user in Account A and give its access keys to Account B",
-   "Create an IAM role in Account A that trusts Account B, and let the application assume it with AWS STS",
-   "Make the bucket public with a long random prefix",
-   "Copy the objects to Account B every night"
+   "An IAM user in Account A whose access keys go to Account B",
+   "A role in Account A trusting Account B, assumed via STS",
+   "Make the bucket public under a long random prefix",
+   "Copy the objects to Account B with a nightly job"
   ],
   "answers": [
    1
   ],
   "explanation": "Cross-account roles with a trust policy and sts:AssumeRole provide temporary credentials. (A bucket policy granting Account B's role is also valid; long-term keys are not.)",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0016",
@@ -343,16 +365,19 @@
   "topic": "iam",
   "question": "A mobile app lets users sign in with Google or Apple accounts. After sign-in, the app must upload photos directly to S3 using temporary, scoped AWS credentials. What should be used?",
   "options": [
-   "IAM users created for each app user",
-   "Amazon Cognito identity pools federated with the social identity providers",
-   "AWS IAM Identity Center",
-   "Hard-coded access keys in the app protected with obfuscation"
+   "An IAM user created for each app user at sign-up",
+   "Cognito identity pools federated with the social IdPs",
+   "AWS IAM Identity Center with the social providers",
+   "Hard-coded access keys in the app, protected with obfuscation"
   ],
   "answers": [
    1
   ],
-  "explanation": "Cognito identity pools exchange identity tokens for temporary AWS credentials mapped to IAM roles. Identity Center is for workforce access.",
-  "updated": "2026-12-04"
+  "explanation": "Amazon Cognito identity pools exchange identity tokens from Google or Apple for temporary AWS credentials mapped to IAM roles. Identity Center is for workforce access.",
+  "refs": [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0021",
@@ -360,7 +385,7 @@
   "topic": "sgnacl",
   "question": "A three-tier application has web, app and MySQL database tiers in separate security groups. Which COMBINATION of rules follows least privilege? (Choose two.)",
   "options": [
-   "Database SG: allow inbound TCP 3306 with the app tier SG as source",
+   "Database SG: allow TCP 3306 from the app tier SG",
    "Database SG: allow inbound TCP 3306 from 0.0.0.0/0",
    "Web SG: allow inbound TCP 443 from 0.0.0.0/0",
    "App SG: allow all inbound traffic from 0.0.0.0/0",
@@ -371,7 +396,10 @@
    2
   ],
   "explanation": "Referencing a security group as the source limits DB access to app instances only. The web tier must accept HTTPS from the internet; the other options widen exposure.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0022",
@@ -379,16 +407,20 @@
   "topic": "sec",
   "question": "A Lambda function must encrypt 50 MB files with AWS KMS before storing them. The KMS Encrypt API rejects the files. What should the architect do?",
   "options": [
-   "Request a quota increase for the KMS Encrypt payload",
-   "Use envelope encryption: call GenerateDataKey and encrypt the file locally with the data key",
-   "Split each file into 4 KB chunks and call Encrypt for each",
-   "Switch to an AWS managed key"
+   "Request a quota increase for the KMS Encrypt payload size",
+   "Envelope encryption with a data key from GenerateDataKey",
+   "Split each file into 4 KB chunks and call Encrypt on each",
+   "Switch to an AWS managed key, which has no size limit"
   ],
   "answers": [
    1
   ],
-  "explanation": "KMS Encrypt accepts at most 4 KB. Envelope encryption uses a data key from GenerateDataKey for the payload and stores the encrypted data key alongside it.",
-  "updated": "2026-12-04"
+  "explanation": "KMS Encrypt accepts at most 4 KB of data. Envelope encryption encrypts the file locally with a data key from GenerateDataKey and stores the encrypted data key alongside it.",
+  "refs": [
+   "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html",
+   "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0023",
@@ -432,16 +464,20 @@
   "topic": "sec",
   "question": "An Application Load Balancer must serve HTTPS with a public certificate that renews automatically and costs nothing extra. What should be used?",
   "options": [
-   "A self-signed certificate imported into IAM",
-   "A public certificate from AWS Certificate Manager (ACM) attached to the HTTPS listener",
-   "A certificate stored in Secrets Manager",
+   "A self-signed certificate uploaded to the IAM certificate store",
+   "A public ACM certificate on the HTTPS listener",
+   "A certificate and private key stored in Secrets Manager",
    "A third-party certificate renewed manually every year"
   ],
   "answers": [
    1
   ],
-  "explanation": "Public ACM certificates are free when used with integrated services such as ALB and CloudFront, and renew automatically.",
-  "updated": "2026-12-04"
+  "explanation": "Public AWS Certificate Manager (ACM) certificates are free when used with integrated services such as ALB and CloudFront, and renew automatically.",
+  "refs": [
+   "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
+   "https://aws.amazon.com/certificate-manager/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0026",
@@ -1600,8 +1636,8 @@
   "topic": "iam",
   "question": "A company lets developers create IAM roles for their Lambda functions, but wants to guarantee that no role they create can ever exceed a defined set of permissions. What should be used?",
   "options": [
-   "An inline policy on each developer",
-   "IAM permissions boundaries, required through a condition when developers create roles",
+   "An inline policy attached to each developer",
+   "Permissions boundaries required when creating roles",
    "A resource-based policy on every Lambda function",
    "AWS Config rules that delete over-privileged roles"
   ],
@@ -1609,7 +1645,10 @@
    1
   ],
   "explanation": "A permissions boundary sets the MAXIMUM permissions an identity can have; effective permissions are the intersection of the boundary and the identity policy. Requiring iam:PermissionsBoundary on CreateRole lets developers delegate safely. Config only detects after the fact.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0090",
@@ -1685,16 +1724,19 @@
   "topic": "iam",
   "question": "The security team must identify which S3 buckets, KMS keys and IAM roles are shared with principals outside the company's AWS organization. Which service provides this with the LEAST effort?",
   "options": [
-   "IAM Access Analyzer with the organization as the zone of trust",
-   "Amazon Macie",
-   "AWS Trusted Advisor",
-   "AWS CloudTrail Lake queries"
+   "IAM Access Analyzer for the organization",
+   "Amazon Macie sensitive data discovery",
+   "AWS Trusted Advisor security checks",
+   "AWS CloudTrail Lake queries on API activity"
   ],
   "answers": [
    0
   ],
   "explanation": "IAM Access Analyzer analyzes resource-based policies and reports resources that grant access to principals outside the zone of trust (account or organization). Macie finds sensitive data in S3; CloudTrail shows API activity, not effective external access.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0095",
@@ -1770,7 +1812,7 @@
   "topic": "sgnacl",
   "question": "What are the default rules of a NEWLY CREATED (non-default) security group? (Choose two.)",
   "options": [
-   "All inbound traffic is denied (no inbound rules)",
+   "No inbound traffic is allowed",
    "All inbound traffic is allowed",
    "All outbound traffic is allowed",
    "All outbound traffic is denied",
@@ -1781,7 +1823,10 @@
    2
   ],
   "explanation": "A new security group has no inbound rules (so nothing is allowed in) and an outbound rule allowing all traffic. The DEFAULT security group additionally allows inbound from members of the same group.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/default-custom-security-groups.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0100",
@@ -1789,16 +1834,19 @@
   "topic": "sgnacl",
   "question": "A network ACL has inbound rule 100: ALLOW TCP 443 from 0.0.0.0/0, and rule 200: DENY all traffic from 203.0.113.0/24. A host at 203.0.113.10 sends HTTPS requests to the subnet. What happens?",
   "options": [
-   "The traffic is allowed, because rule 100 matches first and evaluation stops",
-   "The traffic is denied, because deny rules always take precedence",
-   "The traffic is denied, because the most specific CIDR wins",
-   "The traffic is allowed only if the security group has no deny rule"
+   "It is allowed: rule 100 matches first, evaluation stops",
+   "It is denied, because deny rules always take precedence",
+   "It is denied, because the most specific CIDR always wins",
+   "It is allowed only if the security group has no deny rule"
   ],
   "answers": [
    0
   ],
   "explanation": "NACL rules are evaluated in ascending rule-number order and the first match is applied. To block the range, the deny rule needs a lower number (for example 90) than the allow rule. Security groups have no deny rules at all.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0101",
@@ -1806,16 +1854,19 @@
   "topic": "sgnacl",
   "question": "A custom network ACL is created and associated with a subnet, but no rules are added. What happens to traffic in that subnet?",
   "options": [
-   "All traffic is allowed",
+   "All traffic is allowed until rules are added",
    "All inbound and outbound traffic is denied",
-   "Only outbound traffic is allowed",
-   "Only traffic from the same VPC is allowed"
+   "Only outbound traffic is allowed by default",
+   "Only traffic from within the same VPC is allowed"
   ],
   "answers": [
    1
   ],
   "explanation": "A custom NACL starts with only the final '*' deny rule, so everything is denied until you add rules. The DEFAULT NACL, by contrast, allows all inbound and outbound traffic.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0102",
@@ -1824,15 +1875,18 @@
   "question": "An application tier must accept traffic only from the web tier instances, which scale in and out and change IP addresses constantly. What is the simplest way to configure this?",
   "options": [
    "Add each web instance IP to the app security group",
-   "Reference the web tier security group as the source in the app tier security group (security group chaining)",
-   "Use a network ACL with the web subnet CIDR",
-   "Use AWS WAF between the tiers"
+   "Use the web tier security group as the source",
+   "A network ACL rule with the web subnet CIDR",
+   "AWS WAF rules between the web and app tiers"
   ],
   "answers": [
    1
   ],
-  "explanation": "Security group referencing allows traffic from any ENI that belongs to the source group, regardless of IP, so it follows Auto Scaling automatically.",
-  "updated": "2026-12-04"
+  "explanation": "Referencing the web tier security group as the source in the app tier security group allows traffic from any ENI in that group, regardless of IP, so it follows Auto Scaling automatically.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0103",
@@ -1965,16 +2019,19 @@
   "topic": "sec",
   "question": "Traffic between VPCs and the internet must pass through stateful deep packet inspection with intrusion prevention and domain-name filtering, managed by AWS. What should be deployed?",
   "options": [
-   "Security groups",
-   "Network ACLs",
+   "Security groups on every instance",
+   "Network ACLs on the subnets",
    "AWS Network Firewall",
-   "AWS WAF"
+   "AWS WAF web ACLs"
   ],
   "answers": [
    2
   ],
-  "explanation": "AWS Network Firewall is a managed stateful firewall/IPS for VPC traffic, with Suricata-compatible rules and domain filtering. WAF protects HTTP(S) applications only.",
-  "updated": "2026-12-04"
+  "explanation": "AWS Network Firewall is a managed stateful firewall/IPS for VPC traffic, with Suricata-compatible rules and domain filtering. WAF protects HTTP(S) applications only, and security groups and NACLs do not inspect packet contents.",
+  "refs": [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0111",
@@ -2925,16 +2982,19 @@
   "topic": "ec2",
   "question": "In the instance type name 'm8g.2xlarge', what do '8' and 'g' indicate?",
   "options": [
-   "8 vCPUs and GPU",
-   "Generation 8 and AWS Graviton (Arm) processor",
-   "8 GiB memory and general purpose",
+   "8 vCPUs and an attached NVIDIA GPU",
+   "Generation 8 and AWS Graviton processor",
+   "8 GiB of memory and general purpose",
    "Region 8 and gigabit networking"
   ],
   "answers": [
    1
   ],
-  "explanation": "Instance type = family (m) + generation (8) + attributes (g = Graviton, d = local NVMe, n = network optimized, i = Intel, a = AMD) + size (2xlarge).",
-  "updated": "2026-12-04"
+  "explanation": "Instance type = family (m) + generation (8) + attributes (g = AWS Graviton, Arm-based; d = local NVMe, n = network optimized, i = Intel, a = AMD) + size (2xlarge).",
+  "refs": [
+   "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0163",
@@ -2943,15 +3003,18 @@
   "question": "A team wants better price-performance for its Linux web servers compiled for multiple architectures. Which instance option typically gives the best price-performance on AWS?",
   "options": [
    "Previous-generation x86 instances",
-   "AWS Graviton-based instances (for example m7g/m8g, c7g)",
-   "Dedicated Hosts",
-   "Burstable t2 instances"
+   "AWS Graviton-based instances",
+   "Dedicated Hosts with x86 processors",
+   "Burstable t2 instances in unlimited mode"
   ],
   "answers": [
    1
   ],
-  "explanation": "Graviton (Arm) instances generally offer better price-performance and energy efficiency than comparable x86 instances; newer generations are also faster than older ones.",
-  "updated": "2026-12-04"
+  "explanation": "Graviton (Arm) instances such as m7g, m8g and c7g generally offer better price-performance and energy efficiency than comparable x86 instances; newer generations are also faster than older ones.",
+  "refs": [
+   "https://aws.amazon.com/ec2/graviton/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0164",
@@ -2976,16 +3039,19 @@
   "topic": "ec2",
   "question": "A machine-learning training job needs GPUs. Which instance category should be used?",
   "options": [
-   "General purpose",
-   "Accelerated computing (for example P or G instances)",
+   "General purpose with enhanced networking",
+   "Accelerated computing",
    "Storage optimized",
-   "Burstable"
+   "Burstable performance"
   ],
   "answers": [
    1
   ],
   "explanation": "Accelerated computing families use GPUs or custom chips (P, G, Trn, Inf) for ML training/inference and graphics.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0166",
@@ -2993,16 +3059,19 @@
   "topic": "ec2",
   "question": "A distributed database (Cassandra) needs its nodes spread so that a hardware rack failure affects only a subset of nodes, across hundreds of instances. Which placement strategy fits?",
   "options": [
-   "Cluster",
-   "Spread",
-   "Partition",
-   "Default"
+   "Cluster placement group",
+   "Spread placement group",
+   "Partition placement group",
+   "No placement group (default)"
   ],
   "answers": [
    2
   ],
   "explanation": "Partition placement groups divide instances into partitions on separate racks, ideal for large distributed systems (HDFS, HBase, Cassandra, Kafka). Spread is limited to 7 running instances per AZ per group.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0167",
@@ -3027,16 +3096,19 @@
   "topic": "ec2",
   "question": "An application must read its own instance ID and Availability Zone at runtime. Where does it get this information?",
   "options": [
-   "User data",
-   "Instance metadata service (169.254.169.254), preferably IMDSv2",
-   "CloudTrail",
-   "The AMI manifest"
+   "The user data passed at launch",
+   "Instance metadata (IMDSv2)",
+   "CloudTrail event history",
+   "The AMI manifest file"
   ],
   "answers": [
    1
   ],
-  "explanation": "Instance metadata exposes instance ID, AZ, IAM role credentials and more. User data is the script/data you pass at launch.",
-  "updated": "2026-12-04"
+  "explanation": "The instance metadata service (169.254.169.254, preferably IMDSv2) exposes instance ID, AZ, IAM role credentials and more. User data is the script/data you pass at launch.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0169",
@@ -3061,16 +3133,19 @@
   "topic": "ec2",
   "question": "Auto Scaling launches take 8 minutes because each instance installs a large application at boot. How can launch time be reduced the MOST?",
   "options": [
-   "Increase the health-check grace period",
-   "Bake the application into a custom AMI (golden image)",
-   "Use a larger instance type",
-   "Use user data with more retries"
+   "Increase the health check grace period",
+   "Bake the application into a custom AMI",
+   "Use a larger instance type for faster installs",
+   "Add more retries to the user data script"
   ],
   "answers": [
    1
   ],
-  "explanation": "A pre-built AMI removes installation from boot time. Warm pools can further reduce scale-out latency by keeping pre-initialized instances.",
-  "updated": "2026-12-04"
+  "explanation": "A pre-built AMI (golden image) removes installation from boot time. Warm pools can further reduce scale-out latency by keeping pre-initialized instances.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AMIs.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0171",
@@ -3896,16 +3971,19 @@
   "topic": "ec2",
   "question": "An Auto Scaling group must always run 4 On-Demand instances for the baseline, and use Spot Instances across several instance types for any additional capacity. What should be configured?",
   "options": [
-   "Two separate Auto Scaling groups",
-   "A mixed instances policy with an On-Demand base capacity of 4 and Spot above base",
-   "Only Spot Instances",
-   "Scheduled scaling"
+   "Two separate Auto Scaling groups, one On-Demand and one Spot",
+   "A mixed instances policy: On-Demand base of 4, Spot above",
+   "Spot Instances only, with capacity rebalancing",
+   "Scheduled scaling actions for the extra capacity"
   ],
   "answers": [
    1
   ],
   "explanation": "Mixed instances policies combine On-Demand base capacity and percentage above base with Spot, diversified across instance types and allocation strategies (e.g., price-capacity-optimized).",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0217",
@@ -3913,16 +3991,19 @@
   "topic": "ec2",
   "question": "How much warning does AWS give before reclaiming a Spot Instance?",
   "options": [
-   "No warning",
+   "No warning, the instance stops at once",
    "A two-minute interruption notice",
-   "One hour",
-   "24 hours"
+   "A one-hour notice through EventBridge",
+   "A 24-hour notice in AWS Health"
   ],
   "answers": [
    1
   ],
   "explanation": "Spot interruptions come with a 2-minute notice (instance metadata and EventBridge); a rebalance recommendation may arrive earlier. Design workloads to checkpoint and tolerate interruption.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0218",
