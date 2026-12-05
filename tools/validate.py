@@ -35,12 +35,33 @@ OPTIONAL = ("refs",)
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
 
+# Option length rules (docs/specs/002-option-balance.md). Length = number of characters.
+LONG_RATIO = 1.2        # R1/R2: correct option(s) longer than LONG_RATIO x the longest wrong option
+LONGEST_SHARE = 0.30    # R3: max share of questions where a correct option is the longest one
+SHORT_RATIO = 1 / 3     # R4: wrong option shorter than SHORT_RATIO x the shortest correct option
+# Questions allowed to break R1/R2/R4, each with the reason.
+LENGTH_OK = {
+}
+
 
 def valid_date(value) -> bool:
     try:
         return isinstance(value, str) and date.fromisoformat(value).isoformat() == value
     except ValueError:
         return False
+
+
+def length_issues(opts, ans):
+    """Return (R1/R2/R4 messages, True if a correct option is the longest)."""
+    right = [len(opts[a]) for a in ans]
+    wrong = [len(o) for k, o in enumerate(opts) if k not in ans]
+    issues = []
+    if min(right) > LONG_RATIO * max(wrong):
+        rule = "R1" if len(ans) == 1 else "R2"
+        issues.append(f"{rule} correct option(s) {min(right)} chars vs longest wrong {max(wrong)} (> {LONG_RATIO}x)")
+    if min(wrong) < SHORT_RATIO * min(right):
+        issues.append(f"R4 wrong option {min(wrong)} chars vs correct {min(right)} (< 1/{round(1 / SHORT_RATIO)})")
+    return issues, max(right) >= max(wrong)
 
 
 def valid_ref(url) -> bool:
@@ -52,6 +73,7 @@ def valid_ref(url) -> bool:
 
 
 errors, warnings = [], []
+length_flagged, correct_longest = [], 0
 seen_text, seen_id = {}, {}
 valid = []
 for i, q in enumerate(bank):
@@ -119,9 +141,12 @@ for i, q in enumerate(bank):
     for name in RETIRED:
         if any(name in opts[a] for a in ans):
             errors.append(f"{where}: correct answer uses retired service {name!r}")
-    longest = max(range(len(opts)), key=lambda k: len(opts[k]))
-    if len(ans) == 1 and longest == ans[0] and len(opts[longest]) > 1.6 * sorted(map(len, opts))[-2]:
-        warnings.append(f"{where}: correct option is much longer than the others (gives the answer away)")
+    issues, is_longest = length_issues(opts, ans)
+    correct_longest += is_longest
+    if issues and qid not in LENGTH_OK:
+        length_flagged.append(qid)
+        for msg in issues:
+            warnings.append(f"{where} [{t}]: {msg}")
     valid.append(q)
 
 for k, v in topics.items():
@@ -134,9 +159,18 @@ for k in topics:
     if used[k] < 3:
         warnings.append(f"topic {k}: only {used[k]} questions")
 
+for qid in LENGTH_OK:
+    if qid not in seen_id:
+        warnings.append(f"LENGTH_OK: unknown id {qid}")
+share = correct_longest / len(valid) if valid else 0
+if share > LONGEST_SHARE:
+    warnings.append(f"R3 a correct option is the longest in {share:.0%} of questions (max {LONGEST_SHARE:.0%})")
+
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
+print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
+      f"{correct_longest}/{len(valid)} ({share:.0%}, max {LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
 for w in warnings:
     print("WARN ", w)
 for e in errors:
