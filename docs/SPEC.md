@@ -71,7 +71,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 | `saa_topic` | `{topic: {c, n}}` corrette / risposte per argomento |
 
 ## 5. Problemi noti
-1. **75 domande** hanno la risposta corretta molto più lunga delle altre (vedi i WARN di `tools/validate.py`): all'esame vero le opzioni hanno lunghezze simili, quindi qui la lunghezza tradisce la risposta.
+1. ~~La risposta corretta era spesso la più lunga (in 169 domande su 260; 75 casi estremi): la lunghezza tradiva la risposta.~~ Risolto con la spec 002: zero WARN di lunghezza, giusta più lunga nel 21% delle domande, regole R1–R4 in `validate.py`.
 2. ~~Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.~~ Risolto con la spec 001 (ID stabili).
 3. I dati restano in un solo browser: niente sincronizzazione tra telefono e PC, niente statistiche di team.
 4. Il punteggio è una stima lineare.
@@ -79,7 +79,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 
 ## 6. Backlog proposto (in ordine)
 **Fase 1 — qualità dei contenuti**
-- [ ] Riequilibrare la lunghezza delle opzioni nelle 75 domande segnalate (accorciare la giusta, allungare i distrattori), senza cambiare il significato.
+- [x] Riequilibrare la lunghezza delle opzioni (accorciare la giusta, allungare i distrattori), senza cambiare il significato. → `docs/specs/002-option-balance.md`
 - [x] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID. → `docs/specs/001-stable-ids.md`
 - [ ] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento.
 - [ ] Portare ogni argomento ad almeno 10 domande; arrivare a 350–400 domande.

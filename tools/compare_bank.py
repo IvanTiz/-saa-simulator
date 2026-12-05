@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Compare public/bank.json with its version at a git ref (default: main).
+
+Usage: python3 tools/compare_bank.py [git-ref]
+Exit code 0 = OK, 1 = errors found.
+
+Used when rewriting existing questions (docs/specs/002-option-balance.md): the
+structure of every question must stay the same, so these are errors:
+  - an id removed or added
+  - domain, topic or answers changed
+  - number of options changed
+Modified questions without refs, or with an unchanged `updated`, are warnings.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ref = sys.argv[1] if len(sys.argv) > 1 else "main"
+
+old_text = subprocess.run(
+    ["git", "show", f"{ref}:public/bank.json"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True
+).stdout
+old = {q["id"]: q for q in json.loads(old_text)}
+new = {q["id"]: q for q in json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))}
+
+errors, warnings, changed = [], [], []
+for qid in sorted(old.keys() - new.keys()):
+    errors.append(f"{qid}: removed")
+for qid in sorted(new.keys() - old.keys()):
+    errors.append(f"{qid}: added")
+
+CONTENT = ("question", "options", "explanation", "refs")
+for qid in sorted(old.keys() & new.keys()):
+    a, b = old[qid], new[qid]
+    for field in ("domain", "topic", "answers"):
+        if a.get(field) != b.get(field):
+            errors.append(f"{qid}: {field} changed {a.get(field)!r} -> {b.get(field)!r}")
+    if len(a.get("options", [])) != len(b.get("options", [])):
+        errors.append(f"{qid}: number of options changed")
+    if any(a.get(f) != b.get(f) for f in CONTENT):
+        changed.append(qid)
+        if not b.get("refs"):
+            warnings.append(f"{qid}: modified without refs")
+        if a.get("updated") == b.get("updated"):
+            warnings.append(f"{qid}: modified but 'updated' not changed")
+
+print(f"compared with {ref}: {len(changed)} question(s) modified")
+for w in warnings:
+    print("WARN ", w)
+for e in errors:
+    print("ERROR", e)
+print("OK" if not errors else f"{len(errors)} error(s)")
+sys.exit(1 if errors else 0)

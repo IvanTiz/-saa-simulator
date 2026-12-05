@@ -11,6 +11,8 @@ python3 -m http.server 8791 --directory public
 ## Controlli
 ```bash
 python3 tools/validate.py          # integrità e qualità della banca domande
+python3 tools/compare_bank.py main # struttura delle domande invariata rispetto a main
+python3 tools/check_refs.py        # gli URL in refs sono pagine reali (serve la rete)
 python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richiede playwright)
 python3 tests/migration_test.py    # migrazione dei progressi in localStorage (richiede playwright)
 ```

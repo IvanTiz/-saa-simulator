@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Check that every `refs` URL in public/bank.json points to a real page.
+
+Usage: python3 tools/check_refs.py
+Exit code 0 = OK, 1 = broken URLs found. Needs network access (uses curl).
+
+docs.aws.amazon.com answers HTTP 200 even for pages that do not exist: it serves
+a small JavaScript stub that redirects to the guide's home page. A plain status
+check is therefore not enough, so the stub (marker "myDefaultPage") counts as broken.
+"""
+import json
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
+
+used_by = defaultdict(list)
+for q in bank:
+    for url in q.get("refs", []):
+        used_by[url].append(q["id"])
+
+bad = []
+for url in sorted(used_by):
+    out = subprocess.run(
+        ["curl", "-s", "-L", "--max-time", "30", "-w", "\n%{http_code}", url],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    ).stdout
+    body, _, code = out.rpartition("\n")
+    if code == "200" and "myDefaultPage" in body:
+        code = "200 (redirect stub: page does not exist)"
+    if code != "200":
+        bad.append((url, code))
+
+print(f"{len(used_by)} distinct URL(s) in refs")
+for url, code in bad:
+    print(f"ERROR {code} {url} (used by {', '.join(used_by[url])})")
+print("OK" if not bad else f"{len(bad)} broken URL(s)")
+sys.exit(1 if bad else 0)

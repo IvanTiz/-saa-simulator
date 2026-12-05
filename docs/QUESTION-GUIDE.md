@@ -7,7 +7,12 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 - **Qualificatori espliciti** quando servono: *MOST cost-effective*, *LEAST operational overhead*, *MOST secure*, *highest availability*. Sono loro a decidere tra due risposte tecnicamente valide.
 - **Una sola risposta difendibile.** Se due opzioni sono entrambe corrette, aggiungi un vincolo allo scenario.
 - **Distrattori reali:** ogni opzione sbagliata è un servizio o una configurazione **che esiste**, usata nel posto sbagliato (es. Vault Lock in governance invece che compliance, AWS RAM per condividere tra Region). Mai funzionalità inventate.
-- **Opzioni di lunghezza e tono simili.** La giusta non deve essere la più lunga, la più precisa o l'unica con il nome del servizio completo.
+- **Opzioni di lunghezza e tono simili.** La giusta non deve essere la più lunga, la più precisa o l'unica con il nome del servizio completo. `validate.py` lo misura (spec 002):
+  - **R1** (risposta singola): WARN se la giusta supera di oltre 1,2 volte la più lunga delle sbagliate.
+  - **R2** ("Choose two"): WARN se la più corta delle due giuste supera di oltre 1,2 volte la più lunga delle sbagliate.
+  - **R3** (banca): la giusta è l'opzione più lunga in una quota di domande tra il 15% e il 30% (a caso sarebbe circa il 25%). Sotto il 15% l'indizio si rovescia: "scegli la più corta".
+  - **R4**: WARN se un distrattore è lungo meno di un terzo della giusta (es. "DAX" contro una frase di 45 caratteri).
+  - Un'eccezione motivata va in `LENGTH_OK` dentro `validate.py`, con il motivo.
 - **Niente indizi nel testo** (non scrivere "gateway endpoints cannot be used from on premises" se la domanda chiede proprio questo).
 - **"Choose two":** 5 opzioni, 2 corrette, testo che termina con "(Choose two.)".
 - **Lingua:** inglese, nomi ufficiali dei servizi ("Amazon S3 Glacier Deep Archive", "AWS IAM Identity Center").
@@ -18,6 +23,15 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 - `refs`: gli URL della documentazione ufficiale AWS usati per verificare i fatti della domanda.
 - Formato completo in `docs/SPEC.md` §4.
 
+## Riequilibrare le opzioni di una domanda
+1. **Accorcia la giusta**: i dettagli che servono solo a renderla "completa" vanno nella spiegazione; usa il nome breve ufficiale se esiste.
+2. **Allunga i distrattori** allo stesso livello di dettaglio: servizio + come lo si userebbe, plausibile ma sbagliato per un motivo preciso.
+3. **Verifica** sulla documentazione AWS che la giusta resti giusta e che ogni distrattore sia davvero sbagliato.
+4. Aggiorna `refs` e `updated`, poi esegui `validate.py`, `compare_bank.py main` e `check_refs.py`.
+
+Esempio (`q-0241`). Prima: "DynamoDB Standard-Infrequent Access table class" contro "DAX", "Global tables", "Strongly consistent reads". Dopo:
+> A. Switch to the DynamoDB Standard-IA table class · B. Add a DAX cluster in front of the table to cache reads · C. Convert the table to a global table in a cheaper Region · D. Switch reads to strongly consistent reads to reduce RCUs
+
 ## Spiegazione (campo `explanation`)
 1. Perché la risposta corretta soddisfa i requisiti, citando il vincolo decisivo.
 2. Perché ciascuna alternativa non va (una frase per distrattore).
@@ -27,6 +41,8 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 - Fonte ufficiale per ogni numero o limite (docs.aws.amazon.com, pagine prodotto e prezzi aws.amazon.com, What's New).
 - Controlla che il servizio non sia dismesso o chiuso ai nuovi clienti.
 - Esegui `python3 tools/validate.py` e risolvi errori e nuovi WARN.
+- Esegui `python3 tools/check_refs.py`: docs.aws.amazon.com risponde 200 anche per le pagine che non esistono (una pagina di reindirizzamento), quindi un URL va controllato, non solo aperto.
+- Se hai modificato domande esistenti: `python3 tools/compare_bank.py main` (stessi id, risposte, dominio e argomento).
 
 ## Esempio buono
 > A company must copy 200 TB from an on-premises NFS share to Amazon S3 over its 10 Gbps Direct Connect link, with scheduling, integrity checks and minimal scripting. What should be used?
