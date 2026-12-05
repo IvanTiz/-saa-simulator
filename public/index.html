@@ -110,6 +110,9 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5p
 .exp{margin-top:16px;border-left:4px solid var(--co2);background:var(--zone);padding:14px 16px;border-radius:0 10px 10px 0;font-size:15px}
 .exp>b{display:block;margin-bottom:4px}
 .exp .ref{margin-top:10px;font-size:14px;color:var(--mute)}
+.exp .src{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;font-size:14px;min-width:0}
+.exp .src>span{color:var(--mute);font-weight:600}
+.exp .src a{display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere;min-width:0;max-width:100%}
 .exp details{margin-top:10px}
 .exp summary{cursor:pointer;font-weight:600;color:var(--co2);min-height:32px;display:flex;align-items:center}
 .ctrl{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0;align-items:center}
@@ -317,7 +320,13 @@ function optsHTML(it,reveal){
     if(reveal){if(q.answers.includes(k))c+=" ok";else if(it.sel.includes(k))c+=" no"}else if(it.sel.includes(k))c+=" sel";
     return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${it.sel.includes(k)}"><span class="k">${L[p]}</span><span>${esc(q.options[k])}</span></button>`}).join("");
 }
-function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${refHTML(q.topic)}`}
+// Readable label for a refs URL: "lambda › configuration-memory", "aws.amazon.com › lambda/pricing".
+const srcLabel=u=>{try{const x=new URL(u),p=x.pathname.split("/").filter(Boolean);
+  if(x.hostname==="docs.aws.amazon.com"&&p.length>1)return `${p[0]} › ${p[p.length-1].replace(/\.html$/,"")}`;
+  return p.length?`${x.hostname} › ${p.join("/")}`:x.hostname}catch(e){return u}};
+const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
+  return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`};
+function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${srcHTML(q)}${refHTML(q.topic)}`}
 function render(){
   const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
   $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);

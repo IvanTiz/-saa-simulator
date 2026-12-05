@@ -6,10 +6,14 @@ Run:           python3 -m http.server 8791 --directory public   (in another term
                python3 tests/smoke_test.py
 """
 import asyncio
+import json
 import sys
+from pathlib import Path
 from playwright.async_api import async_playwright
 
 URL = "http://localhost:8791/index.html"
+BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
+LONGEST_REF = max((u for q in BANK for u in q["refs"]), key=len)
 
 
 async def main() -> int:
@@ -44,7 +48,39 @@ async def main() -> int:
                 verdict = await page.evaluate("document.querySelector('#exp b')?.textContent || ''")
                 if not verdict.startswith(("Corretta", "Sbagliata")):
                     failures.append(f"[{scheme}] q{n}: no verdict shown")
+                links = await page.evaluate("""[...document.querySelectorAll('#exp .src a')].map(a => ({
+                    href: a.href, target: a.target, rel: a.rel, h: a.getBoundingClientRect().height}))""")
+                if not links:
+                    failures.append(f"[{scheme}] q{n}: no 'Fonte' link under the explanation")
+                for a in links:
+                    if not a["href"].startswith("https://") or a["target"] != "_blank" or "noopener" not in a["rel"]:
+                        failures.append(f"[{scheme}] q{n}: bad source link {a}")
+                    if a["h"] < 44:
+                        failures.append(f"[{scheme}] q{n}: source link {a['h']:.0f}px high (< 44)")
                 await page.tap("#next")
+
+            # 360 px: the 'Fonte' row of EVERY question must fit inside the explanation box.
+            await page.set_viewport_size({"width": 360, "height": 780})
+            need = 1 if await page.evaluate("document.querySelector('#qMulti').classList.contains('hide')") else 2
+            opts = await page.query_selector_all("#opts .opt")
+            for idx in range(need):
+                await opts[idx].tap()
+            await page.tap("#check")  # the explanation box must be visible, or widths are all 0
+            # Worst case: a link whose text is the longest raw URL in the bank (longer than any label).
+            too_wide = await page.evaluate("""(longest) => {
+                const row = document.querySelector('#exp .src');
+                if (!row || row.clientWidth === 0) return 'Fonte row not visible';
+                const a = row.querySelector('a').cloneNode(); a.textContent = longest; row.appendChild(a);
+                const box = document.querySelector('#exp');
+                const res = (row.scrollWidth > row.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1)
+                    ? `overflow: row ${row.scrollWidth}/${row.clientWidth}, box ${box.scrollWidth}/${box.clientWidth}` : '';
+                a.remove();
+                return res;
+            }""", LONGEST_REF)
+            if too_wide:
+                failures.append(f"[{scheme}] 360px: {too_wide}")
+            if await page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+                failures.append(f"[{scheme}] 360px: horizontal page scroll")
             failures += [f"[{scheme}] page error: {e}" for e in errors]
             await ctx.close()
         await browser.close()

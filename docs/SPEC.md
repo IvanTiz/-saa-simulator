@@ -18,7 +18,7 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 **Home**
 - Riquadro con i numeri dell'esame e la dimensione della banca.
 - **Esame completo:** 65 domande, timer (rosso sotto i 10 minuti, consegna automatica a 0), domande da segnare, navigatore a griglia, consegna con conferma.
-- **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, argomento, pagine della dispensa e il riquadro "Diagram and review notes".
+- **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, i link "Fonte" alla documentazione AWS della domanda (spec 004; anche nella revisione dell'esame e nel ripasso), argomento, pagine della dispensa e il riquadro "Diagram and review notes".
 - **Ripassa errori:** solo le domande sbagliate; una domanda esce dalla lista quando la indovini.
 - **Argomenti da ripassare:** i 5 argomenti con la percentuale più bassa (minimo 3 risposte).
 - **Storico:** ultimi tentativi con data, modalità, corrette e punteggio stimato.
@@ -82,7 +82,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 - [x] Riequilibrare la lunghezza delle opzioni (accorciare la giusta, allungare i distrattori), senza cambiare il significato. → `docs/specs/002-option-balance.md`
 - [x] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID. → `docs/specs/001-stable-ids.md`
 - [x] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento. → `docs/specs/003-question-refs.md`
-- [ ] Mostrare i `refs` della domanda nell'app (link "Fonte" sotto la spiegazione).
+- [x] Mostrare i `refs` della domanda nell'app (link "Fonte" sotto la spiegazione). → `docs/specs/004-source-links.md`
 - [ ] Portare ogni argomento ad almeno 10 domande; arrivare a 350–400 domande.
 
 **Fase 2 — app**
