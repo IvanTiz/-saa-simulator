@@ -40,7 +40,8 @@ Così ci si allena a riconoscere il servizio dalla parola chiave, non a leggere 
 | 1 | s3: 32 domande, 50–72 parole | fatto |
 | 2 | msg: 32 domande, 50–68 parole | fatto |
 | 3 | db e ddb: 37 domande, 48–70 parole | fatto |
-| 4+ | circa 35 domande ciascuno, per argomento, fino a coprire la banca | da fare |
+| 4 | ec2 ed edge: 41 domande, 48–70 parole | fatto |
+| 5+ | circa 35 domande ciascuno, per argomento, fino a coprire la banca | da fare |
 
 ## 6. Note di implementazione
 - `validate.py` stampa la riga `scenario:` con la media delle parole per testo e quante domande hanno almeno 50 parole (dopo il blocco 0: media 28, 10/350).
