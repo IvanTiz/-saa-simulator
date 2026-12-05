@@ -3492,10 +3492,11 @@
   "answers": [
    1
   ],
-  "explanation": "EBS volumes are AZ-scoped and persist independently of the instance lifecycle; to move one, snapshot it and create a volume in the other AZ. Snapshots (incremental) are Regional and can be copied across Regions.",
+  "explanation": "EBS volumes are AZ-scoped and persist independently of the instance lifecycle; to move one, snapshot it and create a volume in the other AZ. Snapshots (incremental) are Regional and can be copied across Regions. Note: EBS multi-AZ volumes, launched on November 30, 2026, replicate synchronously across two AZs; for the exam, an EBS volume lives in one AZ.",
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html",
-   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
   ],
   "updated": "2026-12-05"
  },
@@ -4826,9 +4827,10 @@
   "answers": [
    0
   ],
-  "explanation": "RDS Reserved Instances offer significant discounts for steady 1- or 3-year usage. Spot is not available for RDS, and stopping a 24/7 production database is not an option.",
+  "explanation": "RDS Reserved Instances offer significant discounts for steady 1- or 3-year usage. Spot is not available for RDS, and stopping a 24/7 production database is not an option. Database Savings Plans (since December 2025) are a flexible alternative with a 1-year term across database services; Reserved Instances also offer a 3-year term.",
   "refs": [
-   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html",
+   "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
   ],
   "updated": "2026-12-05"
  },
@@ -6410,6 +6412,670 @@
   "explanation": "DynamoDB spreads data and traffic by partition key; a key with few distinct values concentrates writes on a few partitions (a hot partition). A key with many distinct values, accessed uniformly, spreads the load. DAX caches reads, not writes.",
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0318",
+  "domain": 1,
+  "topic": "sec",
+  "question": "An IAM policy grants a role kms:Decrypt on a customer managed KMS key, but calls are denied. The key was created with a custom key policy that lists only the key administrators. What is the MOST likely cause?",
+  "options": [
+   "The key policy doesn't let IAM policies grant access",
+   "KMS keys can be used only by the account root user",
+   "Automatic key rotation is turned off for this key",
+   "The role also needs an SCP that allows kms:Decrypt"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Every KMS key has a key policy. IAM policies can grant access to a KMS key only if the key policy allows it, which the default key policy does with a statement for the account. A custom policy without that statement makes IAM permissions ineffective. SCPs never grant permissions.",
+  "refs": [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0319",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A new mobile app needs its own user directory with sign-up, sign-in, password recovery and optional MFA for its customers, without running any servers. What should be used?",
+  "options": [
+   "IAM users created for each customer",
+   "An Amazon Cognito user pool",
+   "AWS IAM Identity Center",
+   "AWS Directory Service for Microsoft AD"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A Cognito user pool is a managed user directory for web and mobile app authentication, with sign-up, sign-in, MFA and account recovery. Identity pools then exchange tokens for AWS credentials if needed. IAM Identity Center is for workforce access to AWS accounts and applications.",
+  "refs": [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0320",
+  "domain": 1,
+  "topic": "s3",
+  "question": "Partners from other accounts upload objects to a company bucket. Some uploaded objects are owned by the uploading account, so the company cannot control access to them with its bucket policy. What should be configured?",
+  "options": [
+   "S3 Object Ownership set to Bucket owner enforced",
+   "An ACL granting FULL_CONTROL on every object",
+   "S3 Versioning with MFA Delete on the bucket",
+   "S3 Object Lock in governance mode"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Object Ownership set to Bucket owner enforced (the default for new buckets), ACLs are disabled and the bucket owner automatically owns every object, so access is managed only with policies. Asking every uploader to set ACLs is error-prone.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0321",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A security team must send a copy of the network packets of selected EC2 instances to an intrusion detection appliance for content inspection. What should be used?",
+  "options": [
+   "VPC Flow Logs sent to CloudWatch Logs",
+   "VPC Traffic Mirroring",
+   "AWS CloudTrail data events",
+   "Amazon GuardDuty findings"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Traffic Mirroring copies network traffic from elastic network interfaces and sends it to out-of-band security and monitoring appliances for content inspection. Flow Logs record only metadata (addresses, ports, accept/reject), not packet contents.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0322",
+  "domain": 1,
+  "topic": "sec",
+  "question": "GuardDuty reported unusual API calls from an IAM role. The security team wants to analyze related activity and visualize the relationships between resources to find the root cause, without building its own log pipeline. What should be used?",
+  "options": [
+   "Amazon Detective",
+   "Amazon Inspector",
+   "AWS Trusted Advisor",
+   "AWS Artifact"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Detective automatically collects log data and uses analytics and visualizations to help investigate security findings and identify their root cause. Inspector scans for vulnerabilities, and Artifact provides compliance reports.",
+  "refs": [
+   "https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0323",
+  "domain": 1,
+  "topic": "sec",
+  "question": "An auditor asks for AWS's own SOC 2 report and PCI DSS attestation of compliance to complete a vendor assessment. Where can the company download these documents?",
+  "options": [
+   "AWS Artifact",
+   "AWS Audit Manager",
+   "AWS Security Hub",
+   "AWS Config"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Artifact provides on-demand downloads of AWS security and compliance reports, such as SOC reports and PCI attestations, and of certifications from accreditation bodies. Audit Manager collects evidence about your own use of AWS.",
+  "refs": [
+   "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0324",
+  "domain": 1,
+  "topic": "ddb",
+  "question": "A compliance checklist asks how to enable encryption at rest for a new DynamoDB table that stores customer data. Which statement is correct?",
+  "options": [
+   "Encryption at rest must be enabled when creating the table",
+   "All DynamoDB table data is always encrypted at rest",
+   "Only tables with a customer managed key are encrypted",
+   "Encryption at rest requires a DAX cluster"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "DynamoDB encrypts all user data at rest by default, using keys in AWS KMS. You can choose an AWS owned key (default), an AWS managed key or a customer managed key, but encryption itself cannot be turned off.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/EncryptionAtRest.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0325",
+  "domain": 1,
+  "topic": "msg",
+  "question": "A Lambda function must write items to a DynamoDB table. What is the recommended way to give the function this permission?",
+  "options": [
+   "Store an IAM user's access keys in environment variables",
+   "Grant dynamodb:PutItem in the function's execution role",
+   "Add a resource-based policy to the DynamoDB table only",
+   "Run the function in a VPC with a DynamoDB endpoint"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A Lambda function's execution role is the IAM role it assumes when it runs; grant it least-privilege permissions such as dynamodb:PutItem on the table. Lambda provides temporary credentials for the role automatically, so no keys are stored.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0326",
+  "domain": 1,
+  "topic": "iac",
+  "question": "Applications need encrypted configuration values, such as service endpoints and account identifiers, stored centrally in a hierarchy and read at runtime. Automatic rotation is not needed and cost should be minimal. What should be used?",
+  "options": [
+   "Parameter Store SecureString parameters",
+   "Secrets Manager secrets with automatic rotation",
+   "An encrypted S3 object read when the app boots",
+   "Environment variables baked into the AMI"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Parameter Store SecureString parameters store configuration values encrypted with AWS KMS in a hierarchy. AWS recommends Secrets Manager for secrets such as database credentials that need rotation; for plain encrypted configuration, Parameter Store is simpler and cheaper.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0327",
+  "domain": 1,
+  "topic": "msg",
+  "question": "An internal REST API on API Gateway must be callable only from applications inside the company VPC and never from the internet. What should be used?",
+  "options": [
+   "An edge-optimized API with a WAF IP rule",
+   "A Regional API with a usage plan and API keys",
+   "A private API reached through an interface VPC endpoint",
+   "A Regional API behind a CloudFront distribution"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "A private REST API is callable only from within a VPC, through an interface VPC endpoint for API Gateway (AWS PrivateLink); a resource policy restricts which VPCs or endpoints can invoke it. API keys identify clients but do not keep the API off the internet.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0328",
+  "domain": 1,
+  "topic": "edge",
+  "question": "A team requests a public ACM certificate in eu-west-1 for www.example.com, but it does not appear when they configure an alternate domain name on their CloudFront distribution. What should they do?",
+  "options": [
+   "Request or import the certificate in us-east-1",
+   "Wait for the certificate to replicate to all Regions",
+   "Upload the certificate to the S3 origin bucket",
+   "Use an ALB in eu-west-1 to terminate HTTPS"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "To use an ACM certificate with CloudFront, the certificate must be requested or imported in the US East (N. Virginia) Region (us-east-1). ACM certificates are Regional and are not replicated automatically.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0329",
+  "domain": 1,
+  "topic": "iam",
+  "question": "An SCP that denies s3:DeleteBucket is attached to the root of an organization. An administrator in the management account can still delete buckets in that account. Why?",
+  "options": [
+   "SCPs apply only to IAM users, not to roles",
+   "SCPs never restrict the management account",
+   "The SCP must also be attached to each IAM user",
+   "SCPs take 24 hours to propagate to all accounts"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "SCPs affect only member accounts; users and roles in the management account are never restricted by them. This is one reason to keep workloads out of the management account.",
+  "refs": [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0330",
+  "domain": 1,
+  "topic": "ec2",
+  "question": "After a penetration test, the security team wants to reduce the risk that a server-side request forgery (SSRF) flaw in a web application exposes the instance role credentials from the instance metadata service. What should be done?",
+  "options": [
+   "Require IMDSv2 (session tokens) on the instances",
+   "Move the instances to a private subnet",
+   "Disable the instance profile on the instances",
+   "Allow only port 443 in the security group"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IMDSv2 is session-oriented: callers must first obtain a token with a PUT request and send it with each metadata request, which adds defense in depth against SSRF and open-proxy issues. Requiring it (HttpTokens=required) disables IMDSv1. Removing the instance profile would break the application.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+   "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0331",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A downstream consumer of an SQS standard queue may be offline for up to 10 days during a planned migration. Messages must not be lost. The queue uses default settings. What should be done?",
+  "options": [
+   "Increase the message retention period to 14 days",
+   "Increase the visibility timeout to 12 hours",
+   "Enable long polling with a 20-second wait time",
+   "Add a dead-letter queue with maxReceiveCount 1"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "By default SQS keeps messages for 4 days; the retention period can be set from 60 seconds up to 14 days. With 14 days, messages survive the 10-day outage. Visibility timeout and long polling do not change how long messages are kept.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0332",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company fears that a compromised administrator account could delete both production data and its backups. Backups are made with AWS Backup. What adds the MOST protection?",
+  "options": [
+   "Copy recovery points to a vault in a separate backup account",
+   "Back up more frequently to the same vault",
+   "Store backups in the same account in another Region",
+   "Tag all recovery points as protected"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Backup cross-account copies place recovery points in a vault owned by another account in the organization, so credentials compromised in the production account cannot delete them. Combine with Vault Lock for immutability.",
+  "refs": [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0333",
+  "domain": 2,
+  "topic": "ebs",
+  "question": "Which statement about the durability of a standard (single-AZ) Amazon EBS volume is correct?",
+  "options": [
+   "Its data is replicated across three Regions",
+   "Its data is replicated within its Availability Zone",
+   "Its data is stored on a single physical disk",
+   "Its data survives the loss of its whole AZ"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A standard EBS volume is automatically replicated within its Availability Zone to protect against the failure of a single component, but it does not survive the loss of the whole AZ; use snapshots (stored Regionally) for that. Note: EBS multi-AZ volumes, launched on November 30, 2026, replicate synchronously across two AZs; exam material written before then describes only single-AZ volumes.",
+  "refs": [
+   "https://aws.amazon.com/ebs/features/",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0334",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A Step Functions workflow calls a third-party API that sometimes fails with transient errors. The workflow should retry automatically with increasing waits before giving up. What should be configured?",
+  "options": [
+   "A Retry field with an exponential BackoffRate",
+   "A Wait state that always waits for 10 minutes",
+   "A Parallel state that calls the API twice",
+   "An Express workflow instead of Standard"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Task states can define a Retry field; BackoffRate multiplies the retry interval after each attempt (exponential backoff), and MaxAttempts limits the number of retries. A Catch field can then handle the error if all retries fail.",
+  "refs": [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0335",
+  "domain": 2,
+  "topic": "cont",
+  "question": "A new version of an ECS service fails to start, and the deployment keeps launching failing tasks. The team wants ECS to detect the failed deployment and return to the last working version automatically. What should be enabled?",
+  "options": [
+   "Deployment circuit breaker with rollback",
+   "Service auto scaling on average CPU",
+   "The Fargate Spot capacity provider",
+   "Container Insights enabled on the cluster"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The ECS deployment circuit breaker detects deployments that cannot reach a steady state and, with rollback enabled, automatically returns the service to the last deployment that completed successfully.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0336",
+  "domain": 2,
+  "topic": "ddb",
+  "question": "An ElastiCache for Valkey cluster stores user sessions. If the primary node or its AZ fails, a replica must take over automatically with minimal downtime. What should be configured?",
+  "options": [
+   "Multi-AZ with automatic failover",
+   "A larger node type for the primary",
+   "Daily automatic backups to S3",
+   "All nodes placed in one AZ"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Multi-AZ enabled, ElastiCache detects a primary failure and automatically promotes a read replica, ideally in another AZ, to primary. Backups restore data but do not keep the cache available.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0337",
+  "domain": 2,
+  "topic": "s3",
+  "question": "A global application reads and writes data through S3 buckets replicated in two Regions. During a Regional disruption, the team wants to shift S3 request traffic to the other Region within minutes using a single global endpoint. What should be used?",
+  "options": [
+   "S3 Multi-Region Access Points",
+   "S3 Transfer Acceleration endpoints",
+   "A Route 53 alias record to each bucket",
+   "CloudFront origin failover for writes"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Multi-Region Access Points give one global endpoint for buckets in several Regions; their failover controls shift S3 request traffic between Regions within minutes. Transfer Acceleration only speeds transfers to a single bucket.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0338",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A team tries to create an internet-facing Application Load Balancer using a single public subnet in one AZ, and the console does not allow it. Why?",
+  "options": [
+   "ALBs need subnets in two or more AZs",
+   "An ALB must be created in a private subnet",
+   "An ALB requires a NAT gateway in each subnet",
+   "An ALB can only use subnets with IPv6 enabled"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Application Load Balancer must have subnets in at least two Availability Zones (each subnet in a different AZ), which keeps the load balancer itself highly available. Internet-facing ALBs use public subnets.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0339",
+  "domain": 2,
+  "topic": "db",
+  "question": "A developer ran a faulty UPDATE on an Aurora MySQL production cluster 20 minutes ago. The team wants to return the cluster to the state just before the mistake as fast as possible, without restoring from a backup. Backtrack is enabled. What should be done?",
+  "options": [
+   "Backtrack the cluster to a time before the UPDATE",
+   "Restore a new cluster from the last snapshot",
+   "Promote an Aurora Replica to be the writer",
+   "Fail over to the Aurora global secondary Region"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Aurora MySQL Backtrack rewinds the DB cluster to a specific time without restoring data from a backup, which is much faster than a point-in-time restore. Replicas and global secondaries already contain the faulty change.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0340",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A CloudFront distribution has a low cache hit ratio. The cache key includes all request headers, cookies and query strings, although the origin's responses do not depend on most of them. What improves the hit ratio?",
+  "options": [
+   "Include only the values the origin needs in the cache key",
+   "Lower the minimum TTL of the cache behavior to 0",
+   "Add a second origin to the distribution",
+   "Enable field-level encryption on the distribution"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Every value in the cache key creates separate cached copies. Forwarding and caching on only the headers, cookies and query string parameters that change the response increases the proportion of requests served from the edge.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0341",
+  "domain": 3,
+  "topic": "msg",
+  "question": "Five independent applications read the same Kinesis data stream with the standard GetRecords API and fall behind because they share each shard's read throughput. What should be used so each consumer gets its own throughput?",
+  "options": [
+   "Enhanced fan-out consumers",
+   "A longer data retention period",
+   "Amazon Data Firehose for each app",
+   "Smaller records from producers"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With enhanced fan-out, each registered consumer receives up to 2 MB per second per shard of dedicated throughput, so consumers no longer compete for the shared read limit. Longer retention only keeps data longer.",
+  "refs": [
+   "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0342",
+  "domain": 3,
+  "topic": "msg",
+  "question": "A Java 21 Lambda function behind API Gateway has multi-second cold starts because of framework initialization. The team wants to cut start-up latency without paying to keep environments warm all the time. What should be used?",
+  "options": [
+   "Lambda SnapStart",
+   "Provisioned concurrency",
+   "A larger memory setting only",
+   "Reserved concurrency"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "SnapStart initializes the function once, takes a snapshot of the initialized execution environment and resumes new environments from it, reducing start-up latency for supported Java, Python and .NET runtimes. Provisioned concurrency also removes cold starts but you pay for the environments kept ready.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0343",
+  "domain": 3,
+  "topic": "s3",
+  "question": "An analytics job downloads very large objects from S3 and is limited by the throughput of a single connection. How can download throughput be increased?",
+  "options": [
+   "Parallel byte-range fetches",
+   "Enable S3 Versioning on the bucket",
+   "Move the objects to S3 Standard-IA",
+   "Turn on S3 server access logging"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Byte-range fetches (the Range HTTP header) let a client download different parts of the same object over concurrent connections, increasing aggregate throughput, similar to multipart upload for writes.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-guidelines.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0344",
+  "domain": 3,
+  "topic": "db",
+  "question": "An Aurora PostgreSQL cluster serves a reporting workload whose read traffic varies widely during the day. The team wants read capacity to follow demand automatically. What should be configured?",
+  "options": [
+   "Aurora Auto Scaling of replicas",
+   "A larger writer instance class",
+   "Multi-AZ on the writer instance",
+   "RDS Proxy in front of the writer"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Aurora Auto Scaling adds or removes Aurora Replicas with a scaling policy, for example one that keeps the replicas' average CPU utilization near a target, and the reader endpoint spreads connections across them. A larger writer does not add read capacity elastically.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0345",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A versioned bucket's storage cost keeps growing because overwritten and deleted objects keep all their old versions. Old versions are needed for 30 days only. What should be configured?",
+  "options": [
+   "Expire noncurrent versions after 30 days",
+   "Suspend versioning on the bucket every month",
+   "Move current versions to Glacier Deep Archive",
+   "Enable S3 Intelligent-Tiering on the bucket"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A Lifecycle rule with NoncurrentVersionExpiration permanently deletes noncurrent (previous) versions after the chosen number of days, while current versions stay untouched. Suspending versioning does not remove existing versions.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0346",
+  "domain": 4,
+  "topic": "ec2",
+  "question": "A company has chosen a Compute Savings Plan for its steady workload and has cash available. Which payment option gives the lowest prices for the same term?",
+  "options": [
+   "No Upfront",
+   "Partial Upfront",
+   "All Upfront",
+   "Monthly On-Demand"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "Savings Plans can be paid All Upfront, Partial Upfront or No Upfront. All Upfront gives the lowest prices, charging the whole commitment in one payment; No Upfront charges it monthly.",
+  "refs": [
+   "https://aws.amazon.com/savingsplans/faq/",
+   "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0347",
+  "domain": 4,
+  "topic": "mon",
+  "question": "CloudWatch Logs storage costs keep growing. Application logs are needed for troubleshooting for 30 days only, but log groups were created with default settings. What should be done?",
+  "options": [
+   "Set a 30-day retention period on the log groups",
+   "Enable log group deletion protection",
+   "Turn on detailed monitoring for EC2",
+   "Create a metric filter on each log group"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "By default, CloudWatch Logs keeps log data indefinitely. Setting a retention period on each log group (or an account-level retention policy) deletes older events automatically. Export logs to S3 first if long-term archives are required.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0348",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A sandbox account must not keep launching new resources once its monthly budget is exceeded, and this must happen automatically. What should be configured?",
+  "options": [
+   "An AWS Budgets action that applies an SCP",
+   "A Cost Explorer report sent by email",
+   "A Cost Anomaly Detection monitor",
+   "A CloudWatch billing alarm only"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Budgets actions run automatically (or after approval) when a budget threshold is exceeded, applying an IAM policy or an SCP, or stopping specific EC2 or RDS instances. Reports and alarms only notify.",
+  "refs": [
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0349",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A team wants data-driven evidence of when objects in a bucket stop being accessed frequently, to decide when a Lifecycle rule should move them from S3 Standard to S3 Standard-IA. What should be used?",
+  "options": [
+   "S3 Storage Class Analysis",
+   "S3 server access logs only",
+   "S3 Inventory reports only",
+   "Amazon Macie discovery jobs"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Storage Class Analysis observes access patterns of objects in S3 Standard and helps determine when to transition less frequently accessed data to Standard-IA. Inventory lists objects but does not analyze access.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0350",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company runs Aurora, RDS and DynamoDB with steady overall usage, and plans to move some workloads between engines during the next year. It wants a commitment discount that follows the usage across these services. What should it buy?",
+  "options": [
+   "RDS Reserved Instances for each instance",
+   "Database Savings Plans",
+   "EC2 Instance Savings Plans",
+   "DynamoDB reserved capacity only"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Database Savings Plans (available since December 2025) apply a 1-year $/hour commitment across Aurora, RDS, DynamoDB and other AWS database services, so the discount follows usage when workloads change engine. Reserved Instances are tied to a specific engine and instance.",
+  "refs": [
+   "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+   "https://aws.amazon.com/about-aws/whats-new/2025/12/database-savings-plans-savings/"
   ],
   "updated": "2026-12-05"
  }
