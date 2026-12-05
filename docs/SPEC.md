@@ -36,18 +36,23 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 
 ## 4. Modello dati
 ### bank.json
-Array di domande; ogni domanda è un array posizionale:
+Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-stable-ids.md`):
 ```json
-[2, "msg", "An order service calls …?", ["opt A", "opt B", "opt C", "opt D"], [0], "Explanation …"]
+{ "id": "q-0001", "domain": 2, "topic": "msg", "question": "An order service calls …?",
+  "options": ["opt A", "opt B", "opt C", "opt D"], "answers": [0],
+  "explanation": "Explanation …", "refs": ["https://docs.aws.amazon.com/…"], "updated": "2026-12-04" }
 ```
-| Pos | Campo | Note |
-|---|---|---|
-| 0 | domain | 1–4 |
-| 1 | topic | chiave in topics.json |
-| 2 | question | inglese; le multi-answer finiscono con "(Choose two.)" |
-| 3 | options | 4 (single) o 5 (multi) |
-| 4 | answers | indici delle risposte corrette |
-| 5 | explanation | inglese; perché la giusta è giusta e le altre no |
+| Campo | Note |
+|---|---|
+| id | `q-NNNN`, unico, **non si cambia e non si riusa** (anche dopo una cancellazione); il prossimo libero lo stampa `validate.py` |
+| domain | 1–4 |
+| topic | chiave in topics.json |
+| question | inglese; le multi-answer finiscono con "(Choose two.)" |
+| options | 4 (single) o 5 (multi) |
+| answers | indici (in `options`) delle risposte corrette |
+| explanation | inglese; perché la giusta è giusta e le altre no |
+| refs | facoltativo; URL `https` su docs.aws.amazon.com o aws.amazon.com |
+| updated | data ISO dell'ultima modifica sostanziale |
 
 ### topics.json
 ```json
@@ -61,12 +66,13 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 | Chiave | Contenuto |
 |---|---|
 | `saa_hist` | ultimi 30 tentativi `{t, m, c, n, s}` |
-| `saa_wrong` | indici delle domande sbagliate |
+| `saa_wrong` | `id` delle domande sbagliate (gli id non più presenti nella banca vengono ignorati) |
+| `saa_ver` | versione del formato dei dati locali; `2` = `saa_wrong` con id. Senza, all'avvio gli indici della v1 vengono convertiti in id |
 | `saa_topic` | `{topic: {c, n}}` corrette / risposte per argomento |
 
 ## 5. Problemi noti
 1. **75 domande** hanno la risposta corretta molto più lunga delle altre (vedi i WARN di `tools/validate.py`): all'esame vero le opzioni hanno lunghezze simili, quindi qui la lunghezza tradisce la risposta.
-2. Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.
+2. ~~Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.~~ Risolto con la spec 001 (ID stabili).
 3. I dati restano in un solo browser: niente sincronizzazione tra telefono e PC, niente statistiche di team.
 4. Il punteggio è una stima lineare.
 5. Distribuzione tra argomenti non uniforme (conn, sec ed edge hanno più domande di iac, cost e data).
@@ -74,7 +80,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 ## 6. Backlog proposto (in ordine)
 **Fase 1 — qualità dei contenuti**
 - [ ] Riequilibrare la lunghezza delle opzioni nelle 75 domande segnalate (accorciare la giusta, allungare i distrattori), senza cambiare il significato.
-- [ ] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID.
+- [x] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID. → `docs/specs/001-stable-ids.md`
 - [ ] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento.
 - [ ] Portare ogni argomento ad almeno 10 domande; arrivare a 350–400 domande.
 
@@ -89,6 +95,6 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 - [ ] Login con Cognito.
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py` → OK; `tests/migration_test.py` → OK.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.

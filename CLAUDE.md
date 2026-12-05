@@ -12,8 +12,11 @@ public/index.html    app (HTML + CSS + JS vanilla, nessuna dipendenza, nessun bu
 public/bank.json     banca domande (260), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 tools/validate.py    validazione di bank.json e topics.json (va eseguito dopo ogni modifica ai dati)
+tools/migrate_ids.py migrazione una tantum di bank.json da array a oggetti con id (già eseguita)
 tests/smoke_test.py  test Playwright su viewport mobile, tema chiaro e scuro
+tests/migration_test.py  test Playwright della migrazione di localStorage (indici → id)
 docs/                specifica, guida alle domande, prompt di avvio
+docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
 ```
 
 ## Comandi
@@ -22,7 +25,9 @@ python3 -m http.server 8791 --directory public     # avvio locale → http://loc
 python3 tools/validate.py                          # deve stampare OK (i WARN vanno ridotti)
 pip install playwright && python -m playwright install chromium   # una volta
 python3 tests/smoke_test.py                        # con il server avviato
+python3 tests/migration_test.py                    # con il server avviato
 ```
+Su Windows Playwright è installato in `.venv` (escluso da git): usa `.venv/Scripts/python tests/...`.
 Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempre il server.
 
 ## Regole del progetto
@@ -33,9 +38,9 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dispensa del corso** (Architecting on AWS 7.12.9): è materiale protetto da copyright, non va mai copiata nel repository. Si citano solo modulo e pagine (`"m"` in topics.json).
 - **Mobile first:** l'utente studia dal telefono (app Claude). Ogni modifica alla UI va provata con `tests/smoke_test.py` (tocco, temi chiaro e scuro). Target touch ≥ 44 px, nessuno scroll orizzontale a 360 px.
 - **Colori:** le variabili CSS usano `light-dark()` con un blocco `@supports not` di fallback per i browser più vecchi (iOS non aggiornati). Non rimuovere il fallback: senza, la selezione delle risposte diventa invisibile.
-- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`), sempre dentro try/catch. Gli errori sono salvati come **indici** di bank.json: se riordini o cancelli domande, quegli indici puntano a domande diverse. Prima di farlo, migra a ID stabili (vedi backlog).
+- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`), sempre dentro try/catch. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza nuovi WARN.
-2. `python3 tests/smoke_test.py` → OK.
+2. `python3 tests/smoke_test.py` e `python3 tests/migration_test.py` → OK.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.

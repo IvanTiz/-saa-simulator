@@ -12,6 +12,7 @@ python3 -m http.server 8791 --directory public
 ```bash
 python3 tools/validate.py          # integrità e qualità della banca domande
 python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richiede playwright)
+python3 tests/migration_test.py    # migrazione dei progressi in localStorage (richiede playwright)
 ```
 
 ## Documenti
@@ -19,6 +20,7 @@ python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richied
 - `docs/SPEC.md` — funzioni, modello dati, problemi noti, backlog
 - `docs/QUESTION-GUIDE.md` — come scrivere e verificare le domande
 - `docs/KICKOFF-PROMPT.md` — prompt pronti per iniziare con Claude Code
+- `docs/specs/` — una spec per ogni sviluppo
 
 ## Pubblicazione
 L'app è statica: basta pubblicare la cartella `public/` su qualsiasi hosting statico (S3 + CloudFront, Amplify Hosting, GitHub Pages).
