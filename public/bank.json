@@ -3,17 +3,17 @@
   "id": "q-0001",
   "domain": 1,
   "topic": "conn",
-  "question": "EC2 instances in a private subnet must read objects from an S3 bucket in the same Region. Traffic must not traverse the internet and the solution must be the MOST cost-effective. What should a solutions architect do?",
+  "question": "A company runs a data-processing application on Amazon EC2 instances in private subnets of a VPC in us-east-1. Every night the instances download several terabytes of input files from an Amazon S3 bucket in the same Region through a NAT gateway. The security team requires that this traffic does not traverse the internet, and the finance team wants to reduce the high NAT gateway charges. Which solution is the MOST cost-effective?",
   "options": [
-   "A NAT gateway in a public subnet for the S3 traffic",
-   "A gateway VPC endpoint for S3 in the route tables",
-   "An interface VPC endpoint (PrivateLink) for S3",
-   "A Site-to-Site VPN with S3 traffic routed over it"
+   "Add a second NAT gateway so that each Availability Zone uses its own NAT gateway",
+   "Create a gateway VPC endpoint for Amazon S3 and add it to the private subnets' route tables",
+   "Create an interface VPC endpoint for Amazon S3 in each private subnet and use its DNS name",
+   "Set up an AWS Site-to-Site VPN connection and route the S3 traffic through the VPN tunnel"
   ],
   "answers": [
    1
   ],
-  "explanation": "Gateway endpoints (S3 and DynamoDB only) have no hourly or data-processing charge and work through a route table entry in the private subnets. Interface endpoints are private too but are billed per hour and per GB. A NAT gateway adds data-processing charges.",
+  "explanation": "Gateway endpoints (S3 and DynamoDB only) have no hourly or data-processing charge and work through a route table entry in the private subnets, so S3 traffic stays on the AWS network and stops passing through the NAT gateway. Interface endpoints are private too but are billed per hour and per GB. A second NAT gateway improves availability but still charges per GB processed.",
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
   ],
@@ -164,17 +164,17 @@
   "id": "q-0009",
   "domain": 1,
   "topic": "iam",
-  "question": "An application on EC2 must write to a DynamoDB table. What is the MOST secure way to grant access?",
+  "question": "A company is migrating an inventory application to Amazon EC2. The application writes items to an Amazon DynamoDB table. During a security review, the team discovers that developers have stored an IAM user's access keys in the application's configuration file. The security team requires that no long-term credentials be stored on the instances and that permissions follow least privilege. Which solution is the MOST secure?",
   "options": [
-   "An IAM user's access keys in the application configuration",
-   "Access keys stored in Secrets Manager and read at startup",
-   "An IAM role attached through an instance profile",
-   "The account root user's access keys"
+   "Rotate the IAM user's access keys every 30 days and keep them in the configuration file",
+   "Store the IAM user's access keys in AWS Secrets Manager and read them at application startup",
+   "Attach an IAM role with the required DynamoDB permissions to the instances through an instance profile",
+   "Use the AWS account root user's access keys, encrypted and stored with the application"
   ],
   "answers": [
    2
   ],
-  "explanation": "An IAM role with least-privilege permissions provides temporary credentials through the instance metadata service, rotated automatically. No long-term keys to leak.",
+  "explanation": "An IAM role attached through an instance profile provides temporary credentials through the instance metadata service, rotated automatically, so no long-term keys are stored. Keys kept in Secrets Manager or rotated regularly are still long-term credentials, and the root user must never be used by applications.",
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"
   ],
@@ -224,21 +224,22 @@
   "id": "q-0012",
   "domain": 1,
   "topic": "sec",
-  "question": "The security team must be alerted automatically if an EC2 instance communicates with known malicious IP addresses or shows cryptocurrency-mining behavior. Which service does this with the LEAST effort?",
+  "question": "A company runs hundreds of Amazon EC2 instances across several AWS accounts. The security team wants to be alerted automatically when an instance communicates with known malicious IP addresses or shows behavior that indicates cryptocurrency mining. The team does not want to build or maintain its own log analysis or threat intelligence feeds. Which solution meets these requirements with the LEAST operational effort?",
   "options": [
-   "Amazon GuardDuty",
-   "Amazon Macie",
-   "AWS Config",
-   "VPC Flow Logs parsed by a custom Lambda function"
+   "Enable Amazon GuardDuty and send its findings to the security team through EventBridge",
+   "Enable Amazon Macie in each account and alert on its findings with Amazon SNS",
+   "Use AWS Config rules to evaluate the instances and notify the team on noncompliance",
+   "Send VPC Flow Logs to Amazon S3 and analyze them with a custom Lambda function"
   ],
   "answers": [
    0
   ],
-  "explanation": "GuardDuty analyzes VPC Flow Logs, DNS logs and CloudTrail events with threat intelligence and ML, producing findings such as crypto mining or command-and-control traffic.",
+  "explanation": "GuardDuty analyzes VPC Flow Logs, DNS logs and CloudTrail events with threat intelligence and machine learning, producing findings such as crypto mining or communication with malicious IPs; findings can be routed with EventBridge. Macie finds sensitive data in S3, Config checks configurations, and a custom Flow Logs pipeline is what the team wants to avoid.",
   "refs": [
-   "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+   "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+   "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0013",
@@ -344,17 +345,17 @@
   "id": "q-0018",
   "domain": 1,
   "topic": "s3",
-  "question": "Regulations require that financial records in S3 cannot be deleted or overwritten by anyone, including administrators and the root user, for 7 years. What should be configured?",
+  "question": "A financial services company stores trade confirmations as objects in an Amazon S3 bucket. A new regulation requires every confirmation to be kept in a write-once-read-many (WORM) state for 7 years. During that period, no user, including administrators with full S3 permissions and the AWS account root user, may delete or overwrite the objects or shorten the retention period. Which solution meets these requirements?",
   "options": [
-   "S3 Versioning with MFA Delete enabled on the bucket",
-   "S3 Object Lock in governance mode for 7 years",
-   "S3 Object Lock in compliance mode for 7 years",
-   "An S3 Lifecycle rule that moves objects to Glacier Deep Archive"
+   "Enable S3 Versioning with MFA Delete and allow s3:DeleteObject only to the security team",
+   "Enable S3 Object Lock in governance mode with a default retention period of 7 years",
+   "Enable S3 Object Lock in compliance mode with a default retention period of 7 years",
+   "Create an S3 Lifecycle rule that moves the objects to S3 Glacier Deep Archive after 1 day"
   ],
   "answers": [
    2
   ],
-  "explanation": "Compliance mode prevents any user, including the root user, from deleting a locked object version or shortening its retention period. Governance mode can be bypassed by users with special permissions, and MFA Delete only adds a step to deletions.",
+  "explanation": "Compliance mode prevents any user, including the root user, from deleting a locked object version or shortening its retention period. Governance mode can be bypassed by users with special permissions, MFA Delete only adds a step to deletions, and a Lifecycle transition does not prevent deletion.",
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
   ],
@@ -530,12 +531,12 @@
   "id": "q-0027",
   "domain": 2,
   "topic": "msg",
-  "question": "An order-taking web tier on EC2 writes directly to a backend processing tier. During sales events, the backend falls behind and orders are lost when backend instances fail. No orders may be lost and the backend must scale with demand. Which solution meets these requirements?",
+  "question": "A retail company runs an order-taking web tier on Amazon EC2 instances that sends each order directly to a backend processing tier, also on EC2. During flash sales the backend cannot keep up, requests time out, and orders are lost when backend instances fail. The company must not lose any orders, and the backend must scale with the number of pending orders. Which solution meets these requirements?",
   "options": [
-   "Move the backend to larger instance types and enable detailed monitoring",
-   "Add an SQS queue between the tiers; scale the backend on backlog per instance",
-   "Put an SNS topic between the tiers with HTTP subscriptions to the backend instances",
-   "Add an Application Load Balancer with sticky sessions in front of the backend"
+   "Move the backend tier to larger instance types and enable detailed monitoring on every instance",
+   "Place an Amazon SQS queue between the tiers and scale the backend on the queue backlog per instance",
+   "Place an Amazon SNS topic between the tiers with HTTP subscriptions that deliver orders to the backend",
+   "Add an Application Load Balancer with sticky sessions in front of the backend tier instances"
   ],
   "answers": [
    1
@@ -612,21 +613,21 @@
   "id": "q-0031",
   "domain": 2,
   "topic": "db",
-  "question": "A production RDS for PostgreSQL database must survive an Availability Zone failure with automatic failover and no connection-string changes. What should be configured?",
+  "question": "A company runs its production order database on a single Amazon RDS for PostgreSQL DB instance. Last month an Availability Zone issue made the database unavailable for several hours. Management now requires the database to fail over automatically if an AZ fails, with a recovery time of minutes, and the applications must keep using the same connection endpoint. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "A read replica in another AZ, promoted manually",
-   "An RDS Multi-AZ deployment",
-   "Automated backups with point-in-time recovery",
-   "A cross-Region read replica"
+   "Create a read replica in another AZ and promote it with a script when the primary fails",
+   "Convert the DB instance to a Multi-AZ deployment with a standby in another AZ",
+   "Enable automated backups and restore to a new instance in another AZ after a failure",
+   "Create a cross-Region read replica and change the connection string during a failure"
   ],
   "answers": [
    1
   ],
-  "explanation": "Multi-AZ keeps a synchronous standby and fails over automatically behind the same DNS endpoint. Read replicas are asynchronous and need promotion.",
+  "explanation": "A Multi-AZ deployment keeps a synchronous standby in another AZ and fails over automatically behind the same DNS endpoint. Read replicas are asynchronous and need promotion plus an endpoint change, and restoring from backups takes far longer than minutes.",
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0032",
@@ -757,21 +758,21 @@
   "id": "q-0038",
   "domain": 2,
   "topic": "ddb",
-  "question": "A global game uses DynamoDB. Players in three continents must read and write with low latency in their local Region, and the game must survive a full Regional outage. What should be used?",
+  "question": "A gaming company is launching a multiplayer game for players in North America, Europe and Asia. Player profiles and game state are stored in Amazon DynamoDB. Players must read and write their data with low latency in the Region closest to them, and the game must keep working if an entire AWS Region becomes unavailable. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "DynamoDB Accelerator (DAX) in each Region",
-   "DynamoDB global tables with replicas in the three Regions",
-   "DynamoDB Streams with Lambda copying items between Regions",
-   "On-demand backups restored in other Regions"
+   "Deploy a DynamoDB Accelerator (DAX) cluster in each Region in front of one central table",
+   "Use DynamoDB global tables with replica tables in the three Regions",
+   "Use DynamoDB Streams and Lambda functions to copy items between tables in each Region",
+   "Take on-demand backups every hour and restore them in another Region during an outage"
   ],
   "answers": [
    1
   ],
-  "explanation": "Global tables are fully managed multi-Region, multi-active replication: each replica accepts local reads and writes.",
+  "explanation": "Global tables are fully managed multi-Region, multi-active replication: each replica accepts local reads and writes, and the others keep working if one Region fails. DAX caches reads in front of a single table, custom Streams replication must be built and maintained, and hourly backups mean data loss and slow recovery.",
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0039",
@@ -1102,19 +1103,20 @@
   "id": "q-0055",
   "domain": 3,
   "topic": "s3",
-  "question": "Users on several continents upload large files to a single S3 bucket and uploads are slow. What should be done with the LEAST changes?",
+  "question": "A media company collects large video files, up to 20 GB each, from contributors on several continents. Contributors upload the files with the S3 API directly to a single Amazon S3 bucket in eu-west-1. Contributors far from Europe report slow uploads that sometimes time out. The company wants to improve upload performance with the LEAST changes to its architecture and applications. What should a solutions architect do?",
   "options": [
-   "Enable S3 Transfer Acceleration on the bucket",
-   "Create a bucket in every Region and replicate objects back",
-   "Serve the bucket through CloudFront with signed cookies",
-   "Switch the objects to the S3 One Zone-IA storage class"
+   "Enable S3 Transfer Acceleration on the bucket and have clients use the accelerate endpoint",
+   "Create a bucket in each Region near the contributors and replicate the objects to eu-west-1",
+   "Change the storage class of new uploads to S3 One Zone-IA to reduce the write latency",
+   "Ask contributors to upload through an AWS Site-to-Site VPN connection to the company VPC"
   ],
   "answers": [
    0
   ],
-  "explanation": "Transfer Acceleration routes uploads through CloudFront edge locations over the AWS backbone to the bucket; clients only switch to the accelerate endpoint.",
+  "explanation": "Transfer Acceleration routes uploads through CloudFront edge locations over the AWS backbone to the bucket; clients only switch to the accelerate endpoint. Multipart upload, required for objects over 5 GB, also lets failed parts be retried. Extra buckets and replication add components, and storage classes do not change network latency.",
   "refs": [
-   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html"
   ],
   "updated": "2026-12-05"
  },
@@ -1262,17 +1264,17 @@
   "id": "q-0063",
   "domain": 3,
   "topic": "elb",
-  "question": "Traffic on an internal application rises sharply every weekday at 08:30 and falls at 18:00. Instances take 10 minutes to warm up, so reactive scaling is too slow. What should be configured?",
+  "question": "A company runs an internal reporting application on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer. Every weekday, traffic rises sharply at 08:30 when employees start work and drops at 18:00. New instances need about 10 minutes to load data before they can serve requests, so users see slow responses every morning. Which solution will MOST effectively improve performance at the start of the day?",
   "options": [
-   "Target tracking on the average CPU utilization only",
-   "Scheduled scaling actions before the daily peak",
-   "Simple scaling with a long cooldown period",
-   "A larger fixed instance size for the whole day"
+   "Configure a target tracking scaling policy on the group's average CPU utilization",
+   "Create scheduled scaling actions that raise capacity shortly before 08:30 each weekday",
+   "Use a simple scaling policy with a longer cooldown period after each scaling activity",
+   "Replace the instances with a larger instance type and keep the group at a fixed size"
   ],
   "answers": [
    1
   ],
-  "explanation": "For predictable recurring peaks, scheduled scaling (or predictive scaling) adds capacity before the load arrives, covering the 10-minute warm-up.",
+  "explanation": "For predictable recurring peaks, scheduled scaling (or predictive scaling) adds capacity before the load arrives, covering the 10-minute warm-up. Reactive policies such as target tracking and simple scaling start only after the load has increased.",
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"
   ],
@@ -2093,17 +2095,17 @@
   "id": "q-0104",
   "domain": 1,
   "topic": "conn",
-  "question": "A company's AWS Direct Connect link carries sensitive data, and the security team requires encryption in transit between the data center and the VPCs. What should be done?",
+  "question": "A company connects its on-premises data center to AWS with a 10 Gbps AWS Direct Connect dedicated connection. The connection carries sensitive customer data to VPCs in one Region. A new security policy requires all data to be encrypted in transit between the data center and AWS, and the company wants to keep using Direct Connect for consistent network performance. What should a solutions architect do?",
   "options": [
-   "Nothing, because Direct Connect traffic is encrypted by default",
-   "An IPsec Site-to-Site VPN over the Direct Connect link",
-   "Create an interface VPC endpoint and send the traffic through it",
-   "Route the traffic through AWS Global Accelerator"
+   "Nothing, because traffic on a Direct Connect connection is encrypted by default",
+   "Establish an AWS Site-to-Site VPN (IPsec) connection over the Direct Connect connection",
+   "Create interface VPC endpoints and send all on-premises traffic through them",
+   "Route the traffic through AWS Global Accelerator, which encrypts it end to end"
   ],
   "answers": [
    1
   ],
-  "explanation": "Direct Connect is private and dedicated but not encrypted by default. Run IPsec VPN over DX (for example on a transit VIF or public VIF), or enable MACsec on supported dedicated connections. PrivateLink and Global Accelerator do not add link encryption.",
+  "explanation": "Direct Connect is private and dedicated but not encrypted by default. Run an IPsec VPN over DX (for example on a transit VIF or public VIF), or enable MACsec on supported dedicated connections. PrivateLink and Global Accelerator do not add link encryption.",
   "refs": [
    "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
   ],
