@@ -31,7 +31,8 @@ topics = json.loads((ROOT / "public" / "topics.json").read_text(encoding="utf-8"
 # Services that are retired or closed to new customers: they must never be the correct answer.
 RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow Family", "App Runner", "CodeCommit", "Cloud9",
            # closed to new customers or discontinued (checked on AWS docs, 2026-12-05)
-           "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock"]
+           "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock",
+           "Application Discovery Service", "Migration Hub"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated")
 OPTIONAL = ()
