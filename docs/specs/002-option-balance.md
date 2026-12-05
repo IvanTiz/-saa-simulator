@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso (branch `feature/option-balance`) |
+| Stato | Completata (branch `feature/option-balance`) |
 | Data | 2026-12-05 |
 | Backlog | SPEC.md §6, Fase 1, punto 1 |
 | Problema collegato | SPEC.md §5.1 |
@@ -90,14 +90,14 @@ Stampa l'elenco delle domande modificate senza `refs` o con `updated` non aggior
 - Controllo a campione: 10 domande riscritte, scelte a caso, rilette a mano contro le fonti in `refs`.
 
 ## 6. Criteri di accettazione
-- [ ] `validate.py` implementa R1–R4 e il riepilogo; le soglie sono costanti.
-- [ ] Zero WARN di lunghezza, salvo le eccezioni in `LENGTH_OK`, ciascuna con un motivo.
-- [ ] La giusta è l'opzione più lunga nel 15–30% delle domande.
-- [ ] `compare_bank.py main` → nessun errore: stessi 260 `id`, `answers`, `domain` e `topic`.
-- [ ] Ogni domanda modificata ha `refs` (solo URL docs.aws.amazon.com / aws.amazon.com) e `updated` aggiornato.
-- [ ] Nessun servizio dismesso introdotto come risposta giusta; regola dei 3 mesi rispettata.
-- [ ] Smoke test e migration test → OK.
-- [ ] Documentazione aggiornata (§4.5).
+- [x] `validate.py` implementa R1–R4 e il riepilogo; le soglie sono costanti.
+- [x] Zero WARN di lunghezza, salvo le eccezioni in `LENGTH_OK`, ciascuna con un motivo. (Nessuna eccezione è servita.)
+- [x] La giusta è l'opzione più lunga nel 15–30% delle domande: 54 su 260 (21%).
+- [x] `compare_bank.py main` → nessun errore: stessi 260 `id`, `answers`, `domain` e `topic`.
+- [x] Ogni domanda modificata ha `refs` (solo URL docs.aws.amazon.com / aws.amazon.com) e `updated` aggiornato: 154 domande, 162 URL distinti, tutti verificati.
+- [x] Nessun servizio dismesso introdotto come risposta giusta; regola dei 3 mesi rispettata.
+- [x] Smoke test e migration test → OK.
+- [x] Documentazione aggiornata (§4.5).
 
 ## 7. Rischi
 | Rischio | Mitigazione |
@@ -121,3 +121,15 @@ Stampa l'elenco delle domande modificate senza `refs` o con `updated` non aggior
 - Soglia minima del 15% per R3, aggiunta dopo il primo argomento: riscrivendo msg la giusta non era più mai la più lunga, indizio rovesciato. Si punta a circa il 25% anche dentro ogni argomento. Deciso il 2026-12-05.
 - `refs` obbligatori per le domande riscritte. Deciso il 2026-12-05.
 - Revisione: mi fermo dopo i primi due argomenti (msg, s3) per una revisione dello stile, poi si prosegue e si rivede il riepilogo a fine lavoro. Deciso il 2026-12-05.
+
+## 10. Note di implementazione
+- Risultato: da 131 domande con problemi di lunghezza a 0; giusta più lunga dal 66% al 21%. 154 domande riscritte, in un commit per argomento o piccolo gruppo di argomenti.
+- Nessuna risposta è cambiata. Alcune spiegazioni sono state completate con il motivo per cui i distrattori sono sbagliati.
+- Nuovo `tools/check_refs.py`, non previsto nella spec: docs.aws.amazon.com risponde HTTP 200 anche per le pagine inesistenti (pagina JavaScript che reindirizza alla home della guida). Tre URL sbagliati erano entrati nei primi commit e sono stati corretti. Lo script considera errore quella pagina di reindirizzamento.
+- Aggiornamenti trovati durante la verifica sulla documentazione:
+  - Well-Architected, Operational Excellence: i principi sono stati rivisti; "Perform operations as code" è diventato "Safely automate where possible" (spiegazione di `q-0249`).
+  - RDS: la doc cita le Blue/Green Deployments come altro modo per cifrare un'istanza esistente; la risposta d'esame resta la copia cifrata dello snapshot, la novità è una nota nella spiegazione (`q-0118`).
+  - DynamoDB TTL: la cancellazione avviene di solito entro pochi giorni dalla scadenza; aggiunto alla spiegazione di `q-0135`.
+  - DAX non mette in cache le letture strongly consistent ma le inoltra a DynamoDB: corretta la spiegazione di `q-0134`, che diceva che DAX supporta solo letture eventually consistent.
+- Le 106 domande non toccate non hanno ancora `refs`: resta la voce di backlog "Aggiungere `refs` per singola domanda".
+

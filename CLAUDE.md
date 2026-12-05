@@ -12,6 +12,8 @@ public/index.html    app (HTML + CSS + JS vanilla, nessuna dipendenza, nessun bu
 public/bank.json     banca domande (260), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 tools/validate.py    validazione di bank.json e topics.json (va eseguito dopo ogni modifica ai dati)
+tools/compare_bank.py  confronto di bank.json con un ref git: id, risposte, dominio e argomento invariati
+tools/check_refs.py  verifica online che gli URL in `refs` siano pagine reali
 tools/migrate_ids.py migrazione una tantum di bank.json da array a oggetti con id (già eseguita)
 tests/smoke_test.py  test Playwright su viewport mobile, tema chiaro e scuro
 tests/migration_test.py  test Playwright della migrazione di localStorage (indici → id)
@@ -22,7 +24,9 @@ docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
 ## Comandi
 ```bash
 python3 -m http.server 8791 --directory public     # avvio locale → http://localhost:8791
-python3 tools/validate.py                          # deve stampare OK (i WARN vanno ridotti)
+python3 tools/validate.py                          # deve stampare OK, senza WARN
+python3 tools/compare_bank.py main                 # se hai modificato domande esistenti
+python3 tools/check_refs.py                        # se hai aggiunto o cambiato refs (serve la rete)
 pip install playwright && python -m playwright install chromium   # una volta
 python3 tests/smoke_test.py                        # con il server avviato
 python3 tests/migration_test.py                    # con il server avviato
@@ -41,6 +45,6 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`), sempre dentro try/catch. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
 ## Prima di consegnare una modifica
-1. `python3 tools/validate.py` → OK, senza nuovi WARN.
+1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
 2. `python3 tests/smoke_test.py` e `python3 tests/migration_test.py` → OK.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.
