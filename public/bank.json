@@ -5,16 +5,19 @@
   "topic": "conn",
   "question": "EC2 instances in a private subnet must read objects from an S3 bucket in the same Region. Traffic must not traverse the internet and the solution must be the MOST cost-effective. What should a solutions architect do?",
   "options": [
-   "Deploy a NAT gateway in a public subnet and route S3 traffic through it",
-   "Create a gateway VPC endpoint for S3 and add it to the private subnet route tables",
-   "Create an interface VPC endpoint (PrivateLink) for S3",
-   "Set up a Site-to-Site VPN and route S3 traffic over it"
+   "A NAT gateway in a public subnet for the S3 traffic",
+   "A gateway VPC endpoint for S3 in the route tables",
+   "An interface VPC endpoint (PrivateLink) for S3",
+   "A Site-to-Site VPN with S3 traffic routed over it"
   ],
   "answers": [
    1
   ],
-  "explanation": "Gateway endpoints (S3 and DynamoDB only) have no hourly or data-processing charge and work through a route table entry. Interface endpoints are private too but are billed per hour and per GB. A NAT gateway adds data-processing charges.",
-  "updated": "2026-12-04"
+  "explanation": "Gateway endpoints (S3 and DynamoDB only) have no hourly or data-processing charge and work through a route table entry in the private subnets. Interface endpoints are private too but are billed per hour and per GB. A NAT gateway adds data-processing charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0002",
@@ -56,16 +59,19 @@
   "topic": "conn",
   "question": "A company exposes an internal API in its VPC to hundreds of customer VPCs, many with overlapping CIDR ranges. Customers must reach only this API, privately. Which solution meets these requirements?",
   "options": [
-   "VPC peering with each customer VPC",
-   "AWS Transit Gateway connecting all VPCs",
-   "An endpoint service (AWS PrivateLink) behind a Network Load Balancer",
+   "VPC peering between the API VPC and each customer VPC",
+   "AWS Transit Gateway connecting all of the customer VPCs",
+   "A PrivateLink endpoint service behind a Network Load Balancer",
    "A public API Gateway endpoint with an IP allow list"
   ],
   "answers": [
    2
   ],
   "explanation": "PrivateLink exposes a single service through interface endpoints in consumer VPCs, works with overlapping CIDRs and gives no network-level access to the rest of the VPC. Peering and Transit Gateway need non-overlapping CIDRs.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0005",
@@ -572,18 +578,22 @@
   "topic": "elb",
   "question": "A web application keeps user sessions in memory on a single EC2 instance. It must become highly available and scale horizontally. Which COMBINATION of steps should be taken? (Choose two.)",
   "options": [
-   "Run instances in an Auto Scaling group across multiple AZs behind an ALB",
+   "An Auto Scaling group across multiple AZs behind an ALB",
    "Move session state to Amazon ElastiCache or DynamoDB",
    "Use a larger instance type with enhanced networking",
-   "Rely only on ALB sticky sessions",
+   "Rely only on ALB sticky sessions to keep users on one instance",
    "Share sessions on an EBS Multi-Attach volume"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "Externalizing sessions makes instances stateless so the ASG can add or replace them across AZs without losing sessions.",
-  "updated": "2026-12-04"
+  "explanation": "Externalizing sessions makes instances stateless so the Auto Scaling group can add or replace them across AZs without losing sessions. Sticky sessions still lose the session when an instance fails.",
+  "refs": [
+   "https://aws.amazon.com/caching/session-management/",
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0034",
@@ -705,16 +715,19 @@
   "topic": "elb",
   "question": "An Auto Scaling group behind an ALB uses default settings. Some instances hang and return HTTP 500; the ALB marks them unhealthy but the group does not replace them. What should be done?",
   "options": [
-   "Increase the ALB idle timeout",
-   "Enable ELB health checks on the Auto Scaling group",
-   "Switch to a Network Load Balancer",
-   "Enable detailed monitoring"
+   "Increase the idle timeout of the ALB",
+   "Turn on ELB health checks for the group",
+   "Replace the ALB with a Network Load Balancer",
+   "Enable detailed monitoring on the instances"
   ],
   "answers": [
    1
   ],
-  "explanation": "By default an ASG uses EC2 status checks only. With ELB health checks enabled it replaces instances the load balancer reports unhealthy.",
-  "updated": "2026-12-04"
+  "explanation": "By default an Auto Scaling group uses EC2 status checks only. With ELB health checks enabled it replaces instances the load balancer reports unhealthy.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0041",
@@ -909,16 +922,19 @@
   "topic": "ddb",
   "question": "An RDS database receives the same complex read queries thousands of times per minute and CPU is high. The data changes rarely. Which solution improves performance MOST?",
   "options": [
-   "Increase the allocated storage",
-   "Add Amazon ElastiCache in front of the database and cache query results",
-   "Enable Multi-AZ",
-   "Enable automated backups"
+   "Increase the allocated storage of the instance",
+   "Cache query results in Amazon ElastiCache",
+   "Enable Multi-AZ on the DB instance",
+   "Enable automated backups with a longer retention"
   ],
   "answers": [
    1
   ],
   "explanation": "An in-memory cache serves repeated reads in sub-millisecond time and offloads the database. Multi-AZ adds availability, not read capacity.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0052",
@@ -1119,16 +1135,19 @@
   "topic": "elb",
   "question": "Traffic on an internal application rises sharply every weekday at 08:30 and falls at 18:00. Instances take 10 minutes to warm up, so reactive scaling is too slow. What should be configured?",
   "options": [
-   "Target tracking on CPU only",
-   "Scheduled scaling actions (or predictive scaling) for the known pattern",
-   "Simple scaling with a long cooldown",
-   "A larger fixed instance size"
+   "Target tracking on the average CPU utilization only",
+   "Scheduled scaling actions before the daily peak",
+   "Simple scaling with a long cooldown period",
+   "A larger fixed instance size for the whole day"
   ],
   "answers": [
    1
   ],
-  "explanation": "For predictable recurring peaks, scheduled or predictive scaling adds capacity before the load arrives.",
-  "updated": "2026-12-04"
+  "explanation": "For predictable recurring peaks, scheduled scaling (or predictive scaling) adds capacity before the load arrives, covering the 10-minute warm-up.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0064",
@@ -1821,16 +1840,19 @@
   "topic": "conn",
   "question": "On-premises servers connected through AWS Direct Connect must access Amazon S3 using private IP addresses, without traversing the internet. What should be used?",
   "options": [
-   "A gateway VPC endpoint for S3",
-   "An interface VPC endpoint for S3 (AWS PrivateLink)",
-   "A NAT gateway in the VPC",
-   "S3 Transfer Acceleration"
+   "A gateway VPC endpoint for S3 in the VPC",
+   "An interface VPC endpoint for S3",
+   "A NAT gateway in a public subnet of the VPC",
+   "S3 Transfer Acceleration over Direct Connect"
   ],
   "answers": [
    1
   ],
-  "explanation": "Gateway endpoints are route-table targets that work only for traffic originating in the VPC, so on-premises clients cannot use them. Interface endpoints for S3 have private IPs in your subnets that are reachable over Direct Connect or VPN.",
-  "updated": "2026-12-04"
+  "explanation": "Gateway endpoints are route-table targets that work only for traffic originating in the VPC, so on-premises clients cannot use them. Interface endpoints for S3 (AWS PrivateLink) have private IPs in your subnets that are reachable over Direct Connect or VPN.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0104",
@@ -1839,7 +1861,7 @@
   "question": "A company's AWS Direct Connect link carries sensitive data, and the security team requires encryption in transit between the data center and the VPCs. What should be done?",
   "options": [
    "Nothing, because Direct Connect traffic is encrypted by default",
-   "Run an AWS Site-to-Site VPN (IPsec) over the Direct Connect connection",
+   "An IPsec Site-to-Site VPN over the Direct Connect link",
    "Create an interface VPC endpoint and send the traffic through it",
    "Route the traffic through AWS Global Accelerator"
   ],
@@ -1847,7 +1869,10 @@
    1
   ],
   "explanation": "Direct Connect is private and dedicated but not encrypted by default. Run IPsec VPN over DX (for example on a transit VIF or public VIF), or enable MACsec on supported dedicated connections. PrivateLink and Global Accelerator do not add link encryption.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0105",
@@ -2380,15 +2405,18 @@
   "question": "An application reads a DynamoDB item immediately after updating it and must always see the latest value. What should be used?",
   "options": [
    "Eventually consistent reads",
-   "Strongly consistent reads (ConsistentRead=true)",
-   "DAX",
-   "Global secondary index queries"
+   "Strongly consistent reads",
+   "A DAX cluster in front of the table",
+   "Queries on a global secondary index"
   ],
   "answers": [
    1
   ],
-  "explanation": "Strongly consistent reads return the most recent write (consuming twice the read capacity of eventual reads). GSIs and DAX only support eventually consistent reads.",
-  "updated": "2026-12-04"
+  "explanation": "Strongly consistent reads (ConsistentRead=true) return the most recent write and consume twice the read capacity of eventually consistent reads. GSIs support only eventually consistent reads, and DAX does not cache strongly consistent reads (it passes them through to DynamoDB).",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0135",
@@ -2396,16 +2424,19 @@
   "topic": "ddb",
   "question": "Session records in DynamoDB must be deleted automatically 24 hours after creation at no extra cost. What should be used?",
   "options": [
-   "A Lambda function scanning the table every hour",
-   "DynamoDB Time to Live (TTL) with an expiration timestamp attribute",
-   "DynamoDB Streams",
-   "On-demand backup"
+   "A Lambda function that scans the table every hour",
+   "DynamoDB Time to Live (TTL) on a timestamp attribute",
+   "DynamoDB Streams with a Lambda function deleting items",
+   "On-demand backups followed by a table restore"
   ],
   "answers": [
    1
   ],
-  "explanation": "TTL deletes expired items in the background without consuming write capacity.",
-  "updated": "2026-12-04"
+  "explanation": "TTL deletes expired items in the background without consuming write throughput, so there is no extra cost. Deletion usually happens within a few days of expiry, so filter out expired items in reads if needed. A scanning Lambda consumes read and write capacity.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0136",
@@ -2413,16 +2444,19 @@
   "topic": "ddb",
   "question": "A DynamoDB table must be recoverable to any second in the last 35 days after an accidental bulk delete. What should be enabled?",
   "options": [
-   "DynamoDB Streams",
+   "DynamoDB Streams with a Lambda archiver",
    "Point-in-time recovery (PITR)",
-   "Global tables",
-   "DAX"
+   "Global tables in two Regions",
+   "A DAX cluster for the table"
   ],
   "answers": [
    1
   ],
-  "explanation": "PITR provides continuous backups with restore to any second within the retention period (up to 35 days) into a new table.",
-  "updated": "2026-12-04"
+  "explanation": "PITR provides continuous backups with restore to any second within the recovery period (up to 35 days) into a new table. Global tables replicate the bulk delete too.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0137",
@@ -2430,16 +2464,19 @@
   "topic": "elb",
   "question": "An application on EC2 behind an ALB must keep serving if one AZ fails. The Auto Scaling group currently uses one subnet. What should be changed?",
   "options": [
-   "Increase the instance size",
-   "Configure the Auto Scaling group with subnets in at least two AZs and enable the ALB in the same AZs",
-   "Add a second ALB in the same AZ",
-   "Use a cluster placement group"
+   "Increase the instance size of the Auto Scaling group",
+   "Use subnets in two or more AZs for the group and the ALB",
+   "Add a second ALB in the same Availability Zone",
+   "Launch the instances in a cluster placement group"
   ],
   "answers": [
    1
   ],
-  "explanation": "The ASG balances instances across the AZs of its subnets and replaces lost capacity; the ALB must have nodes in those AZs to route to them.",
-  "updated": "2026-12-04"
+  "explanation": "The Auto Scaling group balances instances across the AZs of its subnets and replaces lost capacity; the ALB must have nodes in those AZs to route to them.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0138",
@@ -2447,16 +2484,19 @@
   "topic": "elb",
   "question": "During deployments, users get errors when instances are removed from an ALB target group while requests are still in flight. What should be configured?",
   "options": [
-   "Sticky sessions",
+   "Sticky sessions on the target group",
    "Deregistration delay (connection draining)",
-   "Cross-zone load balancing",
-   "A shorter health-check interval"
+   "Cross-zone load balancing for the target group",
+   "A shorter health check interval"
   ],
   "answers": [
    1
   ],
   "explanation": "Deregistration delay lets in-flight requests complete before the target is removed (default 300 seconds).",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0139",
@@ -2481,16 +2521,19 @@
   "topic": "elb",
   "question": "A company wants to roll out a new AMI to all instances in an Auto Scaling group gradually, keeping a minimum percentage healthy. What should be used?",
   "options": [
-   "Delete and recreate the group",
+   "Delete the group and recreate it with the new AMI",
    "Instance refresh with a minimum healthy percentage",
-   "Change desired capacity to zero",
-   "Detach all instances"
+   "Set the desired capacity to zero, then back to normal",
+   "Detach all instances and attach new ones manually"
   ],
   "answers": [
    1
   ],
-  "explanation": "Instance refresh replaces instances in batches according to a new launch template version, respecting minimum healthy percentage and optional checkpoints.",
-  "updated": "2026-12-04"
+  "explanation": "Instance refresh replaces instances in batches according to a new launch template version, respecting the minimum healthy percentage and optional checkpoints.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0141",
@@ -3266,16 +3309,19 @@
   "topic": "ddb",
   "question": "A leaderboard needs sorted rankings updated in real time, data persistence and replication across AZs. Which cache engine fits?",
   "options": [
-   "ElastiCache for Memcached",
-   "ElastiCache for Redis OSS / Valkey",
-   "DAX",
-   "CloudFront"
+   "ElastiCache for Memcached with Auto Discovery",
+   "ElastiCache for Valkey or Redis OSS",
+   "DynamoDB Accelerator (DAX)",
+   "Amazon CloudFront with a short TTL"
   ],
   "answers": [
    1
   ],
-  "explanation": "Redis/Valkey supports data structures like sorted sets, replication, Multi-AZ failover and persistence. Memcached is simple, multithreaded, non-persistent key-value caching.",
-  "updated": "2026-12-04"
+  "explanation": "Valkey and Redis OSS support data structures like sorted sets, replication, Multi-AZ failover and persistence. Memcached is simple, multithreaded, non-persistent key-value caching.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0185",
@@ -3283,16 +3329,19 @@
   "topic": "ddb",
   "question": "Queries on a DynamoDB table need to look up items by an attribute that is not the table's partition key. What should be created?",
   "options": [
-   "A new table",
+   "A copy of the table keyed by that attribute",
    "A global secondary index (GSI) on that attribute",
    "A local secondary index added after table creation",
-   "A DAX cluster"
+   "A DAX cluster in front of the table"
   ],
   "answers": [
    1
   ],
-  "explanation": "GSIs can have a different partition and sort key and can be added any time. LSIs share the table's partition key and must be defined at table creation.",
-  "updated": "2026-12-04"
+  "explanation": "GSIs can have a different partition and sort key and can be added at any time. LSIs share the table's partition key and must be defined at table creation.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0186",
@@ -3411,16 +3460,19 @@
   "topic": "elb",
   "question": "An ALB must serve several HTTPS domains, each with its own certificate, on a single listener. What makes this possible?",
   "options": [
-   "Multiple ALBs",
-   "Server Name Indication (SNI) with multiple certificates on the HTTPS listener",
-   "Sticky sessions",
-   "Cross-zone load balancing"
+   "A separate ALB for each domain behind one DNS name",
+   "SNI with a certificate per domain on the listener",
+   "Sticky sessions with a certificate per target group",
+   "Cross-zone load balancing with a wildcard listener"
   ],
   "answers": [
    1
   ],
-  "explanation": "ALB (and NLB TLS listeners) support SNI, selecting the right certificate per host name from a certificate list.",
-  "updated": "2026-12-04"
+  "explanation": "ALB (and NLB TLS listeners) support Server Name Indication (SNI), selecting the right certificate per host name from the listener's certificate list.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/https-listener-certificates.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0193",
@@ -3428,16 +3480,19 @@
   "topic": "elb",
   "question": "An Auto Scaling group should keep average CPU utilization at 50%, adding or removing instances automatically. Which scaling policy is simplest?",
   "options": [
-   "Simple scaling",
-   "Step scaling",
+   "Simple scaling with one CloudWatch alarm",
+   "Step scaling with several alarm thresholds",
    "Target tracking scaling",
-   "Scheduled scaling"
+   "Scheduled scaling actions"
   ],
   "answers": [
    2
   ],
   "explanation": "Target tracking works like a thermostat: you set a metric target and Auto Scaling creates and manages the alarms. Step scaling gives finer control with multiple thresholds.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0194",
@@ -4076,16 +4131,19 @@
   "topic": "conn",
   "question": "Two applications in different AZs exchange large volumes of data. Which statement about data transfer cost is correct?",
   "options": [
-   "Data transfer between AZs is always free",
-   "Data transfer between AZs in the same Region is charged; traffic within the same AZ using private IPs is free",
-   "Only internet egress is charged",
-   "Only data transfer between Regions is free"
+   "Data transfer between AZs in the same Region is always free",
+   "Inter-AZ traffic is charged; same-AZ traffic on private IPs is free",
+   "Only data transfer out to the internet is charged by AWS",
+   "Inter-AZ traffic is free when the instances use private IPs"
   ],
   "answers": [
    1
   ],
   "explanation": "Inter-AZ traffic incurs a per-GB charge in each direction; same-AZ traffic over private IPs is free. Consider this when designing chatty architectures (but don't sacrifice HA).",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://aws.amazon.com/ec2/pricing/on-demand/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0230",
@@ -4093,16 +4151,19 @@
   "topic": "conn",
   "question": "Many VPCs need connectivity to on premises. The company compares a 1 Gbps Direct Connect with Site-to-Site VPN. Which statement is correct?",
   "options": [
-   "VPN provides consistent dedicated bandwidth",
-   "Direct Connect offers consistent performance and lower data-transfer-out rates but takes longer to provision; VPN is quick to set up over the internet",
-   "Direct Connect is encrypted by default",
-   "VPN requires a physical cross-connect"
+   "A VPN provides consistent, dedicated bandwidth over the internet",
+   "DX gives consistent performance but takes longer to provision",
+   "Direct Connect traffic is encrypted by default with IPsec",
+   "VPN requires a physical cross-connect at a DX location"
   ],
   "answers": [
    1
   ],
-  "explanation": "DX: dedicated link, predictable latency, reduced egress pricing, weeks to provision. VPN: IPsec over the internet, minutes to set up, variable performance; often used as DX backup.",
-  "updated": "2026-12-04"
+  "explanation": "DX: dedicated link, predictable latency, reduced data-transfer-out pricing, weeks to provision. VPN: IPsec over the internet, minutes to set up, variable performance; often used as DX backup.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0231",
@@ -4110,16 +4171,19 @@
   "topic": "conn",
   "question": "Ten VPCs each have a NAT gateway only to reach the internet for patches. How can NAT costs be reduced while keeping egress control?",
   "options": [
-   "Add an internet gateway to each private subnet",
-   "Centralize egress through a shared egress VPC with NAT gateways, connected via Transit Gateway",
-   "Use VPC peering in full mesh",
-   "Remove all internet access"
+   "An internet gateway route in every private subnet instead of NAT",
+   "A shared egress VPC with NAT, reached via Transit Gateway",
+   "VPC peering in a full mesh to share one NAT gateway",
+   "Remove all internet access from the ten VPCs"
   ],
   "answers": [
    1
   ],
-  "explanation": "A centralized egress VPC reduces the number of NAT gateways (hourly charges); weigh the added Transit Gateway processing charges and keep NAT per AZ for HA.",
-  "updated": "2026-12-04"
+  "explanation": "A centralized egress VPC reduces the number of NAT gateways (hourly charges); weigh the added Transit Gateway processing charges and keep NAT per AZ for HA. Peering cannot be used to reach a NAT gateway in another VPC (no edge-to-edge routing).",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-egress-to-internet.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0232",
@@ -4273,16 +4337,19 @@
   "topic": "ddb",
   "question": "A DynamoDB table has steady, predictable traffic 24/7. Which capacity mode is MOST cost-effective?",
   "options": [
-   "On-demand",
-   "Provisioned capacity with auto scaling (optionally reserved capacity)",
-   "DAX",
-   "Global tables"
+   "On-demand capacity mode for the table",
+   "Provisioned capacity with auto scaling",
+   "A DAX cluster to reduce read capacity",
+   "Global tables in two Regions"
   ],
   "answers": [
    1
   ],
-  "explanation": "For predictable traffic, provisioned capacity (with auto scaling and reserved capacity) is cheaper than on-demand per request.",
-  "updated": "2026-12-04"
+  "explanation": "For predictable traffic, provisioned capacity (with auto scaling, and optionally reserved capacity) is cheaper than on-demand per request.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0241",
@@ -4290,16 +4357,19 @@
   "topic": "ddb",
   "question": "A DynamoDB table stores years of data that is rarely read, and storage dominates its cost. What reduces cost with no application changes?",
   "options": [
-   "DynamoDB Standard-Infrequent Access table class",
-   "DAX",
-   "Global tables",
-   "Strongly consistent reads"
+   "Switch to the DynamoDB Standard-IA table class",
+   "Add a DAX cluster in front of the table to cache reads",
+   "Convert the table to a global table in a cheaper Region",
+   "Switch reads to strongly consistent reads to reduce RCUs"
   ],
   "answers": [
    0
   ],
-  "explanation": "Standard-IA table class lowers storage price (with higher request prices) for tables where storage is the main cost.",
-  "updated": "2026-12-04"
+  "explanation": "The Standard-Infrequent Access table class lowers the storage price (with higher request prices) for tables where storage is the main cost, with no application changes. Strongly consistent reads cost more RCUs, not fewer.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0242",
@@ -4503,16 +4573,19 @@
   "topic": "conn",
   "question": "VPC A is peered with VPC B, and VPC B is peered with VPC C. Routes and security groups are configured, but instances in VPC A cannot reach VPC C. Why?",
   "options": [
-   "VPC peering is not transitive, so A needs a direct peering with C",
-   "VPC C must enable DNS resolution for peered VPCs",
-   "Peering connections must be in different Regions",
-   "VPC B needs a NAT gateway to forward the traffic"
+   "Peering is not transitive; A needs its own peering with C",
+   "VPC C must enable DNS resolution support for peered VPCs",
+   "Peering connections must be created in different Regions",
+   "VPC B needs a NAT gateway to forward the traffic to C"
   ],
   "answers": [
    0
   ],
   "explanation": "Peering is a one-to-one relationship with no transitive or edge-to-edge routing through B. For many VPCs, AWS Transit Gateway provides transitive hub-and-spoke routing.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0254",
@@ -4520,16 +4593,19 @@
   "topic": "conn",
   "question": "Which requirement must be met to create a VPC peering connection?",
   "options": [
-   "Both VPCs must be in the same account",
+   "Both VPCs must be in the same AWS account",
    "The VPCs must not have overlapping CIDR blocks",
    "Both VPCs must be in the same Region",
-   "Both VPCs must use the same NACL"
+   "Both VPCs must use the same network ACL rules"
   ],
   "answers": [
    1
   ],
   "explanation": "Peering works across accounts and Regions, but CIDRs must not overlap. Routes must be added in both VPCs' route tables, and security groups must allow the traffic.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0255",
@@ -4537,16 +4613,19 @@
   "topic": "conn",
   "question": "Through a single Transit Gateway, production VPCs and development VPCs must both reach a shared-services VPC, but production and development must never communicate. What is the MOST manageable solution?",
   "options": [
-   "Separate Transit Gateway route tables for prod and dev, each propagating only shared-services routes",
-   "Security groups in the shared-services VPC that reference the prod and dev security groups",
-   "A separate Transit Gateway for every VPC",
-   "Network ACLs in every VPC with deny rules for the other environment's CIDRs"
+   "Separate prod and dev TGW route tables with only shared-services routes",
+   "Security groups in the shared-services VPC referencing prod and dev groups",
+   "A separate Transit Gateway for every VPC, peered with each other",
+   "Network ACLs in every VPC with deny rules for the other environment"
   ],
   "answers": [
    0
   ],
   "explanation": "TGW route tables with associations and propagations implement network segmentation centrally: prod and dev attachments are associated with different route tables that contain only routes to shared services. NACLs per VPC would work but are hard to maintain.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0256",
@@ -4554,16 +4633,19 @@
   "topic": "conn",
   "question": "A company relies on a single AWS Direct Connect connection. It needs a low-cost backup path to the VPCs if the DX link fails. What should be done?",
   "options": [
-   "Order a second DX in the same location only",
-   "Configure an AWS Site-to-Site VPN as a backup connection",
-   "Use VPC peering",
-   "Use CloudFront"
+   "A second DX connection at the same DX location",
+   "A Site-to-Site VPN as a backup connection",
+   "VPC peering with a VPC in another Region",
+   "A CloudFront distribution in front of the VPC"
   ],
   "answers": [
    1
   ],
   "explanation": "A Site-to-Site VPN is a cost-effective DX backup (BGP prefers DX when available). For maximum resilience, use two DX connections at different locations.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-site-to-site-vpn.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0257",
