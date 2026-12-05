@@ -46,9 +46,9 @@ Dopo la spec 002, 154 domande su 260 hanno `refs`. Le altre 106 citano solo la d
 - [x] Smoke test e migration test → OK.
 
 ## 6. Note di implementazione
-- 106 domande completate in due blocchi; 260/260 con `refs`, circa 200 URL distinti, tutti verificati con `check_refs.py`. Ogni valore citato (limiti, percentuali, tempi) è stato cercato nel testo della pagina.
+- 106 domande completate in due blocchi; 260/260 con `refs`, 253 URL distinti, tutti verificati con `check_refs.py`. Ogni valore citato (limiti, percentuali, tempi) è stato cercato nel testo della pagina.
 - `validate.py`: `refs` è ora un campo obbligatorio (provato con una domanda senza `refs` → ERROR).
-- `compare_bank.py`: aggiungere solo `refs` non richiede più un nuovo `updated`. Per questo solo le 6 domande con contenuto corretto hanno `updated` = 2026-12-05.
+- `compare_bank.py`: aggiungere solo `refs` non richiede più un nuovo `updated`. Per questo, delle 106 domande di questa spec, solo le 5 con contenuto corretto hanno un `updated` nuovo.
 - Nessuna risposta (`answers`) è risultata sbagliata. Correzioni di contenuto:
   - `q-0083`: tolto "up to about 20% less per GB" (gp3 contro gp2), che non risulta da nessuna fonte ufficiale trovata; resta "lower price per GB".
   - `q-0236`: i controlli completi di Trusted Advisor richiedono ora i piani Business Support+, Enterprise Support o Unified Operations (prima Business o Enterprise).
