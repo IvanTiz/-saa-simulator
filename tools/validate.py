@@ -12,7 +12,8 @@ bank.json is a list of question objects (see docs/specs/001-stable-ids.md):
   options      list[str], 4 for single answer, 5 for "Choose two"
   answers      list[int], indexes into options (1 item, or 2 for "Choose two")
   explanation  str (English: why the right answer is right AND why the others are wrong)
-  refs         optional list[str], https URLs on docs.aws.amazon.com or aws.amazon.com
+  refs         list[str], at least one https URL on docs.aws.amazon.com or aws.amazon.com
+               confirming the answer (required since docs/specs/003-question-refs.md)
   updated      str ISO date YYYY-MM-DD of the last substantive change
 """
 import json
@@ -30,8 +31,8 @@ topics = json.loads((ROOT / "public" / "topics.json").read_text(encoding="utf-8"
 # Services that are retired or closed to new customers: they must never be the correct answer.
 RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow Family", "App Runner", "CodeCommit", "Cloud9"]
 
-REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "updated")
-OPTIONAL = ("refs",)
+REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated")
+OPTIONAL = ()
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
 
@@ -104,14 +105,13 @@ for i, q in enumerate(bank):
         seen_id[qid] = i
     if not valid_date(q["updated"]):
         errors.append(f"{where}: updated {q['updated']!r} must be an ISO date YYYY-MM-DD")
-    if "refs" in q:
-        refs = q["refs"]
-        if not isinstance(refs, list) or not refs:
-            errors.append(f"{where}: refs must be a non-empty list of URLs")
-        else:
-            for url in refs:
-                if not valid_ref(url):
-                    errors.append(f"{where}: ref {url!r} is not an https URL on {' or '.join(REF_HOSTS)}")
+    refs = q["refs"]
+    if not isinstance(refs, list) or not refs:
+        errors.append(f"{where}: refs must be a non-empty list of URLs")
+    else:
+        for url in refs:
+            if not valid_ref(url):
+                errors.append(f"{where}: ref {url!r} is not an https URL on {' or '.join(REF_HOSTS)}")
 
     d, t, text, opts, ans, exp = (q[f] for f in ("domain", "topic", "question", "options", "answers", "explanation"))
     if d not in (1, 2, 3, 4):
