@@ -1,6 +1,6 @@
 # Simulatore AWS SAA-C03
 
-Simulatore d'esame per AWS Certified Solutions Architect – Associate: 350 domande in stile esame, esame completo da 65 domande in 130 minuti, pratica per dominio e argomento, ripasso degli errori, 22 schede di ripasso con diagrammi.
+Simulatore d'esame per AWS Certified Solutions Architect – Associate: 366 domande in stile esame, esame completo da 65 domande in 130 minuti, pratica per dominio e argomento, ripasso degli errori, 22 schede di ripasso con diagrammi.
 
 ## Avvio rapido
 ```bash
