@@ -664,7 +664,7 @@
   ],
   "explanation": "SNS-to-SQS fan-out gives each service its own queue with a copy of every event, so each one processes and retries independently. In a single shared queue each message is consumed by only one service. EventBridge with three targets also works.",
   "refs": [
-   "https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html"
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
   ],
   "updated": "2026-12-05"
  },
@@ -674,16 +674,19 @@
   "topic": "wa",
   "question": "Which of the following is a design principle of the Reliability pillar of the AWS Well-Architected Framework?",
   "options": [
-   "Perform operations as code",
+   "Stop spending money on undifferentiated heavy lifting",
    "Scale horizontally to increase aggregate workload availability",
-   "Analyze and attribute expenditure",
-   "Go global in minutes"
+   "Protect data in transit and at rest",
+   "Make frequent, small, reversible changes"
   ],
   "answers": [
    1
   ],
-  "explanation": "Reliability principles: automatically recover from failure, test recovery procedures, scale horizontally, stop guessing capacity, manage change through automation.",
-  "updated": "2026-12-04"
+  "explanation": "Reliability principles: automatically recover from failure, test recovery procedures, scale horizontally to increase aggregate workload availability, stop guessing capacity, manage change through automation. The other options belong to Cost Optimization, Security and Operational Excellence.",
+  "refs": [
+   "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/design-principles.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0037",
@@ -771,16 +774,19 @@
   "topic": "mon",
   "question": "A licensed legacy application runs on one EC2 instance and cannot scale out. If the underlying hardware fails, the instance must recover automatically with the same instance ID, private IP and EBS volumes, at minimal cost. What should be done?",
   "options": [
-   "An Auto Scaling group with min = max = 1",
-   "A CloudWatch alarm on StatusCheckFailed_System with the EC2 recover action",
-   "Hourly EBS snapshots restored manually",
+   "An Auto Scaling group with min and max set to 1",
+   "A StatusCheckFailed_System alarm with the recover action",
+   "Hourly EBS snapshots restored manually after a failure",
    "A second instance in another AZ with Route 53 failover"
   ],
   "answers": [
    1
   ],
-  "explanation": "The recover action moves the instance to healthy hardware keeping its ID, IPs and EBS volumes. An ASG would launch a new instance with a new ID.",
-  "updated": "2026-12-04"
+  "explanation": "The EC2 recover action moves the instance to healthy hardware keeping its ID, IPs and EBS volumes. An Auto Scaling group would launch a new instance with a new ID.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0042",
@@ -1012,16 +1018,19 @@
   "topic": "ebs",
   "question": "A batch job needs very high-speed temporary scratch storage on EC2. The data can be regenerated if lost. What is the MOST performant option?",
   "options": [
-   "Amazon EFS",
+   "Amazon EFS with Elastic throughput",
    "EC2 instance store volumes",
-   "EBS sc1 volumes",
-   "Amazon S3"
+   "EBS sc1 Cold HDD volumes",
+   "Amazon S3 Standard"
   ],
   "answers": [
    1
   ],
   "explanation": "Instance store is physically attached NVMe storage with the highest I/O, but it is ephemeral, which is acceptable for regenerable scratch data.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0055",
@@ -1208,16 +1217,19 @@
   "topic": "data",
   "question": "A team needs serverless ETL jobs that transform data in S3 and a central metadata catalog that Athena can query. What should be used?",
   "options": [
-   "AWS Glue (ETL jobs and Data Catalog)",
-   "Amazon EMR on EC2",
-   "AWS Batch jobs on EC2",
-   "Amazon MQ"
+   "AWS Glue jobs and Data Catalog",
+   "Amazon EMR on EC2 with a Hive metastore",
+   "AWS Batch jobs on EC2 with a DynamoDB catalog",
+   "Amazon MQ with a Lambda consumer"
   ],
   "answers": [
    0
   ],
-  "explanation": "Glue provides serverless Spark ETL and the Data Catalog, which Athena and Redshift Spectrum use as their metastore.",
-  "updated": "2026-12-04"
+  "explanation": "Glue provides serverless Spark ETL and the Data Catalog, which Athena and Redshift Spectrum use as their metastore. EMR on EC2 and Batch on EC2 are not serverless.",
+  "refs": [
+   "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0066",
@@ -1824,7 +1836,8 @@
   ],
   "explanation": "A new security group has no inbound rules (so nothing is allowed in) and an outbound rule allowing all traffic. The DEFAULT security group additionally allows inbound from members of the same group.",
   "refs": [
-   "https://docs.aws.amazon.com/vpc/latest/userguide/default-custom-security-groups.html"
+   "https://docs.aws.amazon.com/vpc/latest/userguide/creating-security-groups.html",
+   "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html"
   ],
   "updated": "2026-12-05"
  },
@@ -2224,16 +2237,19 @@
   "topic": "mon",
   "question": "A company must prove that CloudTrail log files stored in S3 were not modified or deleted after delivery. What should be enabled?",
   "options": [
-   "S3 Transfer Acceleration",
+   "S3 Transfer Acceleration on the log bucket",
    "CloudTrail log file integrity validation",
-   "CloudWatch Logs Insights",
-   "Amazon Macie"
+   "CloudWatch Logs Insights queries on the trail",
+   "Amazon Macie scans of the log bucket"
   ],
   "answers": [
    1
   ],
   "explanation": "Log file integrity validation creates SHA-256 hashed, signed digest files so you can verify that logs were not changed. Combine with S3 Object Lock and restrictive bucket policies.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0122",
@@ -2241,16 +2257,19 @@
   "topic": "mon",
   "question": "A company must continuously record configuration changes of its AWS resources and flag any EBS volume that is not encrypted. What should be used?",
   "options": [
-   "AWS CloudTrail",
-   "AWS Config with a managed rule (encrypted-volumes)",
-   "Amazon Inspector",
-   "CloudWatch alarms"
+   "AWS CloudTrail with a trail for all Regions",
+   "AWS Config with the encrypted-volumes rule",
+   "Amazon Inspector scans of the EC2 instances",
+   "CloudWatch alarms on EBS volume metrics"
   ],
   "answers": [
    1
   ],
-  "explanation": "AWS Config records resource configuration history and evaluates compliance with rules; it can also trigger automatic remediation through Systems Manager Automation.",
-  "updated": "2026-12-04"
+  "explanation": "AWS Config records resource configuration history and evaluates compliance with rules such as the managed rule encrypted-volumes; it can also trigger automatic remediation through Systems Manager Automation.",
+  "refs": [
+   "https://docs.aws.amazon.com/config/latest/developerguide/encrypted-volumes.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0123",
@@ -2258,16 +2277,19 @@
   "topic": "wa",
   "question": "Which Well-Architected Security design principle is applied when a company uses IAM Identity Center with least-privilege permission sets and removes long-term credentials?",
   "options": [
-   "Enable traceability",
+   "Protect data in transit and at rest",
    "Implement a strong identity foundation",
    "Apply security at all layers",
-   "Prepare for security events"
+   "Automate security best practices"
   ],
   "answers": [
    1
   ],
   "explanation": "Centralized identity, least privilege, separation of duties and no long-term static credentials are the core of 'Implement a strong identity foundation'.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/security.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0124",
@@ -3153,16 +3175,19 @@
   "topic": "ebs",
   "question": "A big-data log-processing job reads large files sequentially and needs high throughput at low cost. Which EBS volume type fits best?",
   "options": [
-   "io2",
-   "gp3",
+   "io2 Block Express (Provisioned IOPS SSD)",
+   "gp3 (General Purpose SSD)",
    "st1 (Throughput Optimized HDD)",
    "sc1 (Cold HDD)"
   ],
   "answers": [
    2
   ],
-  "explanation": "st1 offers high sequential throughput at low cost for big data, data warehouses and log processing. It cannot be a boot volume. sc1 is cheaper for infrequently accessed data.",
-  "updated": "2026-12-04"
+  "explanation": "st1 offers high sequential throughput at low cost for big data, data warehouses and log processing. It cannot be a boot volume. sc1 is cheaper for infrequently accessed data; io2 is built for IOPS, not cheap throughput.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0172",
@@ -3170,16 +3195,19 @@
   "topic": "ebs",
   "question": "A gp3 volume must deliver 8,000 IOPS and 500 MB/s. What should be done?",
   "options": [
-   "Increase the volume size to 3 TB",
-   "Provision the required IOPS and throughput on the gp3 volume independently of size",
-   "Change to st1",
-   "Enable Multi-Attach"
+   "Increase the volume size to 3 TB to raise performance",
+   "Provision 8,000 IOPS and 500 MB/s on the gp3 volume",
+   "Change the volume type to st1 Throughput Optimized HDD",
+   "Enable Multi-Attach on the volume"
   ],
   "answers": [
    1
   ],
-  "explanation": "gp3 has a 3,000 IOPS / 125 MB/s baseline at any size and lets you provision additional IOPS and throughput independently. gp2 performance scaled with size.",
-  "updated": "2026-12-04"
+  "explanation": "gp3 has a 3,000 IOPS / 125 MiB/s baseline at any size and lets you provision additional IOPS and throughput independently of size. gp2 performance scaled with size.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0173",
@@ -3187,16 +3215,20 @@
   "topic": "ebs",
   "question": "Which statement about EBS volumes is correct?",
   "options": [
-   "An EBS volume can be attached to instances in any AZ",
-   "An EBS volume lives in one AZ; to move it to another AZ, create a snapshot and restore it there",
-   "EBS volumes are global",
-   "EBS data is lost when an instance stops"
+   "A volume can be attached to instances in any AZ of the Region",
+   "A volume lives in one AZ; use a snapshot to move it",
+   "EBS volumes are global and can be attached in any Region",
+   "EBS data is lost whenever the instance is stopped"
   ],
   "answers": [
    1
   ],
-  "explanation": "EBS volumes are AZ-scoped and persist independently of instance lifecycle. Snapshots (stored in S3, incremental) are Regional and can be copied across Regions.",
-  "updated": "2026-12-04"
+  "explanation": "EBS volumes are AZ-scoped and persist independently of the instance lifecycle; to move one, snapshot it and create a volume in the other AZ. Snapshots (incremental) are Regional and can be copied across Regions.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0174",
@@ -3575,16 +3607,19 @@
   "topic": "mon",
   "question": "A team needs memory utilization and disk-space metrics for EC2 instances in CloudWatch. What must be done?",
   "options": [
-   "Enable detailed monitoring",
-   "Install and configure the CloudWatch agent on the instances",
-   "Enable VPC Flow Logs",
-   "Nothing, these are default metrics"
+   "Enable detailed monitoring on the instances",
+   "Install the CloudWatch agent on the instances",
+   "Enable VPC Flow Logs for the subnets",
+   "Nothing, these are default EC2 metrics"
   ],
   "answers": [
    1
   ],
   "explanation": "Default EC2 metrics come from the hypervisor (CPU, network, disk I/O for instance store, status checks). OS-level metrics like memory and disk usage require the CloudWatch agent. Detailed monitoring only changes frequency to 1 minute.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0195",
@@ -3611,16 +3646,20 @@
   "topic": "mon",
   "question": "A team wants to run a Lambda function every night at 02:00 and also react to EC2 state-change events, without managing servers. What should be used?",
   "options": [
-   "Amazon EventBridge (scheduled rules / Scheduler and event patterns)",
-   "A cron job on EC2",
-   "CloudTrail",
-   "SQS delay queues"
+   "Amazon EventBridge rules and EventBridge Scheduler",
+   "A cron job on a small EC2 instance using the AWS CLI",
+   "AWS CloudTrail with an event data store",
+   "SQS delay queues polled by a Lambda function"
   ],
   "answers": [
    0
   ],
-  "explanation": "EventBridge rules match events from AWS services, SaaS partners and custom apps and route them to targets; EventBridge Scheduler (or scheduled rules) runs cron/rate schedules.",
-  "updated": "2026-12-04"
+  "explanation": "EventBridge rules match events from AWS services (such as EC2 state changes), SaaS partners and custom apps and route them to targets; EventBridge Scheduler (or scheduled rules) runs cron/rate schedules.",
+  "refs": [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html",
+   "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0197",
@@ -3670,16 +3709,19 @@
   "topic": "data",
   "question": "A company needs real-time analytics with SQL or Apache Flink over streaming data in Kinesis Data Streams (for example, rolling 5-minute averages). What should be used?",
   "options": [
-   "Amazon Athena",
+   "Amazon Athena with scheduled queries",
    "Amazon Managed Service for Apache Flink",
-   "AWS Glue crawler",
-   "Amazon Redshift COPY"
+   "An AWS Glue crawler on the stream",
+   "Amazon Redshift COPY every 5 minutes"
   ],
   "answers": [
    1
   ],
-  "explanation": "Managed Service for Apache Flink processes streaming data in real time. Athena queries data at rest in S3.",
-  "updated": "2026-12-04"
+  "explanation": "Managed Service for Apache Flink processes streaming data in real time. Athena queries data at rest in S3, and a Glue crawler only catalogs schemas.",
+  "refs": [
+   "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0200",
@@ -3687,16 +3729,19 @@
   "topic": "data",
   "question": "Business users need interactive BI dashboards on data in Redshift and Athena, with serverless scaling. What should be used?",
   "options": [
-   "Amazon QuickSight (now part of AWS Quick)",
+   "Amazon QuickSight",
    "Amazon OpenSearch Service",
    "AWS Glue DataBrew",
-   "Amazon EMR"
+   "Amazon EMR Serverless"
   ],
   "answers": [
    0
   ],
   "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 guide still calls it QuickSight.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0201",
@@ -3722,15 +3767,18 @@
   "question": "A company runs Apache Kafka on premises and wants a fully managed Kafka-compatible service on AWS without changing producers and consumers. What should be used?",
   "options": [
    "Amazon Kinesis Data Streams",
-   "Amazon MSK (Managed Streaming for Apache Kafka)",
+   "Amazon MSK",
    "Amazon SQS",
    "Amazon MQ"
   ],
   "answers": [
    1
   ],
-  "explanation": "MSK runs open-source Apache Kafka, so existing Kafka clients work unchanged. Kinesis uses different APIs.",
-  "updated": "2026-12-04"
+  "explanation": "Amazon MSK (Managed Streaming for Apache Kafka) runs open-source Apache Kafka, so existing Kafka clients work unchanged. Kinesis uses different APIs.",
+  "refs": [
+   "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0203",
@@ -3739,15 +3787,18 @@
   "question": "Application logs must be searchable with full-text queries and visualized in near real time. Which service is designed for this?",
   "options": [
    "Amazon OpenSearch Service",
-   "Amazon Redshift",
-   "Amazon RDS",
+   "Amazon Redshift Serverless",
+   "Amazon RDS for PostgreSQL",
    "Amazon Neptune"
   ],
   "answers": [
    0
   ],
-  "explanation": "OpenSearch Service provides search and log analytics with OpenSearch Dashboards. Redshift is for structured analytics (SQL).",
-  "updated": "2026-12-04"
+  "explanation": "OpenSearch Service provides full-text search and log analytics with OpenSearch Dashboards. Redshift is for structured analytics (SQL).",
+  "refs": [
+   "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0204",
@@ -3888,14 +3939,17 @@
   "options": [
    "Experiment more often",
    "Democratize advanced technologies",
-   "Mechanical sympathy",
-   "Go global in minutes"
+   "Consider mechanical sympathy",
+   "Implement a strong identity foundation"
   ],
   "answers": [
    1
   ],
   "explanation": "Democratizing advanced technologies means consuming complex technology (ML, NoSQL, media transcoding) as a managed service instead of building expertise in-house.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/design-principles.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0212",
@@ -4367,7 +4421,7 @@
   ],
   "explanation": "Aurora I/O-Optimized removes per-I/O charges in exchange for higher instance and storage prices; it is cost-effective when I/O exceeds about 25% of the bill.",
   "refs": [
-   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-type.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html",
    "https://aws.amazon.com/rds/aurora/pricing/"
   ],
   "updated": "2026-12-05"
@@ -4535,14 +4589,17 @@
   "options": [
    "Stop spending money on undifferentiated heavy lifting",
    "Measure overall efficiency",
-   "Analyze and attribute expenditure",
-   "Adopt a consumption model"
+   "Implement cloud financial management",
+   "Scale horizontally to increase aggregate workload availability"
   ],
   "answers": [
    0
   ],
   "explanation": "Managed services remove operational burden (racking, patching, backups) so teams focus on business value.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/design-principles.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0247",
@@ -4568,7 +4625,7 @@
   "question": "A team wants to review a workload against Well-Architected best practices, track risks and generate an improvement plan. What should be used?",
   "options": [
    "AWS Well-Architected Tool",
-   "AWS Config",
+   "AWS Config conformance packs",
    "AWS Trusted Advisor only",
    "AWS Health Dashboard"
   ],
@@ -4576,7 +4633,11 @@
    0
   ],
   "explanation": "The Well-Architected Tool (in the console) guides reviews pillar by pillar, records high/medium risks and milestones, and supports custom lenses.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://aws.amazon.com/well-architected-tool/",
+   "https://docs.aws.amazon.com/wellarchitected/latest/userguide/well-architected.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0249",
@@ -4585,15 +4646,18 @@
   "question": "Which Operational Excellence design principle is applied when infrastructure changes are made through code with small, frequent, reversible deployments?",
   "options": [
    "Make frequent, small, reversible changes",
-   "Implement a strong identity foundation",
+   "Stop spending money on undifferentiated heavy lifting",
    "Go global in minutes",
    "Adopt a consumption model"
   ],
   "answers": [
    0
   ],
-  "explanation": "Operational Excellence: perform operations as code, make frequent small reversible changes, refine procedures frequently, anticipate failure, learn from operational failures.",
-  "updated": "2026-12-04"
+  "explanation": "Operational Excellence principles include: organize teams around business outcomes, implement observability, safely automate where possible (formerly 'perform operations as code'), make frequent small reversible changes, refine operations procedures frequently, anticipate failure, learn from all operational events, use managed services.",
+  "refs": [
+   "https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/operational-excellence.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0250",
@@ -4601,18 +4665,21 @@
   "topic": "data",
   "question": "Analysts query terabytes of CSV logs in S3 with Athena and costs are high because each query scans whole files. Which COMBINATION reduces Athena cost? (Choose two.)",
   "options": [
-   "Convert data to a columnar format such as Parquet with compression",
-   "Partition data (for example by date) so queries scan less",
+   "Convert the data to compressed Parquet",
+   "Partition the data by date",
    "Move the data to S3 Glacier Deep Archive",
-   "Increase the number of S3 buckets",
-   "Use larger EC2 instances"
+   "Spread the data across more S3 buckets",
+   "Run Athena from larger EC2 instances"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "Athena charges per data scanned. Columnar compressed formats and partitioning drastically reduce bytes scanned (and speed up queries).",
-  "updated": "2026-12-04"
+  "explanation": "Athena charges per data scanned. Columnar compressed formats such as Parquet and partitioning (for example by date) drastically reduce bytes scanned and speed up queries.",
+  "refs": [
+   "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0251",
@@ -4620,7 +4687,7 @@
   "topic": "ebs",
   "question": "Old EBS snapshots are accumulating cost. The company wants to keep recent backups automatically and keep a few long-term copies as cheaply as possible. What should be used?",
   "options": [
-   "Amazon Data Lifecycle Manager retention policies, with EBS Snapshots Archive for long-term copies",
+   "Data Lifecycle Manager policies plus EBS Snapshots Archive",
    "A Lambda function that deletes every snapshot older than one day",
    "Convert old snapshots into AMIs to stop snapshot charges",
    "Move the snapshots to Amazon EFS Infrequent Access"
@@ -4628,8 +4695,12 @@
   "answers": [
    0
   ],
-  "explanation": "Data Lifecycle Manager (or AWS Backup) automates snapshot creation and retention. EBS Snapshots Archive lowers storage cost by up to 75% for snapshots kept 90 days or more and rarely restored. AMIs are backed by snapshots, so they still incur charges.",
-  "updated": "2026-12-04"
+  "explanation": "Amazon Data Lifecycle Manager (or AWS Backup) automates snapshot creation and retention. EBS Snapshots Archive lowers storage cost by up to 75% for snapshots kept 90 days or more and rarely restored. AMIs are backed by snapshots, so they still incur charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0252",
@@ -4637,16 +4708,19 @@
   "topic": "ebs",
   "question": "An unused EBS volume remains after an instance was terminated. Which statement is correct?",
   "options": [
-   "Unattached EBS volumes are free",
-   "Unattached EBS volumes still incur storage charges until deleted",
+   "Unattached EBS volumes are free of charge",
+   "Unattached volumes are billed until they are deleted",
    "EBS volumes are deleted automatically after 7 days",
-   "Only snapshots incur charges"
+   "Only the snapshots of the volume incur charges"
   ],
   "answers": [
    1
   ],
   "explanation": "You pay for provisioned EBS storage whether attached or not. Set DeleteOnTermination or clean up orphaned volumes (Trusted Advisor/Compute Optimizer can help find them).",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://aws.amazon.com/ebs/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0253",
