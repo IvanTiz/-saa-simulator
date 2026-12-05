@@ -254,16 +254,19 @@
   "topic": "vpc",
   "question": "IPv4 EC2 instances in private subnets in two Availability Zones must download OS patches from the internet. They must not be reachable from the internet and the design must be highly available. What should be done?",
   "options": [
-   "Deploy a NAT gateway in a public subnet in each AZ and route each private subnet to the NAT gateway in its AZ",
-   "Deploy one NAT gateway in a single public subnet for both AZs",
-   "Add a route from the private subnets to the internet gateway",
-   "Attach an egress-only internet gateway"
+   "One NAT gateway per AZ, each used by the subnets in its AZ",
+   "One NAT gateway in a single public subnet, shared by both AZs",
+   "A route from the private subnets to the internet gateway",
+   "An egress-only internet gateway attached to the VPC"
   ],
   "answers": [
    0
   ],
-  "explanation": "A NAT gateway is redundant only inside its AZ, so HA needs one per AZ. An IGW route makes the subnet public; egress-only IGWs are for IPv6 only.",
-  "updated": "2026-12-04"
+  "explanation": "A NAT gateway is redundant only inside its AZ, so HA needs one per AZ in a public subnet, with each private subnet routed to the NAT gateway in its own AZ. An IGW route makes the subnet public; egress-only IGWs are for IPv6 only.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0015",
@@ -795,15 +798,18 @@
   "question": "A company runs workloads on EC2, RDS, DynamoDB and EFS in many accounts. It needs centrally managed backup schedules, retention rules and cross-Region copies with the LEAST effort. What should be used?",
   "options": [
    "Lambda functions calling each service's snapshot API",
-   "AWS Backup with backup plans applied through AWS Organizations",
-   "Amazon Data Lifecycle Manager only",
-   "S3 replication of exported data"
+   "AWS Backup plans managed through AWS Organizations",
+   "Amazon Data Lifecycle Manager policies only",
+   "S3 replication of data exported by each service"
   ],
   "answers": [
    1
   ],
-  "explanation": "AWS Backup centralizes backup plans, retention and cross-Region/cross-account copies for many services, and can be governed through Organizations.",
-  "updated": "2026-12-04"
+  "explanation": "AWS Backup centralizes backup plans, retention and cross-Region/cross-account copies for many services (EC2, RDS, DynamoDB, EFS…), and backup policies can be applied through Organizations. Data Lifecycle Manager covers only EBS snapshots and AMIs.",
+  "refs": [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0043",
@@ -910,16 +916,19 @@
   "topic": "cont",
   "question": "A containerized microservice must run across multiple AZs with no servers to patch or manage. What should be used?",
   "options": [
-   "Amazon ECS on EC2 in a single AZ",
-   "Amazon ECS service on AWS Fargate with tasks spread over subnets in several AZs",
-   "Docker installed on a large EC2 instance",
-   "AWS Elastic Beanstalk single-instance environment"
+   "Amazon ECS on EC2 instances in an Auto Scaling group",
+   "An ECS service on Fargate with subnets in several AZs",
+   "Docker Compose on one large EC2 instance with an EIP",
+   "An Elastic Beanstalk single-instance environment"
   ],
   "answers": [
    1
   ],
-  "explanation": "Fargate removes server management, and an ECS service spreads and replaces tasks across the AZs of its subnets.",
-  "updated": "2026-12-04"
+  "explanation": "Fargate removes server management, and an ECS service spreads and replaces tasks across the AZs of its subnets. ECS on EC2 still leaves instances to patch.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0049",
@@ -1200,16 +1209,19 @@
   "topic": "files",
   "question": "An HPC workload needs a high-performance parallel file system with sub-millisecond latency that can lazy-load data from and write results back to S3. What should be used?",
   "options": [
-   "Amazon EFS",
-   "Amazon FSx for Lustre linked to the S3 bucket",
-   "Amazon FSx for Windows File Server",
-   "EBS gp3 volumes"
+   "Amazon EFS in Max I/O performance mode",
+   "FSx for Lustre linked to the S3 bucket",
+   "Amazon FSx for Windows File Server with SSD",
+   "EBS io2 volumes striped in a RAID 0 array"
   ],
   "answers": [
    1
   ],
-  "explanation": "FSx for Lustre is built for HPC and integrates natively with S3 data repositories.",
-  "updated": "2026-12-04"
+  "explanation": "Amazon FSx for Lustre is built for HPC and integrates natively with S3 data repositories, lazy-loading objects and exporting results back to the bucket.",
+  "refs": [
+   "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0065",
@@ -1451,15 +1463,18 @@
   "question": "A company suspects many EC2 instances are over-provisioned. It wants data-driven right-sizing recommendations based on utilization. What should be used?",
   "options": [
    "AWS Compute Optimizer",
-   "AWS Artifact",
-   "Amazon Inspector",
-   "AWS Control Tower"
+   "AWS Artifact reports",
+   "Amazon Inspector findings",
+   "AWS Control Tower controls"
   ],
   "answers": [
    0
   ],
   "explanation": "Compute Optimizer analyzes CloudWatch metrics and recommends optimal instance types for EC2, Auto Scaling groups, EBS, Lambda and ECS on Fargate.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0079",
@@ -1773,7 +1788,7 @@
   "topic": "vpc",
   "question": "A company is building a web tier in a new VPC and requires it to keep running if one Availability Zone fails. What should the architect create?",
   "options": [
-   "Subnets in at least two AZs of the same VPC, with instances spread across them",
+   "Subnets in two or more AZs, with instances in each",
    "A second VPC in another AZ, peered with the first VPC",
    "A single subnet that spans two Availability Zones",
    "One VPC per AZ, connected through AWS Transit Gateway"
@@ -1782,7 +1797,10 @@
    0
   ],
   "explanation": "A VPC is regional and spans every AZ in the Region, while each subnet lives in exactly one AZ. High availability comes from subnets (and instances) in multiple AZs of the same VPC; subnets cannot span AZs and VPCs are not tied to one AZ.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0097",
@@ -2317,13 +2335,16 @@
    "ECR basic scanning with scan on push",
    "ECR enhanced scanning with Amazon Inspector",
    "Amazon GuardDuty Runtime Monitoring",
-   "Amazon Macie"
+   "Amazon Macie scans of the ECR registry"
   ],
   "answers": [
    1
   ],
-  "explanation": "Enhanced scanning uses Amazon Inspector to scan OS and language packages continuously, rescanning images as new vulnerabilities appear. Basic scanning covers OS packages on push or manually. GuardDuty Runtime Monitoring detects runtime threats; Macie finds sensitive data in S3.",
-  "updated": "2026-12-04"
+  "explanation": "Enhanced scanning uses Amazon Inspector to scan OS and language packages continuously, rescanning images as new vulnerabilities appear. Basic scanning covers OS packages on push or manually. GuardDuty Runtime Monitoring detects runtime threats; Macie finds sensitive data in S3, not in ECR.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0126",
@@ -2331,16 +2352,19 @@
   "topic": "infra",
   "question": "An application runs on two EC2 instances in a single Availability Zone behind an ALB. Management wants protection against a data-center-level outage at the LOWEST cost. What should be done?",
   "options": [
-   "Move one instance to a subnet in a second AZ and enable that AZ on the ALB",
+   "Move one instance to a second AZ enabled on the ALB",
    "Deploy a second copy of the full stack in another Region",
-   "Replace the instances with larger instance types",
+   "Replace both instances with larger instance types",
    "Place both instances in a spread placement group"
   ],
   "answers": [
    0
   ],
   "explanation": "AZs are isolated failure domains within a Region; spreading the same capacity across two AZs protects against an AZ outage at no extra compute cost. A second Region protects against a Regional outage but costs far more; a spread placement group only separates racks inside one AZ.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0127",
@@ -2826,16 +2850,19 @@
   "topic": "dr",
   "question": "A company wants to replicate on-premises servers continuously to AWS at block level and launch them in minutes during a disaster, with RPO in seconds. What should be used?",
   "options": [
-   "AWS Backup",
+   "AWS Backup with continuous backups",
    "AWS Elastic Disaster Recovery (DRS)",
-   "AWS DataSync",
+   "AWS DataSync tasks every 5 minutes",
    "AWS Database Migration Service"
   ],
   "answers": [
    1
   ],
-  "explanation": "Elastic Disaster Recovery continuously replicates block storage into a low-cost staging area and launches recovery instances on demand (RPO seconds, RTO minutes).",
-  "updated": "2026-12-04"
+  "explanation": "Elastic Disaster Recovery continuously replicates block storage into a low-cost staging area and launches recovery instances on demand (RPO seconds, RTO minutes). AWS Backup continuous backups cover only some services and are not block-level server replication.",
+  "refs": [
+   "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0153",
@@ -2843,18 +2870,21 @@
   "topic": "dr",
   "question": "For DR of EC2-based applications in another Region, which steps are needed so instances can be launched there quickly? (Choose two.)",
   "options": [
-   "Copy AMIs to the DR Region (AMIs are Regional)",
-   "Copy EBS snapshots or use AWS Backup cross-Region copy",
-   "Nothing, AMIs are global",
-   "Enable S3 Transfer Acceleration",
-   "Use a cluster placement group"
+   "Copy the AMIs to the DR Region",
+   "Copy the EBS snapshots to the DR Region",
+   "Nothing, because AMIs are global resources",
+   "Enable S3 Transfer Acceleration on the AMI bucket",
+   "Use a cluster placement group in the DR Region"
   ],
   "answers": [
    0,
    1
   ],
   "explanation": "AMIs and EBS snapshots are Regional resources; they must be copied to the recovery Region (AWS Backup can automate cross-Region copies).",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/CopyingAMIs.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0154",
@@ -2862,16 +2892,19 @@
   "topic": "dr",
   "question": "In a multi-site active/active DR strategy, how is traffic typically distributed between Regions?",
   "options": [
-   "Only to the primary Region",
-   "With Route 53 weighted or latency-based routing (or Global Accelerator) across both Regions",
-   "Through VPC peering",
-   "With a single NLB spanning Regions"
+   "All traffic goes to the primary Region until failover",
+   "Route 53 weighted or latency routing across both Regions",
+   "VPC peering between the Regions forwards the traffic",
+   "A single Network Load Balancer spanning both Regions"
   ],
   "answers": [
    1
   ],
-  "explanation": "Active/active serves production traffic from all sites simultaneously; DNS routing or Global Accelerator spread users, and data is replicated (e.g., Aurora Global Database, DynamoDB global tables).",
-  "updated": "2026-12-04"
+  "explanation": "Active/active serves production traffic from all sites simultaneously; Route 53 routing (or Global Accelerator) spreads users, and data is replicated (e.g., Aurora Global Database, DynamoDB global tables). Load balancers are Regional.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0155",
@@ -2970,16 +3003,19 @@
   "topic": "files",
   "question": "Multiple Windows EC2 instances need a highly available shared file system with SMB, Active Directory integration and DFS namespaces. What should be used?",
   "options": [
-   "Amazon EFS",
-   "Amazon FSx for Windows File Server (Multi-AZ)",
-   "Amazon FSx for Lustre",
-   "EBS Multi-Attach"
+   "Amazon EFS mounted on each instance",
+   "FSx for Windows File Server, Multi-AZ",
+   "Amazon FSx for Lustre with a Windows client",
+   "EBS Multi-Attach on an io2 volume"
   ],
   "answers": [
    1
   ],
-  "explanation": "FSx for Windows File Server is native Windows (SMB, NTFS, AD, DFS) with a Multi-AZ deployment option. EFS is NFS for Linux.",
-  "updated": "2026-12-04"
+  "explanation": "Amazon FSx for Windows File Server is native Windows (SMB, NTFS, AD, DFS) with a Multi-AZ deployment option. EFS is NFS for Linux, and FSx for Lustre has no Windows client.",
+  "refs": [
+   "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0161",
@@ -3331,16 +3367,19 @@
   "topic": "files",
   "question": "An on-premises application must access files over NFS/SMB while the data is stored as objects in S3, with a local cache for low-latency access to recent files. What should be used?",
   "options": [
-   "AWS DataSync",
+   "AWS DataSync with a scheduled task",
    "AWS Storage Gateway – S3 File Gateway",
-   "Amazon EFS",
-   "AWS Transfer Family"
+   "Amazon EFS mounted over Direct Connect",
+   "AWS Transfer Family SFTP server"
   ],
   "answers": [
    1
   ],
-  "explanation": "S3 File Gateway presents NFS/SMB shares on premises, caches frequently used data locally and stores files as objects in S3.",
-  "updated": "2026-12-04"
+  "explanation": "S3 File Gateway presents NFS/SMB shares on premises, caches frequently used data locally and stores files as objects in S3. EFS stores files, not S3 objects.",
+  "refs": [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0180",
@@ -4232,16 +4271,19 @@
   "topic": "files",
   "question": "Files on Amazon EFS are rarely accessed after 30 days but must stay on the same file system. How can storage cost be reduced automatically?",
   "options": [
-   "Move them to EBS",
-   "Enable EFS lifecycle management to transition files to EFS Infrequent Access (and Archive)",
-   "Use FSx for Lustre",
-   "Enable Max I/O"
+   "Move the old files to EBS sc1 volumes",
+   "EFS lifecycle management to EFS IA",
+   "Copy the old files to FSx for Lustre",
+   "Switch the file system to Max I/O mode"
   ],
   "answers": [
    1
   ],
-  "explanation": "EFS lifecycle policies move files that haven't been accessed for a set period to IA or Archive storage classes, which cost much less per GB.",
-  "updated": "2026-12-04"
+  "explanation": "EFS lifecycle policies move files that haven't been accessed for a set period to the Infrequent Access (and Archive) storage classes of the same file system, which cost much less per GB.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0228",
@@ -4377,16 +4419,19 @@
   "topic": "cost",
   "question": "The most granular billing data (hourly line items, resource IDs, tags) must be delivered to S3 for analysis with Athena. What should be used?",
   "options": [
-   "AWS Cost and Usage Report (CUR / Data Exports)",
-   "Cost Explorer UI",
-   "AWS Budgets",
-   "Billing alarms"
+   "AWS Data Exports (Cost and Usage Report)",
+   "The Cost Explorer console with daily granularity",
+   "AWS Budgets with daily budget reports",
+   "CloudWatch billing alarms"
   ],
   "answers": [
    0
   ],
-  "explanation": "CUR (via Billing and Cost Management Data Exports) delivers detailed line items to S3, queryable with Athena, QuickSight or Redshift.",
-  "updated": "2026-12-04"
+  "explanation": "The Cost and Usage Report (via Billing and Cost Management Data Exports) delivers detailed line items to S3, queryable with Athena, QuickSight or Redshift. Cost Explorer and Budgets are summaries in the console.",
+  "refs": [
+   "https://docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0236",
@@ -4533,16 +4578,19 @@
   "topic": "cont",
   "question": "A company runs containers on ECS with Fargate for fault-tolerant, interruptible batch tasks. How can compute cost be reduced?",
   "options": [
-   "Use Fargate Spot capacity provider",
-   "Use larger task sizes",
-   "Use Dedicated Hosts",
-   "Enable Container Insights"
+   "Use the Fargate Spot capacity provider",
+   "Use larger task sizes to finish faster",
+   "Run the tasks on Dedicated Hosts",
+   "Enable Container Insights to tune tasks"
   ],
   "answers": [
    0
   ],
   "explanation": "Fargate Spot runs interruptible tasks at a significant discount compared to Fargate On-Demand.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0244",
@@ -4551,7 +4599,7 @@
   "question": "When is Amazon ECS on EC2 usually MORE cost-effective than ECS on Fargate?",
   "options": [
    "For small, spiky workloads that scale to zero overnight",
-   "For large, steady workloads that keep the EC2 instances highly utilized",
+   "For large, steady workloads on well-utilized instances",
    "When the team wants no servers to manage or patch",
    "For short tasks that run only a few minutes per day"
   ],
@@ -4559,7 +4607,10 @@
    1
   ],
   "explanation": "Fargate removes server management but costs more per vCPU and GB. Dense, predictable workloads can be cheaper on well-utilized EC2 capacity covered by Savings Plans, RIs or Spot.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://aws.amazon.com/fargate/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0245",
