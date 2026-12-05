@@ -36,8 +36,9 @@ Così ci si allena a riconoscere il servizio dalla parola chiave, non a leggere 
 ## 5. Blocchi
 | Blocco | Contenuto | Stato |
 |---|---|---|
-| 0 | 10 domande campione (q-0001, 0009, 0012, 0018, 0027, 0031, 0038, 0055, 0063, 0104) per la revisione dello stile: 63–71 parole ciascuna | fatto, in attesa di revisione |
-| 1+ | circa 35 domande ciascuno fino a coprire la banca | da fare |
+| 0 | 10 domande campione (q-0001, 0009, 0012, 0018, 0027, 0031, 0038, 0055, 0063, 0104): 63–71 parole ciascuna | fatto, stile approvato |
+| 1 | s3: 32 domande, 50–72 parole | fatto |
+| 2+ | circa 35 domande ciascuno, per argomento, fino a coprire la banca | da fare |
 
 ## 6. Note di implementazione
 - `validate.py` stampa la riga `scenario:` con la media delle parole per testo e quante domande hanno almeno 50 parole (dopo il blocco 0: media 28, 10/350).

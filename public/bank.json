@@ -365,12 +365,12 @@
   "id": "q-0019",
   "domain": 1,
   "topic": "s3",
-  "question": "All requests to an S3 bucket must use encryption in transit. Which solution enforces this?",
+  "question": "A healthcare company stores patient documents in an Amazon S3 bucket. An audit found that some internal applications still access the bucket over plain HTTP. The security team requires every request to the bucket to use encryption in transit, and requests that do not meet this requirement must be rejected automatically, not only reported. Which solution meets these requirements?",
   "options": [
-   "Enable default encryption on the bucket with SSE-S3 keys",
-   "A bucket policy denying requests with aws:SecureTransport false",
-   "Enable S3 Transfer Acceleration and use the accelerate endpoint",
-   "Turn on S3 server access logging and alert on HTTP requests"
+   "Enable default encryption on the bucket with SSE-S3 managed keys",
+   "Add a bucket policy that denies requests where aws:SecureTransport is false",
+   "Enable S3 Transfer Acceleration and require the accelerate endpoint",
+   "Enable S3 server access logging and alert when HTTP requests appear"
   ],
   "answers": [
    1
@@ -778,13 +778,13 @@
   "id": "q-0039",
   "domain": 2,
   "topic": "s3",
-  "question": "S3 objects must be protected against accidental overwrite or deletion, and a copy must exist in another Region. Which COMBINATION meets these requirements? (Choose two.)",
+  "question": "A company stores design files in an Amazon S3 bucket in eu-west-1. Engineers sometimes overwrite or delete files by mistake, and the company needs to recover earlier versions of those files. A new business continuity plan also requires a copy of every file in a bucket in another AWS Region. Which combination of steps meets these requirements? (Choose two.)",
   "options": [
-   "Enable S3 Versioning on both buckets",
-   "Configure S3 Cross-Region Replication",
+   "Enable S3 Versioning on the source and destination buckets",
+   "Configure S3 Cross-Region Replication to the other Region",
    "Enable S3 Transfer Acceleration on the source bucket",
-   "Use S3 Intelligent-Tiering for all objects",
-   "Enable server access logging to a second bucket"
+   "Move all objects to the S3 Intelligent-Tiering storage class",
+   "Enable server access logging to a bucket in the other Region"
   ],
   "answers": [
    0,
@@ -1124,21 +1124,21 @@
   "id": "q-0056",
   "domain": 3,
   "topic": "s3",
-  "question": "An application uploads 5 GB video files to S3 over unreliable networks. Uploads often fail and restart from zero. What should be used?",
+  "question": "A video platform uploads recorded lectures, about 5 GB each, from on-premises encoding servers to Amazon S3. The servers use an unreliable internet connection, and when the connection drops, the upload restarts from the beginning and sometimes fails for hours. The company wants uploads to recover efficiently from interruptions and to make better use of the available bandwidth. What should a solutions architect recommend?",
   "options": [
-   "S3 multipart upload",
-   "S3 Select",
-   "S3 Batch Operations",
-   "A larger EC2 instance"
+   "Use S3 multipart upload and retry only the parts that fail",
+   "Compress each video into a ZIP archive before the upload starts",
+   "Use S3 Batch Operations to copy the videos into the bucket every night",
+   "Upload the files from a larger EC2 instance with enhanced networking"
   ],
   "answers": [
    0
   ],
-  "explanation": "Multipart upload sends parts in parallel and retries only failed parts. AWS recommends it for objects over 100 MB.",
+  "explanation": "Multipart upload sends an object in parts, in parallel, and retries only the parts that fail, so an interruption does not restart the whole upload. AWS recommends it for objects of 100 MB or larger. Compression and bigger instances do not make uploads resumable, and Batch Operations works on objects already in S3.",
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0057",
@@ -1387,12 +1387,12 @@
   "id": "q-0069",
   "domain": 4,
   "topic": "s3",
-  "question": "Compliance logs must be kept for 7 years. They are almost never read, and a retrieval time of up to 12 hours is acceptable. What is the MOST cost-effective storage?",
+  "question": "A bank must keep application audit logs in Amazon S3 for 7 years to satisfy regulators. After the first month the logs are almost never read. When an auditor requests old logs, the bank can wait up to 12 hours for them. The bank wants to minimize the storage cost of these logs. Which storage option is the MOST cost-effective?",
   "options": [
-   "S3 Standard-IA",
-   "S3 Glacier Instant Retrieval",
-   "S3 Glacier Deep Archive",
-   "S3 One Zone-IA"
+   "Store the logs in S3 Standard-IA after the first month",
+   "Store the logs in S3 Glacier Instant Retrieval after the first month",
+   "Transition the logs to S3 Glacier Deep Archive after the first month",
+   "Store the logs in S3 One Zone-IA after the first month"
   ],
   "answers": [
    2
@@ -1407,12 +1407,12 @@
   "id": "q-0070",
   "domain": 4,
   "topic": "s3",
-  "question": "A data lake in S3 has objects with unknown and changing access patterns. The company wants to optimize storage cost automatically without retrieval fees or operational effort. What should be used?",
+  "question": "A company is building a data lake in Amazon S3. Hundreds of teams will query the data, nobody can predict which datasets will be popular, and access patterns change over time. The company wants to reduce storage costs automatically, without retrieval fees and without anyone having to analyze access patterns or maintain Lifecycle rules. Which storage class should be used?",
   "options": [
-   "S3 Standard",
-   "S3 Intelligent-Tiering",
-   "S3 Standard-IA",
-   "S3 Glacier Flexible Retrieval"
+   "S3 Standard for all objects, reviewed every quarter",
+   "S3 Intelligent-Tiering for all objects",
+   "S3 Standard-IA for all objects after 30 days",
+   "S3 Glacier Flexible Retrieval for objects older than 90 days"
   ],
   "answers": [
    1
@@ -1421,7 +1421,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0071",
@@ -1487,7 +1487,7 @@
   "id": "q-0074",
   "domain": 4,
   "topic": "s3",
-  "question": "Monthly reports in S3 are accessed rarely, but when needed they must be available in milliseconds. They are critical and must survive an AZ loss. Which class is MOST cost-effective?",
+  "question": "A company generates monthly financial reports and stores them in Amazon S3. The reports are read only a few times a year, but when the finance team needs one it must be available within milliseconds. The reports are business-critical and must remain available even if an Availability Zone is lost. Which storage class is the MOST cost-effective for these reports?",
   "options": [
    "S3 Standard",
    "S3 Standard-IA",
@@ -1501,13 +1501,13 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0075",
   "domain": 4,
   "topic": "s3",
-  "question": "Thumbnails generated from originals are rarely accessed and can be regenerated if lost. Which storage class is MOST cost-effective while keeping millisecond access?",
+  "question": "An image-sharing application stores original photos in S3 Standard and generates thumbnails from them. The thumbnails are rarely requested after the first week, and if they are lost they can be regenerated from the originals in a few seconds. The company wants to reduce the storage cost of the thumbnails while keeping millisecond access when a user requests one. Which storage class is the MOST cost-effective for the thumbnails?",
   "options": [
    "S3 Standard",
    "S3 Standard-IA",
@@ -1521,7 +1521,7 @@
   "refs": [
    "https://aws.amazon.com/s3/storage-classes/"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0076",
@@ -2296,12 +2296,12 @@
   "id": "q-0114",
   "domain": 1,
   "topic": "s3",
-  "question": "A company wants to guarantee that no S3 bucket in any of its accounts can ever be made public, regardless of bucket policies or ACLs. What should be enabled?",
+  "question": "A company manages more than 50 AWS accounts with AWS Organizations. After a data leak caused by a misconfigured bucket, the security team requires that no S3 bucket in any account can ever be made public, even if a bucket policy or an ACL would grant public access. Account administrators must not be able to remove this protection. What should a solutions architect do?",
   "options": [
-   "S3 Object Lock in compliance mode on every bucket",
-   "Account-level S3 Block Public Access, protected by an SCP",
-   "Default encryption with SSE-KMS on every bucket",
-   "S3 Versioning with MFA Delete on every bucket"
+   "Enable S3 Object Lock in compliance mode on every bucket in each account",
+   "Enable account-level S3 Block Public Access, protected by an SCP",
+   "Enable default encryption with SSE-KMS on every bucket in each account",
+   "Enable S3 Versioning with MFA Delete on every bucket in each account"
   ],
   "answers": [
    1
@@ -2316,12 +2316,12 @@
   "id": "q-0115",
   "domain": 1,
   "topic": "s3",
-  "question": "Several teams share one data-lake bucket with very different permissions. The single bucket policy has become huge and hard to manage. What simplifies access management?",
+  "question": "A company's data lake bucket is shared by more than 20 teams and applications. Each needs different permissions on different prefixes, and some may access the data only from specific VPCs. The single bucket policy has become very large and hard to manage, and every change risks breaking another team's access. Which solution simplifies access management?",
   "options": [
-   "One IAM user per team with inline policies for the bucket",
-   "S3 Access Points, each with its own policy per team",
-   "S3 Versioning with a separate prefix for each team",
-   "Presigned URLs generated for every request"
+   "Create one IAM user per team with inline policies for its prefixes",
+   "Create one S3 access point per team, each with its own policy",
+   "Enable S3 Versioning and give each team a separate prefix",
+   "Generate presigned URLs for every request that the teams make"
   ],
   "answers": [
    1
@@ -2336,7 +2336,7 @@
   "id": "q-0116",
   "domain": 1,
   "topic": "s3",
-  "question": "A web application must let an external partner download a single private S3 object for the next 15 minutes without creating AWS credentials for the partner. What should be used?",
+  "question": "A consulting firm stores signed contracts as private objects in Amazon S3. A web application must let an external client download one specific contract. The client does not have an AWS account, the firm will not create AWS credentials for the client, and access must expire automatically after 15 minutes. Which solution meets these requirements?",
   "options": [
    "Make the object public for 15 minutes, then private again",
    "Generate a presigned URL with a 15-minute expiration",
@@ -2356,12 +2356,12 @@
   "id": "q-0117",
   "domain": 1,
   "topic": "s3",
-  "question": "Which S3 server-side encryption option requires the client to send its own encryption key with every request, and AWS does not store the key?",
+  "question": "A government contractor must use server-side encryption in Amazon S3, but its security policy states that encryption keys must be generated and managed in its own on-premises key management system and must never be stored by AWS. The application can send the key with each request over HTTPS. Which encryption option meets these requirements?",
   "options": [
-   "SSE-S3",
-   "SSE-KMS",
-   "SSE-C",
-   "DSSE-KMS"
+   "SSE-S3 with keys managed by Amazon S3",
+   "SSE-KMS with a customer managed key",
+   "SSE-C with keys provided in each request",
+   "DSSE-KMS with an AWS managed key"
   ],
   "answers": [
    2
@@ -3526,7 +3526,7 @@
   "id": "q-0175",
   "domain": 3,
   "topic": "s3",
-  "question": "An application needs single-digit millisecond, consistent latency for very frequently accessed objects, co-located with compute in one Availability Zone. Which S3 option is designed for this?",
+  "question": "A machine learning team trains models on Amazon EC2 instances in a single Availability Zone. Training jobs read millions of small objects many times and need consistent single-digit millisecond latency from storage. The data is a copy that can be reloaded from another source, so the team accepts storing it in one AZ next to the compute. Which S3 option is designed for this workload?",
   "options": [
    "S3 Standard",
    "S3 Express One Zone",
@@ -3547,12 +3547,12 @@
   "id": "q-0176",
   "domain": 3,
   "topic": "s3",
-  "question": "A thumbnail must be generated automatically every time an image is uploaded to S3. What is the simplest design?",
+  "question": "A real estate website lets agents upload property photos to an Amazon S3 bucket. Every photo needs a thumbnail as soon as it is uploaded, and upload volume varies from a few photos per hour to thousands during peaks. The company wants the simplest, most scalable design, with no servers to manage. Which solution meets these requirements?",
   "options": [
-   "A cron job on EC2 that lists the bucket every minute",
-   "S3 Event Notifications invoking a Lambda function",
-   "CloudTrail data events processed by a daily batch job",
-   "S3 Inventory reports processed by a Lambda function"
+   "Run a cron job on an EC2 instance that lists the bucket every minute",
+   "Configure S3 Event Notifications to invoke a Lambda function on upload",
+   "Process CloudTrail data events for the bucket with a daily batch job",
+   "Process S3 Inventory reports with a Lambda function every day"
   ],
   "answers": [
    1
@@ -3567,11 +3567,11 @@
   "id": "q-0177",
   "domain": 3,
   "topic": "s3",
-  "question": "An application issues thousands of GET requests per second against one S3 prefix and occasionally receives 503 Slow Down responses. What improves performance?",
+  "question": "A media analytics application reads small objects from an Amazon S3 bucket at thousands of requests per second. All objects are stored under a single prefix, and during peak hours the application receives HTTP 503 Slow Down errors and slower responses. The application can be changed to use different object key names. Which change will MOST improve read performance?",
   "options": [
-   "Enable S3 Versioning to keep several copies of each object",
-   "Spread the objects across multiple prefixes",
-   "Move the objects to S3 One Zone-IA next to the compute",
+   "Enable S3 Versioning so that each object has several copies",
+   "Spread the objects across multiple prefixes and read in parallel",
+   "Move the objects to S3 One Zone-IA in the same AZ as the compute",
    "Enable S3 Transfer Acceleration on the bucket"
   ],
   "answers": [
@@ -4436,7 +4436,7 @@
   "id": "q-0220",
   "domain": 4,
   "topic": "s3",
-  "question": "Objects are accessed frequently for 30 days, then rarely for 90 days, then must be archived for 7 years. What is the MOST cost-effective approach?",
+  "question": "A news company stores article images in Amazon S3. Images are read frequently for the first 30 days and occasionally for the next 90 days. After that they are almost never read, but they must be kept for 7 years for legal reasons and then deleted. The company wants to automate storage management and minimize cost. Which solution meets these requirements?",
   "options": [
    "Keep all objects in S3 Standard and delete them manually after 7 years",
    "A Lifecycle rule: Standard-IA at 30 days, Deep Archive at 120, expire at 7 years",
@@ -4456,7 +4456,7 @@
   "id": "q-0221",
   "domain": 4,
   "topic": "s3",
-  "question": "Data is accessed about once a quarter but must be retrieved in milliseconds when needed. Which storage class is the MOST cost-effective?",
+  "question": "A research institute keeps experiment results in Amazon S3. Each dataset is accessed about once a quarter, when scientists rerun their analysis, and the analysis tools need the data immediately, with millisecond retrieval. The institute wants to reduce storage costs without slowing down the quarterly analysis. Which storage class is the MOST cost-effective?",
   "options": [
    "S3 Standard",
    "S3 Glacier Instant Retrieval",
@@ -4470,13 +4470,13 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0222",
   "domain": 4,
   "topic": "s3",
-  "question": "Backups are rarely accessed; retrieval in 3-5 hours (or minutes with expedited retrieval) is acceptable, and the company wants lower cost than Instant Retrieval without using Deep Archive. Which class fits?",
+  "question": "A company keeps monthly backup archives in Amazon S3 for disaster recovery. The archives are rarely accessed, and when one is needed the operations team can wait 3 to 5 hours, or a few minutes in an emergency for an extra fee. The company wants a lower storage price than S3 Glacier Instant Retrieval but does not want the longer retrieval times of S3 Glacier Deep Archive. Which storage class fits best?",
   "options": [
    "S3 Glacier Flexible Retrieval",
    "S3 Standard-Infrequent Access",
@@ -4496,7 +4496,7 @@
   "id": "q-0223",
   "domain": 4,
   "topic": "s3",
-  "question": "Which factors contribute to Amazon S3 costs? (Choose two.)",
+  "question": "A startup's monthly Amazon S3 bill has doubled. The bucket holds application logs and user uploads that customers download over the internet. The finance team asks a solutions architect which factors drive S3 charges, so that it can track them in a cost dashboard. Which factors contribute to Amazon S3 costs? (Choose two.)",
   "options": [
    "Storage per GB-month, by storage class",
    "Requests, data retrievals and data transfer out",
@@ -4518,12 +4518,12 @@
   "id": "q-0224",
   "domain": 4,
   "topic": "s3",
-  "question": "A company shares a large public dataset in S3 and wants the downloaders, not the company, to pay for request and data transfer costs. What should be enabled?",
+  "question": "A university research group publishes a 300 TB genomics dataset in Amazon S3 for other institutions. Download traffic has grown quickly, and the group's data transfer bill is now higher than its storage bill. The group wants the institutions that download the data, all of which have AWS accounts, to pay the request and data transfer costs. What should be enabled?",
   "options": [
-   "S3 Transfer Acceleration",
-   "Requester Pays",
-   "CloudFront",
-   "Object Lock"
+   "S3 Transfer Acceleration on the bucket",
+   "Requester Pays on the bucket",
+   "A CloudFront distribution in front of the bucket",
+   "S3 Object Lock on the dataset objects"
   ],
   "answers": [
    1
@@ -4532,18 +4532,18 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0225",
   "domain": 4,
   "topic": "s3",
-  "question": "A company wants organization-wide visibility of S3 usage and activity with recommendations to optimize cost (for example, buckets without lifecycle rules). What should be used?",
+  "question": "A company has more than 400 S3 buckets across 30 accounts in AWS Organizations. The cloud team wants a single view of storage usage and activity trends across the whole organization, plus recommendations to optimize cost and apply data protection best practices. Which solution provides this with the LEAST effort?",
   "options": [
-   "S3 Storage Lens",
-   "S3 Inventory only",
-   "CloudTrail",
-   "Trusted Advisor only"
+   "S3 Storage Lens with an organization-level dashboard",
+   "S3 Inventory reports configured on each bucket",
+   "AWS CloudTrail data events for every bucket",
+   "AWS Trusted Advisor checks in each account"
   ],
   "answers": [
    0
@@ -4552,13 +4552,13 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0226",
   "domain": 4,
   "topic": "s3",
-  "question": "Large numbers of incomplete multipart uploads are consuming storage and cost. What should be configured?",
+  "question": "A company's S3 bill keeps growing although the number of stored objects is stable. Investigation shows that client applications often fail in the middle of large multipart uploads and never complete or abort them, leaving uploaded parts in the bucket. The company wants these parts to be cleaned up automatically. What should be configured?",
   "options": [
    "S3 Versioning with a noncurrent version expiration",
    "A Lifecycle rule that aborts incomplete multipart uploads",
@@ -5981,7 +5981,7 @@
   "id": "q-0296",
   "domain": 2,
   "topic": "s3",
-  "question": "A user accidentally deleted an important object from a bucket that has S3 Versioning enabled. The object must be restored as quickly as possible. What should be done?",
+  "question": "A user accidentally deleted an important contract from an Amazon S3 bucket that has S3 Versioning enabled. The legal team needs the file back within minutes, and the bucket has no other backup. The deletion was a simple DELETE request without a version ID. What is the fastest way to restore the object?",
   "options": [
    "Restore the bucket from the latest AWS Backup",
    "Delete the delete marker that hides the object",
@@ -6001,7 +6001,7 @@
   "id": "q-0297",
   "domain": 2,
   "topic": "s3",
-  "question": "An application overwrites an existing S3 object and immediately reads it back from another server. Which statement about the result is correct?",
+  "question": "An inventory service writes the latest stock levels as a JSON object to Amazon S3 every few seconds, overwriting the same key. Several other servers read the object immediately after each update and must never act on outdated stock levels. A developer suggests adding delays before each read. Which statement about the data that the readers receive is correct?",
   "options": [
    "It may return the old version for a few seconds",
    "It returns the new version (strong consistency)",
@@ -6101,7 +6101,7 @@
   "id": "q-0302",
   "domain": 1,
   "topic": "s3",
-  "question": "An S3 bucket must be accessible only from applications in a VPC that use a specific gateway VPC endpoint. Requests from anywhere else must be denied. What should be configured?",
+  "question": "A company stores sensitive reports in an Amazon S3 bucket. Applications in one VPC access the bucket through a gateway VPC endpoint. The security team requires the bucket to be accessible only through that endpoint, and all requests from anywhere else, including the console and the internet, must be denied. What should a solutions architect configure?",
   "options": [
    "Bucket policy: deny unless aws:SourceVpce matches",
    "A security group attached to the gateway endpoint",
@@ -6121,7 +6121,7 @@
   "id": "q-0303",
   "domain": 1,
   "topic": "s3",
-  "question": "Because of a lawsuit, certain S3 objects must be protected from deletion until the legal team says otherwise. There is no known end date. What should be applied to those objects?",
+  "question": "A company is involved in a lawsuit. Its lawyers require that a set of documents, stored in an S3 bucket with Object Lock enabled, be protected from deletion or modification until the case is closed. Nobody knows when that will happen, and the legal team must be able to remove the protection when the case ends. What should be applied to those objects?",
   "options": [
    "An Object Lock retention period of 10 years",
    "An Object Lock legal hold",
@@ -6301,7 +6301,7 @@
   "id": "q-0312",
   "domain": 4,
   "topic": "s3",
-  "question": "A bucket uses SSE-KMS and receives millions of PUT and GET requests per day. AWS KMS request charges have become significant. How can these costs be reduced without changing the encryption type?",
+  "question": "A document-processing platform stores files in an Amazon S3 bucket encrypted with SSE-KMS and a customer managed key. The platform makes millions of PUT and GET requests per day, and AWS KMS request charges have become a large part of the monthly bill. Security requires the objects to stay encrypted with the same KMS key. How can these costs be reduced?",
   "options": [
    "Switch the bucket to SSE-C encryption",
    "Enable S3 Bucket Keys on the bucket",
@@ -6321,7 +6321,7 @@
   "id": "q-0313",
   "domain": 4,
   "topic": "s3",
-  "question": "A team moves temporary exports to S3 Glacier Deep Archive and deletes them after 30 days. The bill is higher than expected. What explains the extra cost?",
+  "question": "A data team exports temporary datasets to Amazon S3 and transitions them immediately to S3 Glacier Deep Archive to save money. Each dataset is deleted after 30 days. After a few months, the S3 bill is much higher than the team's estimate, which was based only on the Deep Archive storage price. What explains the extra cost?",
   "options": [
    "Deep Archive charges a fee for every PUT request",
    "Deep Archive has a 180-day minimum storage duration charge",
@@ -6461,7 +6461,7 @@
   "id": "q-0320",
   "domain": 1,
   "topic": "s3",
-  "question": "Partners from other accounts upload objects to a company bucket. Some uploaded objects are owned by the uploading account, so the company cannot control access to them with its bucket policy. What should be configured?",
+  "question": "A logistics company owns a bucket where dozens of partner companies, each with its own AWS account, upload shipment files. Some uploaded objects are owned by the uploading accounts, so the company's bucket policy does not apply to them and the company cannot share or protect them consistently. The company wants to own every object automatically. What should be configured?",
   "options": [
    "S3 Object Ownership set to Bucket owner enforced",
    "An ACL granting FULL_CONTROL on every object",
@@ -6803,7 +6803,7 @@
   "id": "q-0337",
   "domain": 2,
   "topic": "s3",
-  "question": "A global application reads and writes data through S3 buckets replicated in two Regions. During a Regional disruption, the team wants to shift S3 request traffic to the other Region within minutes using a single global endpoint. What should be used?",
+  "question": "A global e-commerce company serves product images and user uploads from S3 buckets in us-east-1 and eu-west-1, kept in sync with replication. Applications should use one global endpoint, and during a Regional disruption the operations team must be able to shift S3 request traffic to the other Region within minutes. What should a solutions architect use?",
   "options": [
    "S3 Multi-Region Access Points",
    "S3 Transfer Acceleration endpoints",
@@ -6923,7 +6923,7 @@
   "id": "q-0343",
   "domain": 3,
   "topic": "s3",
-  "question": "An analytics job downloads very large objects from S3 and is limited by the throughput of a single connection. How can download throughput be increased?",
+  "question": "A genomics analytics job runs on a large Amazon EC2 instance and downloads individual objects of several hundred gigabytes from Amazon S3. Monitoring shows that each download uses a single connection and never reaches the network bandwidth of the instance. The team wants to reduce download time without changing the storage class or the bucket. What should the team do?",
   "options": [
    "Parallel byte-range fetches",
    "Enable S3 Versioning on the bucket",
@@ -6963,7 +6963,7 @@
   "id": "q-0345",
   "domain": 4,
   "topic": "s3",
-  "question": "A versioned bucket's storage cost keeps growing because overwritten and deleted objects keep all their old versions. Old versions are needed for 30 days only. What should be configured?",
+  "question": "A company enabled S3 Versioning on a bucket to protect against accidental deletions. Applications overwrite many objects every day, and storage costs keep growing because every old version is kept forever. Old versions are needed for 30 days to recover from mistakes; after that they can be removed. What should a solutions architect configure?",
   "options": [
    "Expire noncurrent versions after 30 days",
    "Suspend versioning on the bucket every month",
@@ -7044,7 +7044,7 @@
   "id": "q-0349",
   "domain": 4,
   "topic": "s3",
-  "question": "A team wants data-driven evidence of when objects in a bucket stop being accessed frequently, to decide when a Lifecycle rule should move them from S3 Standard to S3 Standard-IA. What should be used?",
+  "question": "A media company stores 500 TB of assets in S3 Standard. It suspects that many objects are rarely read after a few weeks, but it does not know when access drops. Before creating a Lifecycle rule to move objects to S3 Standard-IA, the company wants data-driven evidence of the access patterns. What should be used?",
   "options": [
    "S3 Storage Class Analysis",
    "S3 server access logs only",
