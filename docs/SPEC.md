@@ -77,6 +77,8 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 4. Il punteggio è una stima lineare.
 5. Distribuzione tra argomenti non uniforme. Con il blocco 1 della spec 005 ogni argomento ha almeno 10 domande; dopo il blocco 3 (350 domande) per dominio siamo al 30/26/24/20%, uguale ai pesi d'esame.
 
+6. ~~Testi delle domande molto più corti dell'esame (media 26 parole).~~ Risolto con la spec 006: media 56 parole, tutte ≥ 50.
+
 ## 6. Backlog proposto (in ordine)
 **Fase 1 — qualità dei contenuti**
 - [x] Riequilibrare la lunghezza delle opzioni (accorciare la giusta, allungare i distrattori), senza cambiare il significato. → `docs/specs/002-option-balance.md`

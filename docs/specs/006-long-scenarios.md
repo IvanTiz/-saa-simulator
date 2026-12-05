@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso — prime 10 domande per la revisione dello stile (branch `feature/long-scenarios`) |
+| Stato | Completata (branch `feature/long-scenarios`) |
 | Data | 2026-12-05 |
 | Dipende da | spec 002 (regole di lunghezza), spec 003 (`refs`), spec 005 (350 domande) |
 
@@ -44,11 +44,16 @@ Così ci si allena a riconoscere il servizio dalla parola chiave, non a leggere 
 | 5 | sec e iam: 36 domande, 48–70 parole | fatto |
 | 6 | elb, conn e cost: 40 domande, 49–68 parole | fatto |
 | 7 | wa, mon, files ed ebs: 48 domande, 50–70 parole | fatto |
-| 8 | restanti: iac, dr, cont, data, sgnacl, vpc, infra | da fare |
+| 8 | iac, dr, cont, data, sgnacl, vpc, infra (74 domande) e frase di contesto aggiunta alle 66 domande ancora sotto le 50 parole | fatto |
 
 ## 6. Note di implementazione
 - `validate.py` stampa la riga `scenario:` con la media delle parole per testo e quante domande hanno almeno 50 parole (dopo il blocco 0: media 28, 10/350).
 - Blocco 0: risposte, `id`, dominio e argomento invariati (`compare_bank.py`); un URL aggiunto (`refs`) per q-0012 (GuardDuty ed EventBridge) e q-0055 (upload di oggetti S3), entrambi verificati.
 - Prova a 360 px nei due temi con una domanda da 67 parole: testo e opzioni leggibili, nessuno scroll orizzontale.
 - `compare_bank.py` segnala "updated not changed" per 7 domande: erano già state modificate oggi (spec 002), quindi la data è la stessa. Avviso innocuo.
+- Risultato finale: 350/350 domande con almeno 50 parole; media 56, mediana 55,5, minimo 50, massimo 72 (domande d'esempio ufficiali: circa 64). Prima della spec: media 26, nessuna sopra le 50.
+- Risposte, `id`, dominio e argomento invariati per tutte le 350 domande (`compare_bank.py main`: 350 modificate, 0 errori). Regole di lunghezza: 0 WARN, giusta più lunga nel 27%.
+- Nei blocchi 1–8 le opzioni sono state riscritte solo dove erano definizioni brevi; dove erano già frasi d'azione equilibrate sono rimaste, per non alterare l'equilibrio R1–R4.
+- Le frasi di contesto aggiunte nell'ultimo passaggio non introducono fatti tecnici: descrivono l'azienda o la situazione. Le ripetizioni "A company… A company…" create dall'aggiunta sono state corrette in "The company" (31 domande).
+- Rilettura a campione di 5 domande casuali: testi coerenti, risposta giusta sempre sostenuta dallo scenario.
 
