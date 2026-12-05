@@ -9,7 +9,8 @@ structure of every question must stay the same, so these are errors:
   - an id removed or added
   - domain, topic or answers changed
   - number of options changed
-Modified questions without refs, or with an unchanged `updated`, are warnings.
+Modified questions without refs, or with changed text/options/explanation but an
+unchanged `updated`, are warnings (adding refs alone does not need a new `updated`).
 """
 import json
 import subprocess
@@ -31,7 +32,7 @@ for qid in sorted(old.keys() - new.keys()):
 for qid in sorted(new.keys() - old.keys()):
     errors.append(f"{qid}: added")
 
-CONTENT = ("question", "options", "explanation", "refs")
+CONTENT = ("question", "options", "explanation")  # a change here needs a new `updated`
 for qid in sorted(old.keys() & new.keys()):
     a, b = old[qid], new[qid]
     for field in ("domain", "topic", "answers"):
@@ -39,12 +40,13 @@ for qid in sorted(old.keys() & new.keys()):
             errors.append(f"{qid}: {field} changed {a.get(field)!r} -> {b.get(field)!r}")
     if len(a.get("options", [])) != len(b.get("options", [])):
         errors.append(f"{qid}: number of options changed")
-    if any(a.get(f) != b.get(f) for f in CONTENT):
+    content_changed = any(a.get(f) != b.get(f) for f in CONTENT)
+    if content_changed or a.get("refs") != b.get("refs"):
         changed.append(qid)
         if not b.get("refs"):
             warnings.append(f"{qid}: modified without refs")
-        if a.get("updated") == b.get("updated"):
-            warnings.append(f"{qid}: modified but 'updated' not changed")
+    if content_changed and a.get("updated") == b.get("updated"):
+        warnings.append(f"{qid}: modified but 'updated' not changed")
 
 print(f"compared with {ref}: {len(changed)} question(s) modified")
 for w in warnings:

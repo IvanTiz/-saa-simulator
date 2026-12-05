@@ -20,7 +20,7 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 ## Campi della domanda
 - `id`: per una domanda nuova usa il prossimo id libero (lo stampa `python3 tools/validate.py`, es. `q-0261`). Non cambiare mai l'id di una domanda esistente e non riusare l'id di una domanda cancellata.
 - `updated`: data di oggi (`YYYY-MM-DD`) quando crei la domanda o ne cambi il significato (testo, opzioni, risposta, spiegazione).
-- `refs`: gli URL della documentazione ufficiale AWS usati per verificare i fatti della domanda.
+- `refs`: **obbligatorio**. Gli URL della documentazione ufficiale AWS (1–3) che confermano la risposta giusta e i valori citati. Se aggiungi o cambi solo `refs`, `updated` non cambia.
 - Formato completo in `docs/SPEC.md` §4.
 
 ## Riequilibrare le opzioni di una domanda
