@@ -89,7 +89,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 
 **Fase 2 — app**
 - [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
-- [ ] PWA (manifest + service worker) per usarla offline in metro.
+- [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [ ] Esporta/importa i progressi in JSON (per passare da telefono a PC).
 - [ ] Modalità "esame reale": nessun filtro, nessun indizio sull'argomento, revisione solo a fine esame (c'è già, da rifinire).
 
@@ -98,6 +98,6 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 - [ ] Login con Cognito.
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py` → OK; `tests/migration_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py` e `tests/pwa_test.py` → OK.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
