@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso — blocchi 1 e 2 completati (branch `feature/bank-growth-2`) |
+| Stato | Completata — blocchi 1–3, 350 domande (branch `feature/bank-growth-3`) |
 | Data | 2026-12-05 |
 | Backlog | SPEC.md §6, Fase 1, punto 4 |
 | Dipende da | spec 002 (regole di lunghezza), spec 003 (`refs` obbligatorio) |
@@ -31,7 +31,8 @@
 |---|---|---|---|
 | 1 | q-0261 – q-0287 (27) | porta a 10 domande infra, vpc, iac, sgnacl, cont, mon, dr, ebs, cost | completato |
 | 2 | q-0288 – q-0317 (30) | dominio 2 (14), dominio 1 (10), dominio 4 (5), dominio 3 (1) per avvicinare i pesi d'esame | completato |
-| 3+ | circa 30 ciascuno | fino a 350–400, mantenendo i pesi per dominio | da fare |
+| 3 | q-0318 – q-0350 (33) | dominio 1 (13), dominio 2 (9), dominio 3 (5), dominio 4 (6): totale 350 con i pesi d'esame | completato |
+| oltre | — | eventuale crescita verso 400 con una nuova spec | — |
 
 ## 6. Criteri di accettazione (blocco 1)
 - [x] Tutti gli argomenti hanno almeno 10 domande.
@@ -51,4 +52,13 @@
 - Al primo inserimento 7 domande violavano R1 (giusta troppo lunga): opzioni riequilibrate prima del commit, senza cambiare le risposte.
 - Una frase della spiegazione di q-0304 (snapshot con chiave AWS managed) riformulata con le parole della documentazione.
 - Concetti nuovi: replay di EventBridge, destinazioni on-failure di Lambda, partial batch response SQS, cross-zone dell'NLB, health check grace period, Evaluate target health, failover Aurora senza repliche, Multi-AZ DB cluster, delete marker, consistenza forte di S3, Capacity Rebalancing, replica EFS, resilienza Direct Connect, instance store allo stop; aws:SourceVpce, legal hold, condivisione di snapshot cifrati, external ID, aws:MultiFactorAuthPresent, aws:RequestedRegion, rds.force_ssl, endpoint policy, Redirect HTTP to HTTPS, data event S3; S3 Bucket Keys, durata minima di Deep Archive, Aurora Serverless v2 a 0 ACU, Redshift Serverless, costo degli IPv4 pubblici; partition key ad alta cardinalità.
+
+## 9. Note di implementazione (blocco 3)
+- 33 domande (q-0318 – q-0350), tutte a risposta singola. Totale 350; per dominio 105/91/84/70 (30/26/24/20%, uguale ai pesi d'esame); giusta più lunga nel 25%.
+- Al primo inserimento 11 domande violavano R1: opzioni riequilibrate prima del commit, senza cambiare le risposte.
+- Due concetti scartati perché la documentazione non li confermava alla lettera (Spot per i task node EMR, Lambda in più subnet per l'alta disponibilità), sostituiti con ALB su almeno due AZ e Database Savings Plans.
+- Novità trovate durante la verifica:
+  - **EBS multi-AZ volumes**, lanciati il 30 novembre 2026: meno di 3 mesi prima dell'esame, quindi solo come nota (q-0173 e nuova q-0333); la risposta d'esame resta "un volume EBS vive in una AZ".
+  - **Database Savings Plans**, lanciati il 2 dicembre 2025 (oltre 3 mesi): usati come risposta in q-0350 e citati come nota in q-0239.
+- q-0173 e q-0239 ricevono solo note e `refs`; il loro `updated` era già 2026-12-05 (spec 002), per questo `compare_bank.py` mostra un avviso innocuo "updated not changed".
 
