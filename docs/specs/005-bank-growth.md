@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso — blocco 1 completato (branch `feature/bank-growth-1`) |
+| Stato | In corso — blocchi 1 e 2 completati (branch `feature/bank-growth-2`) |
 | Data | 2026-12-05 |
 | Backlog | SPEC.md §6, Fase 1, punto 4 |
 | Dipende da | spec 002 (regole di lunghezza), spec 003 (`refs` obbligatorio) |
@@ -30,7 +30,8 @@
 | Blocco | Domande | Contenuto | Stato |
 |---|---|---|---|
 | 1 | q-0261 – q-0287 (27) | porta a 10 domande infra, vpc, iac, sgnacl, cont, mon, dr, ebs, cost | completato |
-| 2+ | circa 30 ciascuno | argomenti più frequenti all'esame, con priorità al dominio 2 (Resilient, oggi 24% contro 26%), fino a 350–400 | da fare |
+| 2 | q-0288 – q-0317 (30) | dominio 2 (14), dominio 1 (10), dominio 4 (5), dominio 3 (1) per avvicinare i pesi d'esame | completato |
+| 3+ | circa 30 ciascuno | fino a 350–400, mantenendo i pesi per dominio | da fare |
 
 ## 6. Criteri di accettazione (blocco 1)
 - [x] Tutti gli argomenti hanno almeno 10 domande.
@@ -44,4 +45,10 @@
 - `compare_bank.py` accetta ora domande aggiunte con `id` superiori al massimo del ref di confronto; un `id` riusato o inferiore resta un errore.
 - Ogni fatto è stato cercato nel testo della pagina AWS prima di scrivere la domanda. Tre frasi delle spiegazioni, non confermate alla lettera, sono state riformulate con le parole della documentazione (Wavelength, replica RDS cross-Region, cifratura EBS di default).
 - Concetti nuovi: AZ ID, stabilità statica (N+1 tra AZ), Wavelength, edge location, IAM globale, residenza dei dati; egress-only IGW, CIDR secondario, attributi DNS del VPC, NAT gateway nella subnet sbagliata, VPC sharing; StackSets con deploy automatico, drift detection, Patch Manager, EC2 Image Builder; stato dei security group, SG dell'ALB come sorgente, caratteristiche delle NACL; task role ECS, EKS su Fargate, segreti nei task ECS; metric filter, organization trail; S3 RTC, replica RDS cross-Region; cifratura EBS di default; consolidated billing.
+
+## 8. Note di implementazione (blocco 2)
+- 30 domande (q-0288 – q-0317), tutte a risposta singola. Totale 317; per dominio 92/82/79/64 (29/26/25/20%); giusta più lunga nel 24%.
+- Al primo inserimento 7 domande violavano R1 (giusta troppo lunga): opzioni riequilibrate prima del commit, senza cambiare le risposte.
+- Una frase della spiegazione di q-0304 (snapshot con chiave AWS managed) riformulata con le parole della documentazione.
+- Concetti nuovi: replay di EventBridge, destinazioni on-failure di Lambda, partial batch response SQS, cross-zone dell'NLB, health check grace period, Evaluate target health, failover Aurora senza repliche, Multi-AZ DB cluster, delete marker, consistenza forte di S3, Capacity Rebalancing, replica EFS, resilienza Direct Connect, instance store allo stop; aws:SourceVpce, legal hold, condivisione di snapshot cifrati, external ID, aws:MultiFactorAuthPresent, aws:RequestedRegion, rds.force_ssl, endpoint policy, Redirect HTTP to HTTPS, data event S3; S3 Bucket Keys, durata minima di Deep Archive, Aurora Serverless v2 a 0 ACU, Redshift Serverless, costo degli IPv4 pubblici; partition key ad alta cardinalità.
 

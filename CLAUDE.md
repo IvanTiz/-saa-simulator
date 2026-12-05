@@ -9,7 +9,7 @@ Oggi è una single-page app statica: un `index.html` con CSS e JS inline che car
 ## Struttura
 ```
 public/index.html    app (HTML + CSS + JS vanilla, nessuna dipendenza, nessun build)
-public/bank.json     banca domande (287; crescita a blocchi, spec 005), formato in docs/SPEC.md
+public/bank.json     banca domande (317; crescita a blocchi, spec 005), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 tools/validate.py    validazione di bank.json e topics.json (va eseguito dopo ogni modifica ai dati)
 tools/compare_bank.py  confronto di bank.json con un ref git: id, risposte, dominio e argomento invariati
