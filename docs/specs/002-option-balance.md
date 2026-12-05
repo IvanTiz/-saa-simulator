@@ -27,7 +27,7 @@ La **posizione** della risposta non è un problema: nei dati la giusta è spesso
 
 ## 2. Obiettivi
 1. Nessuna domanda in cui la lunghezza tradisce la risposta (soglie in §4.1).
-2. A livello di banca, la giusta è l'opzione più lunga in **al massimo il 30%** delle domande.
+2. A livello di banca, la giusta è l'opzione più lunga in una quota **tra il 15% e il 30%** delle domande (a caso sarebbe circa il 25%).
 3. `validate.py` misura entrambe le cose, anche per le "Choose two", e lo fa per ogni domanda nuova.
 4. Ogni domanda riscritta ha i `refs` alla documentazione AWS usata per verificarla.
 
@@ -46,7 +46,7 @@ Lunghezza = numero di caratteri dell'opzione.
 |---|---|---|
 | R1 — risposta singola | WARN | la giusta è la più lunga **e** supera di oltre 1,2 volte la più lunga delle altre |
 | R2 — "Choose two" | WARN | le due giuste sono le due più lunghe **e** la più corta delle due supera di oltre 1,2 volte la più lunga delle sbagliate |
-| R3 — banca | WARN | la giusta (o una delle giuste) è la più lunga in più del 30% delle domande |
+| R3 — banca | WARN | la giusta (o una delle giuste) è la più lunga in più del 30% o in meno del 15% delle domande (sotto il 15% l'indizio si rovescia: "scegli la più corta") |
 | R4 — opzione troppo corta | WARN | un distrattore è lungo meno di un terzo della giusta (es. "DAX" contro una frase di 45 caratteri) |
 
 `validate.py` stampa anche un riepilogo: domande che violano R1/R2/R4 e percentuale di R3. Le soglie stanno in costanti all'inizio dello script.
@@ -84,7 +84,7 @@ Stampa l'elenco delle domande modificate senza `refs` o con `updated` non aggior
 - `CLAUDE.md`, "Prima di consegnare una modifica": aggiungere `compare_bank.py` quando si modificano domande esistenti.
 
 ## 5. Test
-- `validate.py` → OK; zero WARN di R1, R2, R4 tranne le eccezioni motivate; R3 ≤ 30%.
+- `validate.py` → OK; zero WARN di R1, R2, R4 tranne le eccezioni motivate; R3 tra 15% e 30%.
 - `compare_bank.py main` → nessun errore.
 - `smoke_test.py` e `migration_test.py` → OK (nessuna modifica attesa all'app, ma il contenuto cambia).
 - Controllo a campione: 10 domande riscritte, scelte a caso, rilette a mano contro le fonti in `refs`.
@@ -92,7 +92,7 @@ Stampa l'elenco delle domande modificate senza `refs` o con `updated` non aggior
 ## 6. Criteri di accettazione
 - [ ] `validate.py` implementa R1–R4 e il riepilogo; le soglie sono costanti.
 - [ ] Zero WARN di lunghezza, salvo le eccezioni in `LENGTH_OK`, ciascuna con un motivo.
-- [ ] La giusta è l'opzione più lunga in ≤ 30% delle domande.
+- [ ] La giusta è l'opzione più lunga nel 15–30% delle domande.
 - [ ] `compare_bank.py main` → nessun errore: stessi 260 `id`, `answers`, `domain` e `topic`.
 - [ ] Ogni domanda modificata ha `refs` (solo URL docs.aws.amazon.com / aws.amazon.com) e `updated` aggiornato.
 - [ ] Nessun servizio dismesso introdotto come risposta giusta; regola dei 3 mesi rispettata.
@@ -118,5 +118,6 @@ Stampa l'elenco delle domande modificate senza `refs` o con `updated` non aggior
 
 ## 9. Decisioni
 - Soglie: **1,2** per R1/R2, **30%** per R3, un terzo per R4 (più severe della proposta iniziale 1,3 / 35%, per avvicinarsi all'esame vero). Deciso il 2026-12-05.
+- Soglia minima del 15% per R3, aggiunta dopo il primo argomento: riscrivendo msg la giusta non era più mai la più lunga, indizio rovesciato. Si punta a circa il 25% anche dentro ogni argomento. Deciso il 2026-12-05.
 - `refs` obbligatori per le domande riscritte. Deciso il 2026-12-05.
 - Revisione: mi fermo dopo i primi due argomenti (msg, s3) per una revisione dello stile, poi si prosegue e si rivede il riepilogo a fine lavoro. Deciso il 2026-12-05.

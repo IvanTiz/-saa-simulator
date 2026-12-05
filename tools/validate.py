@@ -38,6 +38,7 @@ REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
 # Option length rules (docs/specs/002-option-balance.md). Length = number of characters.
 LONG_RATIO = 1.2        # R1/R2: correct option(s) longer than LONG_RATIO x the longest wrong option
 LONGEST_SHARE = 0.30    # R3: max share of questions where a correct option is the longest one
+LONGEST_MIN = 0.15      # R3: min share, so that "pick the shortest" is not a clue either
 SHORT_RATIO = 1 / 3     # R4: wrong option shorter than SHORT_RATIO x the shortest correct option
 # Questions allowed to break R1/R2/R4, each with the reason.
 LENGTH_OK = {
@@ -163,14 +164,15 @@ for qid in LENGTH_OK:
     if qid not in seen_id:
         warnings.append(f"LENGTH_OK: unknown id {qid}")
 share = correct_longest / len(valid) if valid else 0
-if share > LONGEST_SHARE:
-    warnings.append(f"R3 a correct option is the longest in {share:.0%} of questions (max {LONGEST_SHARE:.0%})")
+if not LONGEST_MIN <= share <= LONGEST_SHARE:
+    warnings.append(f"R3 a correct option is the longest in {share:.0%} of questions "
+                    f"(expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%})")
 
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
 print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
-      f"{correct_longest}/{len(valid)} ({share:.0%}, max {LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
+      f"{correct_longest}/{len(valid)} ({share:.0%}, expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
 for w in warnings:
     print("WARN ", w)
 for e in errors:

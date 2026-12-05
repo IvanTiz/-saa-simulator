@@ -451,16 +451,20 @@
   "topic": "msg",
   "question": "An order-taking web tier on EC2 writes directly to a backend processing tier. During sales events, the backend falls behind and orders are lost when backend instances fail. No orders may be lost and the backend must scale with demand. Which solution meets these requirements?",
   "options": [
-   "Use larger backend instances with detailed monitoring",
-   "Put an Amazon SQS queue between the tiers and scale the backend Auto Scaling group on backlog per instance",
-   "Put an SNS topic between the tiers with HTTP subscriptions",
-   "Add an ALB with sticky sessions in front of the backend"
+   "Move the backend to larger instance types and enable detailed monitoring",
+   "Add an SQS queue between the tiers; scale the backend on backlog per instance",
+   "Put an SNS topic between the tiers with HTTP subscriptions to the backend instances",
+   "Add an Application Load Balancer with sticky sessions in front of the backend"
   ],
   "answers": [
    1
   ],
-  "explanation": "SQS durably buffers messages; unprocessed messages reappear after the visibility timeout. Scaling on backlog per instance matches capacity to demand.",
-  "updated": "2026-12-04"
+  "explanation": "SQS durably buffers orders, and unprocessed messages reappear after the visibility timeout if a backend instance fails. Scaling the Auto Scaling group on backlog per instance matches capacity to demand. SNS HTTP delivery and an ALB do not buffer work when the backend is overloaded or down, and bigger instances still lose in-flight orders.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0028",
@@ -468,16 +472,19 @@
   "topic": "msg",
   "question": "A payments application must process transactions exactly once and in order for each account; different accounts can be processed in parallel. Which solution has the LEAST operational overhead?",
   "options": [
-   "SQS standard queue with deduplication in the consumer",
-   "SNS standard topic with one Lambda per account",
+   "SQS standard queue, with duplicate messages filtered out in the consumer code",
+   "SNS standard topic with a separate Lambda subscription for each account",
    "SQS FIFO queue with the account ID as message group ID",
-   "EventBridge rule targeting a Lambda function"
+   "EventBridge rule on a custom event bus that targets one Lambda function"
   ],
   "answers": [
    2
   ],
-  "explanation": "FIFO queues give exactly-once processing and ordering per message group; different groups are processed in parallel.",
-  "updated": "2026-12-04"
+  "explanation": "FIFO queues give exactly-once processing and strict ordering within a message group; different message groups (accounts) are processed in parallel. Standard queues and topics are at-least-once with best-effort ordering, and custom deduplication adds code to maintain.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0029",
@@ -589,16 +596,19 @@
   "topic": "msg",
   "question": "When an image is uploaded to S3, three independent services must each process it and retry independently on failure. Which design meets the requirement?",
   "options": [
-   "S3 event to one SQS queue polled by all three services",
-   "S3 event to an SNS topic that fans out to three SQS queues",
-   "S3 Cross-Region Replication to three buckets",
-   "An EC2 cron job listing new objects each minute"
+   "S3 event notification to one SQS queue that all three services poll",
+   "S3 event notification to an SNS topic that fans out to three SQS queues",
+   "S3 Cross-Region Replication to three buckets, one for each service",
+   "A cron job on EC2 that lists new objects every minute and calls each service"
   ],
   "answers": [
    1
   ],
-  "explanation": "SNS-to-SQS fan-out gives each service its own copy of every event. In a single shared queue each message is consumed only once. EventBridge with three targets also works.",
-  "updated": "2026-12-04"
+  "explanation": "SNS-to-SQS fan-out gives each service its own queue with a copy of every event, so each one processes and retries independently. In a single shared queue each message is consumed by only one service. EventBridge with three targets also works.",
+  "refs": [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0036",
@@ -623,16 +633,20 @@
   "topic": "msg",
   "question": "A loan-approval process validates documents, runs a credit check, waits for a human approval that can take days, and then notifies the customer. Each step needs retries and error handling. Which solution has the LEAST operational overhead?",
   "options": [
-   "Lambda functions invoking each other synchronously",
-   "AWS Step Functions Standard workflow with a task token for the approval",
-   "SQS queues between steps processed by EC2 workers",
-   "Step Functions Express workflow"
+   "Lambda functions that invoke each other synchronously, with retries in each function",
+   "Step Functions Standard workflow with a task token for the approval",
+   "SQS queues between the steps, processed by EC2 workers in Auto Scaling groups",
+   "Step Functions Express workflow with a Wait state for the human approval"
   ],
   "answers": [
    1
   ],
-  "explanation": "Standard workflows run up to a year with built-in retry/catch; the callback (task token) pattern waits for the human. Express workflows last at most 5 minutes.",
-  "updated": "2026-12-04"
+  "explanation": "Standard workflows run for up to one year with built-in Retry/Catch, and the callback (task token) pattern pauses until the human approves. Express workflows last at most five minutes, so they cannot wait days.",
+  "refs": [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html",
+   "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0038",
@@ -727,16 +741,19 @@
   "topic": "msg",
   "question": "A Lambda function consumes messages from an SQS queue. A few malformed messages fail repeatedly and are retried forever, delaying other work. What should be done?",
   "options": [
-   "Increase the Lambda timeout",
-   "Configure a dead-letter queue with a redrive policy (maxReceiveCount) on the source queue",
-   "Switch to an SQS FIFO queue",
-   "Lower the message retention period to 1 minute"
+   "Increase the Lambda function timeout so the malformed messages can finish",
+   "Set a redrive policy to a dead-letter queue with a maxReceiveCount",
+   "Switch to an SQS FIFO queue so that failed messages are retried in order",
+   "Lower the queue's message retention period to 1 minute so failures expire"
   ],
   "answers": [
    1
   ],
-  "explanation": "After maxReceiveCount failed receives, SQS moves the message to the DLQ for later analysis, so the main queue keeps flowing.",
-  "updated": "2026-12-04"
+  "explanation": "After maxReceiveCount failed receives, SQS moves the message to the dead-letter queue for later analysis, so the main queue keeps flowing. A longer timeout does not fix malformed input, FIFO would block the message group, and a 1-minute retention would also delete valid messages.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0044",
@@ -744,16 +761,19 @@
   "topic": "msg",
   "question": "Workers process messages from an SQS standard queue. Processing takes about 2 minutes, and many messages are processed twice. What is the MOST likely fix?",
   "options": [
-   "Enable long polling",
-   "Increase the queue's visibility timeout above the processing time",
-   "Switch to SNS",
-   "Reduce the number of workers"
+   "Enable long polling with a 20-second receive wait time",
+   "Increase the visibility timeout above the processing time",
+   "Replace the queue with an SNS topic pushing to workers",
+   "Reduce the number of workers that poll the queue"
   ],
   "answers": [
    1
   ],
-  "explanation": "If the visibility timeout (default 30 s) is shorter than processing time, the message becomes visible again and another worker picks it up.",
-  "updated": "2026-12-04"
+  "explanation": "If the visibility timeout (default 30 seconds) is shorter than the processing time, the message becomes visible again and another worker picks it up. Long polling only reduces empty responses.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0045",
@@ -795,16 +815,20 @@
   "topic": "msg",
   "question": "Clickstream events must be ingested in real time, kept in order per user, and replayed by several independent consumers for up to 7 days. Which service fits best?",
   "options": [
-   "Amazon SQS standard queue",
+   "Amazon SQS FIFO queue with one message group per user",
    "Amazon Kinesis Data Streams",
-   "Amazon SNS",
-   "Amazon MQ"
+   "Amazon SNS standard topic",
+   "Amazon MQ with ActiveMQ"
   ],
   "answers": [
    1
   ],
-  "explanation": "Kinesis Data Streams orders records per shard (partition key), allows multiple consumers to read the same data, and supports retention for replay. SQS messages are deleted once consumed.",
-  "updated": "2026-12-04"
+  "explanation": "Kinesis Data Streams orders records per shard (partition key), lets multiple consumers read the same data independently, and keeps records for replay (24 hours by default, up to 365 days). SQS messages are deleted once consumed, so they cannot be replayed by several consumers.",
+  "refs": [
+   "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0048",
@@ -1018,14 +1042,17 @@
   "options": [
    "Increase the function timeout",
    "Configure provisioned concurrency",
-   "Use a larger deployment package",
+   "Set reserved concurrency on the function",
    "Move the function into a VPC"
   ],
   "answers": [
    1
   ],
-  "explanation": "Provisioned concurrency keeps execution environments initialized, removing cold-start latency.",
-  "updated": "2026-12-04"
+  "explanation": "Provisioned concurrency keeps execution environments initialized, removing cold-start latency. Reserved concurrency only caps or guarantees concurrency; it does not pre-initialize environments.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0061",
@@ -1341,16 +1368,19 @@
   "topic": "msg",
   "question": "A function runs a few hundred times per day, each run lasting under 2 seconds. It currently runs on an always-on EC2 instance. What is the MOST cost-effective option?",
   "options": [
-   "Use a smaller EC2 instance",
-   "Move the code to AWS Lambda",
-   "Buy a Reserved Instance",
-   "Use a Dedicated Host"
+   "Use a smaller EC2 instance type",
+   "Move the code to an AWS Lambda function",
+   "Buy a Reserved Instance for the server",
+   "Run the code on a Dedicated Host"
   ],
   "answers": [
    1
   ],
-  "explanation": "Lambda charges per request and per millisecond of duration, so a sporadic workload costs far less than an idle server.",
-  "updated": "2026-12-04"
+  "explanation": "Lambda charges per request and per millisecond of duration, so a sporadic workload costs far less than a server that is idle most of the day.",
+  "refs": [
+   "https://aws.amazon.com/lambda/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0080",
@@ -1479,16 +1509,19 @@
   "topic": "msg",
   "question": "Consumers poll an SQS queue continuously and most ReceiveMessage calls return empty, increasing request costs. What should be done?",
   "options": [
-   "Enable long polling by setting ReceiveMessageWaitTimeSeconds up to 20 seconds",
-   "Decrease the visibility timeout",
-   "Switch to a FIFO queue",
-   "Increase the message retention period"
+   "Enable long polling with a wait time of up to 20 seconds",
+   "Decrease the visibility timeout so messages are returned sooner",
+   "Switch to a FIFO queue with one message group per consumer",
+   "Increase the queue's message retention period to 14 days"
   ],
   "answers": [
    0
   ],
-  "explanation": "Long polling waits for messages to arrive before responding, cutting empty responses and API cost.",
-  "updated": "2026-12-04"
+  "explanation": "Long polling (ReceiveMessageWaitTimeSeconds greater than 0, maximum 20 seconds) waits for messages to arrive before responding, cutting empty responses and API cost.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0088",
@@ -2401,16 +2434,19 @@
   "topic": "msg",
   "question": "An order service publishes events. The billing service must receive only 'order_placed' events with amount > 1000, while the shipping service needs all events. What is the simplest design?",
   "options": [
-   "Two separate SNS topics populated by the publisher",
-   "One SNS topic with SQS subscriptions and an SNS subscription filter policy on the billing subscription",
-   "A single SQS queue shared by both services",
-   "Kinesis with consumers filtering in code"
+   "Two separate SNS topics, with the publisher choosing the topic for each event",
+   "One SNS topic with a filter policy on the billing subscription",
+   "A single SQS queue shared by the billing and shipping services",
+   "A Kinesis data stream with each consumer filtering events in its code"
   ],
   "answers": [
    1
   ],
-  "explanation": "SNS message filtering lets each subscription receive only matching messages based on attributes or payload, without changing the publisher.",
-  "updated": "2026-12-04"
+  "explanation": "SNS message filtering lets each subscription receive only matching messages based on attributes or payload, without changing the publisher. The shipping subscription has no filter and receives everything.",
+  "refs": [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0142",
@@ -2426,8 +2462,11 @@
   "answers": [
    1
   ],
-  "explanation": "A delay queue hides new messages for up to 15 minutes after they are sent. Visibility timeout hides a message after it is RECEIVED.",
-  "updated": "2026-12-04"
+  "explanation": "A delay queue hides new messages for up to 15 minutes after they are sent. Visibility timeout hides a message after it is RECEIVED, and long polling (ReceiveMessageWaitTimeSeconds) only controls how long ReceiveMessage waits.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0143",
@@ -2435,16 +2474,19 @@
   "topic": "msg",
   "question": "Producers send messages larger than the SQS maximum message size. What is the recommended pattern?",
   "options": [
-   "Compress messages until they fit",
-   "Store the payload in S3 and send a reference in the message (SQS Extended Client Library)",
-   "Use multiple FIFO queues",
-   "Switch to SNS"
+   "Compress the messages in the producer until each one fits",
+   "Store the payload in S3 and send a reference in the message",
+   "Split each payload across several messages in an SQS FIFO queue",
+   "Send the messages through an SNS topic, which accepts larger payloads"
   ],
   "answers": [
    1
   ],
-  "explanation": "The claim-check pattern stores large payloads in S3 and sends a pointer via SQS; the Extended Client Library automates this.",
-  "updated": "2026-12-04"
+  "explanation": "The claim-check pattern stores large payloads in S3 and sends a pointer via SQS; the SQS Extended Client Library automates this. Compression does not guarantee a fit, and SNS does not accept larger messages than SQS.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-s3-messages.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0144",
@@ -2452,16 +2494,20 @@
   "topic": "msg",
   "question": "An API Gateway REST API must protect a backend from traffic spikes and give each partner a monthly quota of requests. What should be configured?",
   "options": [
-   "Lambda reserved concurrency only",
+   "Reserved concurrency on the backend Lambda functions only",
    "Usage plans with API keys, plus throttling limits",
-   "Caching only",
-   "A larger backend"
+   "API Gateway caching on the stage, with a long TTL",
+   "A larger backend with Auto Scaling on request count"
   ],
   "answers": [
    1
   ],
-  "explanation": "Usage plans set throttling (rate/burst) and quotas per API key; stage/method throttling protects backends.",
-  "updated": "2026-12-04"
+  "explanation": "Usage plans set throttling (rate and burst) and quotas per API key; stage and method throttling protects the backend. Caching and scaling do not enforce a monthly quota per partner.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html",
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0145",
@@ -2469,16 +2515,19 @@
   "topic": "msg",
   "question": "A serverless application uses API Gateway → Lambda → DynamoDB. During load tests, a downstream third-party API called by the Lambda function gets overwhelmed. What should be done to make the system resilient?",
   "options": [
-   "Increase Lambda memory",
-   "Put an SQS queue between API Gateway and a worker Lambda, and limit the worker's concurrency",
-   "Remove API Gateway",
-   "Use DynamoDB on-demand"
+   "Increase the memory of the Lambda function so requests finish faster",
+   "An SQS queue in front of a worker Lambda with limited concurrency",
+   "Replace API Gateway with a Lambda function URL",
+   "Switch the DynamoDB table to on-demand capacity mode"
   ],
   "answers": [
    1
   ],
-  "explanation": "Buffering requests in SQS and controlling consumer concurrency (reserved concurrency or maximum concurrency on the event source mapping) smooths load to fragile downstream systems.",
-  "updated": "2026-12-04"
+  "explanation": "Buffering requests in SQS and controlling consumer concurrency (reserved concurrency or maximum concurrency on the event source mapping) smooths load to fragile downstream systems. Faster functions would hit the third-party API even harder.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0146",
@@ -2520,16 +2569,19 @@
   "topic": "msg",
   "question": "An order service calls an inventory service synchronously over HTTP. When the inventory service is slow, orders fail and customers see errors. Which change makes the system MOST resilient?",
   "options": [
-   "Have the order service send messages to an Amazon SQS queue that the inventory service consumes",
-   "Increase the HTTP timeout in the order service",
-   "Run both services on one larger EC2 instance",
+   "Send orders to an SQS queue that the inventory service consumes",
+   "Increase the HTTP timeout and add retries in the order service",
+   "Run both services on one larger EC2 instance to cut network latency",
    "Enable sticky sessions on the inventory service load balancer"
   ],
   "answers": [
    0
   ],
-  "explanation": "Asynchronous messaging decouples the services: orders are buffered durably in SQS and processed when inventory is available, so slowness in one component no longer cascades. Longer timeouts and bigger instances keep the tight coupling.",
-  "updated": "2026-12-04"
+  "explanation": "Asynchronous messaging decouples the services: orders are buffered durably in SQS and processed when inventory is available, so slowness in one component no longer cascades. Longer timeouts, retries and bigger instances keep the tight coupling.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0149",
@@ -3361,16 +3413,19 @@
   "options": [
    "Memory can be configured from 128 MB up to 10,240 MB",
    "CPU power is allocated in proportion to the configured memory",
-   "vCPUs are configured separately from memory",
-   "The maximum memory per function is 512 MB",
-   "Memory can only be set in 1 GB increments"
+   "The number of vCPUs is configured separately from the memory size",
+   "The maximum memory that a function can use is 3,008 MB",
+   "Memory can only be configured in increments of 64 MB"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "Lambda memory ranges from 128 MB to 10,240 MB in 1-MB increments, and CPU is allocated proportionally (about one vCPU at 1,769 MB). Timeout note: the classic maximum was 15 minutes (900 s); since November 19, 2026 on-demand Event Functions can run up to 30 minutes. Exam material written before then still says 15 minutes.",
-  "updated": "2026-12-04"
+  "explanation": "Lambda memory ranges from 128 MB to 10,240 MB in 1-MB increments, and CPU is allocated proportionally (about one vCPU at 1,769 MB). 3,008 MB and 64-MB increments were older limits. Timeout note: the classic maximum was 15 minutes (900 s); since November 19, 2026 on-demand Event Functions can run up to 30 minutes. Exam material written before then still says 15 minutes.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0198",
@@ -3378,16 +3433,19 @@
   "topic": "msg",
   "question": "A Lambda function's duration is long because it is CPU-bound. How can performance be increased without code changes?",
   "options": [
-   "Increase the timeout",
-   "Increase the memory setting, which also allocates proportionally more CPU",
-   "Add a DLQ",
-   "Enable X-Ray"
+   "Increase the timeout of the function",
+   "Increase the memory setting of the function",
+   "Add a dead-letter queue for failures",
+   "Enable AWS X-Ray active tracing"
   ],
   "answers": [
    1
   ],
-  "explanation": "Lambda allocates CPU proportionally to configured memory, so more memory often reduces duration (and can even reduce cost).",
-  "updated": "2026-12-04"
+  "explanation": "Lambda allocates CPU in proportion to configured memory, so more memory often reduces the duration of CPU-bound code (and can even reduce cost).",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0199",
@@ -4128,16 +4186,20 @@
   "topic": "msg",
   "question": "A function runs on an x86 Lambda configuration. How can cost be reduced with typically better price-performance and no code changes for interpreted languages?",
   "options": [
-   "Switch the function architecture to arm64 (Graviton2)",
-   "Increase the timeout",
-   "Use provisioned concurrency always",
-   "Move the function into a VPC"
+   "Switch the function architecture to arm64",
+   "Increase the function timeout",
+   "Enable provisioned concurrency at all times",
+   "Move the function into a VPC with a NAT gateway"
   ],
   "answers": [
    0
   ],
-  "explanation": "Lambda on arm64/Graviton is priced lower per GB-second and often performs better.",
-  "updated": "2026-12-04"
+  "explanation": "Lambda on arm64 (AWS Graviton) is priced lower per GB-second and often performs better; interpreted code usually runs unchanged.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html",
+   "https://aws.amazon.com/lambda/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0243",
@@ -4402,16 +4464,19 @@
   "topic": "msg",
   "question": "How long can Kinesis Data Streams retain records for replay?",
   "options": [
-   "Always exactly 24 hours",
+   "24 hours, and the retention period cannot be changed",
    "24 hours by default, extendable up to 365 days",
-   "14 days maximum, like SQS",
-   "Records cannot be replayed"
+   "Up to 14 days, the same maximum as Amazon SQS",
+   "Records are deleted as soon as one consumer reads them"
   ],
   "answers": [
    1
   ],
-  "explanation": "Default retention is 24 hours; extended retention up to 7 days and long-term retention up to 365 days are available (at extra cost).",
-  "updated": "2026-12-04"
+  "explanation": "Default retention is 24 hours; it can be increased up to 8,760 hours (365 days), at extra cost beyond 24 hours. Records stay in the stream after they are read, so they can be replayed.",
+  "refs": [
+   "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0259",
@@ -4420,15 +4485,18 @@
   "question": "An API Gateway REST API returns the same product catalog responses repeatedly, and backend Lambda costs and latency are high. What improves performance quickly?",
   "options": [
    "Enable API Gateway caching for the stage",
-   "Increase the Lambda timeout",
-   "Use a WebSocket API",
-   "Add an SQS queue"
+   "Increase the Lambda function timeout",
+   "Switch to an API Gateway WebSocket API",
+   "Put an SQS queue before the function"
   ],
   "answers": [
    0
   ],
   "explanation": "API Gateway stage caching serves repeated responses from cache for a configurable TTL, reducing backend calls and latency.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0260",
@@ -4437,14 +4505,17 @@
   "question": "An API Gateway REST API must accept requests only from users authenticated in an Amazon Cognito user pool. What should be configured?",
   "options": [
    "A Cognito user pool authorizer on the API methods",
-   "An IAM user for each end user",
+   "An IAM user per end user with IAM authorization",
    "A resource policy allowing 0.0.0.0/0",
-   "API keys only"
+   "An API key required on every method"
   ],
   "answers": [
    0
   ],
-  "explanation": "Cognito user pool authorizers validate JWTs on each request. API keys are for usage plans and identification, not authentication. Lambda authorizers support custom schemes.",
-  "updated": "2026-12-04"
+  "explanation": "Cognito user pool authorizers validate the user pool tokens on each request. API keys are for usage plans and client identification, not authentication. Lambda authorizers support custom schemes.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+  ],
+  "updated": "2026-12-05"
  }
 ]
