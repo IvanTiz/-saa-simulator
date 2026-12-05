@@ -5812,5 +5812,605 @@
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
   ],
   "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0288",
+  "domain": 2,
+  "topic": "msg",
+  "question": "An order service publishes events to an EventBridge event bus. A bug in a consumer corrupted data for the last two days. After the fix is deployed, the same events must be processed again. What should have been configured to make this easy?",
+  "options": [
+   "An EventBridge archive on the event bus, then a replay",
+   "A dead-letter queue on the EventBridge rule target",
+   "CloudTrail data events for the EventBridge bus",
+   "A longer retry policy on the EventBridge rule"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An EventBridge archive stores events sent to a bus, and a replay resends archived events from a chosen time window to the bus, for example to recover from errors. A DLQ only keeps events that failed delivery, and retries do not help when delivery succeeded but processing was wrong.",
+  "refs": [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0289",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A Lambda function is invoked asynchronously by S3 events. When an invocation still fails after all retries, the team needs a record of the event and the error to reprocess it later. What should be configured?",
+  "options": [
+   "Provisioned concurrency for the function",
+   "An on-failure destination such as an SQS queue",
+   "A longer function timeout and more memory",
+   "Reserved concurrency set to a high value"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "For asynchronous invocations, Lambda can send a record of an invocation that failed all retries to an on-failure destination (SQS, SNS, Lambda, EventBridge or S3), including the event and error details. A dead-letter queue is the older alternative and keeps only the event.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0290",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A Lambda function processes SQS messages in batches of 10. When one message in a batch fails, all 10 are returned to the queue and processed again, causing duplicates. What should be done?",
+  "options": [
+   "Reduce the batch size to a single message",
+   "Increase the visibility timeout of the queue",
+   "Report batch item failures from the function",
+   "Replace the SQS queue with an SNS standard topic"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "With partial batch responses (ReportBatchItemFailures on the event source mapping), the function returns the IDs of the failed messages, and only those become visible again. A batch size of 1 also avoids reprocessing but reduces throughput and raises cost.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0291",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A Network Load Balancer has nodes in two AZs. AZ-a has 2 targets and AZ-b has 8 targets, and the 2 targets in AZ-a are overloaded. Clients resolve both NLB node IPs. What should be done?",
+  "options": [
+   "Turn on cross-zone load balancing for the NLB",
+   "Enable sticky sessions on the target group",
+   "Replace the NLB with a Classic Load Balancer",
+   "Lower the NLB health check interval"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Without cross-zone load balancing, each NLB node sends traffic only to targets in its own AZ, so the 2 targets in AZ-a receive half of all traffic. Cross-zone load balancing, disabled by default on NLBs, spreads traffic across all registered targets.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0292",
+  "domain": 2,
+  "topic": "elb",
+  "question": "Newly launched instances in an Auto Scaling group are terminated and replaced in a loop. The application takes 4 minutes to start, and ELB health checks are enabled on the group. What should be changed?",
+  "options": [
+   "Disable ELB health checks on the group",
+   "Increase the health check grace period",
+   "Use a larger instance type to start faster",
+   "Set the minimum size of the group to zero"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "The health check grace period is how long Auto Scaling waits after an instance enters service before checking its health. If it is shorter than the application start-up time, healthy instances are marked unhealthy and replaced. Disabling ELB health checks would hide real failures.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0293",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A web application runs behind ALBs in two Regions, with Route 53 failover alias records pointing to the ALBs. Traffic must move to the secondary Region when the primary ALB has no healthy targets, without separate health checks. What should be set?",
+  "options": [
+   "A lower TTL on the alias records",
+   "Evaluate target health on the primary alias record",
+   "Latency-based routing between the two ALBs",
+   "Cross-zone load balancing on both ALBs"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "With Evaluate target health set to Yes, an alias record to an ALB inherits the health of the load balancer's targets, so Route 53 fails over when the primary ALB has no healthy targets. Alias records have no TTL setting, and latency routing alone does not express primary/secondary.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0294",
+  "domain": 2,
+  "topic": "db",
+  "question": "An Aurora MySQL cluster has only a writer instance. During a hardware failure, the database was unavailable until the writer was recovered in the same AZ. How can failover time be reduced MOST?",
+  "options": [
+   "Enable automated backups with PITR",
+   "Add an Aurora Replica in another AZ",
+   "Increase the writer's instance class",
+   "Turn on the Backtrack feature"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "If a cluster has Aurora Replicas, Aurora promotes one of them to writer during a failure. Without replicas, the primary host is recovered in the same AZ and service is interrupted until then. Backups and Backtrack restore data, they do not provide a standby.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0295",
+  "domain": 2,
+  "topic": "db",
+  "question": "A company runs RDS for PostgreSQL and needs high availability across AZs, with standby instances that can also serve read traffic, without migrating to Aurora. Which deployment option fits?",
+  "options": [
+   "A Multi-AZ DB instance deployment",
+   "A Multi-AZ DB cluster deployment",
+   "A single DB instance with read replicas",
+   "A cross-Region automated backup copy"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A Multi-AZ DB cluster has a writer and two readable reader instances in three AZs, with semisynchronous replication. In a Multi-AZ DB instance deployment the standby cannot serve reads, and read replicas alone give no automatic failover.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0296",
+  "domain": 2,
+  "topic": "s3",
+  "question": "A user accidentally deleted an important object from a bucket that has S3 Versioning enabled. The object must be restored as quickly as possible. What should be done?",
+  "options": [
+   "Restore the bucket from the latest AWS Backup",
+   "Delete the delete marker that hides the object",
+   "Ask AWS Support to undelete the object",
+   "Copy the object back from S3 server access logs"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "In a versioned bucket, a simple DELETE adds a delete marker as the current version; previous versions remain. Removing the delete marker makes the previous version current again. Access logs record requests, not object data.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/DeleteMarker.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0297",
+  "domain": 2,
+  "topic": "s3",
+  "question": "An application overwrites an existing S3 object and immediately reads it back from another server. Which statement about the result is correct?",
+  "options": [
+   "It may return the old version for a few seconds",
+   "It returns the new version (strong consistency)",
+   "It returns an error until replication finishes",
+   "It returns the new version only with S3 RTC"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Amazon S3 provides strong read-after-write consistency for PUT and DELETE requests in all Regions, so a read after a successful overwrite returns the new data, at no extra cost. S3 Replication Time Control concerns copies to other buckets.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0298",
+  "domain": 2,
+  "topic": "ec2",
+  "question": "An Auto Scaling group runs a stateless web tier on Spot Instances. The team wants Auto Scaling to launch replacements proactively when a Spot Instance is at elevated risk of interruption. What should be enabled?",
+  "options": [
+   "Instance scale-in protection",
+   "Capacity Rebalancing",
+   "A lifecycle hook on launch",
+   "Scheduled scaling actions"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "With Capacity Rebalancing, Auto Scaling reacts to EC2 instance rebalance recommendations by launching a replacement Spot Instance before the at-risk instance is interrupted. Scale-in protection only prevents termination by scale-in events.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0299",
+  "domain": 2,
+  "topic": "files",
+  "question": "An application stores shared files on Amazon EFS. For disaster recovery, a copy must be kept in another Region with an RPO of minutes and minimal operational effort. What should be used?",
+  "options": [
+   "An hourly AWS DataSync task to another Region",
+   "Amazon EFS replication to the other Region",
+   "EBS snapshots copied to the other Region",
+   "S3 Cross-Region Replication of the file system"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "EFS replication keeps a read-only replica file system in another Region (or AZ) and, after the initial copy, maintains an RPO of 15 minutes for most file systems. DataSync tasks need scheduling and give a coarser RPO; EBS and S3 replication do not apply to EFS.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0300",
+  "domain": 2,
+  "topic": "conn",
+  "question": "A bank needs the MOST resilient AWS Direct Connect design for critical workloads, tolerating the failure of a device, a connection or an entire Direct Connect location. What should be used?",
+  "options": [
+   "One connection plus a Site-to-Site VPN backup",
+   "Two connections on one device at one location",
+   "Separate devices at two or more DX locations",
+   "One connection with a larger port speed"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "The Direct Connect Resiliency Toolkit's Maximum resiliency model uses separate connections terminating on separate devices in more than one location, so the loss of a device, connection or location does not cut connectivity. A VPN backup is a lower-cost but less predictable option.",
+  "refs": [
+   "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0301",
+  "domain": 2,
+  "topic": "ebs",
+  "question": "An application keeps a work queue in files on an EC2 instance store volume. To save money, the instance is stopped every night and started each morning. What happens to the files?",
+  "options": [
+   "They are kept, because stop is not terminate",
+   "They are lost when the instance is stopped",
+   "They are kept only on Nitro-based instances",
+   "They are copied to an EBS snapshot on stop"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Instance store data persists across reboots but not when the instance is stopped, hibernated or terminated; the blocks are cryptographically erased. Data that must survive belongs on EBS, EFS or S3.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0302",
+  "domain": 1,
+  "topic": "s3",
+  "question": "An S3 bucket must be accessible only from applications in a VPC that use a specific gateway VPC endpoint. Requests from anywhere else must be denied. What should be configured?",
+  "options": [
+   "Bucket policy: deny unless aws:SourceVpce matches",
+   "A security group attached to the gateway endpoint",
+   "A bucket ACL that grants access to the whole VPC",
+   "Network ACLs on all subnets that use the endpoint"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A bucket policy with a Deny when aws:SourceVpce is not the given endpoint ID blocks all access that does not come through that endpoint. Gateway endpoints have no security groups, and ACLs and NACLs cannot express this condition.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0303",
+  "domain": 1,
+  "topic": "s3",
+  "question": "Because of a lawsuit, certain S3 objects must be protected from deletion until the legal team says otherwise. There is no known end date. What should be applied to those objects?",
+  "options": [
+   "An Object Lock retention period of 10 years",
+   "An Object Lock legal hold",
+   "S3 Versioning with MFA Delete",
+   "A lifecycle rule with no expiration"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A legal hold protects an object version like a retention period but has no expiration date; it stays until someone with s3:PutObjectLegalHold removes it. A long retention period would keep the object locked after the case ends.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0304",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A team must share an encrypted EBS snapshot with another AWS account. The snapshot is encrypted with the AWS managed key aws/ebs. What must be done first?",
+  "options": [
+   "Make the snapshot public for a short time only",
+   "Copy it with a customer managed key, then share",
+   "Disable encryption on the original EBS volume",
+   "Grant the other account access to the aws/ebs key"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "A snapshot encrypted with an AWS managed key cannot be shared with another account. Copy it with a customer managed KMS key, allow the other account in that key's policy, then share the copy. Only unencrypted snapshots can be shared publicly.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0305",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A third-party monitoring vendor assumes an IAM role in many customer accounts. The company wants to prevent other customers of the vendor from tricking it into accessing this account (the confused deputy problem). What should be added to the role's trust policy?",
+  "options": [
+   "A condition on a unique sts:ExternalId",
+   "A condition on aws:MultiFactorAuthPresent",
+   "A permissions boundary on the role",
+   "A resource-based policy on each resource"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The external ID is a value agreed with the vendor and required in the trust policy (sts:ExternalId), so the vendor can only assume the role when acting for this customer. MFA cannot be used by a vendor's automated service.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0306",
+  "domain": 1,
+  "topic": "iam",
+  "question": "Administrators may terminate production EC2 instances only if they signed in with multi-factor authentication. How can this be enforced in IAM policies?",
+  "options": [
+   "A condition on aws:MultiFactorAuthPresent",
+   "A condition on aws:SecureTransport",
+   "A permissions boundary listing MFA devices",
+   "An SCP that denies the root user"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The aws:MultiFactorAuthPresent condition key is true when the request uses credentials authenticated with MFA, so a policy can allow (or deny) ec2:TerminateInstances based on it. aws:SecureTransport checks TLS, not MFA.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0307",
+  "domain": 1,
+  "topic": "iam",
+  "question": "For data-residency reasons, no one in any account of an organization may create resources outside two approved Regions, except for global services such as IAM. What should be used?",
+  "options": [
+   "An SCP with a condition on aws:RequestedRegion",
+   "An IAM policy attached to every user in each account",
+   "AWS Config rules that delete resources in other Regions",
+   "Disabling the other Regions in the billing console"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An SCP can deny all actions whose aws:RequestedRegion is outside the approved list, using NotAction to exempt global services. It applies to every principal in member accounts, including the root user. Config rules only react after the fact.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-requested-region.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0308",
+  "domain": 1,
+  "topic": "db",
+  "question": "Compliance requires that every client connection to an RDS for PostgreSQL database be encrypted in transit. What should be configured?",
+  "options": [
+   "Set rds.force_ssl to 1 in the DB parameter group",
+   "Enable encryption at rest with a KMS key",
+   "Allow only port 5432 in the security group",
+   "Enable IAM database authentication"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The rds.force_ssl parameter makes the PostgreSQL instance reject connections that do not use SSL/TLS. Encryption at rest protects stored data, and security groups and IAM authentication do not force TLS.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0309",
+  "domain": 1,
+  "topic": "conn",
+  "question": "Instances reach Amazon S3 through a gateway VPC endpoint. Security requires that, through this endpoint, they can access only the company's own buckets and not any other bucket. What should be configured?",
+  "options": [
+   "A route table entry for each allowed bucket ARN",
+   "A security group attached to the gateway endpoint",
+   "A VPC endpoint policy allowing only those buckets",
+   "A NAT gateway that filters bucket names"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "An endpoint policy is a resource-based policy on the VPC endpoint that limits which principals, actions and resources can be reached through it, for example only specific bucket ARNs. Gateway endpoints have no security groups, and routes target the whole S3 prefix list.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0310",
+  "domain": 1,
+  "topic": "edge",
+  "question": "A CloudFront distribution serves a website. Users who type an http:// URL must be sent automatically to HTTPS so all traffic between viewers and CloudFront is encrypted. What should be set?",
+  "options": [
+   "Viewer protocol policy: Redirect HTTP to HTTPS",
+   "Origin protocol policy: HTTPS only",
+   "A Lambda@Edge function on the origin response",
+   "Field-level encryption on the distribution"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The viewer protocol policy controls the connection between viewers and CloudFront; Redirect HTTP to HTTPS sends HTTP GET and HEAD requests to the HTTPS URL. The origin protocol policy covers CloudFront-to-origin traffic.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0311",
+  "domain": 1,
+  "topic": "mon",
+  "question": "Auditors need a record of every GetObject and DeleteObject call on a bucket that stores sensitive documents, including who made each call. What should be enabled?",
+  "options": [
+   "CloudTrail data events for that S3 bucket",
+   "S3 Storage Lens with advanced metrics",
+   "CloudTrail management events only",
+   "Amazon Macie automated data discovery"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "S3 object-level operations such as GetObject, PutObject and DeleteObject are CloudTrail data events, which are not logged by default and must be enabled on the trail or event data store. Management events cover bucket-level operations.",
+  "refs": [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0312",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A bucket uses SSE-KMS and receives millions of PUT and GET requests per day. AWS KMS request charges have become significant. How can these costs be reduced without changing the encryption type?",
+  "options": [
+   "Switch the bucket to SSE-C encryption",
+   "Enable S3 Bucket Keys on the bucket",
+   "Use a separate KMS key for each object",
+   "Disable automatic key rotation"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "S3 Bucket Keys let S3 use a bucket-level key derived from the KMS key, which reduces request traffic from S3 to AWS KMS and therefore KMS costs, while objects stay encrypted with SSE-KMS.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0313",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A team moves temporary exports to S3 Glacier Deep Archive and deletes them after 30 days. The bill is higher than expected. What explains the extra cost?",
+  "options": [
+   "Deep Archive charges a fee for every PUT request",
+   "Deep Archive has a 180-day minimum storage duration charge",
+   "Deleted objects stay billed until the bucket is emptied",
+   "Deep Archive requires S3 Versioning to be enabled"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Glacier Deep Archive has a 180-day minimum storage duration: objects deleted, overwritten or transitioned earlier are charged for the remaining days. Short-lived data belongs in a class with a shorter or no minimum duration.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0314",
+  "domain": 4,
+  "topic": "db",
+  "question": "A development database on Aurora PostgreSQL is used only a few hours per week, at unpredictable times. The team wants to stop paying for compute when nobody uses it, without manual start and stop. What should be used?",
+  "options": [
+   "An Aurora provisioned instance of the smallest class",
+   "Aurora Serverless v2 with a minimum capacity of 0 ACUs",
+   "An Aurora Replica that is promoted when needed",
+   "RDS Reserved Instances for the cluster"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Aurora Serverless v2 can scale to 0 ACUs and automatically pause after a period of inactivity, then resume when a connection arrives; while paused you pay for storage but not compute. Reserved Instances fit steady usage.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0315",
+  "domain": 4,
+  "topic": "data",
+  "question": "Analysts run complex SQL reports on a data warehouse only a few times per week. The company wants to pay only when queries run and avoid managing cluster capacity. What should be used?",
+  "options": [
+   "An Amazon Redshift provisioned cluster with RIs",
+   "Amazon Redshift Serverless",
+   "Amazon RDS for PostgreSQL on a large instance",
+   "Amazon EMR on EC2 kept running"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Redshift Serverless provisions and scales warehouse capacity automatically, and you pay only while the data warehouse is in use. A provisioned cluster with Reserved Instances suits steady, continuous use.",
+  "refs": [
+   "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0316",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A cost review finds charges for public IPv4 addresses. Which statement about this pricing is correct?",
+  "options": [
+   "Only idle Elastic IP addresses are charged",
+   "Public IPv4 addresses are charged hourly, in use or idle",
+   "Public IPv4 addresses are free with an internet gateway",
+   "Only addresses on EC2 instances are charged"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "AWS charges an hourly rate for each public IPv4 address in the account, whether it is in use (on an instance, load balancer, NAT gateway, etc.) or idle. Reducing public IPv4 usage, for example with IPv6 or private connectivity, lowers this cost.",
+  "refs": [
+   "https://aws.amazon.com/vpc/pricing/"
+  ],
+  "updated": "2026-12-05"
+ },
+ {
+  "id": "q-0317",
+  "domain": 3,
+  "topic": "ddb",
+  "question": "A DynamoDB table uses the order date (YYYY-MM-DD) as partition key. On busy days most writes target the same key and requests are throttled although total capacity is sufficient. What should be done?",
+  "options": [
+   "A high-cardinality key, such as the order ID",
+   "Increase the table's provisioned capacity",
+   "Add a DAX cluster in front of the table",
+   "Create a local secondary index on the date"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "DynamoDB spreads data and traffic by partition key; a key with few distinct values concentrates writes on a few partitions (a hot partition). A key with many distinct values, accessed uniformly, spreads the load. DAX caches reads, not writes.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html"
+  ],
+  "updated": "2026-12-05"
  }
 ]

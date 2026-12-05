@@ -75,7 +75,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 2. ~~Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.~~ Risolto con la spec 001 (ID stabili).
 3. I dati restano in un solo browser: niente sincronizzazione tra telefono e PC, niente statistiche di team.
 4. Il punteggio è una stima lineare.
-5. Distribuzione tra argomenti non uniforme. Con il blocco 1 della spec 005 ogni argomento ha almeno 10 domande; per dominio siamo al 29/24/27/21% contro i pesi d'esame 30/26/24/20% (servono più domande del dominio 2, Resilient).
+5. Distribuzione tra argomenti non uniforme. Con il blocco 1 della spec 005 ogni argomento ha almeno 10 domande; dopo il blocco 2 per dominio siamo al 29/26/25/20% contro i pesi d'esame 30/26/24/20%.
 
 ## 6. Backlog proposto (in ordine)
 **Fase 1 — qualità dei contenuti**
@@ -83,7 +83,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 - [x] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID. → `docs/specs/001-stable-ids.md`
 - [x] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento. → `docs/specs/003-question-refs.md`
 - [x] Mostrare i `refs` della domanda nell'app (link "Fonte" sotto la spiegazione). → `docs/specs/004-source-links.md`
-- [ ] Portare ogni argomento ad almeno 10 domande (fatto, blocco 1) e arrivare a 350–400 domande (287 ora). → `docs/specs/005-bank-growth.md`
+- [ ] Portare ogni argomento ad almeno 10 domande (fatto, blocco 1) e arrivare a 350–400 domande (317 ora). → `docs/specs/005-bank-growth.md`
 
 **Fase 2 — app**
 - [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
