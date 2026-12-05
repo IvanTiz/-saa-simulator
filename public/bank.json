@@ -294,16 +294,19 @@
   "topic": "s3",
   "question": "Regulations require that financial records in S3 cannot be deleted or overwritten by anyone, including administrators and the root user, for 7 years. What should be configured?",
   "options": [
-   "S3 Versioning with MFA Delete",
-   "S3 Object Lock in governance mode",
-   "S3 Object Lock in compliance mode with a 7-year retention period",
-   "An S3 Lifecycle rule to Glacier Deep Archive"
+   "S3 Versioning with MFA Delete enabled on the bucket",
+   "S3 Object Lock in governance mode for 7 years",
+   "S3 Object Lock in compliance mode for 7 years",
+   "An S3 Lifecycle rule that moves objects to Glacier Deep Archive"
   ],
   "answers": [
    2
   ],
-  "explanation": "Compliance mode prevents any user, including root, from deleting or shortening retention. Governance mode can be bypassed by users with special permissions.",
-  "updated": "2026-12-04"
+  "explanation": "Compliance mode prevents any user, including the root user, from deleting a locked object version or shortening its retention period. Governance mode can be bypassed by users with special permissions, and MFA Delete only adds a step to deletions.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0019",
@@ -311,16 +314,19 @@
   "topic": "s3",
   "question": "All requests to an S3 bucket must use encryption in transit. Which solution enforces this?",
   "options": [
-   "Enable default encryption with SSE-S3",
-   "Add a bucket policy that denies requests where aws:SecureTransport is false",
-   "Enable S3 Transfer Acceleration",
-   "Turn on S3 server access logging"
+   "Enable default encryption on the bucket with SSE-S3 keys",
+   "A bucket policy denying requests with aws:SecureTransport false",
+   "Enable S3 Transfer Acceleration and use the accelerate endpoint",
+   "Turn on S3 server access logging and alert on HTTP requests"
   ],
   "answers": [
    1
   ],
-  "explanation": "The aws:SecureTransport condition key rejects plain HTTP requests. Default encryption is about encryption at rest.",
-  "updated": "2026-12-04"
+  "explanation": "The aws:SecureTransport condition key lets a bucket policy reject plain HTTP requests. Default encryption is about encryption at rest, and access logging only records requests after the fact.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0020",
@@ -671,18 +677,21 @@
   "topic": "s3",
   "question": "S3 objects must be protected against accidental overwrite or deletion, and a copy must exist in another Region. Which COMBINATION meets these requirements? (Choose two.)",
   "options": [
-   "Enable S3 Versioning on the source and destination buckets",
+   "Enable S3 Versioning on both buckets",
    "Configure S3 Cross-Region Replication",
-   "Enable S3 Transfer Acceleration",
-   "Use S3 Intelligent-Tiering",
-   "Enable server access logging"
+   "Enable S3 Transfer Acceleration on the source bucket",
+   "Use S3 Intelligent-Tiering for all objects",
+   "Enable server access logging to a second bucket"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "Versioning preserves previous versions and is required for replication; CRR copies objects to another Region.",
-  "updated": "2026-12-04"
+  "explanation": "Versioning preserves previous versions and is required on both source and destination buckets for replication; Cross-Region Replication copies objects to another Region.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0040",
@@ -955,16 +964,19 @@
   "topic": "s3",
   "question": "Users on several continents upload large files to a single S3 bucket and uploads are slow. What should be done with the LEAST changes?",
   "options": [
-   "Enable S3 Transfer Acceleration and use the accelerate endpoint",
-   "Create a bucket in every Region",
-   "Use CloudFront signed cookies",
-   "Switch to S3 One Zone-IA"
+   "Enable S3 Transfer Acceleration on the bucket",
+   "Create a bucket in every Region and replicate objects back",
+   "Serve the bucket through CloudFront with signed cookies",
+   "Switch the objects to the S3 One Zone-IA storage class"
   ],
   "answers": [
    0
   ],
-  "explanation": "Transfer Acceleration routes uploads through CloudFront edge locations over the AWS backbone to the bucket.",
-  "updated": "2026-12-04"
+  "explanation": "Transfer Acceleration routes uploads through CloudFront edge locations over the AWS backbone to the bucket; clients only switch to the accelerate endpoint.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0056",
@@ -1200,14 +1212,17 @@
   "options": [
    "S3 Standard-IA",
    "S3 Glacier Instant Retrieval",
-   "S3 Glacier Deep Archive via a Lifecycle rule",
+   "S3 Glacier Deep Archive",
    "S3 One Zone-IA"
   ],
   "answers": [
    2
   ],
-  "explanation": "Deep Archive is the lowest-cost class, with standard retrieval within 12 hours. Instant Retrieval costs more and gives millisecond access you don't need.",
-  "updated": "2026-12-04"
+  "explanation": "Deep Archive is the lowest-cost class, with standard retrieval within 12 hours; a Lifecycle rule can move the logs there automatically. Instant Retrieval costs more and gives millisecond access you don't need.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0070",
@@ -1973,16 +1988,19 @@
   "topic": "s3",
   "question": "A company wants to guarantee that no S3 bucket in any of its accounts can ever be made public, regardless of bucket policies or ACLs. What should be enabled?",
   "options": [
-   "S3 Object Lock",
-   "S3 Block Public Access at the account level (enforced with an SCP)",
-   "Default encryption",
-   "S3 Versioning"
+   "S3 Object Lock in compliance mode on every bucket",
+   "Account-level S3 Block Public Access, protected by an SCP",
+   "Default encryption with SSE-KMS on every bucket",
+   "S3 Versioning with MFA Delete on every bucket"
   ],
   "answers": [
    1
   ],
   "explanation": "Block Public Access overrides policies and ACLs that would grant public access; at account level it covers all buckets, and an SCP can prevent anyone from disabling it.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0115",
@@ -1990,16 +2008,19 @@
   "topic": "s3",
   "question": "Several teams share one data-lake bucket with very different permissions. The single bucket policy has become huge and hard to manage. What simplifies access management?",
   "options": [
-   "Create one IAM user per team",
-   "Use S3 Access Points with a dedicated policy per team or application",
-   "Enable S3 Versioning",
-   "Use pre-signed URLs for everything"
+   "One IAM user per team with inline policies for the bucket",
+   "S3 Access Points, each with its own policy per team",
+   "S3 Versioning with a separate prefix for each team",
+   "Presigned URLs generated for every request"
   ],
   "answers": [
    1
   ],
   "explanation": "Access Points are named network endpoints attached to a bucket, each with its own access policy (and optional VPC restriction), which breaks up a monolithic bucket policy.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0116",
@@ -2007,16 +2028,19 @@
   "topic": "s3",
   "question": "A web application must let an external partner download a single private S3 object for the next 15 minutes without creating AWS credentials for the partner. What should be used?",
   "options": [
-   "Make the object public for 15 minutes",
+   "Make the object public for 15 minutes, then private again",
    "Generate a presigned URL with a 15-minute expiration",
-   "Add the partner's IP to the bucket policy",
-   "Enable S3 Transfer Acceleration"
+   "Add the partner's IP address to the bucket policy",
+   "Enable S3 Transfer Acceleration for the partner"
   ],
   "answers": [
    1
   ],
-  "explanation": "Presigned URLs grant time-limited access using the signer's permissions. No IAM identity is needed for the recipient.",
-  "updated": "2026-12-04"
+  "explanation": "Presigned URLs grant time-limited access using the signer's permissions. No IAM identity is needed for the recipient, and the object stays private.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0117",
@@ -3034,7 +3058,7 @@
   "question": "An application needs single-digit millisecond, consistent latency for very frequently accessed objects, co-located with compute in one Availability Zone. Which S3 option is designed for this?",
   "options": [
    "S3 Standard",
-   "S3 Express One Zone (directory buckets)",
+   "S3 Express One Zone",
    "S3 One Zone-IA",
    "S3 Glacier Instant Retrieval"
   ],
@@ -3042,7 +3066,11 @@
    1
   ],
   "explanation": "S3 Express One Zone is a high-performance storage class in a single AZ, using directory buckets, for latency-sensitive workloads such as ML training and analytics. It trades multi-AZ resilience for speed.",
-  "updated": "2026-12-04"
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-one-zone.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0176",
@@ -3050,16 +3078,19 @@
   "topic": "s3",
   "question": "A thumbnail must be generated automatically every time an image is uploaded to S3. What is the simplest design?",
   "options": [
-   "A cron job on EC2 listing the bucket",
+   "A cron job on EC2 that lists the bucket every minute",
    "S3 Event Notifications invoking a Lambda function",
-   "CloudTrail data events processed daily",
-   "S3 Inventory reports"
+   "CloudTrail data events processed by a daily batch job",
+   "S3 Inventory reports processed by a Lambda function"
   ],
   "answers": [
    1
   ],
-  "explanation": "S3 Event Notifications can send ObjectCreated events to Lambda, SQS, SNS or EventBridge to trigger processing.",
-  "updated": "2026-12-04"
+  "explanation": "S3 Event Notifications can send ObjectCreated events to Lambda, SQS, SNS or EventBridge to trigger processing as soon as an object arrives. Inventory reports and daily batches are not per-upload.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0177",
@@ -3067,16 +3098,19 @@
   "topic": "s3",
   "question": "An application issues thousands of GET requests per second against one S3 prefix and occasionally receives 503 Slow Down responses. What improves performance?",
   "options": [
-   "Enable Versioning",
-   "Spread objects across multiple prefixes (and/or cache with CloudFront)",
-   "Switch to One Zone-IA",
-   "Enable MFA Delete"
+   "Enable S3 Versioning to keep several copies of each object",
+   "Spread the objects across multiple prefixes",
+   "Move the objects to S3 One Zone-IA next to the compute",
+   "Enable S3 Transfer Acceleration on the bucket"
   ],
   "answers": [
    1
   ],
-  "explanation": "S3 scales per prefix (thousands of requests per second per prefix); parallelizing across prefixes multiplies throughput. CloudFront caching reduces reads to S3.",
-  "updated": "2026-12-04"
+  "explanation": "S3 scales per prefix (thousands of requests per second per prefix); parallelizing across prefixes multiplies throughput. Caching with CloudFront also reduces reads to S3.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0178",
@@ -3810,16 +3844,19 @@
   "topic": "s3",
   "question": "Objects are accessed frequently for 30 days, then rarely for 90 days, then must be archived for 7 years. What is the MOST cost-effective approach?",
   "options": [
-   "Keep everything in S3 Standard",
-   "An S3 Lifecycle policy: Standard → Standard-IA after 30 days → Glacier Deep Archive after 120 days, expire after 7 years",
-   "Move objects manually each quarter",
-   "Use EBS snapshots"
+   "Keep all objects in S3 Standard and delete them manually after 7 years",
+   "A Lifecycle rule: Standard-IA at 30 days, Deep Archive at 120, expire at 7 years",
+   "Move objects between storage classes with a quarterly manual job",
+   "Store the data as EBS snapshots archived after 120 days"
   ],
   "answers": [
    1
   ],
-  "explanation": "Lifecycle rules automate transitions between storage classes and expirations as access patterns change.",
-  "updated": "2026-12-04"
+  "explanation": "S3 Lifecycle rules automate transitions between storage classes (Standard → Standard-IA after 30 days → Glacier Deep Archive after 120 days) and expiration after 7 years as access patterns change.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0221",
@@ -3845,15 +3882,18 @@
   "question": "Backups are rarely accessed; retrieval in 3-5 hours (or minutes with expedited retrieval) is acceptable, and the company wants lower cost than Instant Retrieval without using Deep Archive. Which class fits?",
   "options": [
    "S3 Glacier Flexible Retrieval",
-   "S3 Standard-IA",
+   "S3 Standard-Infrequent Access",
    "S3 One Zone-IA",
    "S3 Intelligent-Tiering"
   ],
   "answers": [
    0
   ],
-  "explanation": "Glacier Flexible Retrieval: minutes (expedited) to hours (standard/bulk) retrieval at low cost, 90-day minimum. Deep Archive is cheapest with 12-48 hour retrieval.",
-  "updated": "2026-12-04"
+  "explanation": "Glacier Flexible Retrieval: minutes (expedited) to hours (standard or bulk) retrieval at low cost, 90-day minimum. Deep Archive is cheapest with 12-48 hour retrieval.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0223",
@@ -3861,18 +3901,21 @@
   "topic": "s3",
   "question": "Which factors contribute to Amazon S3 costs? (Choose two.)",
   "options": [
-   "Storage used per GB-month by storage class",
-   "Requests and data retrievals / data transfer out",
-   "Number of IAM users",
-   "Number of buckets created",
-   "Bucket name length"
+   "Storage per GB-month, by storage class",
+   "Requests, data retrievals and data transfer out",
+   "The number of IAM users that can access the buckets",
+   "The number of buckets created in the account",
+   "The length of the bucket and object names"
   ],
   "answers": [
    0,
    1
   ],
-  "explanation": "S3 pricing: storage (per class), requests and retrievals, data transfer out to the internet/other Regions, plus management features (Inventory, Analytics, replication).",
-  "updated": "2026-12-04"
+  "explanation": "S3 pricing: storage (per class), requests and retrievals, data transfer out to the internet or other Regions, plus management features (Inventory, Analytics, replication).",
+  "refs": [
+   "https://aws.amazon.com/s3/pricing/"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0224",
@@ -3914,16 +3957,19 @@
   "topic": "s3",
   "question": "Large numbers of incomplete multipart uploads are consuming storage and cost. What should be configured?",
   "options": [
-   "S3 Versioning",
-   "A lifecycle rule to abort incomplete multipart uploads after N days",
-   "S3 Replication",
-   "Object Lock"
+   "S3 Versioning with a noncurrent version expiration",
+   "A Lifecycle rule that aborts incomplete multipart uploads",
+   "S3 Same-Region Replication to a cheaper storage class",
+   "S3 Object Lock with a short retention period"
   ],
   "answers": [
    1
   ],
-  "explanation": "Incomplete multipart upload parts are billed as storage until completed or aborted; a lifecycle rule cleans them up automatically.",
-  "updated": "2026-12-04"
+  "explanation": "Incomplete multipart upload parts are billed as storage until the upload is completed or aborted; a Lifecycle rule (AbortIncompleteMultipartUpload) cleans them up automatically after N days.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+  ],
+  "updated": "2026-12-05"
  },
  {
   "id": "q-0227",
