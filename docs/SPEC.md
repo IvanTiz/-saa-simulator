@@ -51,7 +51,7 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
 | options | 4 (single) o 5 (multi) |
 | answers | indici (in `options`) delle risposte corrette |
 | explanation | inglese; perché la giusta è giusta e le altre no |
-| refs | facoltativo; URL `https` su docs.aws.amazon.com o aws.amazon.com |
+| refs | obbligatorio (spec 003); almeno un URL `https` su docs.aws.amazon.com o aws.amazon.com che conferma la risposta |
 | updated | data ISO dell'ultima modifica sostanziale |
 
 ### topics.json
@@ -81,7 +81,8 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 **Fase 1 — qualità dei contenuti**
 - [x] Riequilibrare la lunghezza delle opzioni (accorciare la giusta, allungare i distrattori), senza cambiare il significato. → `docs/specs/002-option-balance.md`
 - [x] Passare a ID stabili: ogni domanda diventa un oggetto `{id, domain, topic, question, options, answers, explanation, refs?, updated}`; migrare `saa_wrong` dagli indici agli ID. → `docs/specs/001-stable-ids.md`
-- [ ] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento.
+- [x] Aggiungere `refs` (URL della doc AWS) per singola domanda, non solo per argomento. → `docs/specs/003-question-refs.md`
+- [ ] Mostrare i `refs` della domanda nell'app (link "Fonte" sotto la spiegazione).
 - [ ] Portare ogni argomento ad almeno 10 domande; arrivare a 350–400 domande.
 
 **Fase 2 — app**

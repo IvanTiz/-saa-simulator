@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso (branch `feature/question-refs`) |
+| Stato | Completata (branch `feature/question-refs`) |
 | Data | 2026-12-05 |
 | Backlog | SPEC.md §6, Fase 1, punto 3 |
 | Dipende da | spec 001 (campo `refs`), spec 002 (154 domande hanno già `refs`; `tools/check_refs.py`) |
@@ -38,12 +38,21 @@ Dopo la spec 002, 154 domande su 260 hanno `refs`. Le altre 106 citano solo la d
 - `SPEC.md` §4 (modello dati) e §6 (spuntare la voce).
 
 ## 5. Criteri di accettazione
-- [ ] 260 domande su 260 con `refs`; `validate.py` lo richiede.
-- [ ] `check_refs.py` → OK (nessun URL rotto o pagina inesistente).
-- [ ] `validate.py` → OK, zero WARN; R3 ancora nel 15–30%.
-- [ ] `compare_bank.py main` → nessun errore.
-- [ ] Ogni correzione di contenuto è elencata in §6.
-- [ ] Smoke test e migration test → OK.
+- [x] 260 domande su 260 con `refs`; `validate.py` lo richiede.
+- [x] `check_refs.py` → OK (nessun URL rotto o pagina inesistente).
+- [x] `validate.py` → OK, zero WARN; R3 ancora nel 15–30%.
+- [x] `compare_bank.py main` → nessun errore.
+- [x] Ogni correzione di contenuto è elencata in §6.
+- [x] Smoke test e migration test → OK.
 
 ## 6. Note di implementazione
-(da compilare)
+- 106 domande completate in due blocchi; 260/260 con `refs`, circa 200 URL distinti, tutti verificati con `check_refs.py`. Ogni valore citato (limiti, percentuali, tempi) è stato cercato nel testo della pagina.
+- `validate.py`: `refs` è ora un campo obbligatorio (provato con una domanda senza `refs` → ERROR).
+- `compare_bank.py`: aggiungere solo `refs` non richiede più un nuovo `updated`. Per questo solo le 6 domande con contenuto corretto hanno `updated` = 2026-12-05.
+- Nessuna risposta (`answers`) è risultata sbagliata. Correzioni di contenuto:
+  - `q-0083`: tolto "up to about 20% less per GB" (gp3 contro gp2), che non risulta da nessuna fonte ufficiale trovata; resta "lower price per GB".
+  - `q-0236`: i controlli completi di Trusted Advisor richiedono ora i piani Business Support+, Enterprise Support o Unified Operations (prima Business o Enterprise).
+  - `q-0124`: l'opzione giusta "Enable traceability" diventa "Maintain traceability", il nome ufficiale del principio Security.
+  - `q-0117`: nota che da aprile 2026 SSE-C è disabilitato di default per le nuove scritture sui nuovi bucket general purpose (va abilitato con PutBucketEncryption). La risposta non cambia.
+  - `q-0107`: nota che il servizio si chiama ora AWS Security Hub CSPM, accanto al nuovo AWS Security Hub. La risposta d'esame resta "Security Hub".
+- Durante la verifica `check_refs.py` ha dato una volta 404 su una pagina DynamoDB poi tornata disponibile: in caso di errore isolato conviene rilanciare lo script prima di cambiare l'URL.
