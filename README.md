@@ -15,6 +15,7 @@ python3 tools/compare_bank.py main # struttura delle domande invariata rispetto 
 python3 tools/check_refs.py        # gli URL in refs sono pagine reali (serve la rete)
 python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richiede playwright)
 python3 tests/migration_test.py    # migrazione dei progressi in localStorage (richiede playwright)
+python3 tests/pwa_test.py          # manifest, service worker, uso offline (richiede playwright)
 ```
 
 ## Documenti
@@ -23,6 +24,9 @@ python3 tests/migration_test.py    # migrazione dei progressi in localStorage (r
 - `docs/QUESTION-GUIDE.md` — come scrivere e verificare le domande
 - `docs/KICKOFF-PROMPT.md` — prompt pronti per iniziare con Claude Code
 - `docs/specs/` — una spec per ogni sviluppo
+
+## Uso offline e installazione
+Dopo la prima apertura l'app funziona anche senza rete (service worker, spec 008). Dal telefono si può aggiungere alla schermata home: Chrome/Android "Installa app", Safari/iOS "Condividi → Aggiungi alla schermata Home". Serve un sito in HTTPS (o `localhost`).
 
 ## Pubblicazione
 L'app è statica: basta pubblicare la cartella `public/` su qualsiasi hosting statico (S3 + CloudFront, Amplify Hosting, GitHub Pages).
