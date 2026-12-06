@@ -70,6 +70,8 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 | `saa_ver` | versione del formato dei dati locali; `2` = `saa_wrong` con id. Senza, all'avvio gli indici della v1 vengono convertiti in id |
 | `saa_topic` | `{topic: {c, n}}` corrette / risposte per argomento |
 
+Le quattro chiavi si esportano e importano come file JSON (`{app, format, exported, data}`), vedi `docs/specs/009-progress-export.md`. L'import sostituisce i dati, non li fonde.
+
 ## 5. Problemi noti
 1. ~~La risposta corretta era spesso la più lunga (in 169 domande su 260; 75 casi estremi): la lunghezza tradiva la risposta.~~ Risolto con la spec 002: zero WARN di lunghezza, giusta più lunga nel 21% delle domande, regole R1–R4 in `validate.py`.
 2. ~~Gli errori e le statistiche sono legati agli **indici** di bank.json, non a ID stabili.~~ Risolto con la spec 001 (ID stabili).
@@ -90,7 +92,7 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 **Fase 2 — app**
 - [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
-- [ ] Esporta/importa i progressi in JSON (per passare da telefono a PC).
+- [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
 - [ ] Modalità "esame reale": nessun filtro, nessun indizio sull'argomento, revisione solo a fine esame (c'è già, da rifinire).
 
 **Fase 3 — team (opzionale)**
@@ -98,6 +100,6 @@ I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
 - [ ] Login con Cognito.
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py` e `tests/pwa_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py` e `tests/progress_test.py` → OK.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.

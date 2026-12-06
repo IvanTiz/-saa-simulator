@@ -75,6 +75,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5p
 .hist td.n{text-align:right;font-variant-numeric:tabular-nums}
 .weak{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .note{font-size:13px;color:var(--mute)}
+.pmsg{font-size:15px;margin:10px 0 0;min-height:22px;color:var(--mute)}.pmsg.ok{color:var(--ok)}.pmsg.bad{color:var(--bad)}
 </style>
 <main class="wrap" id="home">
   <div class="spec">
@@ -94,7 +95,14 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5p
   </div>
   <div class="hist" id="weak"></div>
   <div class="hist" id="hist"></div>
-  <p class="note" style="margin:24px 0 40px">Il punteggio è una stima lineare: AWS usa una scala propria e 15 delle 65 domande reali non contano. Le domande sono originali, scritte sulla Exam Guide SAA-C03, sulla tua dispensa Architecting on AWS 7.12.9 e sulla documentazione AWS. Non sono domande d'esame reali. Storico ed errori restano salvati solo in questo browser.</p>
+  <section class="hist" id="prog"><h3>I tuoi progressi</h3>
+    <p class="note" style="margin:0 0 10px">Salva storico, errori e statistiche in un file JSON e caricalo su un altro dispositivo o browser.</p>
+    <div class="row"><button class="btn" id="expBtn">Esporta progressi</button><button class="btn" id="impBtn" disabled>Importa progressi</button>
+      <input type="file" id="impFile" accept=".json,application/json" class="hide" aria-hidden="true" tabindex="-1"></div>
+    <div class="confirm hide" id="impConf"></div>
+    <p class="pmsg" id="progMsg" role="status"></p>
+  </section>
+  <p class="note" style="margin:24px 0 40px">Il punteggio è una stima lineare: AWS usa una scala propria e 15 delle 65 domande reali non contano. Le domande sono originali, scritte sulla Exam Guide SAA-C03, sulla tua dispensa Architecting on AWS 7.12.9 e sulla documentazione AWS. Non sono domande d'esame reali. Storico ed errori restano salvati solo in questo browser: per spostarli usa Esporta e Importa progressi.</p>
 </main>
 
 <style>
@@ -233,6 +241,44 @@ const wrongIds=()=>{const w=LS.get("saa_wrong",[]);return Array.isArray(w)?w.fil
 function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong",[]),out=[];
   for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
   LS.set("saa_wrong",out);LS.set("saa_ver",2)}
+// Progress export/import (docs/specs/009-progress-export.md). Import replaces the data, it never merges.
+const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[]};
+const isCount=x=>Number.isInteger(x)&&x>=0;
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+function progMsg(t,k){const m=$("progMsg");m.textContent=t;m.className="pmsg"+(k?" "+k:"")}
+function exportProg(){
+  const d=new Date(),data={};for(const k in PDEF)data[k]=LS.get(k,PDEF[k]);
+  const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:PAPP,format:1,exported:d.toISOString(),data},null,1)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download=`saa-progressi-${day}.json`;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);progMsg(`File scaricato: ${a.download}`,"ok")}
+// Returns the sanitized data to store, or throws an Error with the reason (in Italian).
+function parseProg(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){throw new Error("il file non è un JSON valido")}
+  if(!isObj(o)||o.app!==PAPP)throw new Error("non è un file di progressi di questo simulatore");
+  if(o.format!==1)throw new Error("formato del file non supportato");
+  const d=o.data;if(!isObj(d)||d.saa_ver!==2)throw new Error("versione dei dati non supportata");
+  const w=d.saa_wrong,t=d.saa_topic,h=d.saa_hist;
+  if(!Array.isArray(w)||!w.every(x=>typeof x==="string"))throw new Error("elenco degli errori non valido");
+  if(!isObj(t)||!Object.values(t).every(v=>isObj(v)&&isCount(v.c)&&isCount(v.n)&&v.c<=v.n))throw new Error("statistiche per argomento non valide");
+  if(!Array.isArray(h)||!h.every(r=>isObj(r)&&typeof r.t==="string"&&typeof r.m==="string"&&[r.c,r.n,r.s].every(Number.isFinite)))throw new Error("storico non valido");
+  return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
+    saa_hist:h.slice(0,30).map(({t,m,c,n,s})=>({t,m,c,n,s})),exported:o.exported}}
+function importProg(file){
+  const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
+  const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
+  if(file.size>PMAX){fail("il file supera 1 MB");return}
+  file.text().then(txt=>{
+    const p=parseProg(txt),e=new Date(p.exported),when=isNaN(e)?"":e.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"});
+    const nw=p.saa_wrong.filter(id=>BY_ID[id]).length,nh=p.saa_hist.length;
+    c.innerHTML=`${when?`File esportato il ${esc(when)}: `:"Contenuto del file: "}<b>${nw}</b> ${nw===1?"errore":"errori"} da ripassare, <b>${nh}</b> ${nh===1?"tentativo":"tentativi"} nello storico. I progressi di questo browser verranno <b>sostituiti</b>.<div class="row" style="margin-top:10px"><button class="btn" id="iNo">Annulla</button><button class="btn pri" id="iYes">Sostituisci</button></div>`;
+    c.classList.remove("hide");
+    $("iNo").onclick=()=>{c.classList.add("hide");progMsg("Importazione annullata.")};
+    $("iYes").onclick=()=>{for(const k in PDEF)LS.set(k,p[k]);
+      const saved=Object.keys(PDEF).every(k=>JSON.stringify(LS.get(k,null))===JSON.stringify(p[k]));
+      home();$("prog").scrollIntoView({block:"nearest"});
+      saved?progMsg("Progressi importati.","ok"):progMsg("Importazione non riuscita: il browser non consente di salvare i dati.","bad")};
+  }).catch(e=>fail(e&&e.message||"file illeggibile")).finally(()=>{$("impFile").value=""})}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -302,6 +348,7 @@ function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classLi
  for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
+  $("impConf").classList.add("hide");progMsg("");
   $("bankN").textContent=B.length;
   const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
   const h=LS.get("saa_hist",[]);
@@ -401,6 +448,7 @@ $("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scroll
 $("flag").onclick=()=>{const it=S.items[S.cur];it.f=!it.f;render()};
 $("check").onclick=check;
 $("grid").onclick=e=>{const b=e.target.closest("button");if(b){S.cur=+b.dataset.i;render();window.scrollTo(0,0)}};
+$("expBtn").onclick=exportProg;$("impBtn").onclick=()=>$("impFile").click();$("impFile").onchange=e=>importProg(e.target.files[0]);
 $("finish").onclick=askFinish;$("quit").onclick=home;$("home2").onclick=home;$("filt").onchange=review;
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else show("atlas")};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
@@ -410,7 +458,7 @@ document.addEventListener("keydown",e=>{if(view!=="exam"||!S||["SELECT","SUMMARY
 Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json())]).then(([b,t])=>{
   B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
-  $("goExam").disabled=false;$("goPrac").disabled=false;atlas();home();
+  $("goExam").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
 // Offline use and installation (docs/specs/008-pwa.md). Optional: without it the app works as before.
 try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
