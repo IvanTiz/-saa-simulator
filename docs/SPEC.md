@@ -90,6 +90,7 @@ Le quattro chiavi si esportano e importano come file JSON (`{app, format, export
 - [x] Portare ogni argomento ad almeno 10 domande e arrivare a 350–400 domande (350, blocchi 1–3). → `docs/specs/005-bank-growth.md`
 - [x] Coprire ogni concetto della exam guide (528 domande, blocchi 1–5). → `docs/specs/010-exam-guide-coverage.md`
 - [x] Rileggere tutta la banca (528 domande): nessuna risposta errata, 6 domande sostituite o corrette, 41 scenari riscritti. → `docs/specs/011-bank-review.md`
+- [x] Rinforzo sui 14 argomenti scelti dall'utente (25 domande, 553 in totale). → `docs/specs/013-weak-topics.md`
 
 **Fase 2 — app**
 - [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
