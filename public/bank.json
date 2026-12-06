@@ -4049,11 +4049,12 @@
   "answers": [
    0
   ],
-  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 guide still calls it QuickSight.",
+  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 guide still calls it QuickSight. Note: QuickSight now continues as AWS Quick Sight, a feature of AWS Quick; existing QuickSight APIs keep working.",
   "refs": [
+   "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html",
    "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
   ],
-  "updated": "2026-12-05"
+  "updated": "2026-12-06"
  },
  {
   "id": "q-0201",
@@ -10677,6 +10678,514 @@
   "explanation": "Amazon EBS Snapshots Archive is a low-cost storage tier for rarely accessed snapshots that don't need frequent or fast retrieval, with up to 75 percent lower snapshot storage costs for snapshots kept 90 days or longer; an archived snapshot is converted to a full snapshot. Copying snapshots to another Region adds storage and transfer costs. Deleting the old snapshots breaks the seven-year retention requirement. Fast snapshot restore adds cost to make restores faster.",
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0529",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company deployed AWS Network Firewall in a dedicated firewall subnet of its production VPC to inspect all traffic between the internet and the web servers in a public subnet. After the deployment, the firewall logs show no traffic at all, and the web servers still exchange traffic directly with the internet gateway. What should a solutions architect do so that traffic in both directions is inspected?",
+  "options": [
+   "Update the VPC route tables. Route the web subnet's internet traffic to the firewall endpoint, and use an internet gateway route table that sends traffic for the web subnet to the firewall endpoint.",
+   "Attach the Network Firewall policy to the security groups of the web servers. Configure the stateful rule groups so that every new connection to the servers is evaluated by the policy first.",
+   "Enable VPC Flow Logs on the firewall subnet. Send the flow logs to the firewall's stateful rule groups so that the firewall can evaluate and block the connections between the servers and the internet.",
+   "Move the web servers into the firewall subnet. Remove the public subnet and its route table, so that the firewall endpoint becomes the only path between the servers and the internet gateway."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "To include Network Firewall in a VPC, you modify the VPC route tables so that traffic between the customer subnets and the internet passes through the firewall endpoint, for both incoming and outgoing traffic: the customer subnet routes internet traffic to the firewall endpoint, and an internet gateway route table routes traffic for the customer subnet to the firewall endpoint. Firewall policies are associated with firewalls, not security groups. Flow logs don't change routing. The firewall subnet is reserved for the firewall endpoints.",
+  "refs": [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/arch-single-zone-igw.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0530",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company sends traffic between its spoke VPCs through a transit gateway to an inspection VPC, where stateful firewall appliances run in two Availability Zones. Some connections between spoke VPCs fail intermittently. Investigation shows that the request and the response of the same flow pass through appliances in different Availability Zones, so the stateful appliances drop the return traffic. What should a solutions architect do?",
+  "options": [
+   "Enable appliance mode on the transit gateway VPC attachment of the inspection VPC, so that both directions of each flow use the same Availability Zone.",
+   "Enable cross-zone load balancing on the transit gateway attachments of the spoke VPCs, so that every appliance in both zones receives an equal share of the traffic.",
+   "Replace the stateful appliances with network ACLs in each spoke VPC. Add rules that allow the return traffic on the ephemeral port range.",
+   "Create a separate transit gateway route table for each spoke VPC. Propagate only the routes of the inspection VPC into each route table."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For a stateful appliance in a VPC attached to a transit gateway, you enable appliance mode on that VPC attachment: the transit gateway then uses the same Availability Zone for the attachment for the lifetime of a flow, so bidirectional traffic is routed symmetrically. Transit gateway attachments have no cross-zone load balancing setting. Network ACLs don't provide the inspection that the appliances do. More route tables don't fix the asymmetric path inside the inspection VPC.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0531",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A global company serves its website from two sources: static images, CSS and JavaScript files in an Amazon S3 bucket, and a dynamic API on Amazon EC2 instances behind an Application Load Balancer at the path /api/*. The company wants lower latency for users worldwide for both parts, through one domain name, with the static files cached at edge locations. What should a solutions architect do?",
+  "options": [
+   "Create one Amazon CloudFront distribution with the S3 bucket and the ALB as origins. Add a cache behavior for the /api/* path pattern that forwards requests to the ALB, and use the default cache behavior for the S3 bucket.",
+   "Create one Amazon CloudFront distribution for the S3 bucket and one for the ALB. Configure the same alternate domain name on both distributions so that Amazon Route 53 can select the right distribution for each request path.",
+   "Create an AWS Global Accelerator standard accelerator with the S3 bucket and the ALB as endpoints. Point the domain name to the accelerator's static IP addresses with a Route 53 alias record.",
+   "Enable S3 Transfer Acceleration on the bucket for the static files. Keep the ALB for the API, and use Route 53 latency-based routing to send each user to the nearest Region."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A CloudFront distribution can have multiple origins: each cache behavior has a path pattern and the origin to which CloudFront forwards matching requests, and the default cache behavior is processed last for all other paths. One domain can't be split across two distributions by request path. Global Accelerator endpoints are load balancers, EC2 instances and Elastic IP addresses, not S3 buckets, and it doesn't cache content. Transfer Acceleration speeds up transfers to and from a bucket; it isn't an edge cache for website users.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html",
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0532",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A company runs the same TCP application in us-east-1 and eu-west-1 behind Network Load Balancers, with an AWS Global Accelerator standard accelerator in front of them. The company wants to test a new release that is deployed only in eu-west-1 by reducing the traffic that the accelerator sends to that Region to 20%, and it wants to roll back immediately, without waiting for DNS caches. What should a solutions architect do?",
+  "options": [
+   "Set the traffic dial of the eu-west-1 endpoint group to 20 percent. Set it back to 100 percent to roll back the test.",
+   "Create Route 53 weighted records with a weight of 20 for eu-west-1. Lower the TTL of the records to 60 seconds.",
+   "Create a CloudFront distribution with an origin group. Use the eu-west-1 NLB as the secondary origin of the group.",
+   "Turn off cross-zone load balancing on the eu-west-1 NLB. Register only 20 percent of the targets with the new release."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Global Accelerator, the traffic dial of an endpoint group sets the percentage of the traffic already directed to that group that is accepted; it lets you do performance or blue/green deployment testing for new releases across Regions, and a change applies to new connections without DNS changes. Route 53 weights depend on DNS caching. CloudFront is for HTTP(S), not a custom TCP protocol. Changing targets inside one NLB doesn't control how much traffic goes to the Region.",
+  "refs": [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-traffic-dial.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0533",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A company serves a payments REST API over HTTPS to clients worldwide from Application Load Balancers in two AWS Regions. Most requests are POST requests whose responses can't be cached. If one Region becomes unhealthy, new connections must move to the other Region within seconds, without depending on DNS caching in clients, and traffic must enter the AWS network close to the clients. Which solution meets these requirements?",
+  "options": [
+   "Create an AWS Global Accelerator standard accelerator with an endpoint group in each Region that contains the Region's ALB.",
+   "Create an Amazon CloudFront distribution with an origin group that uses the two ALBs as primary and secondary origins.",
+   "Create Amazon Route 53 latency-based records for the two ALBs, with health checks associated with both records.",
+   "Create a Network Load Balancer with Elastic IP addresses in each Region and register the other Region's ALB as one of its targets."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Global Accelerator routes traffic over the AWS global network to the optimal healthy endpoint based on the user's location and endpoint health, so failover doesn't depend on DNS caches. CloudFront origin failover happens only for GET, HEAD and OPTIONS requests, not for POST requests. Route 53 failover relies on clients refreshing cached DNS answers. A load balancer in one Region doesn't fail over traffic between Regions.",
+  "refs": [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html",
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0534",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A streaming company has the right to distribute its European catalog only to users in Europe and its US catalog only to users in the United States, so each user must be sent to an endpoint based on the user's location, not on network latency. Users from every other part of the world must get a global catalog instead of an error. Which Amazon Route 53 configuration meets these requirements?",
+  "options": [
+   "Geolocation records for Europe and for the United States, plus a default geolocation record that points to the global catalog.",
+   "Latency-based records for the European and US Regions, with health checks on both of the endpoints and a low TTL value on every record.",
+   "Geolocation records for Europe and for the United States only, with health checks that remove an endpoint when it fails.",
+   "Weighted records with equal weights for the European, US and global endpoints, with health checks on all three of them."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Geolocation routing answers DNS queries based on the location of users, which you can use to limit content to the locations where you have distribution rights. A default record handles queries from locations without a geolocation record and from unmapped IP addresses; without it, Route 53 returns a 'no answer' response for those queries. Latency-based and weighted routing don't follow the user's location.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0535",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A company runs its application in three AWS Regions and uses Amazon Route 53 latency alias records to send each user to the Region with the lowest latency. During a recent outage of the application in one Region, users close to that Region kept receiving its address and saw errors, although the other two Regions were healthy. What should a solutions architect do to route users away from an unhealthy Region automatically?",
+  "options": [
+   "Associate health checks with the records of each Region's resources and evaluate their health, so that Route 53 chooses a healthy resource in another Region.",
+   "Replace the latency records with simple records that contain the addresses of all three Regions, so that clients retry the next address in the list.",
+   "Lower the TTL of the latency records to 1 second, so that clients query Route 53 again and receive the address of another Region after the outage.",
+   "Add a geolocation record for each Region with a default record, so that users near a failed Region are sent to the default Region during an outage of the application."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "When latency records are combined with health checks, Route 53 determines whether there are healthy resources in a Region before routing traffic there; if there aren't, it chooses a healthy resource in another Region. Simple records don't use health checks. A lower TTL makes clients ask again, but Route 53 still answers with the unhealthy Region without health checks. Geolocation routing ignores latency.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-complex-configs.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0536",
+  "domain": 1,
+  "topic": "conn",
+  "question": "Instances in private subnets of a VPC in eu-west-1 access Amazon S3 through a gateway VPC endpoint, and the VPC has no NAT gateway or internet gateway. The instances can read buckets in eu-west-1 without problems, but every request to a bucket in us-east-1 times out. The endpoint uses the default endpoint policy. What is the cause of the problem?",
+  "options": [
+   "A gateway endpoint for S3 gives access only to buckets in the same Region as the endpoint.",
+   "The default endpoint policy denies access to buckets that are in other AWS Regions.",
+   "The route tables need a second S3 prefix list entry for the us-east-1 Region.",
+   "The bucket policy in us-east-1 must allow the gateway endpoint of eu-west-1 by its endpoint ID."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A gateway endpoint for Amazon S3 must be created in the same Region as the buckets it accesses, so requests to a bucket in another Region need a different network path. The default endpoint policy grants full access to the endpoint. Route tables can't use another Region's prefix list through this endpoint. A bucket policy can't make an endpoint in another Region reachable.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0537",
+  "domain": 1,
+  "topic": "conn",
+  "question": "A company wants to manage EC2 instances in private subnets with AWS Systems Manager Session Manager. The VPC has no internet gateway and no NAT gateway, and the security team does not allow any path to the internet. The SSM Agent is installed and the instance profile has the required permissions, but the instances don't appear as managed nodes. What should a solutions architect do?",
+  "options": [
+   "Create interface VPC endpoints for the ssm, ssmmessages and ec2messages services, and allow HTTPS from the instances to the endpoints.",
+   "Create a gateway VPC endpoint for Systems Manager and add it to the route tables of the private subnets where the instances run.",
+   "Allow inbound TCP port 22 from the VPC CIDR range in the security group of the instances, so that Session Manager can open sessions to the instances.",
+   "Attach an Elastic IP address to each instance, and restrict the security group so that only Systems Manager addresses can connect."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The SSM Agent initiates all connections to Systems Manager, so instances without internet access need interface VPC endpoints for ssm, ssmmessages and ec2messages, with outbound HTTPS (port 443) allowed. Gateway endpoints exist only for Amazon S3 and DynamoDB. Session Manager doesn't need inbound ports. Elastic IP addresses would need an internet path, which the company forbids.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0538",
+  "domain": 1,
+  "topic": "files",
+  "question": "Several containerized applications share one Amazon EFS file system. Each application must see only its own directory, and every file that an application writes must be owned by a fixed POSIX user and group ID, whatever user the container runs as. The platform team wants to enforce these rules in the storage layer, without changing the applications. What should a solutions architect do?",
+  "options": [
+   "Create an EFS access point for each application. Set the root directory and the POSIX user and group on each access point, and mount through it.",
+   "Create a separate EFS mount target for each application in its own subnet. Allow each application's subnet only to its own mount target.",
+   "Configure EFS lifecycle management with a separate policy for each application. Move each application's files into its own storage class.",
+   "Create a separate security group for each application's mount connection. Allow NFS traffic on port 2049 only from the tasks of the matching application."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "EFS access points can enforce a user identity, including the user's POSIX groups, for all file system requests made through the access point, and can enforce a different root directory so that clients can access only that directory and its subdirectories. Mount targets and security groups control network access to the whole file system, not directories or file ownership. Lifecycle management moves files between storage classes.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-access-points.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0539",
+  "domain": 4,
+  "topic": "ebs",
+  "question": "A company is moving a database to Amazon EC2. Load tests show that it needs about 60,000 IOPS and 1,000 MiB/s on a single 2 TiB volume. Single-digit millisecond latency is acceptable, and the database replicates its data to a second instance. The company wants the lowest storage cost that meets these needs. Which Amazon EBS volume type should a solutions architect choose?",
+  "options": [
+   "General Purpose SSD (gp3), with the IOPS and throughput provisioned separately from the volume size.",
+   "Provisioned IOPS SSD (io2), with 60,000 IOPS provisioned for consistent sub-millisecond latency.",
+   "Throughput Optimized HDD (st1), sized large enough to reach 1,000 MiB/s of sequential throughput.",
+   "Cold HDD (sc1), with several volumes striped together in a RAID 0 array to reach the target IOPS."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "gp3 volumes can be provisioned with up to 80,000 IOPS and 2,000 MiB/s, independently of size (limits raised in September 2025), so they meet these needs at a lower cost than io2. io2 volumes are suited to workloads that need consistent sub-millisecond latency, 99.999% durability or more than gp3's IOPS. HDD volumes are designed for throughput-intensive sequential workloads, not for tens of thousands of IOPS.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0540",
+  "domain": 3,
+  "topic": "files",
+  "question": "A company is migrating 150 TB of files from an on-premises NFS server to Amazon EFS over a 1 Gbps internet connection that business applications also use during working hours. The company wants a managed service that copies the data with integrity checks and encryption in transit, and the transfer must never saturate the connection during the day. What should a solutions architect recommend?",
+  "options": [
+   "Use AWS DataSync with an NFS source location and an EFS destination. Set a bandwidth limit on the task for working hours.",
+   "Enable S3 Transfer Acceleration on a staging bucket. Upload the files with multipart uploads, then copy them into Amazon EFS.",
+   "Deploy an AWS Storage Gateway Volume Gateway with stored volumes. Copy the NFS files onto the volumes during the evenings.",
+   "Run an rsync script on an EC2 instance that mounts Amazon EFS. Schedule the script to run only once each night with cron."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS DataSync transfers data between on-premises NFS or SMB storage and AWS storage services such as Amazon EFS, Amazon FSx and Amazon S3, with integrity verification and encryption, and you can set a bandwidth limit when creating, editing or starting a task. Transfer Acceleration works only with S3 buckets. A Volume Gateway provides block volumes, not a file migration. A custom rsync script adds scripting and has no managed verification.",
+  "refs": [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "https://docs.aws.amazon.com/datasync/latest/userguide/configure-bandwidth.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0541",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A company exports temporary analysis datasets to Amazon S3. Each dataset is read a few times during the first week and is then deleted by a lifecycle rule after 45 days. To save money, the team transitions every new dataset to S3 Glacier Instant Retrieval on the first day. The bill shows storage charges for longer than the datasets exist. What explains these charges?",
+  "options": [
+   "S3 Glacier Instant Retrieval has a 90-day minimum storage duration, so objects deleted after 45 days are still charged for 90 days.",
+   "S3 Glacier Instant Retrieval keeps deleted objects for 30 more days in a recycle area, and S3 charges storage for that period too.",
+   "Lifecycle expiration rules don't apply to the Glacier storage classes, so the datasets are kept until they are deleted manually.",
+   "Objects in S3 Glacier Instant Retrieval must be restored before they are deleted, and the restored copies are charged at the S3 Standard storage price."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "S3 Glacier Instant Retrieval and S3 Glacier Flexible Retrieval have a 90-day minimum storage duration, and S3 Standard-IA and One Zone-IA have a 30-day minimum: objects deleted, overwritten or transitioned earlier are charged for the rest of the minimum. For data kept only 45 days, a class with a shorter or no minimum duration is cheaper. S3 has no recycle area for deleted objects, lifecycle expiration works on these classes, and Glacier Instant Retrieval objects don't need a restore.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0542",
+  "domain": 1,
+  "topic": "sec",
+  "question": "An application reads all of its configuration from AWS Systems Manager Parameter Store by parameter path. The database password is now stored there as a SecureString parameter, and the security team requires the password to be rotated automatically. The development team wants to keep reading every value through the Parameter Store API, without adding a second SDK client to the application. What should a solutions architect do?",
+  "options": [
+   "Store the password in AWS Secrets Manager with automatic rotation, and read it through a Parameter Store reference to the secret.",
+   "Turn on automatic rotation for the SecureString parameter in Parameter Store, and set a rotation schedule of 30 days on it.",
+   "Change the SecureString parameter to the advanced tier, and attach a parameter policy that rotates the value every 30 days.",
+   "Encrypt the SecureString parameter with a customer managed KMS key, and turn on automatic rotation of the key material every 90 days instead."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Parameter Store doesn't provide automatic rotation for stored secrets. Instead, you can store the secret in Secrets Manager, which rotates it, and reference the secret as a Parameter Store parameter, so the application keeps using the Parameter Store API. Parameter policies of advanced parameters can, for example, set an expiration, but they don't rotate database credentials. Rotating the KMS key changes the encryption key material, not the password.",
+  "refs": [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_parameterstore.html",
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0543",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company stores application configuration in AWS Systems Manager Parameter Store standard parameters. A new configuration document for one application is 6 KB, and the PutParameter call fails because the value is too large. The company wants to keep the value in Parameter Store, encrypted, and to read it with the same API calls as the other parameters. What should a solutions architect do?",
+  "options": [
+   "Create the parameter in the advanced tier, which supports values of up to 8 KB, as a SecureString.",
+   "Split the document into two standard parameters of 3 KB each and join them in the application.",
+   "Compress the document with GZIP and store it as a SecureString in a standard parameter instead.",
+   "Store the document in AWS Secrets Manager and grant the application kms:Decrypt on the key."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Standard parameters support values of up to 4 KB and advanced parameters up to 8 KB; advanced parameters also support parameter policies and incur charges. Splitting or compressing the value adds application logic and fragile workarounds. Moving the value to Secrets Manager means the application must use a different API.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0544",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A secret in AWS Secrets Manager in Account A holds credentials for a shared database. An application role in Account B must read this secret. The secret is currently encrypted with the AWS managed key aws/secretsmanager. The security team wants to grant this access without copying the secret into Account B. Which combination of changes is required?",
+  "options": [
+   "Encrypt the secret with a customer managed KMS key whose key policy allows the role, and add a resource-based policy on the secret that allows the role to read it.",
+   "Add a resource-based policy on the secret that allows the role to read it, and add the role of Account B to the key policy of the AWS managed key aws/secretsmanager.",
+   "Replicate the secret to Account B with Secrets Manager replication, and let the role of Account B read the replica that is encrypted with the managed key.",
+   "Attach an IAM policy to the role in Account B that allows secretsmanager:GetSecretValue on the secret's ARN, without making any change to the secret itself or to its KMS key."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For cross-account access, the secret needs a resource-based policy that allows the other account's identity, and the identity must also be allowed to use the KMS key that encrypts the secret. You can't change the key policy of an AWS managed key, so you must encrypt the secret with a customer managed key and attach a key policy to it. Replication copies secrets to other Regions, not to other accounts. An identity policy alone isn't enough for a resource in another account.",
+  "refs": [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0545",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company uses an external cloud identity provider for its 3,000 employees and has 40 AWS accounts in AWS Organizations. Employees need single sign-on to the accounts that their groups are assigned to. When an employee joins, leaves or changes groups in the identity provider, the change must appear in AWS automatically, without anyone exporting users. What should a solutions architect do?",
+  "options": [
+   "Connect IAM Identity Center to the external identity provider with SAML 2.0, and turn on automatic provisioning of users and groups with SCIM.",
+   "Create an IAM SAML identity provider in each of the 40 accounts, and create IAM roles in every account that trust the external provider.",
+   "Use AWS Directory Service Simple AD as the identity source of IAM Identity Center, and import the users and groups into it every night.",
+   "Create IAM users in the management account for each employee, and let them switch roles into the member accounts with their own passwords."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IAM Identity Center can use an external identity provider as its identity source through SAML 2.0, and users and groups can be provisioned automatically with SCIM, so changes in the provider are synchronized instead of exported by hand. Per-account SAML providers and roles don't give central assignment and must be maintained in 40 accounts. Simple AD with nightly imports and IAM users both create a second set of identities to maintain.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0546",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company wants employees to sign in to AWS accounts through IAM Identity Center with the user names and passwords of its self-managed Active Directory on premises. Users and groups must keep being managed only in that directory. The company has a Direct Connect link to AWS and does not want to run its own federation servers. How should a solutions architect configure the identity source?",
+  "options": [
+   "Create an AD Connector in AWS Directory Service that points to the on-premises directory, and choose it as the Active Directory identity source of IAM Identity Center.",
+   "Create a Simple AD directory in AWS Directory Service, create the employees' accounts in it again, and choose it as the identity source of IAM Identity Center.",
+   "Keep the default Identity Center directory as the identity source, and create each employee as a user in it with the same user name as in Active Directory.",
+   "Deploy an Amazon Cognito user pool that federates with the on-premises directory, and choose the user pool as the identity source of IAM Identity Center."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IAM Identity Center can use Active Directory as its identity source through AWS Directory Service: an AD Connector connected to the self-managed directory, or AWS Managed Microsoft AD with a trust, so users and groups stay managed in the existing directory. Simple AD and the Identity Center directory would hold a second copy of the users. The identity source of IAM Identity Center is its own directory, Active Directory or an external SAML 2.0 identity provider; a Cognito user pool is designed for the users of applications.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0547",
+  "domain": 1,
+  "topic": "s3",
+  "question": "A company uses AWS Organizations with separate organizational units (OUs) for production, development and sandbox accounts. An S3 bucket in a central account holds production deployment artifacts. Only principals in accounts that belong to the production OU, or to any of its child OUs, may read the bucket, including accounts added to these OUs in the future. What should the bucket policy use?",
+  "options": [
+   "A condition on aws:PrincipalOrgPaths that matches the path of the production OU",
+   "A condition on aws:PrincipalOrgID that matches the ID of the whole organization",
+   "A Principal element that lists the account IDs of all current production accounts",
+   "A condition on aws:SourceVpce that lists the VPC endpoints of production accounts"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The aws:PrincipalOrgPaths condition key checks that the requester's account is in the specified organization root or OU; with a path that ends at the OU, it matches accounts attached to that OU or any of its child OUs, so new accounts are included automatically. aws:PrincipalOrgID matches every account in the organization, including development and sandbox. A list of account IDs must be updated for each new account. Endpoint conditions restrict the network path, not the account's OU.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0548",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company replaced the FullAWSAccess policy at the root of its organization with an SCP that allows only Amazon EC2 and Amazon S3. An OU for data teams has an attached SCP that allows Amazon EC2, Amazon S3 and Amazon Athena, and FullAWSAccess remains attached to the OU's accounts. Administrators in those accounts get access denied errors when they use Athena. What is the cause?",
+  "options": [
+   "An action must be allowed by an SCP at every level from the root to the account, and the root SCP doesn't allow Athena.",
+   "The OU's SCP is ignored because the root SCP was created later, and the most recent SCP replaces the older ones.",
+   "SCPs never allow actions on their own, so the administrators also need an IAM policy that explicitly allows Athena.",
+   "Athena is a global service, and SCPs that allow global services must be attached only to the management account."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For a permission to be allowed for an account, there must be an explicit Allow statement in an SCP at every level from the root through each OU in the direct path to the account, including the account itself. Because the root SCP allows only EC2 and S3, Athena is denied in every account below it, whatever lower SCPs allow. SCPs don't override each other by creation date. IAM policies are also needed, but they can't grant what an SCP denies.",
+  "refs": [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0549",
+  "domain": 1,
+  "topic": "mon",
+  "question": "A company's external auditors, three people who don't have AWS accounts, must view one Amazon CloudWatch dashboard with application metrics during a two-month audit. The security team wants to follow least privilege: the auditors must see only that dashboard, and access must not be open to anyone who obtains the link. What should a solutions architect do?",
+  "options": [
+   "Share the single dashboard from the CloudWatch console with the auditors' email addresses, so that only they can sign in to view it.",
+   "Share the dashboard publicly from the CloudWatch console and send the link to the auditors by email at the start of the audit.",
+   "Create an IAM user for each auditor with the CloudWatchReadOnlyAccess managed policy, and send each of the auditors the dashboard's URL.",
+   "Export the dashboard widgets as images every day with a Lambda function, and upload them to an S3 bucket for the auditors."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "CloudWatch can share a single dashboard with up to five email addresses of people who can view it, without AWS accounts; Amazon Cognito resources are created for the sign-in. Sharing publicly lets anyone with the link view the dashboard. IAM users with CloudWatchReadOnlyAccess can see all CloudWatch data in the account, not one dashboard. Exporting images every day adds code and isn't a live dashboard.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-dashboard-sharing.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0550",
+  "domain": 1,
+  "topic": "data",
+  "question": "A company publishes a sales dashboard in Amazon QuickSight that uses a dataset with the sales of all regions. The dashboard must be shared with 40 regional managers, and each manager must see only the rows of their own region, while the sales director sees all rows. The company wants to keep one dataset and one dashboard. What should a solutions architect do?",
+  "options": [
+   "Share the dashboard with the users and groups of the managers and the director, and add row-level security to the dataset.",
+   "Create a separate dataset and dashboard for each region, and share each dashboard only with the user of that region's manager.",
+   "Share the dashboard with an IAM role for each region, and add an IAM policy condition that filters the rows of each region.",
+   "Export the dataset to an S3 bucket with one prefix for each region, and give each manager a presigned URL for that prefix."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "After you publish a dashboard, you share it with users or groups in the QuickSight account (QuickSight now continues as AWS Quick Sight, part of AWS Quick), and row-level security on the dataset further controls which rows each user or group can see. A dataset and dashboard per region multiplies maintenance. IAM policies don't filter dataset rows. Presigned URLs give file downloads, not a dashboard.",
+  "refs": [
+   "https://docs.aws.amazon.com/quicksight/latest/user/sharing-a-dashboard.html",
+   "https://docs.aws.amazon.com/quicksight/latest/user/restrict-access-to-a-data-set-using-row-level-security.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0551",
+  "domain": 4,
+  "topic": "db",
+  "question": "A team uses a large Amazon RDS for PostgreSQL DB instance only for a three-day data reconciliation at the end of each quarter. The rest of the time nobody connects to it. The team currently stops the instance after each reconciliation, but the bill still shows weeks of instance hours every quarter. The data must be kept between runs. What is the MOST cost-effective approach?",
+  "options": [
+   "Take a manual snapshot after each run, then delete the DB instance, and restore it from the snapshot before the next run.",
+   "Keep stopping the DB instance after each run, and enable Performance Insights to check that nobody connects to it.",
+   "Buy a three-year Reserved Instance for the DB instance class, so that the hours that it runs are billed at a lower rate.",
+   "Convert the DB instance to a Multi-AZ deployment, and stop only the standby instance between the quarterly runs."
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A stopped RDS DB instance restarts automatically after 7 days, and while it is stopped you are still charged for its provisioned storage, so stopping doesn't help for idle periods of months. A manual snapshot keeps the data at the cost of backup storage, and the instance is restored only when needed. Performance Insights doesn't reduce cost. A Reserved Instance still pays for the instance all quarter. A Multi-AZ deployment adds a standby and costs more.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0552",
+  "domain": 4,
+  "topic": "cost",
+  "question": "The Amazon EC2 cost of a company has grown by 40% compared with the previous month, although the number of running instances didn't change. The finance team suspects that some instances were resized to larger types. A solutions architect must compare the last two months of EC2 cost by instance type and usage type, quickly and without building reports. What should the solutions architect use?",
+  "options": [
+   "AWS Cost Explorer, filtered on Amazon EC2 and grouped by instance type and by usage type for the two months",
+   "AWS Budgets with a monthly cost budget for Amazon EC2 and an alert at 40 percent above the previous month's cost",
+   "AWS Cost and Usage Report delivered to Amazon S3 and queried with Amazon Athena by the finance team",
+   "AWS Trusted Advisor cost optimization checks that list the EC2 instances with low CPU utilization"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Cost Explorer lets you filter and group costs by dimensions such as service, instance type and usage type; for example, a usage type such as BoxUsage:t2.micro(Hrs) filters the running hours of a specific EC2 instance type, so a comparison of two months shows which types grew. Budgets alert on thresholds but don't analyze the cause. The Cost and Usage Report requires building queries and reports. Trusted Advisor looks for underused resources, not cost changes by type.",
+  "refs": [
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-filtering.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0553",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company bought a Compute Savings Plan last year based on its usage at that time. Since then, several workloads were shut down, and the finance team suspects that part of the hourly commitment is no longer used, which wastes money. The team wants to be notified by email automatically whenever the daily use of the commitment drops below 80 percent. What should a solutions architect configure?",
+  "options": [
+   "An AWS Budgets Savings Plans utilization budget with a daily period and an 80 percent threshold",
+   "An AWS Budgets cost budget for Amazon EC2 with an alert at 80 percent of the forecasted amount",
+   "An AWS Cost Anomaly Detection monitor for Amazon EC2 with an email subscription for the team",
+   "A CloudWatch billing alarm on the estimated charges metric with a threshold of 80 percent"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Budgets can monitor Savings Plans and Reserved Instance utilization and coverage; a Savings Plans utilization budget notifies you by email or Amazon SNS when utilization drops below a threshold, such as 80 percent for a given day, to identify unused or underused commitments. A cost budget, an anomaly monitor and a billing alarm track spending, not how much of the commitment is used.",
+  "refs": [
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
   ],
   "updated": "2026-12-06"
  }

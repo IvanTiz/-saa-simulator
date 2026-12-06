@@ -9,7 +9,7 @@ Oggi è una single-page app statica: un `index.html` con CSS e JS inline che car
 ## Struttura
 ```
 public/index.html    app (HTML + CSS + JS vanilla, nessuna dipendenza, nessun build)
-public/bank.json     banca domande (528; crescita a blocchi, spec 005, 007 e 010), formato in docs/SPEC.md
+public/bank.json     banca domande (553; crescita a blocchi, spec 005, 007, 010 e 013), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline
 public/manifest.json, public/icons/   installazione come app (PWA)
