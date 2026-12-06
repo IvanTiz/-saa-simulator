@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | Completata — blocchi 1–4, 494 domande (branch `feature/bank-growth-4`) |
+| Stato | Completata — blocchi 1–5, 528 domande (branch `feature/bank-growth-5`) |
 | Data | 2026-12-06 |
 | Backlog | SPEC.md §6, Fase 1 |
 | Dipende da | spec 005 (metodo a blocchi), spec 006 (formato scenario), spec 007 (argomenti mancanti) |
@@ -29,6 +29,7 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 | 2 | q-0401 – q-0434 (34) | 10/10/7/7 | completato |
 | 3 | q-0435 – q-0467 (33) | 10/9/8/6 | completato |
 | 4 | q-0468 – q-0494 (27) | 9/6/8/4 | completato |
+| 5 | q-0495 – q-0528 (34) | 8/8/11/7 | completato |
 
 ## 6. Criteri di accettazione (per ogni blocco)
 - [x] `validate.py` → OK, zero WARN, R3 nel 15–30%.
@@ -60,5 +61,11 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 - Al primo inserimento q-0488 violava R1 e due domande avevano meno di 50 parole: opzioni e scenari ritoccati prima del commit.
 - Scartati: deployment blue/green di ECS con CodeDeploy (la documentazione ora consiglia il blue/green nativo di ECS: da valutare in un blocco futuro) e addebito di S3 Transfer Acceleration solo quando il trasferimento è più veloce (non confermato dalla pagina).
 
-## 11. Possibili blocchi futuri
-Concetti ancora candidati, da verificare prima di scriverli: blue/green nativo di Amazon ECS, VPC Lattice, EMR Serverless, Athena federated query, health check di Route 53 per endpoint privati (data di lancio da verificare), DynamoDB global tables con consistenza forte multi-Region (MRSC), Organizations declarative policies.
+## 11. Note di implementazione (blocco 5)
+- 34 domande, tutte a risposta singola. Totale 528; per dominio 157/135/135/101 (30/26/26/19%); giusta più lunga nel 24%; media scenario 57 parole.
+- Concetti: field-level encryption di CloudFront, Network Access Analyzer, auth policy di VPC Lattice, declarative policy EC2 per IMDSv2, VPC sharing, trust tra AWS Managed Microsoft AD e AD on-premises, S3 Batch Operations per cambiare la cifratura degli oggetti esistenti, Comprehend Medical; blue/green nativo di ECS con bake time, global table DynamoDB MRSC (RPO zero), partial batch response di Lambda con SQS, Volume Gateway stored volumes, WebSocket API, Reachability Analyzer, Amazon Managed Service for Prometheus, Cloud WAN; VPC Lattice con CIDR sovrapposti, Athena Federated Query, enhanced fan-out di Kinesis, crawler di Glue, Mountpoint for Amazon S3, Lambda@Edge rispetto a CloudFront Functions, Kinesis Video Streams, Personalize, Kendra, AppSync, sticky session dell'ALB; Instance Scheduler on AWS, price class di CloudFront, EMR Serverless, Volume Gateway cached volumes, Billing Conductor, License Manager, EBS Snapshots Archive.
+- **Servizi dismessi trovati durante la verifica:** AWS Application Discovery Service non è più aperto ai nuovi clienti (il validatore l'ha bloccato: la domanda è stata sostituita con EBS Snapshots Archive), e nemmeno Snowball Edge (la banca non lo usa). Athena Federated Query: dal 21 aprile 2026 alcuni connector non usano più Lambda, quindi la domanda non cita Lambda.
+- Scartati: health check di Route 53 per endpoint privati (ora esiste un tipo di health check apposito: una domanda sull'allarme CloudWatch come unica soluzione sarebbe ambigua), Amplify (documentazione appena rinnovata), permissions boundary ed Express workflow (già coperti).
+
+## 12. Possibili blocchi futuri
+Con il blocco 5 i concetti della exam guide sono coperti. Nuove domande avrebbero senso come varianti sugli argomenti in cui l'utente sbaglia di più, dopo la revisione delle correzioni.
