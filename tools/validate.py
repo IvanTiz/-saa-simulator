@@ -32,7 +32,7 @@ topics = json.loads((ROOT / "public" / "topics.json").read_text(encoding="utf-8"
 RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow Family", "App Runner", "CodeCommit", "Cloud9",
            # closed to new customers or discontinued (checked on AWS docs, 2026-12-05)
            "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock",
-           "Application Discovery Service", "Migration Hub"]
+           "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated")
 OPTIONAL = ()
