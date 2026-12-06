@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso — blocchi 1–2 completati, 434 domande (branch `feature/bank-growth-4`) |
+| Stato | In corso — blocchi 1–3 completati, 467 domande (branch `feature/bank-growth-4`) |
 | Data | 2026-12-06 |
 | Backlog | SPEC.md §6, Fase 1 |
 | Dipende da | spec 005 (metodo a blocchi), spec 006 (formato scenario), spec 007 (argomenti mancanti) |
@@ -27,6 +27,7 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 |---|---|---|---|
 | 1 | q-0367 – q-0400 (34) | 10/9/8/7 | completato |
 | 2 | q-0401 – q-0434 (34) | 10/10/7/7 | completato |
+| 3 | q-0435 – q-0467 (33) | 10/9/8/6 | completato |
 
 ## 6. Criteri di accettazione (per ogni blocco)
 - [x] `validate.py` → OK, zero WARN, R3 nel 15–30%.
@@ -44,3 +45,10 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 - 34 domande, tutte a risposta singola. Totale 434; per dominio 130/112/108/84 (30/26/25/19%); giusta più lunga nel 26%.
 - Concetti: AWS Private CA, prefix list gestita di CloudFront nel security group dell'ALB, CloudFront VPC origins, autenticazione OIDC sull'ALB, aggregator di AWS Config, generazione di policy con IAM Access Analyzer, GuardDuty Malware Protection for S3, uso di chiavi KMS tra account, VPC Block Public Access, AWS WAF Bot Control; repliche dei segreti di Secrets Manager, zonal shift di ARC, EventBridge tra account, reserved concurrency di Lambda, predictive scaling, RDS blue/green, mount target EFS per AZ, Catch di Step Functions, broker Amazon MQ active/standby, NAT gateway regionale; Resolver inbound endpoint, Kinesis in modalità on-demand, storage effimero di Lambda fino a 10.240 MB, slow start dell'ALB, transazioni DynamoDB, Origin Shield, ElastiCache Serverless; Cost Optimization Hub, livelli archivio di S3 Intelligent-Tiering, cold storage di AWS Backup, NAT gateway per AZ contro i costi tra AZ, limiti di dati scansionati in Athena, oggetti sotto 128 KB non spostati dal lifecycle, HTTP API contro REST API.
 - **Novità trovata durante la verifica:** i **NAT gateway regionali** (21 novembre 2025, più di 3 mesi prima dell'esame) si espandono da soli tra le AZ e non richiedono una subnet pubblica. Nessuna risposta esistente diventa sbagliata, perché le opzioni descrivono NAT gateway zonali; q-0014, q-0270, q-0357 e q-0393 ricevono una nota e il link alla documentazione (`updated` = 2026-12-06), q-0420 è una domanda nuova sul NAT gateway regionale. In `topics.json` la scheda `vpc` distingue NAT gateway zonali e regionali.
+
+## 9. Note di implementazione (blocco 3)
+- 33 domande, tutte a risposta singola. Totale 467; per dominio 140/121/116/90 (30/26/25/19%); giusta più lunga nel 25%.
+- Concetti: custom key store CloudHSM, key material importato (BYOK), validazione DNS di ACM per il rinnovo automatico, Security Lake (OCSF), Audit Manager, CloudTrail Lake, Nitro Enclaves, periodo di rotazione KMS personalizzato (90–2.560 giorni), Shield Standard gratuito, chiave customer managed per DynamoDB; EventBridge Pipes, integrazione diretta API Gateway → SQS, health check calcolati di Route 53, replica dei backup automatici RDS in un'altra Region, redrive della dead-letter queue SQS, ribilanciamento delle AZ in Auto Scaling, copia dei backup tra Region con AWS Backup, target group pesati dell'ALB, dead-letter queue per le sottoscrizioni SNS; immagini container Lambda fino a 10 GB, Elastic Volumes, FSx for Lustre scratch, LSI solo alla creazione della tabella, concurrency scaling di Redshift, routing per path dell'ALB, IP statici dell'NLB, S3 Inventory; tag policy, vendita di Standard RI nel Reserved Instance Marketplace, overhead di 40 KB per oggetto in Glacier, deduplica di FSx for Windows, volumi sc1, Compute Optimizer per Lambda.
+- Al primo inserimento q-0438 violava R1, la quota R3 era al 28% e q-0463 aveva meno di 50 parole: distrattori allungati e scenario ampliato, R3 al 25%.
+- Scartati perché la documentazione non li confermava alla lettera: declarative policies per IMDSv2, condizione di bucket policy sulla chiave KMS, Direct Connect gateway multi-Region (la pagina ora consiglia un gateway per VPC), federated query di Athena, prezzi del flat-rate di CloudFront.
+- Affermazioni corrette prima del commit: Intelligent-Tiering non monitora gli oggetti sotto 128 KB (non "costi di monitoraggio per oggetto"); le Standard RI non si scambiano, si modificano.
