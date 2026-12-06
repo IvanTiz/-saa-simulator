@@ -9440,5 +9440,551 @@
    "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
   ],
   "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0468",
+  "domain": 1,
+  "topic": "s3",
+  "question": "A company stores sensitive analytics data in an Amazon S3 bucket. A data processing application running on EC2 instances in one VPC needs read access through a dedicated access point. The security team requires that requests to this access point are rejected whenever they do not come from that VPC, even if valid credentials are used from the internet. What should a solutions architect do?",
+  "options": [
+   "Create the access point with a network origin of VPC for that VPC",
+   "Create an internet access point and turn on S3 Block Public Access",
+   "Add an IAM policy to the instances' role that limits it to the VPC",
+   "Enable S3 Transfer Acceleration for the access point's hostname"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An access point with a network origin of VPC is accessible only from the specified VPC, and Amazon S3 rejects any request to it that doesn't come from that VPC; the network origin can only be set when the access point is created. An internet access point accepts requests from anywhere, subject to its policies; Block Public Access stops public access, not authenticated requests from outside the VPC. A condition in the role's policy doesn't stop other credentials from being used outside the VPC. Transfer Acceleration speeds up transfers.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0469",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company gives 500 employees IAM users that share one Amazon S3 bucket. Each employee must be able to read and write only objects under a prefix that matches their own user name, such as home/alice/. The security team wants one policy for all users that does not need to change when employees join or leave. Which approach meets these requirements?",
+  "options": [
+   "One policy for each user, with the user's prefix written in it",
+   "One group policy that uses the ${aws:username} policy variable",
+   "One bucket policy that lists every user ARN together with its prefix",
+   "One S3 access point for each employee with its own policy"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "IAM policy variables are placeholders for values that are not known when the policy is written; a group policy whose resource is the bucket ARN with home/${aws:username}/* gives each user access only to their own prefix, with no change when users are added or removed. Policies per user or a bucket policy listing every ARN must be updated for each change. One access point per employee creates 500 resources to manage.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0470",
+  "domain": 1,
+  "topic": "db",
+  "question": "A company creates many Amazon RDS for MySQL instances. Developers often keep the master user password in scripts, and it is rarely changed. The security team wants the master password generated and stored in AWS Secrets Manager and rotated automatically, without writing or maintaining any rotation Lambda functions. What should a solutions architect do?",
+  "options": [
+   "Store the password in Parameter Store as a SecureString parameter",
+   "Let RDS manage the master user password in Secrets Manager",
+   "Enable IAM database authentication and keep the password",
+   "Encrypt the DB instances with a customer managed KMS key"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Amazon RDS can manage the master user password in AWS Secrets Manager: RDS generates the password, stores it as a secret, manages its settings and rotates it every seven days by default, with no custom rotation function. Parameter Store SecureString parameters don't rotate automatically. IAM database authentication adds token-based logins but leaves the master password unmanaged. Encryption at rest doesn't protect the password.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0471",
+  "domain": 1,
+  "topic": "mon",
+  "question": "A company uses AWS Systems Manager Session Manager instead of SSH to administer its Amazon EC2 instances. Auditors now require a record of every command that administrators run during their sessions, stored centrally and kept for one year for later review. Which solution meets these requirements with the LEAST effort?",
+  "options": [
+   "Enable VPC Flow Logs for the subnets of the instances",
+   "Turn on Session Manager logging to Amazon S3 or CloudWatch Logs",
+   "Create a CloudTrail trail with data events for all of the instances",
+   "Install a keylogger agent on every instance with user data"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Session Manager logging records session data, including the commands run during sessions, and stores it in Amazon S3 or Amazon CloudWatch Logs for archival and review, where a retention period can be set. VPC Flow Logs record IP traffic, not commands. CloudTrail records the StartSession API call but not the commands typed inside the session. A custom keylogger is unnecessary work and risk.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0472",
+  "domain": 1,
+  "topic": "conn",
+  "question": "A company hosts internal web applications on AWS for its employees. Today employees must connect to a VPN before they can open the applications, which causes many support tickets. The company wants employees to reach the applications from anywhere without a VPN client, with access granted per application based on the user's identity and device security posture. Which service meets these requirements?",
+  "options": [
+   "AWS Client VPN with certificate authentication",
+   "AWS Verified Access in front of the applications",
+   "AWS Site-to-Site VPN from each employee's home",
+   "An internet-facing ALB with a public IP allow list"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "AWS Verified Access provides secure access to applications without requiring a VPN, evaluating each application request in real time and verifying the trustworthiness of users and devices, using data from identity and device management services. Client VPN still needs a VPN client on every device. Site-to-Site VPN connects networks, not individual employees. An IP allow list doesn't check identity or device posture and breaks for remote workers.",
+  "refs": [
+   "https://docs.aws.amazon.com/verified-access/latest/ug/what-is-verified-access.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0473",
+  "domain": 1,
+  "topic": "conn",
+  "question": "A company has 300 developers who work from home and need secure access to resources in private subnets of several VPCs, such as databases and internal tools, from their laptops. The company wants a managed, client-based VPN service that encrypts traffic and scales automatically, instead of running its own VPN servers on EC2. Which solution meets these requirements?",
+  "options": [
+   "AWS Site-to-Site VPN with a virtual private gateway",
+   "AWS Client VPN with an endpoint associated with the VPC",
+   "AWS Direct Connect with a private virtual interface to the VPCs",
+   "A NAT gateway with port forwarding to the databases"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "AWS Client VPN is a managed client-based VPN service that lets users securely access AWS resources, and on-premises networks, from any location with an OpenVPN-based client over encrypted TLS connections, with no VPN servers to manage. Site-to-Site VPN and Direct Connect connect networks such as an office or data center, not individual laptops. NAT gateways don't accept inbound connections from the internet.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0474",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company uses one AWS KMS customer managed key to encrypt Amazon EBS volumes. The security team found that an IAM role allowed to use the key could also call kms:Decrypt directly from scripts, outside of Amazon EBS. The team wants the key to be usable by that role only for requests that come through Amazon EBS. What should a solutions architect add to the key policy?",
+  "options": [
+   "A kms:ViaService condition for the EBS service in the Region",
+   "An aws:SourceIp condition with the VPC CIDR range",
+   "A kms:EncryptionAlgorithm condition that allows only symmetric keys",
+   "An aws:MultiFactorAuthPresent condition on the role"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The kms:ViaService condition key limits the use of a KMS key to requests that come from specified AWS services, for example only requests that come through Amazon EBS. An IP condition doesn't distinguish EBS requests from scripts on instances in the same VPC. An encryption algorithm condition doesn't restrict the caller's path. MFA conditions apply to human sign-in, not to service use of a key.",
+  "refs": [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0475",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company runs a consumer mobile app that signs users in with an Amazon Cognito user pool using a user name and password. After several accounts were taken over with stolen passwords, the company wants to add a second sign-in factor, such as a code from an authenticator app or an SMS message, without building its own authentication service. What should a solutions architect do?",
+  "options": [
+   "Enable multi-factor authentication (MFA) in the user pool",
+   "Require IAM MFA for every user in the user pool",
+   "Move the app users to IAM Identity Center with MFA turned on",
+   "Add AWS WAF rate-based rules to the sign-in page"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Cognito user pools support multi-factor authentication with SMS messages, email messages or time-based one-time passwords (TOTP) from authenticator apps, and MFA can be set as optional or required. IAM MFA applies to IAM users and roles, not to app users in a user pool. IAM Identity Center is for workforce access to AWS accounts and applications, not consumer app users. Rate-based rules slow brute-force attacks but don't add a second factor.",
+  "refs": [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0476",
+  "domain": 1,
+  "topic": "s3",
+  "question": "A company with 120 accounts in AWS Organizations stores shared reference data in an S3 bucket in a central account. Every account in the organization, including accounts created in the future, must be able to read the data, and no principal outside the organization may read it. The team wants a single bucket policy that never needs updating. What should the policy use?",
+  "options": [
+   "A Principal list with the account IDs of all member accounts",
+   "An aws:PrincipalOrgID condition with the organization ID",
+   "An aws:SourceVpce condition with each account's endpoint",
+   "A Principal of * together with S3 Block Public Access"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "The aws:PrincipalOrgID condition key compares the organization of the requesting principal with the organization ID in the policy, so one statement allows every current and future account of the organization and nobody else. A list of account IDs must be updated for each new account. VPC endpoint conditions would need every endpoint ID. Principal * with Block Public Access blocks the grant instead of scoping it to the organization.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0477",
+  "domain": 2,
+  "topic": "dr",
+  "question": "An administrator accidentally ran a cleanup script that deleted dozens of EBS snapshots used to restore production servers. The company wants protection so that deleted EBS snapshots and EBS-backed AMIs can be recovered for 14 days after deletion, while still allowing normal cleanup of old snapshots. Which solution meets these requirements?",
+  "options": [
+   "Copy every snapshot to a second AWS Region each night",
+   "Create a Recycle Bin retention rule for snapshots and AMIs",
+   "Move all production snapshots to the EBS Snapshots Archive tier",
+   "Enable EBS Fast Snapshot Restore on the snapshots"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Recycle Bin protects against accidental deletion: with a retention rule, deleted EBS snapshots, EBS volumes and EBS-backed AMIs are kept in the Recycle Bin for the retention period and can be recovered. Cross-Region copies can also be deleted by the same script and double the storage. Snapshots Archive is a cheaper storage tier, not protection from deletion. Fast Snapshot Restore speeds up restores.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0478",
+  "domain": 2,
+  "topic": "msg",
+  "question": "An AWS Lambda function is invoked asynchronously by Amazon S3 event notifications to update a search index. When the index service is overloaded, the function fails, and Lambda's retries make things worse. Events older than one hour are useless, and failed events must be kept for later analysis. Which configuration meets these requirements?",
+  "options": [
+   "Set the function's reserved concurrency to 0 until the service recovers",
+   "Set the maximum event age to 1 hour and an on-failure destination",
+   "Increase the function timeout to 15 minutes",
+   "Switch the function to synchronous invocation by S3"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "For asynchronous invocation you can set the maximum age of an event, up to 6 hours, and the number of retry attempts, between 0 and 2; an on-failure destination receives a record of events that fail all attempts or exceed the maximum age. Reserved concurrency of 0 throttles every event. A longer timeout doesn't help an overloaded dependency. S3 event notifications invoke Lambda asynchronously.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-configuring.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0479",
+  "domain": 2,
+  "topic": "iac",
+  "question": "A company deploys a web application with AWS Elastic Beanstalk. A recent rolling deployment failed halfway, leaving some instances on the new version and some on the old one, and the rollback was slow. For the next releases, the company wants the new version to run on a fresh set of instances next to the old ones, with a quick, clean rollback if health checks fail. Which deployment policy should be used?",
+  "options": [
+   "All at once",
+   "Rolling",
+   "Rolling with additional batch",
+   "Immutable"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "Immutable deployments launch a full set of new instances running the new version in a separate Auto Scaling group, alongside the instances running the old version, which prevents issues caused by partially completed rolling deployments; if the update fails, the rollback only requires terminating the new Auto Scaling group. All at once causes downtime. Rolling policies update existing instances in batches, which is what failed halfway.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html",
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environmentmgmt-updates-immutable.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0480",
+  "domain": 2,
+  "topic": "ddb",
+  "question": "A company uses DynamoDB global tables with replicas in us-east-1 and eu-west-1, created in the default multi-Region eventual consistency mode. Applications in both Regions accept writes from users. A developer asks what happens when the same item is updated in both Regions at almost the same time. What should a solutions architect answer?",
+  "options": [
+   "Both writes are rejected until an administrator resolves the conflict",
+   "The write with the latest internal timestamp wins for that item",
+   "The write from the Region created first always takes priority",
+   "DynamoDB keeps both versions of the item and returns both"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "When the same item is modified in several Regions simultaneously, DynamoDB resolves the conflict per item with the modification that has the latest internal timestamp, a method known as last writer wins. Writes are not held for an administrator, Region creation order plays no role, and DynamoDB does not keep two versions of the item.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0481",
+  "domain": 2,
+  "topic": "s3",
+  "question": "A company replicates an S3 bucket in us-east-1 to a bucket in us-west-2 with S3 Replication, using the default settings, for disaster recovery. A user deletes several objects in the source bucket without specifying a version ID. The operations team wants to know what happens in the destination bucket. What is the result?",
+  "options": [
+   "The objects are deleted permanently in both buckets",
+   "The delete marker is added only in the source bucket",
+   "The objects are moved to S3 Glacier in the destination",
+   "Replication stops until the deleted objects are restored"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "By default, when an object is deleted in the source bucket, S3 adds a delete marker in the source bucket only, which helps protect the data in the destination bucket from accidental or malicious deletions. Delete markers are copied only if delete marker replication is enabled. Nothing is deleted permanently, moved to Glacier, or paused.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0482",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A payment service sends charge requests to an Amazon SQS FIFO queue. When a network timeout occurs, the producer retries the SendMessage call, and sometimes the same charge is executed twice. Each request carries a unique payment ID. The company wants the queue itself to discard these duplicate sends, which happen within a minute of the original. What should a solutions architect do?",
+  "options": [
+   "Use the payment ID as the message deduplication ID",
+   "Use the payment ID as the message group ID",
+   "Increase the visibility timeout of the FIFO queue",
+   "Turn on long polling with a 20-second wait time for consumers"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "FIFO queues don't introduce duplicates: if a SendMessage call with the same message deduplication ID is retried within the 5-minute deduplication interval, Amazon SQS doesn't add another copy. The message group ID controls ordering, not deduplication. The visibility timeout and long polling affect consumers, not duplicate sends.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0483",
+  "domain": 3,
+  "topic": "data",
+  "question": "A social media company lets users upload millions of photos and short videos every day. It must automatically flag images and videos that contain inappropriate, unwanted or offensive content, so that human moderators review only a small fraction of the uploads. The company has no machine learning team. Which AWS service should be used?",
+  "options": [
+   "Amazon Comprehend",
+   "Amazon Rekognition",
+   "Amazon Textract",
+   "Amazon Kinesis Video Streams"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Amazon Rekognition content moderation detects inappropriate, unwanted or offensive content in images and videos, so that human moderators can review a much smaller set of content already flagged by machine learning. Comprehend analyzes text. Textract extracts text and data from documents. Kinesis Video Streams ingests and stores video streams but doesn't classify content.",
+  "refs": [
+   "https://docs.aws.amazon.com/rekognition/latest/dg/moderation.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0484",
+  "domain": 3,
+  "topic": "data",
+  "question": "A bank records thousands of customer service calls every day. It wants text transcripts of all calls for quality analysis, but the transcripts must not contain personally identifiable information such as account numbers or names, which the bank's analysts must not see. The bank has no speech recognition expertise. Which solution meets these requirements?",
+  "options": [
+   "Amazon Polly with a custom lexicon for the calls",
+   "Amazon Transcribe with PII redaction turned on",
+   "Amazon Translate with a custom terminology list",
+   "Amazon Lex with slot obfuscation for the calls"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Amazon Transcribe converts speech in audio to text, and its redaction feature masks or removes personally identifiable information in the transcripts. Polly converts text to speech. Translate translates text between languages. Lex builds conversational bots; it is not used to transcribe recorded calls.",
+  "refs": [
+   "https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html",
+   "https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0485",
+  "domain": 3,
+  "topic": "data",
+  "question": "An airline wants a virtual assistant on its website and phone line that lets customers check flight status and change bookings by typing or speaking in natural language. The assistant must understand intent, ask for missing details such as the booking reference, and call backend Lambda functions. The team has no machine learning experience. Which service should be used?",
+  "options": [
+   "Amazon Lex",
+   "Amazon Polly",
+   "Amazon Comprehend",
+   "Amazon Kendra"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Lex is a service for building conversational interfaces using voice and text, with automatic speech recognition and natural language understanding; bots collect the needed details and can call Lambda functions to fulfill requests. Polly only turns text into speech. Comprehend analyzes text for insights such as sentiment. Kendra is an enterprise search service.",
+  "refs": [
+   "https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0486",
+  "domain": 3,
+  "topic": "data",
+  "question": "A manufacturer wants to predict machine failures from years of its own sensor data. No pre-trained AWS AI service covers this use case, so the data science team must build and train a custom model and then host it behind an endpoint for real-time predictions, using fully managed infrastructure instead of managing servers. Which AWS service should be used?",
+  "options": [
+   "Amazon SageMaker AI",
+   "Amazon Rekognition",
+   "Amazon Comprehend",
+   "AWS Glue DataBrew recipes"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon SageMaker AI is a fully managed machine learning service with which data scientists and developers build, train and deploy ML models into a production-ready hosted environment. Rekognition and Comprehend are pre-trained AI services for images and text. Glue DataBrew prepares data visually but doesn't train or host models.",
+  "refs": [
+   "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0487",
+  "domain": 3,
+  "topic": "conn",
+  "question": "A company has a transit gateway in us-east-1 that connects 30 VPCs and another transit gateway in eu-west-1 that connects 20 VPCs. Workloads in both Regions must communicate privately over the AWS network, with encrypted traffic between Regions, and without creating hundreds of VPC peering connections. Which solution meets these requirements?",
+  "options": [
+   "A full mesh of VPC peering connections between the VPCs",
+   "A transit gateway peering attachment between the gateways",
+   "A Site-to-Site VPN connection between the two transit gateways",
+   "One new transit gateway that spans both Regions"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Transit gateways can be peered across Regions with a peering attachment, and static routes point traffic to the attachment; inter-Region traffic is encrypted with AES-256 at the virtual network layer. A full mesh of peering connections between 50 VPCs is hard to manage. A VPN adds tunnels and bandwidth limits. A transit gateway is a Regional resource and cannot span Regions.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0488",
+  "domain": 3,
+  "topic": "msg",
+  "question": "A company exposes a public REST API in Amazon API Gateway that is deployed in us-east-1. Its mobile app users are spread across Asia, Europe and South America, and they report slow connection setup when calling the API. The company wants lower latency for these geographically distributed clients without deploying the API in more Regions. Which endpoint type should be used?",
+  "options": [
+   "A Regional API endpoint",
+   "An edge-optimized API endpoint",
+   "A private API endpoint",
+   "A VPC link for each continent"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "An edge-optimized API endpoint routes requests to the nearest CloudFront Point of Presence, which helps when clients are geographically distributed. A Regional endpoint is intended for clients in the same Region. A private endpoint is reachable only from a VPC. VPC links connect API Gateway to private resources; they are not an endpoint type for clients.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0489",
+  "domain": 3,
+  "topic": "data",
+  "question": "A company sends clickstream events from many customers through Amazon Data Firehose to an Amazon S3 data lake. Analysts query the data with Amazon Athena, usually for one customer at a time, but every query scans all the files because events from all customers are mixed together. The company wants Firehose to write each customer's events under its own S3 prefix automatically. What should be used?",
+  "options": [
+   "S3 Lifecycle rules that move files into customer folders",
+   "Firehose dynamic partitioning with the customer ID as key",
+   "An S3 Event Notification that copies files to new prefixes",
+   "A larger Firehose buffer size to create fewer, larger files"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "With dynamic partitioning, Firehose continuously groups in-transit data by keys, such as a customer ID taken from the records, and delivers it to individual S3 prefixes by key, so Athena can read only the partitions it needs. Lifecycle rules change storage classes, not prefixes. Copying files after delivery doubles storage and work. A larger buffer creates fewer files but still mixes customers.",
+  "refs": [
+   "https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0490",
+  "domain": 3,
+  "topic": "data",
+  "question": "A marketing team receives CSV files with customer data that contain duplicate rows, inconsistent date formats and missing values. Business analysts, who do not write code, must explore, clean and normalize this data before it is loaded into the data lake, using a visual interface instead of asking engineers to write ETL scripts. Which AWS service meets these requirements?",
+  "options": [
+   "AWS Glue DataBrew",
+   "AWS Glue crawlers",
+   "Amazon EMR on EC2",
+   "AWS Lambda functions"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Glue DataBrew is a visual data preparation tool that lets users clean and normalize data without writing any code, interactively exploring and transforming it in a grid-like interface. Glue crawlers only discover schemas for the Data Catalog. Amazon EMR and Lambda require engineers to write processing code.",
+  "refs": [
+   "https://docs.aws.amazon.com/databrew/latest/dg/what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0491",
+  "domain": 4,
+  "topic": "db",
+  "question": "A company runs a 10 TB Amazon Aurora MySQL database. Every week, three QA teams each need their own full copy of production data for testing, and most of the data is never changed during the tests. Restoring snapshots takes hours and triples the storage cost. Which solution provides the copies faster and at the lowest storage cost?",
+  "options": [
+   "Restore the latest snapshot three times every week",
+   "Create Aurora clones of the production cluster",
+   "Add three Aurora Replicas for the QA teams to use",
+   "Export the database to Amazon S3 for each team"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Aurora cloning uses a copy-on-write protocol: a clone initially shares the data with the source and uses minimal additional space, growing only when data changes, and creating it is faster and more space-efficient than restoring a snapshot. Snapshot restores take hours and store full copies. Aurora Replicas are read-only and can't be changed for testing. Exports to S3 can't be used as test databases.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0492",
+  "domain": 4,
+  "topic": "ddb",
+  "question": "A company stores session records in a DynamoDB table in provisioned capacity mode. Records are useless after 24 hours, and a nightly job scans the table and deletes old items, which consumes a lot of write capacity and raises costs. The company wants to remove old items at the lowest cost, and a delay of a few days is acceptable. What should a solutions architect do?",
+  "options": [
+   "Enable TTL on an attribute that holds the expiry time",
+   "Run the cleanup job every hour with smaller delete batches",
+   "Switch the table to on-demand capacity mode",
+   "Move old records to the Standard-IA table class"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Time to Live (TTL), DynamoDB automatically deletes expired items within a few days of their expiration time, without consuming write throughput. Running the job more often still consumes write capacity. On-demand mode charges for every delete request. The Standard-IA table class lowers storage costs but doesn't remove old items.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0493",
+  "domain": 4,
+  "topic": "conn",
+  "question": "A company's applications on EC2 instances in private subnets read and write several terabytes per day to Amazon S3 in the same Region. A consultant proposes an interface VPC endpoint for S3. No on-premises systems or other Regions need to use the endpoint. Which option gives private access to S3 at the lowest cost?",
+  "options": [
+   "An interface VPC endpoint for S3 in each AZ",
+   "A gateway VPC endpoint for S3 in the route tables",
+   "A NAT gateway in each AZ that carries the S3 traffic",
+   "AWS PrivateLink to an S3 endpoint service"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "There is no additional charge for using gateway endpoints, which provide private connectivity to Amazon S3 and DynamoDB through route table entries. Interface endpoints, which use AWS PrivateLink, are billed per hour and per GB processed and are needed mainly for access from on premises or other Regions. NAT gateways add hourly and data processing charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html",
+   "https://aws.amazon.com/privatelink/pricing/"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0494",
+  "domain": 4,
+  "topic": "ec2",
+  "question": "A company runs 40 small internal web servers on m5.large instances. Monitoring shows an average CPU utilization of 8%, with short spikes during a few busy minutes each day. The company wants to lower the compute cost while still handling the short spikes, without changing the application. Which instance choice is the MOST cost-effective?",
+  "options": [
+   "Compute optimized c5.large instances",
+   "Burstable performance T instances",
+   "Memory optimized r5.large instances",
+   "Accelerated computing g4dn instances"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Burstable performance T instances are low-cost general purpose instances that provide a baseline CPU performance and can burst above it when needed, which suits workloads that are on average not busy. Compute optimized, memory optimized and accelerated computing instances cost more and are designed for sustained, specialized loads.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances.html"
+  ],
+  "updated": "2026-12-06"
  }
 ]

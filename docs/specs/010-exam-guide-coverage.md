@@ -2,7 +2,7 @@
 
 | Voce | Valore |
 |---|---|
-| Stato | In corso — blocchi 1–3 completati, 467 domande (branch `feature/bank-growth-4`) |
+| Stato | Completata — blocchi 1–4, 494 domande (branch `feature/bank-growth-4`) |
 | Data | 2026-12-06 |
 | Backlog | SPEC.md §6, Fase 1 |
 | Dipende da | spec 005 (metodo a blocchi), spec 006 (formato scenario), spec 007 (argomenti mancanti) |
@@ -28,6 +28,7 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 | 1 | q-0367 – q-0400 (34) | 10/9/8/7 | completato |
 | 2 | q-0401 – q-0434 (34) | 10/10/7/7 | completato |
 | 3 | q-0435 – q-0467 (33) | 10/9/8/6 | completato |
+| 4 | q-0468 – q-0494 (27) | 9/6/8/4 | completato |
 
 ## 6. Criteri di accettazione (per ogni blocco)
 - [x] `validate.py` → OK, zero WARN, R3 nel 15–30%.
@@ -52,3 +53,12 @@ Come la spec 005 §4. In più: prima di scrivere, ogni concetto viene cercato tr
 - Al primo inserimento q-0438 violava R1, la quota R3 era al 28% e q-0463 aveva meno di 50 parole: distrattori allungati e scenario ampliato, R3 al 25%.
 - Scartati perché la documentazione non li confermava alla lettera: declarative policies per IMDSv2, condizione di bucket policy sulla chiave KMS, Direct Connect gateway multi-Region (la pagina ora consiglia un gateway per VPC), federated query di Athena, prezzi del flat-rate di CloudFront.
 - Affermazioni corrette prima del commit: Intelligent-Tiering non monitora gli oggetti sotto 128 KB (non "costi di monitoraggio per oggetto"); le Standard RI non si scambiano, si modificano.
+
+## 10. Note di implementazione (blocco 4)
+- 27 domande, tutte a risposta singola. Totale 494; per dominio 149/127/124/94 (30/26/25/19%); giusta più lunga nel 24%; media scenario 57 parole.
+- Concetti: access point S3 con network origin VPC, variabile ${aws:username} nelle policy, password master RDS gestita in Secrets Manager, logging di Session Manager, AWS Verified Access, AWS Client VPN, condizione kms:ViaService, MFA nei user pool Cognito, aws:PrincipalOrgID nelle bucket policy; Recycle Bin, età massima degli eventi e destinazioni on-failure per Lambda asincrona, deployment immutable di Elastic Beanstalk, last writer wins nei global table DynamoDB, delete marker non replicati per default, deduplica SQS FIFO in 5 minuti; Rekognition (moderazione dei contenuti), Transcribe con redazione dei dati personali, Lex, SageMaker AI, peering tra Transit Gateway di Region diverse, endpoint edge-optimized di API Gateway, partizionamento dinamico di Firehose, Glue DataBrew; cloni Aurora, TTL di DynamoDB senza consumo di capacità di scrittura, gateway endpoint gratuiti rispetto agli interface endpoint, istanze burstable T.
+- Al primo inserimento q-0488 violava R1 e due domande avevano meno di 50 parole: opzioni e scenari ritoccati prima del commit.
+- Scartati: deployment blue/green di ECS con CodeDeploy (la documentazione ora consiglia il blue/green nativo di ECS: da valutare in un blocco futuro) e addebito di S3 Transfer Acceleration solo quando il trasferimento è più veloce (non confermato dalla pagina).
+
+## 11. Possibili blocchi futuri
+Concetti ancora candidati, da verificare prima di scriverli: blue/green nativo di Amazon ECS, VPC Lattice, EMR Serverless, Athena federated query, health check di Route 53 per endpoint privati (data di lancio da verificare), DynamoDB global tables con consistenza forte multi-Region (MRSC), Organizations declarative policies.
