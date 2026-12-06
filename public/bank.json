@@ -11188,5 +11188,416 @@
    "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
   ],
   "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0554",
+  "domain": 3,
+  "topic": "s3",
+  "question": "A sports analytics startup collects match telemetry from stadiums in Europe, Asia, and South America. Each stadium produces about 300 GB of files on every match day and is connected to the internet over fiber. The analytics team in us-east-1 needs every file in one central Amazon S3 bucket with the shortest possible delay, and the startup does not want to run any extra infrastructure. Which approach should the architect choose?",
+  "options": [
+   "Upload the files to EC2 instances in nearby Regions and copy EBS snapshots to us-east-1",
+   "Enable S3 Transfer Acceleration on the central bucket and use multipart uploads",
+   "Order an AWS Snowball Edge device for each stadium and ship it after every match day",
+   "Upload to a bucket in each nearby Region and replicate it to the central bucket with CRR"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "S3 Transfer Acceleration uses the globally distributed Amazon CloudFront edge locations: data enters the AWS network at the nearest edge location and travels to the bucket over an optimized network path, which speeds up long-distance uploads with nothing to run; multipart uploads add parallelism for large files. EC2 instances and EBS snapshots add infrastructure and extra copy steps. Snowball Edge devices take days in transit, and Snowball Edge is no longer available to new customers. Regional buckets plus Cross-Region Replication add a second hop and more buckets to manage, so files reach the central bucket later.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0555",
+  "domain": 3,
+  "topic": "data",
+  "question": "A logistics company stores shipment tracking events as CSV files in Amazon S3, organized by date prefix. A few times a month, auditors run simple ad hoc SQL queries on these files to check specific shipments. The company wants no servers or clusters to manage, no step that loads the data into another system, and to pay only when the auditors actually run queries. Which service fits best?",
+  "options": [
+   "Amazon Athena with a table defined over the S3 prefix",
+   "Amazon RDS for PostgreSQL with the files loaded every night",
+   "A persistent Amazon EMR cluster that runs Apache Hive queries",
+   "Amazon OpenSearch Service with the files imported as documents"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Athena queries data directly in Amazon S3 with standard SQL; it is serverless, so there is no infrastructure to manage, and you pay only for the queries you run. RDS needs a nightly load and a running database. A persistent EMR cluster is infrastructure that runs and costs money between audits. OpenSearch Service needs an import step and a running domain.",
+  "refs": [
+   "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0556",
+  "domain": 1,
+  "topic": "s3",
+  "question": "A holding company runs 40 AWS accounts in AWS Organizations and creates new accounts every few months. A bucket in a central account holds shared compliance templates. Every account in the organization, including accounts that are added later, must be able to read the templates, and no principal outside the organization may read them. The solution must need as little ongoing upkeep as possible. What should the architect do?",
+  "options": [
+   "List every account ID in the bucket policy and update it when accounts change",
+   "Add an aws:PrincipalOrgID condition to the bucket policy that allows reads",
+   "Create IAM users in the central account for every team that needs the templates",
+   "Generate S3 presigned URLs every week and send them to each account's team"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "The aws:PrincipalOrgID condition key compares the organization of the requesting principal with the ID in the policy; when accounts are added or removed, the policy automatically includes the correct accounts without manual updates. A list of account IDs must be edited for every new account. IAM users in the central account are long-term credentials to create and rotate for every team. Presigned URLs expire and must be regenerated and distributed every week.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0557",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "A company runs EC2 instances in private subnets of a VPC that has no NAT gateway and no internet gateway. Every night the instances must write backup files to an Amazon S3 bucket in the same Region. The security team requires the traffic to stay on the AWS network, and the finance team wants to avoid NAT gateway data processing charges. Which solution meets these requirements?",
+  "options": [
+   "Add a NAT gateway in a public subnet and route the private subnets to it",
+   "Attach an Elastic IP address to each instance and add an internet gateway",
+   "Create a gateway VPC endpoint for S3 and update the route tables",
+   "Set up an AWS Site-to-Site VPN and send the backups through the data center"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "A gateway endpoint for Amazon S3 adds a route with the S3 prefix list to the selected route tables, so instances in those subnets reach S3 privately without an internet or NAT gateway, and there is no additional charge for using gateway endpoints. A NAT gateway adds hourly and data processing charges. Elastic IP addresses and an internet gateway send the traffic to the public S3 endpoint and expose the instances. A VPN through the data center adds latency, cost and on-premises internet egress.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0558",
+  "domain": 2,
+  "topic": "files",
+  "question": "A photo-sharing application runs on two EC2 instances in different Availability Zones behind an Application Load Balancer. Each instance saves uploaded photos to its own local disk, so users see a different gallery depending on which instance answers the request. The application needs one consistent view of the photos, must stay available if an Availability Zone fails, and must keep scaling out. What should the architect recommend?",
+  "options": [
+   "Enable sticky sessions on the load balancer so users stay on one instance",
+   "Sync the upload folders between the instances every 5 minutes with cron",
+   "Move the application to a single larger instance with a bigger EBS volume",
+   "Mount an Amazon EFS file system on all instances and store uploads there"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "Amazon EFS is a shared file system that many EC2 instances can mount at the same time; with the Regional (Standard) storage class, data is stored across multiple Availability Zones, so every instance sees the same photos and new instances can be added. Sticky sessions keep one user on one instance but other users still see different galleries, and the photos are lost with the instance. A cron sync leaves minutes of inconsistency and does not scale. A single instance removes high availability and the ability to scale out.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0559",
+  "domain": 3,
+  "topic": "files",
+  "question": "A broadcaster keeps a 120 TB archive of video footage on an on-premises NFS file server, and the archive no longer changes. The 100 Mbps internet link is already saturated by daily operations, but the data center has a 10 Gbps AWS Direct Connect connection with plenty of unused capacity. The archive must reach Amazon S3 quickly, with integrity checks and without affecting the internet link. Which option should be used?",
+  "options": [
+   "AWS DataSync with a VPC service endpoint, sending data over Direct Connect",
+   "S3 Transfer Acceleration with multipart uploads over the internet link",
+   "S3 multipart uploads with the AWS CLI over the internet link, run overnight",
+   "AWS Snowball Edge devices shipped from the data center to an AWS Region"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS DataSync copies NFS data to Amazon S3 and always performs integrity checks during the transfer; with a VPC service endpoint the data does not cross the public internet and can travel over the existing Direct Connect connection, where 120 TB takes about a day at 10 Gbps. Transfer Acceleration and the AWS CLI both use the saturated 100 Mbps internet link, which would need more than 100 days and would disrupt daily operations. Snowball Edge is no longer available to new customers; AWS suggests DataSync for online transfers instead.",
+  "refs": [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/choose-service-endpoint.html",
+   "https://docs.aws.amazon.com/datasync/latest/userguide/how-datasync-transfer-works.html",
+   "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0560",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A payment platform emits an event for every transaction. The fraud detection, loyalty, and reporting services each need to receive every event and must process it at their own pace, so a slow service must not delay the others. Traffic arrives in heavy bursts during sales campaigns, and no event may be lost while one of the services is busy. Which design decouples the services best?",
+  "options": [
+   "Each service polls a REST API on the producer every few seconds for new events",
+   "All three services read the events from one shared Amazon SQS standard queue",
+   "An Amazon SNS topic fans out to a separate Amazon SQS queue for each service",
+   "Events are written to a DynamoDB table that each service scans periodically"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "With the SNS to SQS fan-out pattern, the topic delivers a copy of every message to each subscribed queue; each service consumes its own queue at its own pace, and the queues buffer bursts so no event is lost. With one shared queue each message is consumed by only one service. Polling a REST API couples the services to the producer and its availability. Scanning a DynamoDB table is slow and costly, and each service must track what it has already processed.",
+  "refs": [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0561",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A media company runs a video transcoding pipeline. An upload service creates a job for every new video, and a fleet of EC2 workers processes the jobs. The number of uploads is unpredictable and can grow tenfold within minutes. The pipeline must not lose jobs if a worker fails, and the number of workers must follow the real load. How should the architect design it?",
+  "options": [
+   "A coordinator EC2 instance assigns jobs, and workers scale on its CPU usage",
+   "Jobs go to Amazon SQS, and the worker count is fixed at its maximum size",
+   "Jobs go to Amazon SQS, and workers use scheduled scaling for business hours",
+   "Jobs go to Amazon SQS, and workers scale on the queue backlog per instance"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "An SQS queue decouples the upload service from the workers and keeps jobs until a worker deletes them, so a failed worker's job becomes visible again. A target tracking policy on the backlog per instance (messages in the queue divided by running instances) scales the Auto Scaling group in proportion to the work waiting. A single coordinator is a single point of failure, and its CPU does not reflect the backlog. A fixed maximum fleet wastes money, and scheduled scaling cannot follow unpredictable load.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0562",
+  "domain": 3,
+  "topic": "files",
+  "question": "An architecture firm keeps CAD files on an on-premises SMB file share. New files are edited heavily for about two weeks and then seldom opened. The local disks are almost full. The firm needs more capacity without changing how users open files, low-latency access to recent files, and automatic movement of older data to cheaper storage. Which solution should the architect propose?",
+  "options": [
+   "Move all files to Amazon FSx for Windows File Server and remove the local share",
+   "Deploy Amazon S3 File Gateway with a local cache and an S3 Lifecycle rule to Standard-IA",
+   "Run AWS DataSync every week to copy old files to S3, then delete them locally",
+   "Buy more on-premises disks and archive the old files to tape every quarter"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "Amazon S3 File Gateway presents an SMB share to on-premises users, keeps recently used data in a local cache for low-latency access, and stores the files as objects in Amazon S3, where capacity is virtually unlimited; an S3 Lifecycle rule then moves older objects to S3 Standard-IA (after at least 30 days) automatically. Moving everything to FSx for Windows File Server serves recent files over the WAN, without a local cache. A weekly DataSync job with local deletions breaks the single share that users browse. More disks and tapes add capacity but not automatic tiering.",
+  "refs": [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0563",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A ticketing website receives seat reservation requests through Amazon API Gateway. During popular on-sales, large bursts of requests arrive for many different concert events at the same time. Requests for the same event must be processed strictly in the order they arrive so that seats are assigned fairly, while requests for different events can be processed in parallel. Which design guarantees this?",
+  "options": [
+   "API Gateway sends requests to an SQS FIFO queue, with one message group ID per event, that triggers Lambda",
+   "API Gateway publishes requests to an Amazon SNS standard topic that triggers a Lambda function",
+   "API Gateway sends requests to an Amazon SQS standard queue that triggers a Lambda function",
+   "API Gateway calls a Lambda function directly with a reserved concurrency of 100 executions"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An SQS FIFO queue preserves the order of messages within a message group; Lambda does not receive more messages from a group while earlier messages from that group are in flight, so using the event as the message group ID keeps each event in order while different events are processed in parallel. SNS standard topics and SQS standard queues provide best-effort ordering only. Direct Lambda invocations run concurrently with no ordering at all.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0564",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A brand sells limited-edition sneakers through a website that releases one product every week. Each release brings huge, short traffic spikes from customers around the world, and pages must load with low latency. Between releases, traffic is very low. The team is small, wants to pay little while the site is idle, and does not want to patch or scale servers. Which architecture fits best?",
+  "options": [
+   "EC2 Auto Scaling behind an Application Load Balancer, with Amazon Aurora MySQL",
+   "An Amazon EKS cluster with managed node groups and Amazon RDS for MySQL",
+   "A static site on S3 with CloudFront, plus API Gateway, Lambda and DynamoDB",
+   "One large EC2 instance with an Elastic IP address and a local MySQL database"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "A fully serverless design scales automatically with the spikes and costs little when idle: CloudFront caches the static pages at edge locations close to customers, while API Gateway, Lambda and DynamoDB (on-demand) handle the APIs and data with no servers to patch. EC2 Auto Scaling with Aurora and EKS with RDS work, but the team must manage instances or nodes and pays for them between releases. A single instance cannot absorb the spikes and is a single point of failure.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0565",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A research lab stores large genome datasets in Amazon S3. Some datasets are read daily for months, others are never touched again, and access patterns change as projects start and end, so nobody can predict them. The data must survive the loss of an Availability Zone, and storage costs must stay low without any retrieval fees when a researcher opens an old dataset. Which storage class should the lab use?",
+  "options": [
+   "Amazon S3 One Zone-Infrequent Access",
+   "Amazon S3 Glacier Flexible Retrieval",
+   "Amazon S3 Standard",
+   "Amazon S3 Intelligent-Tiering"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "S3 Intelligent-Tiering monitors access patterns and moves objects between access tiers automatically, for a small monthly monitoring and automation charge per object and with no retrieval charges; it stores data across multiple Availability Zones. One Zone-IA keeps data in a single AZ and charges for retrievals. Glacier Flexible Retrieval needs a restore and charges for retrievals. S3 Standard is resilient but costs more for data that is rarely accessed.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0566",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A hospital must keep application log archives in Amazon S3 for 10 years for compliance. The logs are read only during their first 30 days, when engineers investigate incidents. After that, they are opened only for rare audits, and a retrieval time of up to 48 hours is acceptable. The logs are currently stored in S3 Standard. Which option costs the least?",
+  "options": [
+   "An S3 Lifecycle rule that moves the logs to S3 Standard-IA after 30 days",
+   "An S3 Lifecycle rule that moves the logs to S3 Glacier Deep Archive after 30 days",
+   "Keep the logs in S3 Standard and delete them after 10 years with a Lifecycle rule",
+   "An S3 Lifecycle rule that moves the logs to S3 One Zone-IA after 30 days"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "S3 Glacier Deep Archive is the lowest-cost storage class for long-term retention; standard retrievals finish within 12 hours and bulk retrievals within 48 hours, which fits rare audits. Standard-IA and One Zone-IA give millisecond access that is not needed, at a much higher storage price, and One Zone-IA keeps data in a single AZ. Keeping 10 years of logs in S3 Standard is the most expensive option.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0567",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company's Amazon RDS costs rose sharply this quarter, and nobody knows why. The finance team wants to compare the costs of the last three months by DB instance class and find out which databases changed, as quickly as possible and without building any new reporting pipeline or loading data anywhere. What should the architect use?",
+  "options": [
+   "Cost Explorer, filtered on Amazon RDS and grouped by instance type",
+   "AWS Data Exports to S3, loaded into Amazon Redshift for SQL analysis",
+   "An AWS Budgets cost budget for Amazon RDS with an alert at current spend",
+   "The cost optimization checks in AWS Trusted Advisor for idle RDS instances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Cost Explorer is ready to use, shows up to the last 13 months of costs, and can filter by service and group by dimensions such as instance type, so the team can see at once which instance classes drove the increase. Data Exports into Redshift is a reporting pipeline to build and load. A budget alerts on future spend but does not explain past changes. Trusted Advisor flags idle or underused resources, not month-over-month changes.",
+  "refs": [
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-filtering.html",
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0568",
+  "domain": 2,
+  "topic": "msg",
+  "question": "An IoT ingestion API built on Amazon API Gateway, AWS Lambda, and Amazon RDS for MySQL works well under normal load. During bursts from thousands of devices, the functions open too many database connections, and the database reaches its connection limit and starts throttling. The devices don't need an immediate write confirmation. The team wants to smooth the load with as few changes as possible. Which change should the architect make?",
+  "options": [
+   "Increase the RDS instance size and raise the Lambda concurrency limit",
+   "Add an Amazon SNS topic between an ingest function and a writer function",
+   "Add an SQS queue between an ingest function and a writer with limited concurrency",
+   "Replace the Lambda functions with a fleet of EC2 instances behind an ALB"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "An SQS queue absorbs the bursts, and the maximum concurrency setting of the SQS event source mapping (or reserved concurrency) limits how many writer functions run at once, so the number of database connections stays under the limit while the queue drains. A bigger instance and more concurrency only move the limit. SNS pushes every message to the subscriber immediately, so it does not buffer the bursts. Replacing Lambda with EC2 is a large change and still needs a way to buffer the load.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0569",
+  "domain": 1,
+  "topic": "mon",
+  "question": "A company stores sensitive data in hundreds of Amazon S3 buckets that must be encrypted with the company's AWS KMS keys. The security team must be alerted whenever someone allows public read access to a bucket or changes its default encryption away from AWS KMS, and auditors require a history of every configuration change to each bucket. The team wants AWS managed checks, not custom code. Which service should be enabled?",
+  "options": [
+   "Amazon Inspector with continuous scanning of the account's resources",
+   "AWS Config with managed rules for public read access and KMS encryption",
+   "AWS Trusted Advisor with its Amazon S3 bucket permissions check",
+   "VPC Flow Logs sent to CloudWatch Logs with metric filters and alarms"
+  ],
+  "answers": [
+   1
+  ],
+  "explanation": "AWS Config records configuration changes and keeps a configuration history for each resource; managed rules such as s3-bucket-public-read-prohibited and s3-default-encryption-kms are evaluated on configuration changes, mark noncompliant buckets, and send notifications through Amazon SNS. Amazon Inspector scans EC2 instances, container images and Lambda functions for vulnerabilities, not bucket settings. Trusted Advisor checks bucket permissions but keeps no change history and does not check KMS encryption. VPC Flow Logs record network traffic, not configuration changes.",
+  "refs": [
+   "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+   "https://docs.aws.amazon.com/config/latest/developerguide/s3-bucket-public-read-prohibited.html",
+   "https://docs.aws.amazon.com/config/latest/developerguide/s3-default-encryption-kms.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0570",
+  "domain": 1,
+  "topic": "mon",
+  "question": "An external consultant who has no AWS account must review one Amazon CloudWatch dashboard once a week to give feedback on application performance. The consultant needs read-only access to that dashboard only. Access must follow the principle of least privilege and require minimal setup and maintenance from the company's small operations team. What should the architect do?",
+  "options": [
+   "Share the dashboard from the CloudWatch console with the consultant's email address",
+   "Create an IAM user with CloudWatchReadOnlyAccess and send the credentials",
+   "Give the consultant the sign-in details of an existing administrator IAM user",
+   "Run an Amazon WorkSpaces desktop that stays signed in to the AWS console"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "CloudWatch can share a single dashboard with up to five email addresses; the people invited view it without an AWS account and see only that dashboard, and CloudWatch creates the required Amazon Cognito resources. An IAM user with CloudWatchReadOnlyAccess can read every metric and dashboard in the account and is a long-term credential to manage. Sharing an administrator login breaks least privilege. A WorkSpaces desktop signed in to the console costs money and gives the consultant the permissions of that session.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-dashboard-sharing.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0571",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A retailer has 15 accounts in AWS Organizations. Employees should sign in once and reach every account with their existing identities and groups from two on-premises Active Directory forests. The on-premises AD must remain the authoritative source for users and groups, so no user may be recreated in AWS. Which solution meets these requirements?",
+  "options": [
+   "Create IAM users in each account that mirror the AD users and groups",
+   "Federate each account with its own Amazon Cognito user pool",
+   "Enable IAM Identity Center with its built-in directory and recreate users by hand",
+   "Enable IAM Identity Center with AWS Managed Microsoft AD and two-way trusts to on-premises AD"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "IAM Identity Center gives single sign-on to all accounts in the organization; with AWS Managed Microsoft AD as the identity source it can use users from any domain connected through an AD trust, a two-way trust is required for IAM Identity Center, and AWS Managed Microsoft AD is the option to use for multiple domains or forests. IAM users and the built-in directory duplicate the identities, so AD is no longer authoritative. Cognito user pools are for application users, not for workforce access to AWS accounts.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html",
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_setup_trust.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0572",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A gaming company runs multiplayer game servers that communicate with players over UDP in three AWS Regions. Players around the world must be routed to the nearest healthy Region over a fast network path, and if a Region fails, traffic must move to another Region within seconds, without waiting for DNS caches to expire. Which solution should the architect choose?",
+  "options": [
+   "Amazon CloudFront with Application Load Balancer origins in each Region",
+   "Route 53 latency-based routing to Application Load Balancers with health checks",
+   "AWS Global Accelerator with a Network Load Balancer endpoint in each Region",
+   "AWS Global Accelerator with an Application Load Balancer endpoint in each Region"
+  ],
+  "answers": [
+   2
+  ],
+  "explanation": "Global Accelerator supports UDP listeners, routes players to the closest healthy regional endpoint over the AWS global network through static anycast IP addresses, and redirects new connections to another endpoint as soon as one becomes unhealthy, with no DNS changes. A Network Load Balancer handles UDP; an Application Load Balancer handles only HTTP and HTTPS, so it cannot serve the game traffic. CloudFront does not proxy UDP game traffic, and Route 53 failover depends on DNS caching by clients.",
+  "refs": [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html",
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html"
+  ],
+  "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0573",
+  "domain": 4,
+  "topic": "db",
+  "question": "A finance team uses a large Amazon RDS for PostgreSQL DB instance for 5 days of month-end closing every month. The instance is idle for the rest of the month. The company wants to cut its costs, but during each run the instance must keep the same size and all of its data, and the team accepts a restore step before each run. Which option is the MOST cost-effective?",
+  "options": [
+   "Stop the DB instance between runs and start it again before the next run",
+   "Downsize the DB instance between runs and scale it up again before each run",
+   "Buy a 1-year Reserved Instance for the DB instance class that it uses today",
+   "Take a snapshot after each run, delete the instance, and restore before the next"
+  ],
+  "answers": [
+   3
+  ],
+  "explanation": "An RDS DB instance can be stopped for at most 7 days; after that it starts again automatically and instance hours are billed again, so for about 25 idle days a month a snapshot plus deletion avoids paying for the instance, and you pay only for the snapshot storage until the restore. Downsizing still pays for an instance all month and requires two modifications per run. A Reserved Instance discounts hours the database does not need, so it costs more than paying only for the run days.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+  ],
+  "updated": "2026-12-06"
  }
 ]

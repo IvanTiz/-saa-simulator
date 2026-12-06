@@ -5,7 +5,13 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 ## Stile esame
 - **Scenario, non definizione.** Un'azienda, un vincolo, una richiesta: "A company runs… must… Which solution meets these requirements?"
 - **Lunghezza come all'esame:** 50–90 parole (media della banca ≥ 55; le domande d'esempio ufficiali ne hanno circa 64). Struttura: azienda e contesto → problema o situazione attuale → 2–3 requisiti o vincoli → domanda finale con qualificatore. `validate.py` stampa la media nella riga `scenario:`.
-- **Fonti di stile ammesse:** solo le domande d'esempio ufficiali AWS e la guida d'esame. Mai siti di "dump" come ExamTopics, nemmeno parafrasati: sono domande d'esame trapelate e il regolamento delle certificazioni AWS ne vieta l'uso.
+- **Modello di stile di base (spec 014):** il quiz di 20 domande scritto dall'utente (q-0554 – q-0573). Da copiare:
+  - frasi brevi e dirette, un fatto per frase: "Traffic arrives in heavy bursts." "The local disks are almost full.";
+  - vincoli concreti e misurabili (300 GB per giorno, link da 100 Mbps saturo, 3 Regioni, 10 anni di conservazione) invece di aggettivi generici;
+  - domanda finale corta, con il ruolo esplicito: "Which approach should the architect choose?", "Which service fits best?", "Which design guarantees this?", "Which option costs the least?";
+  - opzioni come azioni concrete di lunghezza simile ("Mount an Amazon EFS file system on all instances and store uploads there"), con distrattori che sono scelte reali e tipiche (sticky sessions, cron di sincronizzazione, istanza più grande).
+  Lo stile si adatta alle regole di questa guida: 50–90 parole per testo, R1–R4 sulle opzioni, fatti verificati sulla doc AWS.
+- **Fonti di stile ammesse:** il quiz dell'utente qui sopra, le domande d'esempio ufficiali AWS e la guida d'esame. Mai siti di "dump" come ExamTopics, nemmeno parafrasati: sono domande d'esame trapelate e il regolamento delle certificazioni AWS ne vieta l'uso.
 - **Qualificatori espliciti** quando servono: *MOST cost-effective*, *LEAST operational overhead*, *MOST secure*, *highest availability*. Sono loro a decidere tra due risposte tecnicamente valide.
 - **Una sola risposta difendibile.** Se due opzioni sono entrambe corrette, aggiungi un vincolo allo scenario.
 - **Distrattori reali:** ogni opzione sbagliata è un servizio o una configurazione **che esiste**, usata nel posto sbagliato (es. Vault Lock in governance invece che compliance, AWS RAM per condividere tra Region). Mai funzionalità inventate.
