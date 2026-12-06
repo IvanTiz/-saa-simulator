@@ -84,8 +84,9 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5p
     <div><b>720</b><span>punteggio minimo (100–1000)</span></div>
     <div><b id="bankN">–</b><span>domande nella banca</span></div>
   </div>
+  <div class="card resume hide" id="resume" role="region" aria-label="Esame in corso"></div>
   <div class="cards">
-    <div class="card"><h2>Esame completo</h2><p>65 domande a caso con i pesi ufficiali (30/26/24/20%). Timer di 130 minuti, domande da segnare per la revisione, correzione con spiegazioni alla consegna.</p><button class="btn pri" id="goExam" disabled>Inizia esame</button></div>
+    <div class="card"><h2>Esame completo</h2><p>65 domande a caso con i pesi ufficiali (30/26/24/20%). Timer di 130 minuti, domande da segnare, pagina di revisione prima della consegna e correzione con spiegazioni. Se chiudi l'app, l'esame riprende da dove eri.</p><button class="btn pri" id="goExam" disabled>Inizia esame</button></div>
     <div class="card"><h2>Pratica mirata</h2><p>Feedback immediato con spiegazione, schema e pagine della dispensa.</p>
       <div class="row"><select id="pDom" aria-label="Dominio"><option value="0">Tutti i domini</option><option value="1">1 · Secure</option><option value="2">2 · Resilient</option><option value="3">3 · High-Performing</option><option value="4">4 · Cost-Optimized</option></select>
       <select id="pTop" aria-label="Argomento"><option value="">Tutti gli argomenti</option></select>
@@ -143,23 +144,42 @@ details.nav{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;
 details.nav summary{cursor:pointer;font-weight:600;min-height:28px}
 .legend{font-size:13px;color:var(--mute)}
 .confirm{background:var(--zone);border-radius:10px;padding:14px 16px;margin-top:10px;font-size:15px}
+.rvh{font-size:22px;margin:22px 0 6px}
+.rvf .btn{flex:1 1 auto;padding:8px 12px;white-space:nowrap}
+.rvf .btn.on{background:var(--zone);border-color:var(--co2);color:var(--co2)}
+.rvlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:14px 0}
+.rvi{min-height:56px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 10px;text-align:left;gap:2px}
+.rvi b{font:600 16px "Space Grotesk",sans-serif}
+.rvi span{font-size:13px;color:var(--mute)}
+.rvi.u{border-style:dashed;border-color:var(--bad)}.rvi.u span{color:var(--bad)}
+.rvi.f{box-shadow:inset 5px 0 0 var(--flag)}
+.resume{border-color:var(--co2);margin-top:24px}
 </style>
 <main class="wrap hide" id="exam">
-  <div class="q">
+  <div class="q" id="qbox">
     <div class="meta"><span class="tag" id="qDom"></span><span class="tag" id="qTop"></span><span class="tag multi hide" id="qMulti">Choose two</span></div>
     <p class="qt" id="qText"></p>
     <div class="opts" id="opts" role="group" aria-label="Risposte"></div>
     <p class="pick" id="pickInfo" aria-live="polite"></p>
     <div class="exp hide" id="exp"></div>
   </div>
-  <div class="ctrl">
+  <div class="ctrl" id="ctrl">
     <button class="btn" id="prev">← Indietro</button>
     <button class="btn flag" id="flag">Segna da rivedere</button>
     <span class="sp"></span>
+    <button class="btn hide" id="toRev">Torna alla revisione</button>
     <button class="btn pri hide" id="check">Verifica</button>
     <button class="btn pri" id="next">Avanti →</button>
   </div>
-  <details class="nav" open><summary>Navigatore domande</summary>
+  <section class="hide" id="revw" aria-labelledby="rvTitle">
+    <h2 class="rvh" id="rvTitle">Revisione prima della consegna</h2>
+    <p class="note" id="rvSum" role="status"></p>
+    <div class="row rvf" id="rvF" role="group" aria-label="Filtro revisione"><button class="btn on" data-rf="a">Tutte</button><button class="btn" data-rf="u">Senza risposta</button><button class="btn" data-rf="f">Segnate</button></div>
+    <div class="rvlist" id="rvList"></div>
+    <div class="row" style="margin:18px 0 10px"><button class="btn" id="rvBack">Torna alle domande</button><span style="flex:1"></span><button class="btn pri" id="rvSubmit">Consegna esame</button></div>
+    <div class="confirm hide" id="rvConf"></div>
+  </section>
+  <details class="nav" id="nav" open><summary>Navigatore domande</summary>
     <div class="grid" id="grid"></div>
     <p class="legend">Bordo blu = risposta data · punto giallo = da rivedere</p>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="quit">Esci senza salvare</button><span style="flex:1"></span><button class="btn pri" id="finish">Consegna</button></div>
@@ -349,21 +369,63 @@ function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classLi
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
   $("impConf").classList.add("hide");progMsg("");
-  $("bankN").textContent=B.length;
+  $("bankN").textContent=B.length;resumeCard();
   const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
   const h=LS.get("saa_hist",[]);
   $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
   const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
   $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
 }
-function build(ids,mode){
-  S={mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
-  if(mode==="exam"){S.end=Date.now()+130*60000;tick=setInterval(clock,1000);clock()}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
+// saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
+function build(ids,mode,saved){
+  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,done:false})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end}
+    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
+  S.inRev=false;S.seenRev=false;S.rf="a";
+  $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
+  if(mode==="exam"){if(!saved)S.end=Date.now()+EXAM_MS}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
   $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
   $("sub").textContent="· "+(mode==="exam"?"esame":mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
+  if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
 }
-function startExam(){let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+/* ---------- exam in progress (docs/specs/012-exam-mode.md) ---------- */
+const EX="saa_exam",EXAM_MS=130*60000;
+function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,items:S.items.map(({id,o,sel,f})=>({id,o,sel,f}))})}
+function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
+// Returns the saved exam, or null if there is none or it no longer matches the bank.
+function loadExam(){const x=LS.get(EX,null);if(x===null)return null;
+  const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
+    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel))return false;const n=q.options.length;
+    return it.o.length===n&&new Set(it.o).size===n&&it.o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&it.sel.length<=q.answers.length&&it.sel.every(k=>it.o.includes(k))});
+  if(!ok){clearExam();return null}return x}
+const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+function resumeCard(){
+  const x=loadExam(),rc=$("resume");if(!x){rc.classList.add("hide");rc.innerHTML="";return}
+  const left=x.end-Date.now(),n=x.items.length,a=x.items.filter(i=>i.sel.length).length;
+  rc.innerHTML=`<h2>Esame in corso</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?"Riprendi esame":"Vedi risultato"}</button></div>`;
+  rc.classList.remove("hide");
+  $("resGo").onclick=()=>{const y=loadExam();if(y)build(null,"exam",y);else home()};
+  $("resDrop").onclick=()=>{$("resRow").innerHTML=`<span>Abbandonare l'esame? Le risposte andranno perse.</span><span style="flex:1"></span><button class="btn" id="resKeep">No</button><button class="btn pri" id="resYes">Sì, abbandona</button>`;
+    $("resKeep").onclick=resumeCard;$("resYes").onclick=()=>{clearExam();home()}};
+}
+function showRev(){S.inRev=true;S.seenRev=true;for(const x of["qbox","ctrl","nav"])$(x).classList.add("hide");
+  $("revw").classList.remove("hide");$("rvConf").classList.add("hide");renderRev();window.scrollTo(0,0)}
+function hideRev(){S.inRev=false;$("revw").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");render();window.scrollTo(0,0)}
+function renderRev(){
+  const n=S.items.length,un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;
+  $("rvSum").textContent=`Risposte date: ${n-un}/${n} · senza risposta: ${un} · segnate: ${fl}. Tocca una domanda per tornarci.`;
+  for(const b of $("rvF").children)b.classList.toggle("on",b.dataset.rf===S.rf);
+  const list=S.items.map((it,i)=>({it,i})).filter(({it})=>S.rf==="a"||(S.rf==="u"&&!it.sel.length)||(S.rf==="f"&&it.f));
+  $("rvList").innerHTML=list.length?list.map(({it,i})=>{const st=it.sel.length?"Risposta: "+it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", "):"Senza risposta";
+    return `<button class="rvi${it.sel.length?"":" u"}${it.f?" f":""}" data-ri="${i}" aria-label="Domanda ${i+1}: ${st}${it.f?", segnata":""}"><b>${i+1}${it.f?" ⚑":""}</b><span>${st}</span></button>`}).join("")
+    :`<p class="note">Nessuna domanda in questo filtro.</p>`;
+  saveExam()}
+function askSubmit(){
+  const un=S.items.filter(x=>!x.sel.length).length,c=$("rvConf");
+  c.innerHTML=`${un?`<b>${un}</b> ${un===1?"domanda senza risposta conta":"domande senza risposta contano"} come ${un===1?"sbagliata":"sbagliate"}. `:""}Dopo la consegna non potrai più cambiare le risposte.<div class="row" style="margin-top:10px"><button class="btn" id="rvNo">Continua la revisione</button><button class="btn pri" id="rvYes">Sì, consegna</button></div>`;
+  c.classList.remove("hide");$("rvNo").onclick=()=>c.classList.add("hide");$("rvYes").onclick=finish;c.scrollIntoView({block:"nearest"})}
+function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Riprendi o abbandona l'esame in corso prima di iniziarne uno nuovo.";$("resMsg").className="pmsg bad";$("resume").scrollIntoView({block:"nearest"});return}
+  let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
 function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)).map(q=>q.id);if(pool.length)build(shuf(pool).slice(0,n),"prac")}
 function startWrong(){const w=wrongIds();if(w.length)build(shuf(w),"wrong")}
 function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<600000);if(r<=0)finish()}
@@ -384,21 +446,24 @@ function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${
 function render(){
   const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
   $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);
+  $("qDom").classList.toggle("hide",S.mode==="exam");  // no hints in the real exam
   $("qTop").textContent=S.mode==="exam"?"":(T[q.topic]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
   $("qText").textContent=q.question;
   const rev=S.mode!=="exam"&&it.done;
   $("opts").innerHTML=optsHTML(it,rev);
   const e=$("exp");if(rev){e.innerHTML=expHTML(it);e.classList.remove("hide")}else e.classList.add("hide");
   $("check").disabled=it.done||it.sel.length!==q.answers.length;setTimeout(paint,0);
-  $("prev").disabled=S.cur===0;$("next").disabled=S.cur===n-1;
+  const last=S.cur===n-1,ex=S.mode==="exam";
+  $("prev").disabled=S.cur===0;$("next").disabled=last&&!ex;$("next").textContent=last&&ex?"Revisione →":"Avanti →";
+  $("toRev").classList.toggle("hide",!(ex&&S.seenRev));
   $("flag").classList.toggle("on",it.f);$("flag").textContent=it.f?"Segnata ✓":"Segna da rivedere";
   $("grid").innerHTML=S.items.map((x,i)=>{let c=[];if(x.sel.length)c.push("a");if(x.f)c.push("f");if(i===S.cur)c.push("cur");if(S.mode!=="exam"&&x.done)c.push(isRight(x)?"r":"w");return `<button class="${c.join(" ")}" data-i="${i}" aria-label="Domanda ${i+1}">${i+1}</button>`}).join("");
-  $("conf").classList.add("hide");
+  $("conf").classList.add("hide");saveExam();
 }
 function pick(k){
   const it=S.items[S.cur];if(it.done)return;const need=Q(it).answers.length;
   if(need===1)it.sel=[k];else{if(it.sel.includes(k))it.sel=it.sel.filter(x=>x!==k);else if(it.sel.length<need)it.sel=it.sel.concat(k);else it.sel=it.sel.slice(1).concat(k)}
-  paint();
+  paint();saveExam();
 }
 function paint(){
   const it=S.items[S.cur],need=Q(it).answers.length;
@@ -413,16 +478,18 @@ function track(items){const w=new Set(wrongIds());const st=LS.get("saa_topic",{}
   for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it);if(ok)w.delete(it.id);else w.add(it.id);const t=Q(it).topic;st[t]=st[t]||{c:0,n:0};st[t].n++;if(ok)st[t].c++}
   LS.set("saa_wrong",[...w]);LS.set("saa_topic",st)}
 function askFinish(){
+  if(S.mode==="exam"){showRev();return}
   const un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;const c=$("conf");
   c.innerHTML=`${un?`<b>${un}</b> domande senza risposta. `:""}${fl?`<b>${fl}</b> segnate da rivedere. `:""}Confermi? <div class="row" style="margin-top:10px"><button class="btn" id="cNo">Continua</button><button class="btn pri" id="cYes">Sì, consegna</button></div>`;
   c.classList.remove("hide");$("cNo").onclick=()=>c.classList.add("hide");$("cYes").onclick=finish;
 }
 function finish(){
-  clearInterval(tick);if(S.mode==="exam")track(S.items);
-  const items=S.mode==="exam"?S.items:S.items.filter(x=>x.done);
+  clearInterval(tick);const exam=S.mode==="exam";if(exam){track(S.items);clearExam()}
+  const used=exam?Math.min(EXAM_MS,EXAM_MS-Math.max(0,S.end-Date.now())):0;
+  const items=exam?S.items:S.items.filter(x=>x.done);
   const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
   $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
-  $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`;
+  $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`+(exam?` · tempo usato ${mmss(used)}`:"");
   $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
   const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
@@ -444,15 +511,21 @@ function atlas(){
 $("goExam").onclick=startExam;$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
 $("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
-$("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}};
+$("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev()};
+$("toRev").onclick=showRev;$("rvBack").onclick=hideRev;$("rvSubmit").onclick=askSubmit;
+$("rvF").onclick=e=>{const b=e.target.closest("[data-rf]");if(b){S.rf=b.dataset.rf;renderRev()}};
+$("rvList").onclick=e=>{const b=e.target.closest("[data-ri]");if(b){S.cur=+b.dataset.ri;hideRev()}};
 $("flag").onclick=()=>{const it=S.items[S.cur];it.f=!it.f;render()};
 $("check").onclick=check;
 $("grid").onclick=e=>{const b=e.target.closest("button");if(b){S.cur=+b.dataset.i;render();window.scrollTo(0,0)}};
 $("expBtn").onclick=exportProg;$("impBtn").onclick=()=>$("impFile").click();$("impFile").onchange=e=>importProg(e.target.files[0]);
-$("finish").onclick=askFinish;$("quit").onclick=home;$("home2").onclick=home;$("filt").onchange=review;
+$("finish").onclick=askFinish;
+$("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
+  c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
+  c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else show("atlas")};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
-document.addEventListener("keydown",e=>{if(view!=="exam"||!S||["SELECT","SUMMARY","A"].includes(e.target.tagName))return;
+document.addEventListener("keydown",e=>{if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A"].includes(e.target.tagName))return;
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
 Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json())]).then(([b,t])=>{

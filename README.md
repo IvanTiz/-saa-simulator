@@ -17,6 +17,7 @@ python3 tests/smoke_test.py        # tocco su mobile, temi chiaro/scuro (richied
 python3 tests/migration_test.py    # migrazione dei progressi in localStorage (richiede playwright)
 python3 tests/pwa_test.py          # manifest, service worker, uso offline (richiede playwright)
 python3 tests/progress_test.py     # esporta/importa i progressi (richiede playwright)
+python3 tests/exam_test.py         # modalità esame: revisione, ripresa, consegna (richiede playwright)
 ```
 
 ## Documenti
