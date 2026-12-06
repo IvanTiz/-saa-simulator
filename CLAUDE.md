@@ -4,11 +4,14 @@ Istruzioni per Claude Code su questo repository. Leggi anche `docs/SPEC.md` (cos
 
 ## Cos'è
 Simulatore d'esame per **AWS Certified Solutions Architect – Associate (SAA-C03)**, usato per lo studio personale e del team (esame previsto a fine dicembre 2026).
-Oggi è una single-page app statica: un `index.html` con CSS e JS inline che carica due file JSON.
+Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js`) e due file JSON.
 
 ## Struttura
 ```
-public/index.html    app (HTML + CSS + JS vanilla, nessuna dipendenza, nessun build)
+public/index.html    app: solo HTML (nessuna dipendenza, nessun build; divisione in spec 015)
+public/styles.css    stile, a sezioni per schermata (base, home, esame, risultato, atlante)
+public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker
+public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
 public/bank.json     banca domande (573; crescita a blocchi, spec 005, 007, 010, 013 e 014), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline
@@ -50,9 +53,9 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dispensa del corso** (Architecting on AWS 7.12.9): è materiale protetto da copyright, non va mai copiata nel repository. Si citano solo modulo e pagine (`"m"` in topics.json).
 - **Mobile first:** l'utente studia dal telefono (app Claude). Ogni modifica alla UI va provata con `tests/smoke_test.py` (tocco, temi chiaro e scuro). Target touch ≥ 44 px, nessuno scroll orizzontale a 360 px.
 - **Colori:** le variabili CSS usano `light-dark()` con un blocco `@supports not` di fallback per i browser più vecchi (iOS non aggiornati). Non rimuovere il fallback: senza, la selezione delle risposte diventa invisibile.
-- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `index.html` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
+- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
-- **PWA (service worker):** le modifiche a domande e app arrivano da sole agli utenti, perché `sw.js` usa network-first; non serve cambiare versione. Cambia `VERSION` in `sw.js` solo se cambi la logica del service worker. Un file nuovo che deve funzionare offline va aggiunto a `SHELL` in `sw.js`.
+- **PWA (service worker):** le modifiche a domande e app arrivano da sole agli utenti, perché `sw.js` usa network-first; non serve cambiare versione. Cambia `VERSION` in `sw.js` solo se cambi la logica del service worker. Un file nuovo che deve funzionare offline va aggiunto a `SHELL` in `sw.js` (e cambiato `VERSION`, come per `styles.css`, `app.js` e `diagrams.js` nella spec 015).
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.

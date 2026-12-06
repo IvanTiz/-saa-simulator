@@ -61,6 +61,16 @@ async def main() -> int:
         if not await page.evaluate("!!navigator.serviceWorker.controller"):
             failures.append("service worker does not control the page after reload")
 
+        # 2b. The app files split out of index.html (spec 015) are in the offline cache
+        missing = await page.evaluate("""async () => {
+            const keys = await caches.keys(); const c = await caches.open(keys[0]); const out = [];
+            for (const f of ['index.html', 'styles.css', 'app.js', 'diagrams.js'])
+                if (!(await c.match(f))) out.push(f);
+            return out;
+        }""")
+        if missing:
+            failures.append(f"not in the offline cache: {missing}")
+
         # 3. Online, fresh data wins over a stale cached copy (network-first)
         await page.evaluate("""async () => {
             const keys = await caches.keys();

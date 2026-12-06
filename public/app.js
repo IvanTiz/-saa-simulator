@@ -1,0 +1,232 @@
+// SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
+import {diag} from "./diagrams.js";
+
+const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
+const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
+const MIX={1:20,2:17,3:15,4:13};
+let B=[],T={},BY_ID={};
+// Questions are identified by their stable id (docs/specs/001-stable-ids.md), never by index.
+const Q=it=>BY_ID[it.id];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const wrongIds=()=>{const w=LS.get("saa_wrong",[]);return Array.isArray(w)?w.filter(id=>typeof id==="string"&&BY_ID[id]):[]};
+// v1 stored saa_wrong as bank indexes; the question at index i got id q-{i+1} in the migration.
+function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong",[]),out=[];
+  for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
+  LS.set("saa_wrong",out);LS.set("saa_ver",2)}
+// Progress export/import (docs/specs/009-progress-export.md). Import replaces the data, it never merges.
+const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[]};
+const isCount=x=>Number.isInteger(x)&&x>=0;
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+function progMsg(t,k){const m=$("progMsg");m.textContent=t;m.className="pmsg"+(k?" "+k:"")}
+function exportProg(){
+  const d=new Date(),data={};for(const k in PDEF)data[k]=LS.get(k,PDEF[k]);
+  const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:PAPP,format:1,exported:d.toISOString(),data},null,1)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download=`saa-progressi-${day}.json`;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);progMsg(`File scaricato: ${a.download}`,"ok")}
+// Returns the sanitized data to store, or throws an Error with the reason (in Italian).
+function parseProg(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){throw new Error("il file non è un JSON valido")}
+  if(!isObj(o)||o.app!==PAPP)throw new Error("non è un file di progressi di questo simulatore");
+  if(o.format!==1)throw new Error("formato del file non supportato");
+  const d=o.data;if(!isObj(d)||d.saa_ver!==2)throw new Error("versione dei dati non supportata");
+  const w=d.saa_wrong,t=d.saa_topic,h=d.saa_hist;
+  if(!Array.isArray(w)||!w.every(x=>typeof x==="string"))throw new Error("elenco degli errori non valido");
+  if(!isObj(t)||!Object.values(t).every(v=>isObj(v)&&isCount(v.c)&&isCount(v.n)&&v.c<=v.n))throw new Error("statistiche per argomento non valide");
+  if(!Array.isArray(h)||!h.every(r=>isObj(r)&&typeof r.t==="string"&&typeof r.m==="string"&&[r.c,r.n,r.s].every(Number.isFinite)))throw new Error("storico non valido");
+  return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
+    saa_hist:h.slice(0,30).map(({t,m,c,n,s})=>({t,m,c,n,s})),exported:o.exported}}
+function importProg(file){
+  const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
+  const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
+  if(file.size>PMAX){fail("il file supera 1 MB");return}
+  file.text().then(txt=>{
+    const p=parseProg(txt),e=new Date(p.exported),when=isNaN(e)?"":e.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"});
+    const nw=p.saa_wrong.filter(id=>BY_ID[id]).length,nh=p.saa_hist.length;
+    c.innerHTML=`${when?`File esportato il ${esc(when)}: `:"Contenuto del file: "}<b>${nw}</b> ${nw===1?"errore":"errori"} da ripassare, <b>${nh}</b> ${nh===1?"tentativo":"tentativi"} nello storico. I progressi di questo browser verranno <b>sostituiti</b>.<div class="row" style="margin-top:10px"><button class="btn" id="iNo">Annulla</button><button class="btn pri" id="iYes">Sostituisci</button></div>`;
+    c.classList.remove("hide");
+    $("iNo").onclick=()=>{c.classList.add("hide");progMsg("Importazione annullata.")};
+    $("iYes").onclick=()=>{for(const k in PDEF)LS.set(k,p[k]);
+      const saved=Object.keys(PDEF).every(k=>JSON.stringify(LS.get(k,null))===JSON.stringify(p[k]));
+      home();$("prog").scrollIntoView({block:"nearest"});
+      saved?progMsg("Progressi importati.","ok"):progMsg("Importazione non riuscita: il browser non consente di salvare i dati.","bad")};
+  }).catch(e=>fail(e&&e.message||"file illeggibile")).finally(()=>{$("impFile").value=""})}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const L="ABCDE";
+
+const refHTML=t=>{const x=T[t];if(!x)return"";return `<div class="ref">Topic: <b>${esc(x.n)}</b> · Course guide: ${esc(x.m)}</div><details><summary>Diagram and review notes</summary>${diag(t)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></details>`};
+
+let S=null,tick=null,view="home";
+function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classList.toggle("hide",x!==v);$("tbar").classList.toggle("hide",v!=="exam");$("tabs").classList.toggle("hide",v==="exam");
+ for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
+function home(){
+  clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
+  $("impConf").classList.add("hide");progMsg("");
+  $("bankN").textContent=B.length;resumeCard();
+  const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
+  const h=LS.get("saa_hist",[]);
+  $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
+  const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+  $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
+}
+// saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
+function build(ids,mode,saved){
+  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,done:false})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end}
+    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
+  S.inRev=false;S.seenRev=false;S.rf="a";
+  $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
+  if(mode==="exam"){if(!saved)S.end=Date.now()+EXAM_MS}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
+  $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
+  $("sub").textContent="· "+(mode==="exam"?"esame":mode==="wrong"?"ripasso errori":"pratica");
+  show("exam");render();
+  if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
+}
+/* ---------- exam in progress (docs/specs/012-exam-mode.md) ---------- */
+const EX="saa_exam",EXAM_MS=130*60000;
+function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,items:S.items.map(({id,o,sel,f})=>({id,o,sel,f}))})}
+function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
+// Returns the saved exam, or null if there is none or it no longer matches the bank.
+function loadExam(){const x=LS.get(EX,null);if(x===null)return null;
+  const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
+    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel))return false;const n=q.options.length;
+    return it.o.length===n&&new Set(it.o).size===n&&it.o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&it.sel.length<=q.answers.length&&it.sel.every(k=>it.o.includes(k))});
+  if(!ok){clearExam();return null}return x}
+const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+function resumeCard(){
+  const x=loadExam(),rc=$("resume");if(!x){rc.classList.add("hide");rc.innerHTML="";return}
+  const left=x.end-Date.now(),n=x.items.length,a=x.items.filter(i=>i.sel.length).length;
+  rc.innerHTML=`<h2>Esame in corso</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?"Riprendi esame":"Vedi risultato"}</button></div>`;
+  rc.classList.remove("hide");
+  $("resGo").onclick=()=>{const y=loadExam();if(y)build(null,"exam",y);else home()};
+  $("resDrop").onclick=()=>{$("resRow").innerHTML=`<span>Abbandonare l'esame? Le risposte andranno perse.</span><span style="flex:1"></span><button class="btn" id="resKeep">No</button><button class="btn pri" id="resYes">Sì, abbandona</button>`;
+    $("resKeep").onclick=resumeCard;$("resYes").onclick=()=>{clearExam();home()}};
+}
+function showRev(){S.inRev=true;S.seenRev=true;for(const x of["qbox","ctrl","nav"])$(x).classList.add("hide");
+  $("revw").classList.remove("hide");$("rvConf").classList.add("hide");renderRev();window.scrollTo(0,0)}
+function hideRev(){S.inRev=false;$("revw").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");render();window.scrollTo(0,0)}
+function renderRev(){
+  const n=S.items.length,un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;
+  $("rvSum").textContent=`Risposte date: ${n-un}/${n} · senza risposta: ${un} · segnate: ${fl}. Tocca una domanda per tornarci.`;
+  for(const b of $("rvF").children)b.classList.toggle("on",b.dataset.rf===S.rf);
+  const list=S.items.map((it,i)=>({it,i})).filter(({it})=>S.rf==="a"||(S.rf==="u"&&!it.sel.length)||(S.rf==="f"&&it.f));
+  $("rvList").innerHTML=list.length?list.map(({it,i})=>{const st=it.sel.length?"Risposta: "+it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", "):"Senza risposta";
+    return `<button class="rvi${it.sel.length?"":" u"}${it.f?" f":""}" data-ri="${i}" aria-label="Domanda ${i+1}: ${st}${it.f?", segnata":""}"><b>${i+1}${it.f?" ⚑":""}</b><span>${st}</span></button>`}).join("")
+    :`<p class="note">Nessuna domanda in questo filtro.</p>`;
+  saveExam()}
+function askSubmit(){
+  const un=S.items.filter(x=>!x.sel.length).length,c=$("rvConf");
+  c.innerHTML=`${un?`<b>${un}</b> ${un===1?"domanda senza risposta conta":"domande senza risposta contano"} come ${un===1?"sbagliata":"sbagliate"}. `:""}Dopo la consegna non potrai più cambiare le risposte.<div class="row" style="margin-top:10px"><button class="btn" id="rvNo">Continua la revisione</button><button class="btn pri" id="rvYes">Sì, consegna</button></div>`;
+  c.classList.remove("hide");$("rvNo").onclick=()=>c.classList.add("hide");$("rvYes").onclick=finish;c.scrollIntoView({block:"nearest"})}
+function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Riprendi o abbandona l'esame in corso prima di iniziarne uno nuovo.";$("resMsg").className="pmsg bad";$("resume").scrollIntoView({block:"nearest"});return}
+  let ids=[];for(const d of[1,2,3,4]){const pool=shuf(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)).map(q=>q.id);if(pool.length)build(shuf(pool).slice(0,n),"prac")}
+function startWrong(){const w=wrongIds();if(w.length)build(shuf(w),"wrong")}
+function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<600000);if(r<=0)finish()}
+const isRight=it=>{const a=Q(it).answers;return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
+function optsHTML(it,reveal){
+  const q=Q(it),multi=q.answers.length>1;
+  return it.o.map((k,p)=>{let c="opt"+(multi?" multi":"");
+    if(reveal){if(q.answers.includes(k))c+=" ok";else if(it.sel.includes(k))c+=" no"}else if(it.sel.includes(k))c+=" sel";
+    return `<button class="${c}" data-k="${k}" role="${multi?"checkbox":"radio"}" aria-checked="${it.sel.includes(k)}"><span class="k">${L[p]}</span><span>${esc(q.options[k])}</span></button>`}).join("");
+}
+// Readable label for a refs URL: "lambda › configuration-memory", "aws.amazon.com › lambda/pricing".
+const srcLabel=u=>{try{const x=new URL(u),p=x.pathname.split("/").filter(Boolean);
+  if(x.hostname==="docs.aws.amazon.com"&&p.length>1)return `${p[0]} › ${p[p.length-1].replace(/\.html$/,"")}`;
+  return p.length?`${x.hostname} › ${p.join("/")}`:x.hostname}catch(e){return u}};
+const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
+  return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`};
+function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${srcHTML(q)}${refHTML(q.topic)}`}
+function render(){
+  const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
+  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);
+  $("qDom").classList.toggle("hide",S.mode==="exam");  // no hints in the real exam
+  $("qTop").textContent=S.mode==="exam"?"":(T[q.topic]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
+  $("qText").textContent=q.question;
+  const rev=S.mode!=="exam"&&it.done;
+  $("opts").innerHTML=optsHTML(it,rev);
+  const e=$("exp");if(rev){e.innerHTML=expHTML(it);e.classList.remove("hide")}else e.classList.add("hide");
+  $("check").disabled=it.done||it.sel.length!==q.answers.length;setTimeout(paint,0);
+  const last=S.cur===n-1,ex=S.mode==="exam";
+  $("prev").disabled=S.cur===0;$("next").disabled=last&&!ex;$("next").textContent=last&&ex?"Revisione →":"Avanti →";
+  $("toRev").classList.toggle("hide",!(ex&&S.seenRev));
+  $("flag").classList.toggle("on",it.f);$("flag").textContent=it.f?"Segnata ✓":"Segna da rivedere";
+  $("grid").innerHTML=S.items.map((x,i)=>{let c=[];if(x.sel.length)c.push("a");if(x.f)c.push("f");if(i===S.cur)c.push("cur");if(S.mode!=="exam"&&x.done)c.push(isRight(x)?"r":"w");return `<button class="${c.join(" ")}" data-i="${i}" aria-label="Domanda ${i+1}">${i+1}</button>`}).join("");
+  $("conf").classList.add("hide");saveExam();
+}
+function pick(k){
+  const it=S.items[S.cur];if(it.done)return;const need=Q(it).answers.length;
+  if(need===1)it.sel=[k];else{if(it.sel.includes(k))it.sel=it.sel.filter(x=>x!==k);else if(it.sel.length<need)it.sel=it.sel.concat(k);else it.sel=it.sel.slice(1).concat(k)}
+  paint();saveExam();
+}
+function paint(){
+  const it=S.items[S.cur],need=Q(it).answers.length;
+  if(!it.done)for(const b of $("opts").querySelectorAll(".opt")){const on=it.sel.includes(+b.dataset.k);b.classList.toggle("sel",on);b.setAttribute("aria-checked",on)}
+  const ls=it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", ");
+  $("pickInfo").textContent=it.done?"":need>1?(it.sel.length?`Selezionate ${it.sel.length}/${need}: ${ls}`:`Scegli ${need} risposte`):(it.sel.length?`Risposta registrata: ${ls} ✓`:"Tocca una risposta");
+  $("check").disabled=it.done||it.sel.length!==need;
+  const g=$("grid").children[S.cur];if(g)g.classList.toggle("a",it.sel.length>0);
+}
+function check(){const it=S.items[S.cur];if(!it.sel.length)return;it.done=true;track([it]);render()}
+function track(items){const w=new Set(wrongIds());const st=LS.get("saa_topic",{});
+  for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it);if(ok)w.delete(it.id);else w.add(it.id);const t=Q(it).topic;st[t]=st[t]||{c:0,n:0};st[t].n++;if(ok)st[t].c++}
+  LS.set("saa_wrong",[...w]);LS.set("saa_topic",st)}
+function askFinish(){
+  if(S.mode==="exam"){showRev();return}
+  const un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;const c=$("conf");
+  c.innerHTML=`${un?`<b>${un}</b> domande senza risposta. `:""}${fl?`<b>${fl}</b> segnate da rivedere. `:""}Confermi? <div class="row" style="margin-top:10px"><button class="btn" id="cNo">Continua</button><button class="btn pri" id="cYes">Sì, consegna</button></div>`;
+  c.classList.remove("hide");$("cNo").onclick=()=>c.classList.add("hide");$("cYes").onclick=finish;
+}
+function finish(){
+  clearInterval(tick);const exam=S.mode==="exam";if(exam){track(S.items);clearExam()}
+  const used=exam?Math.min(EXAM_MS,EXAM_MS-Math.max(0,S.end-Date.now())):0;
+  const items=exam?S.items:S.items.filter(x=>x.done);
+  const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
+  $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
+  $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`+(exam?` · tempo usato ${mmss(used)}`:"");
+  $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
+  const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
+  const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
+  $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
+  if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?"Esame":S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc});LS.set("saa_hist",h.slice(0,30))}
+  S.items=items;show("res");review();
+}
+function review(){
+  const f=$("filt").value;const list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
+  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span><span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
+}
+function atlas(){
+  const cnt={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;
+  const keys=Object.keys(T);
+  $("jump").innerHTML=keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
+  $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button></div></section>`}).join("");
+}
+$("goExam").onclick=startExam;$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
+$("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
+$("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
+$("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev()};
+$("toRev").onclick=showRev;$("rvBack").onclick=hideRev;$("rvSubmit").onclick=askSubmit;
+$("rvF").onclick=e=>{const b=e.target.closest("[data-rf]");if(b){S.rf=b.dataset.rf;renderRev()}};
+$("rvList").onclick=e=>{const b=e.target.closest("[data-ri]");if(b){S.cur=+b.dataset.ri;hideRev()}};
+$("flag").onclick=()=>{const it=S.items[S.cur];it.f=!it.f;render()};
+$("check").onclick=check;
+$("grid").onclick=e=>{const b=e.target.closest("button");if(b){S.cur=+b.dataset.i;render();window.scrollTo(0,0)}};
+$("expBtn").onclick=exportProg;$("impBtn").onclick=()=>$("impFile").click();$("impFile").onchange=e=>importProg(e.target.files[0]);
+$("finish").onclick=askFinish;
+$("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
+  c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
+  c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else show("atlas")};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("keydown",e=>{if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A"].includes(e.target.tagName))return;
+  if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
+  else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
+Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json())]).then(([b,t])=>{
+  B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();
+  $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
+  $("goExam").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+}).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
+// Offline use and installation (docs/specs/008-pwa.md). Optional: without it the app works as before.
+try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
