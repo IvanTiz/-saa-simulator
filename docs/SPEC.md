@@ -60,7 +60,7 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
          "p": ["key point", "…"], "l": [["Doc title", "https://docs.aws.amazon.com/…"]] }
 ```
 Argomenti: wa, infra, iam, vpc, sgnacl, conn, ec2, ebs, s3, files, db, ddb, mon, elb, iac, cont, msg, edge, sec, dr, cost, data.
-I diagrammi sono funzioni JS in `index.html` (oggetto `DG`, chiave = argomento).
+I diagrammi sono funzioni JS in `diagrams.js` (oggetto `DG`, chiave = argomento).
 
 ### localStorage
 | Chiave | Contenuto |
@@ -94,7 +94,7 @@ Le quattro chiavi si esportano e importano come file JSON (`{app, format, export
 - [x] Quiz di 20 domande dell'utente adattato alle regole della banca; il suo stile diventa il modello per formulazione e opzioni (573 in totale). → `docs/specs/014-user-quiz.md`
 
 **Fase 2 — app**
-- [ ] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js` (ancora senza build) oppure Vite + TypeScript.
+- [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
 - [x] Modalità "esame reale": nessun indizio su dominio e argomento, pagina di revisione prima della consegna, ripresa dopo una chiusura. → `docs/specs/012-exam-mode.md`
