@@ -18,10 +18,13 @@ const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_top
 const isCount=x=>Number.isInteger(x)&&x>=0;
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 function progMsg(t,k){const m=$("progMsg");m.textContent=t;m.className="pmsg"+(k?" "+k:"")}
+// The progress file content: the same JSON is downloaded by Export and stored in the GitHub gist.
+const progText=(d=new Date())=>{const data={};for(const k in PDEF)data[k]=LS.get(k,PDEF[k]);
+  return JSON.stringify({app:PAPP,format:1,exported:d.toISOString(),data},null,1)};
 function exportProg(){
-  const d=new Date(),data={};for(const k in PDEF)data[k]=LS.get(k,PDEF[k]);
+  const d=new Date();
   const day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  const url=URL.createObjectURL(new Blob([JSON.stringify({app:PAPP,format:1,exported:d.toISOString(),data},null,1)],{type:"application/json"}));
+  const url=URL.createObjectURL(new Blob([progText(d)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download=`saa-progressi-${day}.json`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);progMsg(`File scaricato: ${a.download}`,"ok")}
 // Returns the sanitized data to store, or throws an Error with the reason (in Italian).
@@ -40,17 +43,76 @@ function importProg(file){
   const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
   const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
   if(file.size>PMAX){fail("il file supera 1 MB");return}
-  file.text().then(txt=>{
-    const p=parseProg(txt),e=new Date(p.exported),when=isNaN(e)?"":e.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"});
-    const nw=p.saa_wrong.filter(id=>BY_ID[id]).length,nh=p.saa_hist.length;
-    c.innerHTML=`${when?`File esportato il ${esc(when)}: `:"Contenuto del file: "}<b>${nw}</b> ${nw===1?"errore":"errori"} da ripassare, <b>${nh}</b> ${nh===1?"tentativo":"tentativi"} nello storico. I progressi di questo browser verranno <b>sostituiti</b>.<div class="row" style="margin-top:10px"><button class="btn" id="iNo">Annulla</button><button class="btn pri" id="iYes">Sostituisci</button></div>`;
-    c.classList.remove("hide");
-    $("iNo").onclick=()=>{c.classList.add("hide");progMsg("Importazione annullata.")};
-    $("iYes").onclick=()=>{for(const k in PDEF)LS.set(k,p[k]);
-      const saved=Object.keys(PDEF).every(k=>JSON.stringify(LS.get(k,null))===JSON.stringify(p[k]));
-      home();$("prog").scrollIntoView({block:"nearest"});
-      saved?progMsg("Progressi importati.","ok"):progMsg("Importazione non riuscita: il browser non consente di salvare i dati.","bad")};
-  }).catch(e=>fail(e&&e.message||"file illeggibile")).finally(()=>{$("impFile").value=""})}
+  file.text().then(txt=>askReplace(parseProg(txt),"File esportato","Contenuto del file"))
+    .catch(e=>fail(e&&e.message||"file illeggibile")).finally(()=>{$("impFile").value=""})}
+// Asks before replacing this browser's progress with p (from a file or from GitHub); done() runs after saving.
+function askReplace(p,src,srcNoDate,done){
+  const c=$("impConf"),e=new Date(p.exported),when=isNaN(e)?"":e.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"});
+  const nw=p.saa_wrong.filter(id=>BY_ID[id]).length,nh=p.saa_hist.length;
+  c.innerHTML=`${when?`${src} il ${esc(when)}: `:`${srcNoDate}: `}<b>${nw}</b> ${nw===1?"errore":"errori"} da ripassare, <b>${nh}</b> ${nh===1?"tentativo":"tentativi"} nello storico. I progressi di questo browser verranno <b>sostituiti</b>.<div class="row" style="margin-top:10px"><button class="btn" id="iNo">Annulla</button><button class="btn pri" id="iYes">Sostituisci</button></div>`;
+  c.classList.remove("hide");c.scrollIntoView({block:"nearest"});
+  $("iNo").onclick=()=>{c.classList.add("hide");progMsg("Importazione annullata.")};
+  $("iYes").onclick=()=>{for(const k in PDEF)LS.set(k,p[k]);
+    const saved=Object.keys(PDEF).every(k=>JSON.stringify(LS.get(k,null))===JSON.stringify(p[k]));
+    if(saved&&done)done();
+    home();$("prog").scrollIntoView({block:"nearest"});
+    saved?progMsg("Progressi importati.","ok"):progMsg("Importazione non riuscita: il browser non consente di salvare i dati.","bad")}}
+
+/* ---------- sync with a secret GitHub gist (docs/specs/016-gist-sync.md) ---------- */
+// No server: the browser calls the GitHub REST API with the user's token (Gists permission only).
+// saa_sync = {token, gist, at}: at = updated_at of the gist after this browser's last upload or download.
+// It is never exported (not in PDEF), so the token never ends up in a progress file.
+const GH="https://api.github.com",GFILE="saa-progress.json",GDESC="SAA-C03 simulator progress (saa-c03-simulator)",SK="saa_sync";
+const syncCfg=()=>{const c=LS.get(SK,null);return isObj(c)&&typeof c.token==="string"&&c.token?c:null};
+async function gh(path,token,method="GET",body){
+  let r;try{r=await fetch(GH+path,{method,cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new Error("GitHub non raggiungibile: controlla la connessione")}
+  if(!r.ok){const e=new Error(r.status===401?"token non valido o scaduto":r.status===403?"il token non ha il permesso Gists (scrittura) o hai superato il limite di richieste":r.status===404?"salvataggio non trovato su GitHub":`errore ${r.status} da GitHub`);e.status=r.status;throw e}
+  return r.json()}
+const gistFile=g=>g&&g.files&&g.files[GFILE];
+async function gistText(g,token){const f=gistFile(g);if(!f)throw new Error("il gist non contiene "+GFILE);
+  if(!f.truncated)return f.content;
+  const r=await fetch(f.raw_url,{cache:"no-store"});if(!r.ok)throw new Error(`errore ${r.status} da GitHub`);return r.text()}
+const saveCfg=c=>{LS.set(SK,c);return JSON.stringify(LS.get(SK,null))===JSON.stringify(c)};
+const fmtWhen=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})};
+function syncUI(){
+  const box=$("sync"),c=syncCfg();if(!box)return;
+  box.innerHTML=c?`<p class="note" style="margin:0 0 10px">Collegato a un gist segreto del tuo account GitHub${c.at?` · ultima sincronizzazione: ${esc(fmtWhen(c.at))}`:""}.</p>
+    <div class="row"><button class="btn" id="ghUp">Carica su GitHub</button><button class="btn" id="ghDown">Scarica da GitHub</button><button class="btn ghost" id="ghOff">Scollega</button></div>`
+   :`<p class="note" style="margin:0 0 10px">Per avere gli stessi progressi su telefono e PC senza passare file: crea su GitHub un <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">token fine-grained ↗</a> con il solo permesso <b>Gists: Read and write</b>, poi incollalo qui su ogni dispositivo. Il token resta salvato solo in questo browser.</p>
+    <div class="row"><input class="inp" type="password" id="ghTok" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Token GitHub"><button class="btn pri" id="ghOn">Collega</button></div>`;
+  if(c){$("ghUp").onclick=()=>syncRun(syncUp);$("ghDown").onclick=()=>syncRun(syncDown);
+    $("ghOff").onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}syncUI();progMsg("GitHub scollegato: il token è stato tolto da questo browser. Il gist resta nel tuo account.")}}
+  else $("ghOn").onclick=()=>syncRun(syncConnect)}
+// Runs one sync action with the buttons disabled; errors become a red message, data unchanged.
+async function syncRun(fn){
+  const bs=[...$("sync").querySelectorAll("button")];bs.forEach(b=>b.disabled=true);$("impConf").classList.add("hide");progMsg("Collegamento a GitHub…");
+  try{await fn()}catch(e){progMsg(`Sincronizzazione non riuscita: ${e&&e.message||"errore sconosciuto"}. I tuoi progressi non sono cambiati.`,"bad")}
+  finally{bs.forEach(b=>b.disabled=false)}}
+async function syncConnect(){
+  const token=$("ghTok").value.trim();if(!token)throw new Error("incolla prima il token");
+  const list=await gh("/gists?per_page=100",token);
+  const found=Array.isArray(list)&&list.find(g=>gistFile(g)&&g.description===GDESC);
+  if(found){if(!saveCfg({token,gist:found.id,at:""}))throw new Error("il browser non consente di salvare i dati");syncUI();
+    progMsg("Collegato. Su GitHub c'è già un salvataggio: tocca «Scarica da GitHub» per usarlo qui, oppure «Carica su GitHub» per sostituirlo con i progressi di questo browser.","ok");return}
+  const g=await gh("/gists",token,"POST",{description:GDESC,public:false,files:{[GFILE]:{content:progText()}}});
+  if(!saveCfg({token,gist:g.id,at:g.updated_at||""}))throw new Error("il browser non consente di salvare i dati");
+  syncUI();progMsg("Collegato: i progressi di questo browser sono stati caricati in un gist segreto.","ok")}
+async function syncUp(force){
+  const c=syncCfg();let g;
+  try{g=await gh(`/gists/${encodeURIComponent(c.gist)}`,c.token)}catch(e){if(e.status!==404)throw e}
+  // Someone uploaded from another device after this browser's last sync: ask before overwriting.
+  if(g&&!force&&g.updated_at&&g.updated_at!==c.at){const box=$("impConf");
+    box.innerHTML=`Il salvataggio su GitHub è stato aggiornato da un altro dispositivo il ${esc(fmtWhen(g.updated_at))}. Se carichi, lo <b>sostituisci</b> con i progressi di questo browser.<div class="row" style="margin-top:10px"><button class="btn" id="uNo">Annulla</button><button class="btn pri" id="uYes">Carica comunque</button></div>`;
+    box.classList.remove("hide");progMsg("");$("uNo").onclick=()=>{box.classList.add("hide");progMsg("Caricamento annullato.")};
+    $("uYes").onclick=()=>{box.classList.add("hide");syncRun(()=>syncUp(true))};return}
+  const body={files:{[GFILE]:{content:progText()}}};
+  const r=g?await gh(`/gists/${encodeURIComponent(c.gist)}`,c.token,"PATCH",body):await gh("/gists",c.token,"POST",{description:GDESC,public:false,...body});
+  saveCfg({...c,gist:r.id,at:r.updated_at||""});syncUI();progMsg("Progressi caricati su GitHub.","ok")}
+async function syncDown(){
+  const c=syncCfg(),g=await gh(`/gists/${encodeURIComponent(c.gist)}`,c.token);
+  const p=parseProg(await gistText(g,c.token));progMsg("");
+  askReplace(p,"Salvataggio su GitHub, esportato","Salvataggio su GitHub",()=>saveCfg({...c,at:g.updated_at||""}))}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -63,7 +125,7 @@ function show(v){view=v;for(const x of["home","exam","res","atlas"])$(x).classLi
  for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
-  $("impConf").classList.add("hide");progMsg("");
+  $("impConf").classList.add("hide");progMsg("");syncUI();
   $("bankN").textContent=B.length;resumeCard();
   const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;
   const h=LS.get("saa_hist",[]);

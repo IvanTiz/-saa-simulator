@@ -100,8 +100,9 @@ Le quattro chiavi si esportano e importano come file JSON (`{app, format, export
 - [x] Modalità "esame reale": nessun indizio su dominio e argomento, pagina di revisione prima della consegna, ripresa dopo una chiusura. → `docs/specs/012-exam-mode.md`
 
 **Fase 3 — team (opzionale)**
-- [ ] Backend leggero (per esempio API Gateway + Lambda + DynamoDB, oppure Amplify) per sincronizzare i progressi e vedere le statistiche del team.
-- [ ] Login con Cognito.
+- [x] Sincronizzare i progressi tra dispositivi: gist GitHub segreto letto e scritto dal browser, senza server (l'utente non ha un account AWS). → `docs/specs/016-gist-sync.md`
+- [ ] Statistiche del team: rimandate, servirebbe un backend.
+- [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
 - `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py` e `tests/exam_test.py` → OK.
