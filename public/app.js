@@ -14,9 +14,10 @@ function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong"
   for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
   LS.set("saa_wrong",out);LS.set("saa_ver",2)}
 // Progress export/import (docs/specs/009-progress-export.md). Import replaces the data, it never merges.
-const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{}};
+const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{},saa_date:""};
 const isCount=x=>Number.isInteger(x)&&x>=0;
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const isDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s));
 const ymd=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 /* ---------- per-question study state (docs/specs/018-study-tracking.md) ---------- */
 // saa_q = {id: {n, c, f, r, d}}: n answers given, c of them right, f = 1 if the first answer was right,
@@ -48,10 +49,13 @@ function parseProg(txt){
   // saa_q arrived with spec 018: files exported before it have no saa_q and are still valid.
   const q=d.saa_q===undefined?{}:d.saa_q;
   if(!isObj(q)||!Object.values(q).every(isQS))throw new Error("stato delle domande non valido");
+  // saa_date (spec 020): exam date, "" if not set; missing in older files.
+  const dt=d.saa_date===undefined?"":d.saa_date;
+  if(dt!==""&&!isDate(dt))throw new Error("data dell'esame non valida");
   const isU=u=>Array.isArray(u)&&u.length===2&&u.every(isCount)&&u[0]<=u[1];
   return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
     saa_hist:h.slice(0,30).map(({t,m,c,n,s,u})=>isU(u)?{t,m,c,n,s,u:[u[0],u[1]]}:{t,m,c,n,s}),
-    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),exported:o.exported}}
+    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),saa_date:dt,exported:o.exported}}
 function importProg(file){
   const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
   const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
@@ -147,10 +151,59 @@ function home(){
   const pc=Math.round(seen.length/(B.length||1)*100),fp=seen.length?Math.round(first/seen.length*100):0;
   $("cov").innerHTML=`<h3>Copertura della banca</h3><div class="weak"><div class="bar"><div class="l"><span>Domande viste</span><span>${seen.length}/${B.length} · ${pc}%</span></div><div class="t"><i style="width:${pc}%"></i></div></div>`
     +(seen.length?`<div class="bar"><div class="l"><span>Giuste al primo tentativo</span><span>${first}/${seen.length} · ${fp}%</span></div><div class="t"><i class="${fp<70?"lo":""}" style="width:${fp}%"></i></div></div>`:"")+`</div>`+(seen.length?`<p class="note" style="margin:6px 0 0">È l'indicatore più affidabile: una domanda già vista si ricorda. Esame e pratica propongono prima le domande che non hai ancora visto.</p>`:"");
+  ready();
   const h=LS.get("saa_hist",[]);
   $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
   const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
   $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
+}
+/* ---------- readiness panel (docs/specs/020-readiness.md) ---------- */
+// Targets with a margin over the pass mark: 720 on the linear estimate is about 69% right.
+const READY={exam:750,first:75,cov:80,topic:70,minSeen:100};
+const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+// saa_hist stores "DD/MM HH:MM" without a year: the most recent date, up to today, with that day and month.
+const histDay=t=>{const m=/^(\d\d)\/(\d\d)/.exec(t||"");if(!m)return null;const today=ymd(),y=+today.slice(0,4);
+  const s=`${y}-${m[2]}-${m[1]}`;return s>today?`${y-1}-${m[2]}-${m[1]}`:s};
+let editDate=false;
+function ready(){
+  const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds();
+  const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null;
+  const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length,unseen=B.length-seen.length;
+  const due=w.filter(id=>qs[id]?.d!==today).length;
+  const ex=h.filter(r=>r.m==="Esame").slice(0,3),avg=ex.length?Math.round(ex.reduce((a,r)=>a+r.s,0)/ex.length):null;
+  const fp=seen.length?Math.round(first/seen.length*100):null,cov=Math.round(seen.length/(B.length||1)*100);
+  const st=LS.get("saa_topic",{}),tops=Object.entries(st).filter(([k,v])=>T[k]&&isObj(v)&&v.n>=5);
+  const low=tops.filter(([,v])=>v.c/v.n<READY.topic/100).length;
+  const checks=[
+    [ex.length>=3&&avg>=READY.exam,`Media degli ultimi 3 esami ≥ ${READY.exam}`,avg===null?"nessun esame":`${avg}${ex.length<3?` · ${ex.length}/3`:""}`],
+    [seen.length>=READY.minSeen&&fp>=READY.first,`Giuste al primo tentativo ≥ ${READY.first}%`,fp===null?"–":`${fp}% su ${seen.length}`],
+    [cov>=READY.cov,`Banca vista ≥ ${READY.cov}%`,`${cov}%`],
+    [tops.length>0&&!low,`Nessun argomento sotto il ${READY.topic}%`,tops.length?`${low} sotto`:"–"]];
+  const ok=checks.filter(c=>c[0]).length;
+  // Today's plan: new questions spread over the days left (the last 3 are for review), review list, an exam every 2-3 days.
+  const doneToday=h.filter(r=>histDay(r.t)===today).reduce((a,r)=>a+(r.n|0),0);
+  const lastEx=h.find(r=>r.m==="Esame"),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
+  const final=left!==null&&left>=0&&left<=3;
+  const tgt=unseen?Math.min(80,Math.max(20,Math.ceil(unseen/Math.max(1,(left??17)-3)))):20;
+  const plan=final?[
+    [!due,w.length?`Ripassa gli errori (${due} da fare oggi)`:"Nessun errore da ripassare",""],
+    [false,"Rileggi «Tips & tricks» nella scheda Ripasso",""],
+    [false,"Niente argomenti nuovi: dormi bene la sera prima",""]]:[
+    [doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`],
+    [!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:""],
+    [gap!==null&&gap<=2,"Un esame completo ogni 2–3 giorni",gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`]];
+  const li=l=>l.map(([y,t,v])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i><span>${esc(t)}</span><span>${esc(v)}</span></li>`).join("");
+  const when=isDate(date)?new Date(date+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}):"";
+  const cd=left===null?"":left>1?`Esame tra ${left} giorni`:left===1?"Esame domani":left===0?"Esame oggi: in bocca al lupo!":"La data dell'esame è passata";
+  el.innerHTML=`<div class="rh"><h2>Pronto all'esame?</h2>${has?`<span class="note">${esc(when)}</span>`:""}</div>`
+    +(has?`<div class="row"><span class="cd" id="rdCd">${esc(cd)}</span><span style="flex:1"></span><button class="btn ghost" id="rdEdit">Cambia data</button></div>`
+     :`<div class="row"><input class="inp" type="date" id="rdDate" aria-label="Data dell'esame" value="${isDate(date)?date:""}"><button class="btn pri" id="rdSave">Salva data</button></div>
+       <p class="note" style="margin:0">Imposta la data dell'esame per il conto alla rovescia e l'obiettivo di ogni giorno.</p>`)
+    +`<p class="rv ${ok===checks.length?"pass":"fail"}" id="rdVerdict">${ok===checks.length?"Sì: tutti gli obiettivi raggiunti":`Non ancora: ${ok}/${checks.length} obiettivi`}</p>
+      <ul class="ck" id="rdChecks">${li(checks)}</ul>
+      <h3>${final?"Ultimi giorni":"Oggi"}</h3><ul class="ck" id="rdPlan">${li(plan)}</ul>`;
+  if(has)$("rdEdit").onclick=()=>{editDate=true;ready();$("rdDate").focus()};
+  else $("rdSave").onclick=()=>{const v=$("rdDate").value;if(!isDate(v)){$("rdDate").focus();return}LS.set("saa_date",v);editDate=false;ready()};
 }
 // saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
 function build(ids,mode,saved){
