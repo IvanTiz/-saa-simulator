@@ -27,6 +27,7 @@ tests/progress_test.py  test Playwright di esporta/importa progressi (file JSON)
 tests/exam_test.py      test Playwright della modalità esame (revisione, ripresa dopo ricarica, consegna)
 tests/sync_test.py      test Playwright della sincronizzazione con un gist GitHub (API simulata)
 tests/study_test.py     test Playwright di domande viste, ripasso spaziato e "Non sono sicuro" (spec 018)
+tests/ready_test.py     test Playwright del pannello "Pronto all'esame?" (spec 020)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
 ```
@@ -45,6 +46,7 @@ python3 tests/progress_test.py                     # con il server avviato
 python3 tests/exam_test.py                         # con il server avviato
 python3 tests/sync_test.py                         # con il server avviato
 python3 tests/study_test.py                        # con il server avviato
+python3 tests/ready_test.py                        # con il server avviato
 ```
 Su Windows Playwright è installato in `.venv` (escluso da git): usa `.venv/Scripts/python tests/...`.
 Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempre il server.
@@ -57,11 +59,11 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dispensa del corso** (Architecting on AWS 7.12.9): è materiale protetto da copyright, non va mai copiata nel repository. Si citano solo modulo e pagine (`"m"` in topics.json).
 - **Mobile first:** l'utente studia dal telefono (app Claude). Ogni modifica alla UI va provata con `tests/smoke_test.py` (tocco, temi chiaro e scuro). Target touch ≥ 44 px, nessuno scroll orizzontale a 360 px.
 - **Colori:** le variabili CSS usano `light-dark()` con un blocco `@supports not` di fallback per i browser più vecchi (iOS non aggiornati). Non rimuovere il fallback: senza, la selezione delle risposte diventa invisibile.
-- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
+- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`, `saa_date`), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
 - **PWA (service worker):** le modifiche a domande e app arrivano da sole agli utenti, perché `sw.js` usa network-first; non serve cambiare versione. Cambia `VERSION` in `sw.js` solo se cambi la logica del service worker. Un file nuovo che deve funzionare offline va aggiunto a `SHELL` in `sw.js` (e cambiato `VERSION`, come per `styles.css`, `app.js` e `diagrams.js` nella spec 015).
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py` e `python3 tests/study_test.py` → OK.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py` e `python3 tests/ready_test.py` → OK.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.
