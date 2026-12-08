@@ -96,6 +96,7 @@ Le cinque chiavi si esportano e importano come file JSON (`{app, format, exporte
 - [x] Rinforzo sui 14 argomenti scelti dall'utente (25 domande, 553 in totale). → `docs/specs/013-weak-topics.md`
 - [x] Quiz di 20 domande dell'utente adattato alle regole della banca; il suo stile diventa il modello per formulazione e opzioni (573 in totale). → `docs/specs/014-user-quiz.md`
 - [x] Tips & tricks dal materiale d'esame dell'utente: 13 domande, punti chiave, 5 schemi nuovi e scheda di strategia (586 in totale). → `docs/specs/017-exam-tips.md`
+- [x] 40 domande "Choose two": le risposte multiple passano da 17 a 57 (9%), 626 in totale. → `docs/specs/019-multi-response.md`
 
 **Fase 2 — app**
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
