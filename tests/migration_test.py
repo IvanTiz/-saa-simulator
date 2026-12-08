@@ -77,7 +77,7 @@ async def main() -> int:
         failures += [f"same question: page error {e}" for e in errors]
         await ctx.close()
 
-        # A wrong answer in practice stores the question id; review offers it; a right answer removes it.
+        # A wrong answer in practice stores the question id; review offers it; two right answers on different days remove it.
         ctx, page, errors = await open_app(browser, {})
         await page.tap("#goPrac")
         qid, wrong_key, right_keys = await page.evaluate("""async () => {
@@ -100,9 +100,21 @@ async def main() -> int:
         for k in right_keys:
             await page.tap(f'#opts .opt[data-k="{k}"]')
         await page.tap("#check")
+        # Spaced review (spec 018): the first right answer keeps it in the list, a second one on another day removes it.
+        stored = await page.evaluate("JSON.parse(localStorage.getItem('saa_wrong'))")
+        if stored != [qid]:
+            failures.append(f"first right answer in review: saa_wrong={stored}, expected ['{qid}']")
+        await page.evaluate(f"(() => {{const q = JSON.parse(localStorage.getItem('saa_q')); q['{qid}'].d = '2000-01-01';"
+                            "localStorage.setItem('saa_q', JSON.stringify(q))})()")
+        await page.reload()
+        await page.wait_for_function("!document.querySelector('#goPrac').disabled")
+        await page.tap("#goWrong")
+        for k in right_keys:
+            await page.tap(f'#opts .opt[data-k="{k}"]')
+        await page.tap("#check")
         stored = await page.evaluate("JSON.parse(localStorage.getItem('saa_wrong'))")
         if stored != []:
-            failures.append(f"right answer in review: saa_wrong={stored}, expected []")
+            failures.append(f"right answer on another day: saa_wrong={stored}, expected []")
         failures += [f"practice flow: page error {e}" for e in errors]
         await ctx.close()
 

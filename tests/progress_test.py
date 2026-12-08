@@ -14,16 +14,20 @@ from playwright.async_api import async_playwright
 URL = "http://localhost:8791/index.html"
 BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
 IDS = [q["id"] for q in BANK]
-KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist")
+KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q")
 
 SAMPLE = {
     "saa_ver": 2,
     "saa_wrong": [IDS[3], IDS[10], IDS[42], "q-9999"],  # q-9999: unknown id, kept but not counted
     "saa_topic": {BANK[0]["topic"]: {"c": 7, "n": 12}, "old-topic": {"c": 1, "n": 3}},
-    "saa_hist": [{"t": "05/12 21:10", "m": "Esame", "c": 50, "n": 65, "s": 792},
+    "saa_hist": [{"t": "05/12 21:10", "m": "Esame", "c": 50, "n": 65, "s": 792, "u": [30, 41]},
                  {"t": "04/12 08:02", "m": "Pratica", "c": 15, "n": 20, "s": 775}],
+    # spec 018: per-question state (answers, right, first right, review progress, day)
+    "saa_q": {IDS[3]: {"n": 2, "c": 1, "f": 0, "r": 1, "d": "2026-12-07"}, IDS[5]: {"n": 1, "c": 1, "f": 1, "r": 0, "d": ""}},
 }
-OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": []}
+OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": [], "saa_q": {}}
+# A file exported before spec 018 has no saa_q: it is still accepted and saa_q becomes empty.
+LEGACY = {k: v for k, v in SAMPLE.items() if k != "saa_q"}
 
 
 def wrap(data, **over):
@@ -124,6 +128,17 @@ async def run(failures, errors, tmp) -> None:
             failures.append("import: data lost after reload")
         await ctx.close()
 
+        # 2b. A file exported before spec 018 (no saa_q) imports and clears saa_q.
+        legacy = tmp / "legacy.json"
+        legacy.write_text(json.dumps(wrap(LEGACY)), encoding="utf-8")
+        ctx, page = await new_page(browser, SAMPLE, errors)
+        await page.set_input_files("#impFile", str(legacy))
+        await page.wait_for_selector("#impConf:not(.hide) #iYes")
+        await page.tap("#iYes")
+        if await stored(page) != {**LEGACY, "saa_q": {}}:
+            failures.append(f"legacy import: unexpected localStorage {await stored(page)}")
+        await ctx.close()
+
         # 3. Invalid files are rejected and leave the data unchanged.
         bad = {
             "not-json": "{not json",
@@ -133,6 +148,7 @@ async def run(failures, errors, tmp) -> None:
             "wrong-ints": json.dumps(wrap({**SAMPLE, "saa_wrong": [3, 10]})),
             "c-gt-n": json.dumps(wrap({**SAMPLE, "saa_topic": {"s3": {"c": 5, "n": 2}}})),
             "hist-bad": json.dumps(wrap({**SAMPLE, "saa_hist": [{"t": "x", "m": "Esame", "c": "50", "n": 65, "s": 1}]})),
+            "q-bad": json.dumps(wrap({**SAMPLE, "saa_q": {IDS[0]: {"n": 1, "c": 2, "f": 0, "r": 0, "d": ""}}})),
             "too-big": json.dumps(wrap(SAMPLE, pad="x" * 1_100_000)),
         }
         ctx, page = await new_page(browser, OTHER, errors)
