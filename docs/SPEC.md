@@ -32,7 +32,8 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - Barre per dominio (rosse sotto il 70%), argomenti da ripassare di quel tentativo, revisione filtrabile (sbagliate / segnate / tutte) con le spiegazioni.
 
 **Ripasso**
-- 22 schede (una per argomento): diagramma SVG (16 argomenti ne hanno uno), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
+- Scheda "Tips & tricks d'esame" (spec 017): metodo dei tre giri, lettura delle domande, tabella keyword → answer.
+- 22 schede (una per argomento): diagramma SVG (17 argomenti ne hanno uno; s3, ddb, iam ed ec2 ne hanno due), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
 
 ## 4. Modello dati
 ### bank.json
@@ -92,6 +93,7 @@ Le quattro chiavi si esportano e importano come file JSON (`{app, format, export
 - [x] Rileggere tutta la banca (528 domande): nessuna risposta errata, 6 domande sostituite o corrette, 41 scenari riscritti. → `docs/specs/011-bank-review.md`
 - [x] Rinforzo sui 14 argomenti scelti dall'utente (25 domande, 553 in totale). → `docs/specs/013-weak-topics.md`
 - [x] Quiz di 20 domande dell'utente adattato alle regole della banca; il suo stile diventa il modello per formulazione e opzioni (573 in totale). → `docs/specs/014-user-quiz.md`
+- [x] Tips & tricks dal materiale d'esame dell'utente: 13 domande, punti chiave, 5 schemi nuovi e scheda di strategia (586 in totale). → `docs/specs/017-exam-tips.md`
 
 **Fase 2 — app**
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`

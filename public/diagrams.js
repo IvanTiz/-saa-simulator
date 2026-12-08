@@ -55,4 +55,36 @@ data:()=>{let b="";const r1=[["Sources","IoT, app, log",20],["Kinesis / Firehose
  r1.forEach(([t,s,x])=>{b+=Bx(x,30,170,56,t,s)});r2.forEach(([t,s,x])=>{b+=Bx(x,140,170,56,t,s)});
  b+=A(190,58,235,58)+A(405,58,450,58)+A(535,86,535,140)+A(450,168,405,168)+A(235,168,190,168);return SV(640,220,b,"Analytics pipeline on AWS")}
 };
-export const diag=t=>DG[t]?`<div class="dg">${DG[t]()}</div>`:"";
+// Spec 017: EBS volume types, and a second diagram for s3, ddb, iam and ec2 (MORE).
+DG.ebs=()=>{const r=[["gp3","SSD · 3,000 IOPS baseline at any size","80,000","64 TiB"],["gp2","SSD · 3 IOPS per GiB, burst","16,000","16 TiB"],["io2 Block Express","SSD · critical DBs · Multi-Attach","256,000","64 TiB"],["io1","SSD · Provisioned IOPS · Multi-Attach","64,000","16 TiB"],["st1","HDD · sequential throughput","500","16 TiB"],["sc1","HDD · cold data, lowest cost","250","16 TiB"]];
+ let b=X(30,20,"Volume type","s","start")+X(210,20,"Use","s","start")+X(470,20,"Max IOPS","s","start")+X(560,20,"Max size","s","start");
+ r.forEach((v,i)=>{const y=30+i*37;b+=R(20,y,175,30,i===0||i===2?"h":"b")+X(32,y+20,v[0],i===0||i===2?"w":"t","start")+X(210,y+20,v[1],"s","start")+X(470,y+20,v[2],"","start")+X(560,y+20,v[3],"","start")});
+ b+=X(20,264,"Multi-Attach: io1/io2 only · up to 16 Nitro instances · same AZ as the volume","s","start")+X(20,284,"HDD volumes (st1, sc1) cannot be boot volumes · an EBS volume lives in one AZ","s","start");
+ return SV(640,296,b,"EBS volume types")};
+const MORE={
+s3:()=>{let b=X(20,22,"S3 Intelligent-Tiering: automatic moves after consecutive days without access","t","start");
+ [["Frequent Access","new objects","h"],["Infrequent Access","after 30 days","b"],["Archive Instant","after 90 days","b"],["Archive tiers","opt-in · restore","o"]].forEach(([t,s,c],i)=>{const x=20+i*155;b+=Bx(x,40,140,60,t,s,c);if(i)b+=A(x-15,70,x,70)});
+ b+=A(245,100,245,132,"")+A(400,100,400,132,"")+P("M555 100 V132 H90 V102")+X(320,152,"A read moves the object back to Frequent Access (archive tiers: restore first)","s");
+ b+=X(320,180,"Automatic tiers: milliseconds, no retrieval fees · small monitoring fee per object","s")+X(320,200,"Objects under 128 KB are not monitored and always stay in Frequent Access","s");
+ return SV(640,214,b,"S3 Intelligent-Tiering access tiers")},
+ddb:()=>{let b=X(20,22,"Table · composite primary key","t","start");
+ [["PlayerId","partition key"],["GameTitle","sort key"],["TopScore",""],["Wins",""]].forEach(([c,s],i)=>{const x=20+i*150;b+=R(x,34,140,40,i<2?"h":"b")+X(x+70,s?51:59,c,i<2?"w":"t")+(s?X(x+70,67,s,"w"):"")});
+ [["p-101","Galaxy Run","8,450","12"],["p-207","Galaxy Run","9,120","30"]].forEach((r,j)=>r.forEach((v,i)=>{const x=20+i*150,y=80+j*34;b+=R(x,y,140,28)+X(x+70,y+19,v)}));
+ b+=A(170,148,170,180)+X(182,168,"to query one game across all players","s","start");
+ b+=X(20,202,"Global secondary index (can be added any time)","t","start");
+ [["GameTitle","partition key"],["TopScore","sort key ↓"],["PlayerId","projected"]].forEach(([c,s],i)=>{const x=20+i*150;b+=R(x,212,140,40,i<2?"h":"b")+X(x+70,229,c,i<2?"w":"t")+X(x+70,245,s,i<2?"w":"s")});
+ b+=X(480,229,"Query, descending,","s","start")+X(480,245,"Limit 10 = leaderboard","s","start");
+ return SV(640,266,b,"DynamoDB composite primary key and a global secondary index")},
+iam:()=>{let b=X(320,22,"Effective permissions = identity-based policy ∩ permissions boundary","t")+`<circle cx="240" cy="152" r="115" class="o"/><circle cx="400" cy="152" r="115" class="o"/>`;
+ b+=X(190,122,"Identity policy","t")+X(190,142,"s3:* · ec2:*","s")+X(190,184,"ec2 → denied","s");
+ b+=X(450,122,"Boundary","t")+X(450,142,"s3:* · cloudwatch:*","s")+X(450,184,"cloudwatch → denied","s");
+ b+=X(320,148,"s3:*","t")+X(320,166,"allowed","s")+X(320,288,"A boundary never grants permissions on its own · an explicit deny always wins","s");
+ return SV(640,298,b,"Permissions boundary intersection")},
+ec2:()=>{let b="";[["Cluster","one AZ · lowest latency","HPC, tightly coupled"],["Spread","1 instance per rack · max 7/AZ","few critical instances"],["Partition","partitions on separate racks","Kafka, Cassandra, HDFS"]].forEach(([t,s,u],i)=>{const x=20+i*205;b+=R(x,10,190,140,"o")+X(x+95,32,t,"t");
+  if(i===0)for(let k=0;k<6;k++)b+=R(x+35+(k%3)*42,50+Math.floor(k/3)*44,36,36,"h");
+  if(i===1)for(let k=0;k<3;k++)b+=R(x+15+k*58,48,50,88)+R(x+25+k*58,76,30,30,"h");
+  if(i===2)for(let k=0;k<3;k++){b+=R(x+15+k*58,48,50,88);for(let m=0;m<3;m++)b+=R(x+22+k*58,55+m*26,36,20,"h")}
+  b+=X(x+95,172,s,"s")+X(x+95,190,u,"t")});
+ return SV(640,200,b,"EC2 placement groups")}
+};
+export const diag=t=>DG[t]?`<div class="dg">${DG[t]()}${MORE[t]?MORE[t]():""}</div>`:"";

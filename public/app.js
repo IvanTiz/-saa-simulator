@@ -262,7 +262,7 @@ function review(){
 function atlas(){
   const cnt={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;
   const keys=Object.keys(T);
-  $("jump").innerHTML=keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
+  $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
   $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button></div></section>`}).join("");
 }
 $("goExam").onclick=startExam;$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;

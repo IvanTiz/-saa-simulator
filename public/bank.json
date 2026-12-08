@@ -11599,5 +11599,277 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
   ],
   "updated": "2026-12-06"
+ },
+ {
+  "id": "q-0574",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A media company stores 300 TB of video clips in S3 Intelligent-Tiering. Most clips are popular for a few weeks and then ignored for months. Some old clips suddenly become popular again when a related news story breaks, and editors must open them at once. The archive tiers of Intelligent-Tiering were never activated. What happens when a clip that nobody has read for 100 days is requested again?",
+  "options": [
+   "It is served in milliseconds, with no retrieval fee, and moves back to Frequent Access",
+   "It must be restored first, which takes 3 to 5 hours and adds a per-GB retrieval fee",
+   "It is served in milliseconds, but a per-GB retrieval fee applies as in S3 Standard-IA",
+   "It is served in milliseconds and then stays billed at the Archive Instant Access rate"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Without the optional archive tiers, S3 Intelligent-Tiering moves an object to the Infrequent Access tier after 30 consecutive days without access and to the Archive Instant Access tier after 90 days; all three tiers serve data in milliseconds. When the object is read, it moves back to the Frequent Access tier, and Intelligent-Tiering charges no retrieval fees (only a small monitoring and automation fee per object). A restore of hours happens only in the optional Archive Access and Deep Archive Access tiers, which must be activated. A per-GB retrieval fee is a feature of S3 Standard-IA, not of Intelligent-Tiering. The object does not stay in Archive Instant Access after it is read.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0575",
+  "domain": 2,
+  "topic": "s3",
+  "question": "A law firm runs a document management application on Amazon EC2 instances in an Auto Scaling group across three Availability Zones. Every instance must read the same documents. Each document is requested several times per month and must be returned immediately. Today the documents sit on one Amazon EBS volume attached to a single instance. The document store must stay available if an Availability Zone fails. Which solution should the architect choose?",
+  "options": [
+   "Move the documents to an S3 bucket in the S3 Standard storage class",
+   "Move the documents to an S3 bucket in S3 Glacier Flexible Retrieval",
+   "Copy EBS snapshots every hour and restore them as volumes in each AZ",
+   "Enable EBS Multi-Attach on the volume and attach it to all instances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "S3 Standard stores objects redundantly across at least three Availability Zones, is reachable from instances in every AZ and returns objects in milliseconds, so it meets both the availability and the 'returned immediately' requirements. S3 Glacier Flexible Retrieval needs a restore of minutes to hours before an object can be read, so documents are not returned immediately. Hourly snapshots restored as new volumes leave each copy up to an hour stale and do not give one shared, consistent store. EBS Multi-Attach works only for io1 and io2 volumes, only with instances in the same Availability Zone as the volume, so it cannot serve three AZs or survive the loss of that AZ.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0576",
+  "domain": 3,
+  "topic": "ddb",
+  "question": "A mobile game stores scores in an Amazon DynamoDB table. The partition key is PlayerId and the sort key is GameTitle, and each item also holds a TopScore attribute. The application already reads all the scores of one player quickly. A new leaderboard must show the ten highest scores for a given game across all players, with low latency and without reading the whole table. What should the architect do?",
+  "options": [
+   "Add a global secondary index with GameTitle as partition key and TopScore as sort key",
+   "Add a local secondary index to the existing table with TopScore as the index sort key",
+   "Run a Scan with a filter expression on GameTitle and sort the results in the app code",
+   "Put a DAX cluster in front of the table so that a Query on GameTitle returns faster"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A global secondary index can use a different partition key from the table: with GameTitle as partition key and TopScore as sort key, one Query on the index (descending, limit 10) returns the leaderboard of a game without reading other items, and the index can be added to an existing table. A local secondary index keeps the table's partition key (PlayerId), so it still groups data by player, and it can only be created together with the table. A Scan reads the whole table and filters afterwards, which is slow and consumes capacity for every item. DAX caches reads but does not change which queries are possible: a Query still needs the table's partition key, PlayerId.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0577",
+  "domain": 4,
+  "topic": "ddb",
+  "question": "A food delivery company is building an order-tracking service. Courier apps send a GPS position every few seconds, and customers check their orders as often as they like. Traffic ranges from a few hundred orders on quiet days to millions during national holidays. Orders must be searchable by order ID, customer ID and courier ID. Tracking data is useless after 30 days. Which design has the LOWEST total cost of ownership?",
+  "options": [
+   "DynamoDB in on-demand mode with global secondary indexes and TTL on each item",
+   "DynamoDB in on-demand mode with a nightly Lambda job that deletes old items",
+   "Amazon RDS for MySQL Reserved Instance with Provisioned IOPS and three indexes",
+   "Amazon RDS for MySQL On-Demand with Provisioned IOPS raised by hand at peaks"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "DynamoDB handles a very high rate of small writes and key lookups; on-demand mode follows traffic from quiet days to holiday peaks without capacity planning, global secondary indexes allow lookups by customer ID and courier ID, and Time to Live deletes expired items automatically without consuming write throughput. A nightly Lambda job that deletes items also works, but each delete consumes write capacity and adds code to maintain. Both RDS options must be sized and paid for the holiday peak (or changed by hand), and a Reserved Instance commits to capacity that sits idle on quiet days, so their total cost of ownership is higher.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0578",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A web application runs in an Auto Scaling group across two Availability Zones and uses the default termination policy. AZ a has five instances and AZ b has three. All instances were launched from the same version of the same launch template, and none has scale-in protection. A CloudWatch alarm now triggers a scale-in of one instance. Which instance does Amazon EC2 Auto Scaling terminate?",
+  "options": [
+   "An instance in AZ a, the one closest to the next billing hour",
+   "The instance with the oldest launch time, in whichever AZ it runs",
+   "An instance chosen at random among all eight running instances",
+   "An instance in AZ b, the zone that has the fewest running instances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The default termination policy first keeps the Availability Zones balanced: it picks the AZ with the most instances that are not protected from scale in (AZ a). Inside that AZ it looks at the allocation strategy and then at instances that use an older launch template or launch configuration; since all instances share the same template version, it terminates the instance closest to the next billing hour, and only if there is still a tie does it choose at random. Terminating the oldest instance is a separate policy (OldestInstance), not the default. Removing an instance from AZ b would make the group even more unbalanced.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-termination-policies.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0579",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A developer's IAM role has an identity-based policy that allows all Amazon S3 and Amazon EC2 actions. The security team attaches a permissions boundary to the role that allows all Amazon S3 and Amazon CloudWatch actions. No SCP, resource-based policy or session policy affects the role. The developer then tries to read a CloudWatch metric, upload an S3 object and start an EC2 instance. Which requests succeed?",
+  "options": [
+   "Only the S3 upload, because both policies allow it",
+   "The S3 upload and the CloudWatch read, since the boundary allows both",
+   "The S3 upload and the EC2 start, since the identity policy allows both",
+   "All three, because the boundary adds to the identity policy permissions"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A permissions boundary sets the maximum permissions of a role but never grants permissions on its own: the effective permissions are the intersection of the identity-based policy and the boundary. Only S3 actions are allowed by both, so only the upload succeeds. The CloudWatch read is allowed by the boundary but not by the identity-based policy, so it is implicitly denied. The EC2 start is allowed by the identity-based policy but is outside the boundary. A boundary never adds permissions to the identity-based policy.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0580",
+  "domain": 1,
+  "topic": "iam",
+  "question": "An administrator writes a bucket policy for a bucket named reports-archive to let a partner AWS account upload objects. The policy has one statement with Effect Allow, Action s3:PutObject and Resource arn:aws:s3:::reports-archive/*. When the administrator saves the policy, Amazon S3 rejects it with a policy error. The administrator must keep access limited to uploads by the partner. How should the administrator fix the policy?",
+  "options": [
+   "Add a Principal element that names the partner account",
+   "Replace the Resource element with a NotResource element",
+   "Change the Action element from s3:PutObject to s3:*",
+   "Remove the /* suffix so the Resource is the bucket ARN"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A bucket policy is a resource-based policy, and every resource-based policy must state who receives the permissions in a Principal element; without it Amazon S3 rejects the policy. Adding the partner account as Principal fixes the error and keeps the permission limited to s3:PutObject. NotResource would grant the upload on every resource except this bucket's objects, the opposite of the goal. s3:* still lacks a Principal and would grant far more than uploads. PutObject applies to objects, so the Resource must keep the /* suffix.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0581",
+  "domain": 1,
+  "topic": "conn",
+  "question": "A healthcare application runs on Amazon EC2 instances in private subnets that have no internet gateway and no NAT gateway. The application must publish messages that contain patient data to an Amazon SNS topic in the same Region. The security team requires that this traffic never crosses the public internet and that no instance becomes reachable from outside the VPC. Which solution is the MOST secure?",
+  "options": [
+   "Create an interface VPC endpoint for Amazon SNS in the private subnets",
+   "Add a NAT gateway in a public subnet and route the subnets through it",
+   "Create a gateway VPC endpoint for SNS and add it to the route tables",
+   "Run a proxy instance in a public subnet that forwards calls to SNS"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An interface VPC endpoint (AWS PrivateLink) for Amazon SNS places network interfaces with private IP addresses in the subnets, so the instances call SNS without an internet gateway or NAT gateway and the traffic stays on the AWS network; an endpoint policy can also limit which topics are reachable. A NAT gateway sends the traffic to the public SNS endpoint over the internet. Gateway endpoints exist only for Amazon S3 and DynamoDB, not for SNS. A proxy in a public subnet is reachable from the internet, adds an instance to patch and still uses the public endpoint.",
+  "refs": [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-internetwork-traffic-privacy.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0582",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A photo editing service runs workers on Amazon EC2. Users upload photos to Amazon S3, and a job message is then sent to Amazon SQS. The service has two plans. Jobs from paying customers must always be processed before jobs from free users. Free jobs must still run whenever no paid jobs are waiting. Which design meets these requirements?",
+  "options": [
+   "Use two standard queues and have the workers poll the paid queue first",
+   "Use one FIFO queue with a separate message group ID for the paid jobs",
+   "Use one standard queue with a 60-second delay on free-user messages",
+   "Use two FIFO queues with long polling enabled on the paid queue only"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon SQS has no message priority, so the usual pattern is one queue per priority: the workers read the paid queue first and read the free queue only when the paid queue is empty. A FIFO message group keeps order inside the group, but consumers receive messages from all groups, so paid jobs are not served first. A delay only postpones free jobs by 60 seconds; when many paid jobs arrive, free jobs still compete with them. Long or short polling changes how the workers wait for messages, not which queue is served first.",
+  "refs": [
+   "https://aws.amazon.com/sqs/faqs/",
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0583",
+  "domain": 3,
+  "topic": "msg",
+  "question": "A web application runs on Amazon EC2 instances behind an Application Load Balancer. Users can request custom reports of historical sales data, and each report takes up to 5 minutes to build. While reports are being built, the open requests tie up the web servers' connections, and other users see slow pages and timeouts. Which change makes the application MOST responsive?",
+  "options": [
+   "Send report requests to an SQS queue processed by Lambda and store reports in S3",
+   "Increase the ALB idle timeout to 10 minutes so that long requests can complete",
+   "Raise the client-side request timeout in the browser code to 10 minutes",
+   "Move the web servers to larger instance types and enable sticky sessions"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Decoupling the slow work makes the web tier responsive: the web server only puts a message in an Amazon SQS queue and answers at once, a Lambda function consumes the queue and builds the report (5 minutes is within the Lambda timeout), and the result is stored in Amazon S3 for the user to download. A longer ALB idle timeout or a longer client timeout lets the long requests finish, but they still hold the web servers' connections and slow down other users. Larger instances only postpone the problem, and sticky sessions do not shorten any request.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html",
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0584",
+  "domain": 2,
+  "topic": "files",
+  "question": "A video transcoding application runs on Amazon EC2 instances in an Auto Scaling group that spans two Availability Zones. Depending on load, between 10 and 40 Linux instances run at the same time. Every instance must mount the same 80 GB folder and both read and write files in it. The folder must remain available if one Availability Zone fails. Which storage meets these requirements?",
+  "options": [
+   "An Amazon EFS file system mounted on all instances",
+   "One io2 EBS volume with Multi-Attach on all instances",
+   "An S3 bucket accessed through S3 API calls in the code",
+   "Instance store volumes kept in sync by a cron job"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EFS is an NFS file system that thousands of Linux instances in multiple Availability Zones can mount at the same time with read and write access, and its regional storage survives the loss of an AZ. EBS Multi-Attach works only with io1 and io2 volumes, attaches a volume to at most 16 Nitro instances, and only in the same Availability Zone as the volume. An S3 bucket used through API calls is not a mounted folder, so the application would have to be rewritten. Instance store is ephemeral and a cron-based copy cannot give a consistent shared folder.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0585",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A Well-Architected review finds that a public-facing website runs on the same Amazon EC2 instance as a self-managed Microsoft Active Directory domain controller. Several AWS workloads already join this directory. The company wants to improve security and reduce the time that the IT team spends patching, monitoring and backing up the domain controller. What should the solutions architect recommend?",
+  "options": [
+   "Move the directory to AWS Managed Microsoft AD and remove AD from the web server",
+   "Create an AD Connector that proxies requests to the domain controller on the web server",
+   "Reinstall Active Directory on a second EC2 instance in the same public subnet",
+   "Federate IAM Identity Center with the domain controller and restrict its security group"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Managed Microsoft AD runs real Microsoft Active Directory domain controllers in two Availability Zones, and AWS handles patching, monitoring, replication and snapshots, so the IT team's work drops; removing AD from the web server takes the domain controller off a public-facing host. AD Connector only proxies requests, so the domain controller would stay on the exposed web server. A second self-managed instance in a public subnet keeps all the operational work and remains exposed. Federation with IAM Identity Center changes how users sign in to AWS but leaves the domain controller on the web server.",
+  "refs": [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html",
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+  ],
+  "updated": "2026-12-08"
+ },
+ {
+  "id": "q-0586",
+  "domain": 1,
+  "topic": "conn",
+  "question": "An application on Amazon EC2 instances in private subnets reads and writes an Amazon DynamoDB table in the same Region. A new security policy states that this traffic must stay on the AWS network. It also states that the instances may reach only the application's own table, never other DynamoDB tables in the account, even if an IAM policy is too broad. Which solution meets the requirement?",
+  "options": [
+   "A gateway VPC endpoint for DynamoDB with an endpoint policy for that table",
+   "A NAT gateway in a public subnet with a route from the private subnets",
+   "A network ACL on the DynamoDB table that allows only the private subnets",
+   "DynamoDB encryption at rest with a customer managed AWS KMS key"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A gateway VPC endpoint for DynamoDB adds a route so that traffic from the private subnets reaches DynamoDB over the AWS network, and its endpoint policy can allow only the application's table, which limits access even when an IAM policy is too broad (defense in depth). A NAT gateway sends traffic to the public endpoint over the internet and restricts no tables. Network ACLs are attached to subnets, not to DynamoDB tables. Encryption at rest protects stored data but does not control the network path or which tables can be reached.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
+  ],
+  "updated": "2026-12-08"
  }
 ]
