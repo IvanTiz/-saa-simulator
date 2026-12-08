@@ -64,7 +64,7 @@ async def main() -> int:
         # 2b. The app files split out of index.html (spec 015) are in the offline cache
         missing = await page.evaluate("""async () => {
             const keys = await caches.keys(); const c = await caches.open(keys[0]); const out = [];
-            for (const f of ['index.html', 'styles.css', 'app.js', 'diagrams.js'])
+            for (const f of ['index.html', 'styles.css', 'app.js', 'diagrams.js', 'cards.json'])
                 if (!(await c.match(f))) out.push(f);
             return out;
         }""")

@@ -20,6 +20,7 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - Riquadro con i numeri dell'esame e la dimensione della banca.
 - **Esame completo:** 65 domande (prima quelle mai viste, spec 018), timer (rosso sotto i 10 minuti, consegna automatica a 0), domande da segnare, navigatore a griglia, consegna con conferma.
 - **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, i link "Fonte" alla documentazione AWS della domanda (spec 004; anche nella revisione dell'esame e nel ripasso), argomento, pagine della dispensa e il riquadro "Diagram and review notes".
+- **Flashcard** (spec 021): 128 carte requisito → servizio, giri da 20 con le carte da rivedere per prime, filtro per argomento.
 - **Ripassa errori:** domande sbagliate e quelle giuste ma "non sicure"; una domanda esce dopo 2 risposte giuste e sicure in giorni diversi (spec 018).
 - **Copertura della banca:** domande viste e percentuale di giuste al primo tentativo (spec 018).
 - **Argomenti da ripassare:** i 5 argomenti con la percentuale più bassa (minimo 3 risposte).
@@ -73,9 +74,10 @@ I diagrammi sono funzioni JS in `diagrams.js` (oggetto `DG`, chiave = argomento)
 | `saa_ver` | versione del formato dei dati locali; `2` = `saa_wrong` con id. Senza, all'avvio gli indici della v1 vengono convertiti in id |
 | `saa_topic` | `{topic: {c, n}}` corrette / risposte per argomento |
 | `saa_date` | data dell'esame `YYYY-MM-DD`, `""` se non impostata (spec 020) |
+| `saa_cards` | `{id: box}` flashcard: 0 da rivedere, 1–3 sapute di fila (spec 021) |
 | `saa_q` | `{id: {n, c, f, r, d}}` stato per domanda: risposte, giuste, prima giusta, passi di ripasso, giorno (spec 018) |
 
-Le sei chiavi si esportano e importano come file JSON (`{app, format, exported, data}`), vedi `docs/specs/009-progress-export.md`. L'import sostituisce i dati, non li fonde.
+Le sette chiavi si esportano e importano come file JSON (`{app, format, exported, data}`), vedi `docs/specs/009-progress-export.md`. L'import sostituisce i dati, non li fonde.
 
 ## 5. Problemi noti
 1. ~~La risposta corretta era spesso la più lunga (in 169 domande su 260; 75 casi estremi): la lunghezza tradiva la risposta.~~ Risolto con la spec 002: zero WARN di lunghezza, giusta più lunga nel 21% delle domande, regole R1–R4 in `validate.py`.
@@ -104,6 +106,7 @@ Le sei chiavi si esportano e importano come file JSON (`{app, format, exported, 
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Flashcard requisito → servizio (128 carte in `cards.json`). → `docs/specs/021-flashcards.md`
 - [x] Pannello "Pronto all'esame?": data, obiettivi, piano del giorno. → `docs/specs/020-readiness.md`
 - [x] Domande viste, ripasso spaziato e "Non sono sicuro". → `docs/specs/018-study-tracking.md`
 - [x] Modalità "esame reale": nessun indizio su dominio e argomento, pagina di revisione prima della consegna, ripresa dopo una chiusura. → `docs/specs/012-exam-mode.md`
@@ -114,6 +117,6 @@ Le sei chiavi si esportano e importano come file JSON (`{app, format, exported, 
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py` e `tests/ready_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py` e `tests/flashcard_test.py` → OK.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.

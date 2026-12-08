@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 URL = "http://localhost:8791/index.html"
 BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
 IDS = [q["id"] for q in BANK]
-KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date")
+KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_cards")
 
 SAMPLE = {
     "saa_ver": 2,
@@ -25,10 +25,11 @@ SAMPLE = {
     # spec 018: per-question state (answers, right, first right, review progress, day)
     "saa_q": {IDS[3]: {"n": 2, "c": 1, "f": 0, "r": 1, "d": "2026-12-07"}, IDS[5]: {"n": 1, "c": 1, "f": 1, "r": 0, "d": ""}},
     "saa_date": "2026-12-29",  # spec 020: exam date
+    "saa_cards": {"c-001": 0, "c-002": 3},  # spec 021: flashcard boxes
 }
-OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": [], "saa_q": {}, "saa_date": ""}
+OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": [], "saa_q": {}, "saa_date": "", "saa_cards": {}}
 # A file exported before spec 018 has no saa_q (nor saa_date, spec 020): it is still accepted, they become empty.
-LEGACY = {k: v for k, v in SAMPLE.items() if k not in ("saa_q", "saa_date")}
+LEGACY = {k: v for k, v in SAMPLE.items() if k not in ("saa_q", "saa_date", "saa_cards")}
 
 
 def wrap(data, **over):
@@ -136,7 +137,7 @@ async def run(failures, errors, tmp) -> None:
         await page.set_input_files("#impFile", str(legacy))
         await page.wait_for_selector("#impConf:not(.hide) #iYes")
         await page.tap("#iYes")
-        if await stored(page) != {**LEGACY, "saa_q": {}, "saa_date": ""}:
+        if await stored(page) != {**LEGACY, "saa_q": {}, "saa_date": "", "saa_cards": {}}:
             failures.append(f"legacy import: unexpected localStorage {await stored(page)}")
         await ctx.close()
 
@@ -151,6 +152,7 @@ async def run(failures, errors, tmp) -> None:
             "hist-bad": json.dumps(wrap({**SAMPLE, "saa_hist": [{"t": "x", "m": "Esame", "c": "50", "n": 65, "s": 1}]})),
             "q-bad": json.dumps(wrap({**SAMPLE, "saa_q": {IDS[0]: {"n": 1, "c": 2, "f": 0, "r": 0, "d": ""}}})),
             "date-bad": json.dumps(wrap({**SAMPLE, "saa_date": "29/12/2026"})),
+            "cards-bad": json.dumps(wrap({**SAMPLE, "saa_cards": {"c-001": 7}})),
             "too-big": json.dumps(wrap(SAMPLE, pad="x" * 1_100_000)),
         }
         ctx, page = await new_page(browser, OTHER, errors)
