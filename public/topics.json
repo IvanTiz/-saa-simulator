@@ -31,7 +31,8 @@
 "Local Zones: compute close to large cities for single-digit millisecond latency.",
 "Edge locations: CloudFront, Route 53, Global Accelerator, Shield, WAF.",
 "Outposts: AWS infrastructure in your own data center, extending a VPC from the parent Region.",
-"Wavelength: compute inside carrier 5G networks."
+"Wavelength: compute inside carrier 5G networks.",
+"Local Zone = run EC2 and other services close to users (low latency, local processing). Edge location = cache content and route DNS (CloudFront, Route 53), no EC2."
 ],
 "l": [
 [
@@ -55,7 +56,8 @@
 "Roles = temporary credentials (STS): EC2 instance profiles, cross-account access, federation.",
 "IAM Identity Center for workforce access to many accounts; Amazon Cognito for application users.",
 "Root user: MFA, no access keys, use only for the few tasks that require it.",
-"IAM credential report: all users with the status of passwords, access keys and MFA. AD Connector: redirects directory requests to on-premises AD, caches nothing in the cloud."
+"IAM credential report: all users with the status of passwords, access keys and MFA. AD Connector: redirects directory requests to on-premises AD, caches nothing in the cloud.",
+"Defense in depth for S3: IAM policy on the role (identity-based) + VPC endpoint policy + bucket policy (resource-based); an explicit deny in any layer blocks the request."
 ],
 "l": [
 [
@@ -132,7 +134,8 @@
 "VPC peering: one-to-one, not transitive, no overlapping CIDRs, works cross-account and cross-Region.",
 "Transit Gateway: transitive hub-and-spoke for VPCs, VPN and Direct Connect; TGW route tables provide isolation.",
 "Site-to-Site VPN: IPsec over the internet, ready in minutes. Direct Connect: dedicated link, weeks to provision, not encrypted by default (VPN over DX or MACsec).",
-"Inter-AZ data transfer is charged; same-AZ traffic over private IPs is free."
+"Inter-AZ data transfer is charged; same-AZ traffic over private IPs is free.",
+"Exam keywords: 'private subnet, MOST secure, traffic must not leave the AWS network' → VPC endpoint (gateway for S3/DynamoDB, interface for SNS, SQS, KMS…), not a NAT gateway or a proxy."
 ],
 "l": [
 [
@@ -207,7 +210,9 @@
 "Replication CRR/SRR; lifecycle rules transition and expire objects and abort incomplete multipart uploads.",
 "Performance: multipart upload from 100 MB, Transfer Acceleration for distant uploads, parallel requests across prefixes.",
 "Costs: storage, requests and retrievals, data transfer out; Requester Pays; S3 Storage Lens.",
-"CORS: lets browser apps loaded from one domain call the bucket from another domain; allow only the needed origins."
+"CORS: lets browser apps loaded from one domain call the bucket from another domain; allow only the needed origins.",
+"Intelligent-Tiering: Frequent Access → Infrequent Access after 30 days without access → Archive Instant Access after 90 days (automatic, all in milliseconds). Optional Archive Access (90+ days) and Deep Archive Access (180+ days) need a restore. A read moves the object back to Frequent Access; no retrieval fees, a small monitoring fee per object; objects under 128 KB are not monitored and stay in Frequent Access.",
+"Exam trap: 'returned immediately' or 'milliseconds' rules out Glacier Flexible Retrieval and Glacier Deep Archive; 'unknown or changing access patterns' points to Intelligent-Tiering."
 ],
 "l": [
 [
@@ -234,7 +239,8 @@
 "DataSync: scheduled, verified online transfers from NFS/SMB/HDFS to S3, EFS or FSx.",
 "Transfer Family: managed SFTP/FTPS into S3 or EFS.",
 "Snowball Edge is no longer available to new customers: AWS points to DataSync and Data Transfer Terminal for migrations.",
-"Application Migration Service (MGN): lift-and-shift of servers with continuous block-level replication and cutover in minutes. FSx for OpenZFS: managed OpenZFS over NFS, snapshots and clones. Application Discovery Service and Migration Hub are closed to new customers (AWS Transform instead)."
+"Application Migration Service (MGN): lift-and-shift of servers with continuous block-level replication and cutover in minutes. FSx for OpenZFS: managed OpenZFS over NFS, snapshots and clones. Application Discovery Service and Migration Hub are closed to new customers (AWS Transform instead).",
+"Shared read/write folder for more than 16 instances or across AZs → EFS. EBS Multi-Attach: io1/io2 only, up to 16 Nitro instances, same AZ."
 ],
 "l": [
 [
@@ -287,7 +293,8 @@
 "On-demand for unpredictable traffic, provisioned + auto scaling for steady traffic; Standard-IA table class when storage dominates.",
 "TTL, Streams, PITR up to 35 days, global tables (multi-Region, multi-active).",
 "DAX: microsecond, API-compatible cache. ElastiCache Redis OSS/Valkey (data structures, replication) vs Memcached (simple, no persistence).",
-"Lazy loading = load on cache miss (stale data possible); write-through = update cache on every write; add a TTL to both."
+"Lazy loading = load on cache miss (stale data possible); write-through = update cache on every write; add a TTL to both.",
+"Composite primary key: the partition key spreads the data, the sort key allows ranges and sorting inside one partition. To query by another attribute across all items (e.g. a leaderboard by GameTitle + TopScore) add a GSI; a Scan reads the whole table."
 ],
 "l": [
 [
@@ -331,7 +338,8 @@
 "Auto Scaling group: launch template, min / desired / max, subnets in multiple AZs.",
 "Scaling policies: target tracking (thermostat), step, simple, scheduled, predictive.",
 "Enable ELB health checks on the Auto Scaling group (by default it only uses EC2 status checks).",
-"Lifecycle hooks, warm pools, instance refresh, mixed instances policy (On-Demand base + Spot)."
+"Lifecycle hooks, warm pools, instance refresh, mixed instances policy (On-Demand base + Spot).",
+"Default termination policy: AZ with the most instances → allocation strategy → oldest launch template or configuration → closest to the next billing hour → random."
 ],
 "l": [
 [
@@ -396,7 +404,8 @@
 "SNS: pub/sub, subscription filter policies, fan-out SNS → multiple SQS queues.",
 "Kinesis Data Streams: ordering per shard, multiple consumers, replay from 24 hours up to 365 days. Amazon Data Firehose: managed delivery to S3 or Redshift.",
 "Step Functions: Standard (up to 1 year, exactly-once, task tokens) vs Express (5 minutes, high volume).",
-"API Gateway: throttling, usage plans and API keys, caching, Cognito or Lambda authorizers. Amazon MQ for JMS/AMQP."
+"API Gateway: throttling, usage plans and API keys, caching, Cognito or Lambda authorizers. Amazon MQ for JMS/AMQP.",
+"SQS has no message priority: use one queue per priority and let the workers poll the high-priority queue first. Long-running requests (minutes) → queue + asynchronous workers, result in S3."
 ],
 "l": [
 [

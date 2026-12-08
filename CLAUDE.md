@@ -12,7 +12,7 @@ public/index.html    app: solo HTML (nessuna dipendenza, nessun build; divisione
 public/styles.css    stile, a sezioni per schermata (base, home, esame, risultato, atlante)
 public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
-public/bank.json     banca domande (573; crescita a blocchi, spec 005, 007, 010, 013 e 014), formato in docs/SPEC.md
+public/bank.json     banca domande (586; crescita a blocchi, spec 005, 007, 010, 013, 014 e 017), formato in docs/SPEC.md
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline
 public/manifest.json, public/icons/   installazione come app (PWA)
