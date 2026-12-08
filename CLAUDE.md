@@ -30,6 +30,7 @@ tests/sync_test.py      test Playwright della sincronizzazione con un gist GitHu
 tests/study_test.py     test Playwright di domande viste, ripasso spaziato e "Non sono sicuro" (spec 018)
 tests/ready_test.py     test Playwright del pannello "Pronto all'esame?" (spec 020)
 tests/flashcard_test.py test Playwright delle flashcard (spec 021)
+tests/timing_test.py    test Playwright del tempo per domanda e della modalità Sprint (spec 022)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
 ```
@@ -50,6 +51,7 @@ python3 tests/sync_test.py                         # con il server avviato
 python3 tests/study_test.py                        # con il server avviato
 python3 tests/ready_test.py                        # con il server avviato
 python3 tests/flashcard_test.py                    # con il server avviato
+python3 tests/timing_test.py                       # con il server avviato
 ```
 Su Windows Playwright è installato in `.venv` (escluso da git): usa `.venv/Scripts/python tests/...`.
 Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempre il server.
@@ -68,5 +70,5 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py` e `python3 tests/flashcard_test.py` → OK.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/flashcard_test.py` e `python3 tests/timing_test.py` → OK.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.

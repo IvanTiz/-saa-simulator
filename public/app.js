@@ -238,43 +238,48 @@ function fcEnd(){const n=F.ids.length,k=n-F.no.length,e=$("fcEnd");$("fcRun").cl
   if(F.no.length){const again=F.no.slice();$("fcAgain").onclick=()=>startFc(again)}
   $("fcMore").onclick=()=>startFc();$("fcHome").onclick=home}
 // saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
-function build(ids,mode,saved){
-  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,done:false})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end}
-    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,done:false})),cur:0};
-  S.inRev=false;S.seenRev=false;S.rf="a";
+// kind: "exam" (65 questions, 130 min) or "sprint" (docs/specs/022-question-timing.md); both use mode "exam".
+function build(ids,mode,saved,kind="exam"){
+  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,ms:x.ms||0,done:false})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end,
+      kind:saved.k==="sprint"?"sprint":"exam",dur:saved.dur||EXAM_MS}
+    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,ms:0,done:false})),cur:0,kind,dur:kind==="sprint"?SPRINT_MS:EXAM_MS};
+  S.inRev=false;S.seenRev=false;S.rf="a";S.ti=null;S.t0=0;
   $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
-  if(mode==="exam"){if(!saved)S.end=Date.now()+EXAM_MS}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
+  if(mode==="exam"){if(!saved)S.end=Date.now()+S.dur}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
   $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
-  $("sub").textContent="· "+(mode==="exam"?"esame":mode==="wrong"?"ripasso errori":"pratica");
+  $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":"esame"):mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
   if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
 }
 /* ---------- exam in progress (docs/specs/012-exam-mode.md) ---------- */
-const EX="saa_exam",EXAM_MS=130*60000;
-function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,items:S.items.map(({id,o,sel,f})=>({id,o,sel,f}))})}
+const EX="saa_exam",EXAM_MS=130*60000,SPRINT_MS=20*60000,SPRINT_N=10;
+// k, dur and ms (time per question) arrived with spec 022: saved exams without them are still valid.
+function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,k:S.kind,dur:S.dur,items:S.items.map(({id,o,sel,f,ms})=>({id,o,sel,f,ms:Math.round(ms)}))})}
 function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
 // Returns the saved exam, or null if there is none or it no longer matches the bank.
 function loadExam(){const x=LS.get(EX,null);if(x===null)return null;
-  const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
-    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel))return false;const n=q.options.length;
+  const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&(x.dur===undefined||Number.isFinite(x.dur)&&x.dur>0)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
+    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel)||(it.ms!==undefined&&!(Number.isFinite(it.ms)&&it.ms>=0)))return false;const n=q.options.length;
     return it.o.length===n&&new Set(it.o).size===n&&it.o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&it.sel.length<=q.answers.length&&it.sel.every(k=>it.o.includes(k))});
   if(!ok){clearExam();return null}return x}
 const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 function resumeCard(){
   const x=loadExam(),rc=$("resume");if(!x){rc.classList.add("hide");rc.innerHTML="";return}
   const left=x.end-Date.now(),n=x.items.length,a=x.items.filter(i=>i.sel.length).length;
-  rc.innerHTML=`<h2>Esame in corso</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?"Riprendi esame":"Vedi risultato"}</button></div>`;
+  const sp=x.k==="sprint";
+  rc.innerHTML=`<h2>${sp?"Sprint in corso":"Esame in corso"}</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?(sp?"Riprendi sprint":"Riprendi esame"):"Vedi risultato"}</button></div>`;
   rc.classList.remove("hide");
   $("resGo").onclick=()=>{const y=loadExam();if(y)build(null,"exam",y);else home()};
   $("resDrop").onclick=()=>{$("resRow").innerHTML=`<span>Abbandonare l'esame? Le risposte andranno perse.</span><span style="flex:1"></span><button class="btn" id="resKeep">No</button><button class="btn pri" id="resYes">Sì, abbandona</button>`;
     $("resKeep").onclick=resumeCard;$("resYes").onclick=()=>{clearExam();home()}};
 }
-function showRev(){S.inRev=true;S.seenRev=true;for(const x of["qbox","ctrl","nav"])$(x).classList.add("hide");
+function showRev(){stamp();S.ti=null;S.inRev=true;S.seenRev=true;for(const x of["qbox","ctrl","nav"])$(x).classList.add("hide");
   $("revw").classList.remove("hide");$("rvConf").classList.add("hide");renderRev();window.scrollTo(0,0)}
 function hideRev(){S.inRev=false;$("revw").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");render();window.scrollTo(0,0)}
 function renderRev(){
   const n=S.items.length,un=S.items.filter(x=>!x.sel.length).length,fl=S.items.filter(x=>x.f).length;
-  $("rvSum").textContent=`Risposte date: ${n-un}/${n} · senza risposta: ${un} · segnate: ${fl}. Tocca una domanda per tornarci.`;
+  const left=Math.max(0,S.end-Date.now());
+  $("rvSum").textContent=`Risposte date: ${n-un}/${n} · senza risposta: ${un} · segnate: ${fl}.${un?` Tempo rimasto: ${mmss(left)}, circa ${mmss(left/un)} per ogni domanda senza risposta.`:""} Tocca una domanda per tornarci.`;
   for(const b of $("rvF").children)b.classList.toggle("on",b.dataset.rf===S.rf);
   const list=S.items.map((it,i)=>({it,i})).filter(({it})=>S.rf==="a"||(S.rf==="u"&&!it.sel.length)||(S.rf==="f"&&it.f));
   $("rvList").innerHTML=list.length?list.map(({it,i})=>{const st=it.sel.length?"Risposta: "+it.sel.map(k=>L[it.o.indexOf(k)]).sort().join(", "):"Senza risposta";
@@ -287,10 +292,12 @@ function askSubmit(){
   c.classList.remove("hide");$("rvNo").onclick=()=>c.classList.add("hide");$("rvYes").onclick=finish;c.scrollIntoView({block:"nearest"})}
 function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Riprendi o abbandona l'esame in corso prima di iniziarne uno nuovo.";$("resMsg").className="pmsg bad";$("resume").scrollIntoView({block:"nearest"});return}
   let ids=[];for(const d of[1,2,3,4]){const pool=fresh(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+// Sprint: SPRINT_N questions from all domains in SPRINT_MS, like the exam (2 minutes each), unseen ones first.
+function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(q=>q.id)).slice(0,SPRINT_N)),"exam",null,"sprint")}
 function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
 // Questions not yet reviewed today come first.
 function startWrong(){const w=wrongIds(),qs=qState(),today=ymd();if(w.length)build(shuf(w).sort((a,b)=>(qs[a]?.d===today)-(qs[b]?.d===today)),"wrong")}
-function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<600000);if(r<=0)finish()}
+function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<Math.min(600000,S.dur/4));if(r<=0)finish()}
 const isRight=it=>{const a=Q(it).answers;return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
 function optsHTML(it,reveal){
   const q=Q(it),multi=q.answers.length>1;
@@ -305,7 +312,16 @@ const srcLabel=u=>{try{const x=new URL(u),p=x.pathname.split("/").filter(Boolean
 const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
   return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`};
 function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${srcHTML(q)}${refHTML(q.topic)}`}
+/* ---------- time per question (docs/specs/022-question-timing.md) ---------- */
+// S.ti = index of the question being timed (null when none), S.t0 = start of the current stretch.
+// A stretch is capped at STRETCH_MS so a phone left on the table does not count as thinking time.
+const STRETCH_MS=10*60000;
+function stamp(){if(!S||S.ti===null||!S.t0)return;const it=S.items[S.ti];if(it)it.ms=(it.ms||0)+Math.min(STRETCH_MS,Math.max(0,Date.now()-S.t0));S.t0=Date.now()}
+// In practice only the time before "Verifica" counts, not reading the explanation.
+function timeFrom(){stamp();const it=S.items[S.cur];S.ti=S.mode==="exam"||!it.done?S.cur:null;S.t0=Date.now()}
+document.addEventListener("visibilitychange",()=>{if(!S||view!=="exam")return;if(document.hidden)stamp();else if(S.ti!==null)S.t0=Date.now()});
 function render(){
+  if(!S.inRev)timeFrom();
   const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
   $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);
   $("qDom").classList.toggle("hide",S.mode==="exam");  // no hints in the real exam
@@ -337,7 +353,7 @@ function paint(){
   $("check").disabled=it.done||it.sel.length!==need;
   const g=$("grid").children[S.cur];if(g)g.classList.toggle("a",it.sel.length>0);
 }
-function check(){const it=S.items[S.cur];if(!it.sel.length)return;it.done=true;track([it]);render()}
+function check(){const it=S.items[S.cur];if(!it.sel.length)return;stamp();S.ti=null;it.done=true;track([it]);render()}
 // Review list (spaced): a wrong answer, or a right one given with a doubt (flag), puts the question in saa_wrong;
 // it leaves the list after OUT right and sure answers on different days (docs/specs/018-study-tracking.md).
 function track(items){const w=new Set(wrongIds()),st=LS.get("saa_topic",{}),qs=qState(),today=ymd();
@@ -356,25 +372,34 @@ function askFinish(){
   c.classList.remove("hide");$("cNo").onclick=()=>c.classList.add("hide");$("cYes").onclick=finish;
 }
 function finish(){
-  clearInterval(tick);const exam=S.mode==="exam";if(exam){track(S.items);clearExam()}
-  const used=exam?Math.min(EXAM_MS,EXAM_MS-Math.max(0,S.end-Date.now())):0;
+  stamp();S.ti=null;clearInterval(tick);const exam=S.mode==="exam";if(exam){track(S.items);clearExam()}
+  const used=exam?Math.min(S.dur,S.dur-Math.max(0,S.end-Date.now())):0;
   const items=exam?S.items:S.items.filter(x=>x.done);
   const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
   $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
   // Score on the questions seen for the first time: repeated ones are remembered, so this is the honest number.
   const nw=items.filter(x=>x.nw),nc=nw.filter(isRight).length;
   $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`+(nw.length&&nw.length<n?` · mai viste prima: ${nc}/${nw.length} (${Math.round(nc/nw.length*100)}%)`:"")+(exam?` · tempo usato ${mmss(used)}`:"");
+  slowHTML(items);
   $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
   const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
   $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
   if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?"Esame":S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
+  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?(S.kind==="sprint"?"Sprint":"Esame"):S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
   S.items=items;show("res");review();
 }
+// Average time and the slowest questions of the attempt; the exam allows 2 minutes per question.
+const PACE_MS=120000;
+function slowHTML(items){const timed=items.filter(x=>x.ms>0),el=$("slow");if(!timed.length){el.innerHTML="";return}
+  const avg=timed.reduce((a,x)=>a+x.ms,0)/timed.length,over=timed.filter(x=>x.ms>PACE_MS).length;
+  const top=items.map((it,i)=>({it,i})).filter(({it})=>it.ms>0).sort((a,b)=>b.it.ms-a.it.ms).slice(0,5);
+  el.innerHTML=`<h3>Tempo</h3><p class="note" style="margin:0 0 8px">Media: <b>${mmss(avg)}</b> a domanda (all'esame hai 2:00) · sopra i 2 minuti: ${over} su ${timed.length}.</p>`
+    +`<div class="row">${top.map(({it,i})=>`<button class="btn ghost" data-slow="${i}">#${i+1} · ${mmss(it.ms)} ${isRight(it)?"✓":"✗"}</button>`).join("")}</div>`}
 function review(){
-  const f=$("filt").value;const list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
-  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span><span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
+  const f=$("filt").value;let list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||f==="s"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
+  if(f==="s")list=list.filter(({it})=>it.ms>0).sort((a,b)=>b.it.ms-a.it.ms).slice(0,10);
+  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}" id="rv-${i}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span>${it.ms>0?`<span class="tag">⏱ ${mmss(it.ms)}</span>`:""}<span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
 }
 function atlas(){
   const cnt={},fcn={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;for(const c of CARDS)fcn[c.topic]=(fcn[c.topic]||0)+1;
@@ -382,7 +407,8 @@ function atlas(){
   $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
   $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${fcn[k]?`<button class="btn" data-fc="${k}">Flashcard · ${fcn[k]}</button>`:""}</div></section>`}).join("");
 }
-$("goExam").onclick=startExam;$("goFc").onclick=()=>startFc();$("fTop").onchange=fcInfo;
+$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;
+$("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};$("goFc").onclick=()=>startFc();$("fTop").onchange=fcInfo;
 $("fcCard").onclick=fcFlip;$("fcYes").onclick=()=>fcAnswer(true);$("fcNo").onclick=()=>fcAnswer(false);$("fcQuit").onclick=home;$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
 $("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
@@ -409,7 +435,7 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   B=b;T=t;CARDS=cs.filter(c=>isObj(c)&&typeof c.id==="string"&&typeof c.front==="string"&&typeof c.back==="string"&&Array.isArray(c.refs));BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();
   const ft=new Set(CARDS.map(c=>c.topic));$("fTop").innerHTML+=Object.entries(T).filter(([k])=>ft.has(k)).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
-  $("goExam").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+  $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
 // Offline use and installation (docs/specs/008-pwa.md). Optional: without it the app works as before.
 try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}

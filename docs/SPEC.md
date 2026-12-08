@@ -20,6 +20,7 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - Riquadro con i numeri dell'esame e la dimensione della banca.
 - **Esame completo:** 65 domande (prima quelle mai viste, spec 018), timer (rosso sotto i 10 minuti, consegna automatica a 0), domande da segnare, navigatore a griglia, consegna con conferma.
 - **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, i link "Fonte" alla documentazione AWS della domanda (spec 004; anche nella revisione dell'esame e nel ripasso), argomento, pagine della dispensa e il riquadro "Diagram and review notes".
+- **Sprint** (spec 022): 10 domande in 20 minuti con le regole dell'esame, per allenare il ritmo.
 - **Flashcard** (spec 021): 128 carte requisito → servizio, giri da 20 con le carte da rivedere per prime, filtro per argomento.
 - **Ripassa errori:** domande sbagliate e quelle giuste ma "non sicure"; una domanda esce dopo 2 risposte giuste e sicure in giorni diversi (spec 018).
 - **Copertura della banca:** domande viste e percentuale di giuste al primo tentativo (spec 018).
@@ -32,7 +33,8 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 
 **Risultati**
 - Punteggio stimato `round(100 + 900 × % corrette)`: è una stima lineare, non la scala reale di AWS.
-- Barre per dominio (rosse sotto il 70%), argomenti da ripassare di quel tentativo, revisione filtrabile (sbagliate / segnate / tutte) con le spiegazioni.
+- Barre per dominio (rosse sotto il 70%), argomenti da ripassare di quel tentativo, revisione filtrabile (sbagliate / segnate / più lente / tutte) con le spiegazioni.
+- Tempo (spec 022): media a domanda rispetto ai 2:00 dell'esame, le 5 domande più lente, tag ⏱ su ogni domanda.
 
 **Ripasso**
 - Scheda "Tips & tricks d'esame" (spec 017): metodo dei tre giri, lettura delle domande, tabella keyword → answer.
@@ -106,6 +108,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
 - [x] Flashcard requisito → servizio (128 carte in `cards.json`). → `docs/specs/021-flashcards.md`
 - [x] Pannello "Pronto all'esame?": data, obiettivi, piano del giorno. → `docs/specs/020-readiness.md`
 - [x] Domande viste, ripasso spaziato e "Non sono sicuro". → `docs/specs/018-study-tracking.md`
@@ -117,6 +120,6 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py` e `tests/flashcard_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/flashcard_test.py` e `tests/timing_test.py` → OK.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
