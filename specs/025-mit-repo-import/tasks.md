@@ -27,17 +27,17 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `CREDITS.md` at the repository root with the full MIT license text of the source repository, its link, commit `85e7e15`, the list of derived content types (questions, flashcards, diagrams, patterns, labs, study method) and the excluded parts (research R1, R2)
-- [ ] T002 [P] Create `public/credits.txt` with the same notice (the site publishes only `public/`) and add a "Crediti e licenze" link to the note at the bottom of the home in `public/index.html`
-- [ ] T003 [P] Create `specs/025-mit-repo-import/report.md` skeleton (tables: examined / imported / discarded with reason, per type; new concepts covered) per spec FR-012
+- [X] T001 Create `CREDITS.md` at the repository root with the full MIT license text of the source repository, its link, commit `85e7e15`, the list of derived content types (questions, flashcards, diagrams, patterns, labs, study method) and the excluded parts (research R1, R2)
+- [X] T002 [P] Create `public/credits.txt` with the same notice (the site publishes only `public/`) and add a "Crediti e licenze" link to the note at the bottom of the home in `public/index.html`
+- [X] T003 [P] Create `specs/025-mit-repo-import/report.md` skeleton (tables: examined / imported / discarded with reason, per type; new concepts covered) per spec FR-012
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-- [ ] T004 Accept the optional provenance field of data-model.md "Provenienza" `origin` (only `"mit-saa-c03"`) for questions in `tools/validate.py` (`OPTIONAL`) and for cards in the cards check of the same file; ERROR on any other value
-- [ ] T005 Show the provenance line "Adattata da: repository open SAA-C03 (MIT)" with a link to `credits.txt` under the sources for questions with `origin` (`public/app.js` `expHTML` and `review()`) and on the back of cards with `origin` (`fcRender` in `public/app.js`), per contracts/ui.md
-- [ ] T006 Add `labs.js` to `SHELL` in `public/sw.js`, bump `VERSION` to `saa-v5` (comment "v5: labs.js, spec 025"), and update the cache checks in `tests/pwa_test.py`
+- [X] T004 Accept the optional provenance field of data-model.md "Provenienza" `origin` (only `"mit-saa-c03"`) for questions in `tools/validate.py` (`OPTIONAL`) and for cards in the cards check of the same file; ERROR on any other value
+- [X] T005 Show the provenance line "Adattata da: repository open SAA-C03 (MIT)" with a link to `credits.txt` under the sources for questions with `origin` (`public/app.js` `expHTML` and `review()`) and on the back of cards with `origin` (`fcRender` in `public/app.js`), per contracts/ui.md
+- [X] T006 Add `labs.js` to `SHELL` in `public/sw.js`, bump `VERSION` to `saa-v5` (comment "v5: labs.js, spec 025"), and update the cache checks in `tests/pwa_test.py`
 
 **Checkpoint**: validate OK; app invariata salvo il link ai crediti.
 
@@ -69,8 +69,8 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 **Independent Test**: ogni concetto scelto ha ≥ 1 domanda `q-09xx` con `origin`, mini-lezione e fonti; nessun duplicato.
 
 - [ ] T015 [US1] Confirm each concept of research R3 against the SAA-C03 in-scope services list (exam guide) and the retired list in `tools/validate.py`; record kept/discarded concepts with reasons in `specs/025-mit-repo-import/report.md`
-- [ ] T016 [US1] Write the questions for areas Governance, Compute ibrido and Front-end e mobile in `public/bank.json` (ids from the reserved block of data-model.md "Question — domande nuove", `origin` per data-model.md "Provenienza", `kind`/`qual` per spec 024, `originality.py` → OK) with mini-lessons in `public/learn.json`; validate and stamp
-- [ ] T017 [US1] Write the questions for areas Monitoraggio and Systems Manager in `public/bank.json` (with `kind`/`qual`) + mini-lessons in `public/learn.json`; validate, stamp, originality
+- [X] T016 [US1] Write the questions for areas Governance, Compute ibrido and Front-end e mobile in `public/bank.json` (ids from the reserved block of data-model.md "Question — domande nuove", `origin` per data-model.md "Provenienza", `kind`/`qual` per spec 024, `originality.py` → OK) with mini-lessons in `public/learn.json`; validate and stamp
+- [X] T017 [US1] Write the questions for areas Monitoraggio and Systems Manager in `public/bank.json` (with `kind`/`qual`) + mini-lessons in `public/learn.json`; validate, stamp, originality
 - [ ] T018 [US1] Write the questions for areas Migrazione ("7 Rs"), Dati and Edge e ibrido in `public/bank.json` (with `kind`/`qual`) + mini-lessons in `public/learn.json`; validate, stamp, originality
 - [ ] T019 [US1] Check domain weights stay within ±2 of 30/26/24/20 and that no new question duplicates an existing one (same concept, same correct service, similar scenario); add glossary cards in `public/learn.json` for the new services cited by the answers when missing (same schema as spec 023); update the report counts
 - [ ] T020 [US1] Run `python3 tools/check_refs.py` → OK
