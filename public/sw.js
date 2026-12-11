@@ -2,9 +2,9 @@
 // Same-site requests: network-first with a timeout, so new questions arrive as soon as
 // there is a connection and the last downloaded version is used offline.
 // Google Fonts: cache-first. Bump VERSION only when this file's logic changes.
-const VERSION = "saa-v3";  // v2: app split (spec 015); v3: cards.json for the flashcards (spec 021)
+const VERSION = "saa-v4";  // v2: app split (spec 015); v3: cards.json (spec 021); v4: learn.json + learn.js, spec 023
 const SHELL = [
-  "./", "index.html", "styles.css", "app.js", "diagrams.js", "bank.json", "topics.json", "cards.json", "manifest.json",
+  "./", "index.html", "styles.css", "app.js", "diagrams.js", "learn.js", "bank.json", "topics.json", "cards.json", "learn.json", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
 ];
 const NETWORK_TIMEOUT_MS = 4000;

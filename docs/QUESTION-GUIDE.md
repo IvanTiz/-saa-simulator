@@ -57,3 +57,25 @@ Esempio (`q-0241`). Prima: "DynamoDB Standard-Infrequent Access table class" con
 > A. AWS DataSync · B. A custom rsync script on EC2 · C. AWS Storage Gateway Tape Gateway · D. S3 Transfer Acceleration
 
 Scenario concreto, vincoli che escludono le alternative, opzioni brevi e tutte reali.
+
+## Mini-lezioni, lezioni, confronti e glossario (spec 023)
+Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/023-feynman-lessons/data-model.md`, controlli in `tools/learn_check.py`.
+
+**Metodo Feynman:** spiega il concetto che decide la domanda come a chi non conosce AWS, con un paragone quotidiano quando aiuta ("Flow Logs è il tabulato del centralino, non la registrazione della telefonata"). Niente gergo non spiegato.
+
+**Lingua:** spiegazioni in italiano, con i termini AWS in inglese; keyword (`kw.t`), qualificatori, `rule`, `rules`, `sum`, righe dei confronti e fatti del glossario (`one`, `has`, `hasnt`, `feat`) in inglese. Mai tradurre domanda e opzioni. Markup: solo `**grassetto**` e `` `codice` ``.
+
+**Mini-lezione** (lettura in circa un minuto, massimo 1.600 caratteri):
+1. `simple` – il concetto in parole semplici (≤ 420).
+2. `kw` – 2–5 keyword copiate dalla domanda (il controllo le cerca nel testo), ognuna con cosa segnala.
+3. `req` – cosa chiede davvero, citando il qualificatore in maiuscolo se c'è (MOST, LEAST…).
+4. `why` – perché la risposta giusta (per "Choose two" entrambe).
+5. `no` – una riga per **ogni** opzione sbagliata, chiave = indice in `options` (mai la lettera): di' quale confusione sfrutta il distrattore ("confonde **API auditing** con **network logging**").
+6. `rule` – una regola riusabile in inglese, "requisito → servizio".
+7. Collegamenti: `cmp` (confronti), `gl` (schede del glossario), `cards` (flashcard dello stesso concetto, quando esistono). La scheda dell'argomento è sempre collegata.
+
+**Dopo aver modificato una domanda** che ha una mini-lezione, `validate.py` dà errore "da rileggere": rileggi e correggi la mini-lezione, poi `python3 tools/lesson_stamp.py q-NNNN`. Le domande nuove (da `q-0627`) nascono con la mini-lezione.
+
+**Glossario:** una scheda per servizio, sempre con le stesse sezioni (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità con alias per la ricerca, correlazioni `alt`/`with`/`confused`/`partof`, trucchi, almeno un mapping requisito → servizio → funzionalità, fonti). I servizi chiusi ai nuovi clienti hanno `st: "closed"` e non compaiono mai come scelta nei trucchi. `validate.py` stampa i servizi più citati nelle risposte che non hanno ancora una scheda.
+
+**Fonti:** gli appunti personali e il materiale d'esempio danno lo stile, mai i fatti: ogni fatto va verificato sulla documentazione AWS e i `refs` passano `check_refs.py`.

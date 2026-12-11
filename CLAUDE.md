@@ -4,7 +4,7 @@ Istruzioni per Claude Code su questo repository. Leggi anche `docs/SPEC.md` (cos
 
 ## Cos'è
 Simulatore d'esame per **AWS Certified Solutions Architect – Associate (SAA-C03)**, usato per lo studio personale e del team (esame previsto a fine dicembre 2026).
-Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js`) e tre file JSON (domande, argomenti, flashcard).
+Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js` e `learn.js`) e quattro file JSON (domande, argomenti, flashcard, lezioni e glossario).
 
 ## Struttura
 ```
@@ -12,14 +12,18 @@ public/index.html    app: solo HTML (nessuna dipendenza, nessun build; divisione
 public/styles.css    stile, a sezioni per schermata (base, home, esame, risultato, atlante)
 public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
+public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
+public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 78 schede del glossario, 23 FAQ (spec 023)
 public/bank.json     banca domande (626; crescita a blocchi, spec 005, 007, 010, 013, 014, 017 e 019), formato in docs/SPEC.md
 public/cards.json    128 flashcard requisito → servizio (spec 021), id `c-NNN` come per le domande
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline
 public/manifest.json, public/icons/   installazione come app (PWA)
-tools/validate.py    validazione di bank.json, topics.json e cards.json (va eseguito dopo ogni modifica ai dati)
+tools/validate.py    validazione di bank.json, topics.json, cards.json e learn.json (va eseguito dopo ogni modifica ai dati)
+tools/learn_check.py controlli di learn.json, usati da validate.py (spec 023)
+tools/lesson_stamp.py impronta delle mini-lezioni: senza argomenti elenca quelle da rileggere, con gli id le marca come rilette
 tools/compare_bank.py  confronto di bank.json con un ref git: id, risposte, dominio e argomento invariati
-tools/check_refs.py  verifica online che gli URL in `refs` (domande e flashcard) siano pagine reali
+tools/check_refs.py  verifica online che gli URL in `refs` (domande, flashcard e learn.json) siano pagine reali
 tools/migrate_ids.py migrazione una tantum di bank.json da array a oggetti con id (già eseguita)
 tests/smoke_test.py  test Playwright su viewport mobile, tema chiaro e scuro
 tests/migration_test.py  test Playwright della migrazione di localStorage (indici → id)
@@ -31,8 +35,11 @@ tests/study_test.py     test Playwright di domande viste, ripasso spaziato e "No
 tests/ready_test.py     test Playwright del pannello "Pronto all'esame?" (spec 020)
 tests/flashcard_test.py test Playwright delle flashcard (spec 021)
 tests/timing_test.py    test Playwright del tempo per domanda e della modalità Sprint (spec 022)
+tests/lesson_test.py    test Playwright delle mini-lezioni, del pannello dei collegamenti e dell'atlante (spec 023)
+tests/glossary_test.py  test Playwright del glossario, delle FAQ, dell'export Markdown e della stampa (spec 023)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
+specs/NNN-nome/      documenti spec-kit (spec, piano, data model, contratti, task) dalla spec 023
 ```
 
 ## Comandi
@@ -52,12 +59,17 @@ python3 tests/study_test.py                        # con il server avviato
 python3 tests/ready_test.py                        # con il server avviato
 python3 tests/flashcard_test.py                    # con il server avviato
 python3 tests/timing_test.py                       # con il server avviato
+python3 tests/lesson_test.py                       # con il server avviato
+python3 tests/glossary_test.py                     # con il server avviato
+python3 tools/lesson_stamp.py                      # se hai modificato domande che hanno una mini-lezione
 ```
 Su Windows Playwright è installato in `.venv` (escluso da git): usa `.venv/Scripts/python tests/...`.
 Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempre il server.
 
 ## Regole del progetto
 - **Lingua:** interfaccia (pulsanti, menu, messaggi) in **italiano**; domande, opzioni, spiegazioni, nomi degli argomenti, punti di ripasso ed etichette degli schemi in **inglese**, con i termini ufficiali AWS. L'utente studia in inglese per ritrovare le stesse parole all'esame.
+- **Lingua delle lezioni (eccezione, spec 023):** in `learn.json` le spiegazioni (mini-lezioni, lezioni per argomento, trappole, trucchi, FAQ) sono in **italiano**; keyword, qualificatori, regole d'esame, sintesi, tabelle di confronto e fatti del glossario restano in **inglese**. Domande e opzioni non si traducono mai.
+- **Mini-lezioni:** le domande nuove (da `q-0627`) devono avere la loro mini-lezione, altrimenti `validate.py` dà errore. Se modifichi una domanda che ha una mini-lezione, rileggila e poi `python3 tools/lesson_stamp.py q-NNNN`. Gli id dei confronti (`k-NNN`), delle FAQ (`f-NNN`) e le chiavi del glossario non si cambiano e non si riusano. Regole di scrittura in `docs/QUESTION-GUIDE.md`.
 - **Fonti:** ogni fatto (limiti, valori, comportamento dei servizi) va verificato sulla documentazione ufficiale AWS (docs.aws.amazon.com, aws.amazon.com). Mai inventare servizi, funzionalità o opzioni.
 - **Regola dei 3 mesi:** le FAQ di AWS Certification dicono che una novità entra negli esami solo dopo 3 mesi di disponibilità generale. La risposta corretta usa i valori in vigore da almeno 3 mesi prima della data d'esame; le novità più recenti vanno solo nella spiegazione, come nota (esempio: timeout Lambda di 30 minuti dal 19/11/2026 → la risposta d'esame resta 15 minuti).
 - **Servizi dismessi o chiusi ai nuovi clienti** (OpsWorks, QLDB, Data Pipeline, Snowball Edge, App Runner, Spot blocks…): mai come risposta corretta; ammessi come distrattori solo se ancora plausibili.
@@ -70,5 +82,5 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/flashcard_test.py` e `python3 tests/timing_test.py` → OK.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/flashcard_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py` e `python3 tests/glossary_test.py` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.
