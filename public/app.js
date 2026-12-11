@@ -1,5 +1,6 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
+import {LABS} from "./labs.js";
 import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,cardsHTML,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
@@ -20,7 +21,7 @@ function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong"
   for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
   LS.set("saa_wrong",out);LS.set("saa_ver",2)}
 // Progress export/import (docs/specs/009-progress-export.md). Import replaces the data, it never merges.
-const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{},saa_date:"",saa_cards:{}};
+const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{},saa_date:"",saa_cards:{},saa_check:{}};
 const isCount=x=>Number.isInteger(x)&&x>=0;
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const isDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s));
@@ -62,10 +63,13 @@ function parseProg(txt){
   // saa_cards (spec 021): flashcard boxes 0-3; missing in older files.
   const cb=d.saa_cards===undefined?{}:d.saa_cards;
   if(!isObj(cb)||!Object.values(cb).every(isBox))throw new Error("stato delle flashcard non valido");
+  // saa_check (spec 025): pre-exam checklist {"w2.book": true}; missing in older files.
+  const ck=d.saa_check===undefined?{}:d.saa_check;
+  if(!isObj(ck)||!Object.entries(ck).every(([k,v])=>/^(w2|w1|d1|d0)\.[a-z]+$/.test(k)&&typeof v==="boolean"))throw new Error("checklist pre-esame non valida");
   const isU=u=>Array.isArray(u)&&u.length===2&&u.every(isCount)&&u[0]<=u[1];
   return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
     saa_hist:h.slice(0,30).map(({t,m,c,n,s,u})=>isU(u)?{t,m,c,n,s,u:[u[0],u[1]]}:{t,m,c,n,s}),
-    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),saa_date:dt,saa_cards:{...cb},exported:o.exported}}
+    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),saa_date:dt,saa_cards:{...cb},saa_check:Object.fromEntries(Object.entries(ck).filter(([,v])=>v)),exported:o.exported}}
 function importProg(file){
   const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
   const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
@@ -175,52 +179,95 @@ function home(){
 }
 /* ---------- readiness panel (docs/specs/020-readiness.md) ---------- */
 // Targets with a margin over the pass mark: 720 on the linear estimate is about 69% right.
-const READY={exam:750,first:75,cov:80,topic:70,minSeen:100};
+const READY={exam:750,first:75,cov:80,topic:70,minSeen:100,sim:85};  // sim: % right in the last 3 exams/sprints (spec 025)
 const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 // saa_hist stores "DD/MM HH:MM" without a year: the most recent date, up to today, with that day and month.
 const histDay=t=>{const m=/^(\d\d)\/(\d\d)/.exec(t||"");if(!m)return null;const today=ymd(),y=+today.slice(0,4);
   const s=`${y}-${m[2]}-${m[1]}`;return s>today?`${y-1}-${m[2]}-${m[1]}`:s};
 let editDate=false;
+// Study path from the days left (spec 025, research R7): full > 28, fast 7-28, ultra 2-6, light 1, day 0.
+const PATHS={full:"completo",fast:"fast",ultra:"ultra-fast",light:"ripasso leggero",day:"giorno dell'esame"};
+const pathOf=left=>left===null||left<0?"none":left>28?"full":left>=7?"fast":left>=2?"ultra":left===1?"light":"day";
+// Pre-exam checklist by period (adapted from the MIT study roadmap to the app and to the online exam); state in saa_check.
+const CHECK={
+  w2:["2 settimane prima",[["book","Esame prenotato: controlla data, ora e fuso orario nella conferma"],["id","Documento d'identità valido, con lo stesso nome della prenotazione"],["sys","Esame online: test di sistema di Pearson VUE sul computer e nella stanza che userai"],["weak","Ripassa gli argomenti sotto il 70% (lezione + pratica mirata)"]]],
+  w1:["1 settimana prima",[["exams","Almeno 2 esami completi a tempo questa settimana"],["wrong","Lista degli errori ripassata ogni giorno"],["cmp","Rileggi i Confronti e la Sintesi del glossario"],["room","Esame online: scrivania sgombra, stanza tranquilla, connessione stabile"]]],
+  d1:["Giorno prima",[["light","Solo ripasso leggero: Tips & tricks e flashcard, niente argomenti nuovi"],["docs","Documento pronto e orario confermato"],["sleep","Dormi bene: la lucidità vale più di un'ora di studio"]]],
+  d0:["Giorno dell'esame",[["early","Collegati o arriva 30 minuti prima per il check-in"],["qual","Leggi la frase finale di ogni domanda: cerca il qualificatore (MOST, LEAST…)"],["flag","Segna le domande dubbie per la revisione e tornaci alla fine"],["all","Rispondi a tutte: una risposta lasciata vuota conta come sbagliata"]]]};
+const CHECK_KEYS=new Set(Object.entries(CHECK).flatMap(([p,[,l]])=>l.map(([k])=>`${p}.${k}`)));
+const periodOf=left=>left===null||left<0?null:left===0?"d0":left===1?"d1":left<=7?"w1":left<=14?"w2":null;
+const checkState=()=>{const o=LS.get("saa_check",{});return isObj(o)?o:{}};
 function ready(){
   const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds();
-  const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null;
+  const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null,path=pathOf(left);
   const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length,unseen=B.length-seen.length;
   const due=w.filter(id=>qs[id]?.d!==today).length;
   const ex=h.filter(r=>r.m==="Esame").slice(0,3),avg=ex.length?Math.round(ex.reduce((a,r)=>a+r.s,0)/ex.length):null;
+  const sim=h.filter(r=>(r.m==="Esame"||r.m==="Sprint")&&r.n>0).slice(0,3),sp=sim.length?Math.round(sim.reduce((a,r)=>a+r.c/r.n,0)/sim.length*100):null;
   const fp=seen.length?Math.round(first/seen.length*100):null,cov=Math.round(seen.length/(B.length||1)*100);
   const st=LS.get("saa_topic",{}),tops=Object.entries(st).filter(([k,v])=>T[k]&&isObj(v)&&v.n>=5);
   const low=tops.filter(([,v])=>v.c/v.n<READY.topic/100).length;
   const checks=[
     [ex.length>=3&&avg>=READY.exam,`Media degli ultimi 3 esami ≥ ${READY.exam}`,avg===null?"nessun esame":`${avg}${ex.length<3?` · ${ex.length}/3`:""}`],
+    [sim.length>=3&&sp>=READY.sim,`${READY.sim}% nelle ultime 3 simulazioni`,sim.length<3?`${sim.length}/3`:`${sp}%`],
     [seen.length>=READY.minSeen&&fp>=READY.first,`Giuste al primo tentativo ≥ ${READY.first}%`,fp===null?"–":`${fp}% su ${seen.length}`],
     [cov>=READY.cov,`Banca vista ≥ ${READY.cov}%`,`${cov}%`],
     [tops.length>0&&!low,`Nessun argomento sotto il ${READY.topic}%`,tops.length?`${low} sotto`:"–"]];
   const ok=checks.filter(c=>c[0]).length;
-  // Today's plan: new questions spread over the days left (the last 3 are for review), review list, an exam every 2-3 days.
+  // Today's plan in three slots: new questions spread over the days left (the last 3 are for review), the weakest
+  // topic, review, flashcards, glossary; exams and sprints by path. No new topics in the last 48 hours (FR-014).
   const doneToday=h.filter(r=>histDay(r.t)===today).reduce((a,r)=>a+(r.n|0),0);
   const lastEx=h.find(r=>r.m==="Esame"),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
-  const final=left!==null&&left>=0&&left<=3;
+  const sprintToday=h.some(r=>r.m==="Sprint"&&histDay(r.t)===today);
+  const ago=gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`;
+  const final=left!==null&&left>=0&&left<=3,noNew=left!==null&&left>=0&&left<=2;
   const tgt=unseen?Math.min(80,Math.max(20,Math.ceil(unseen/Math.max(1,(left??17)-3)))):20;
-  const plan=final?[
-    [!due,w.length?`Ripassa gli errori (${due} da fare oggi)`:"Nessun errore da ripassare",""],
-    [false,"Rileggi «Tips & tricks» nella scheda Ripasso",""],
-    [false,"Niente argomenti nuovi: dormi bene la sera prima",""]]:[
-    [doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`],
-    [!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:""],
-    [gap!==null&&gap<=2,"Un esame completo ogni 2–3 giorni",gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`]];
-  const li=l=>l.map(([y,t,v])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i><span>${esc(t)}</span><span>${esc(v)}</span></li>`).join("");
+  const weak=Object.keys(T).map(k=>[k,st[k]]).sort((a,b)=>(isObj(a[1])&&a[1].n?a[1].c/a[1].n:-1)-(isObj(b[1])&&b[1].n?b[1].c/b[1].n:-1))[0]?.[0];
+  const lab=Object.values(LABS).find(l=>l.topic===weak)||Object.values(LABS)[0];
+  const exam=path==="fast"?[gap!==null&&gap<=1,"Un esame completo ogni 2 giorni",ago,"exam"]
+    :path==="ultra"?(gap!==null&&gap<=2?null:[false,"Un esame completo (l'ultimo è lontano)",ago,"exam"])
+    :[gap!==null&&gap<=2,path==="full"?"Un esame completo ogni 3 giorni":"Un esame completo ogni 2–3 giorni",ago,"exam"];
+  const sprint=path==="fast"||path==="ultra"?[sprintToday,"Uno Sprint di 10 domande",sprintToday?"fatto oggi":"","sprint"]:null;
+  const revise=[!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:"","wrong"];
+  const slots=noNew?[
+    ["Mattina",[[!due,w.length?`Ripassa gli errori (${due} da fare oggi)`:"Nessun errore da ripassare","","wrong"]]],
+    ["Pomeriggio",[path==="ultra"?sprint:null,[false,"Rileggi «Tips & tricks» nella scheda Ripasso","","tips"]]],
+    ["Sera",[[false,"Flashcard: solo quelle da rivedere","","fc"],[false,"Niente argomenti nuovi: dormi bene la sera prima","",""]]]]:[
+    ["Mattina",[weak?[false,`Lezione: ${T[weak].n}`,"","lesson:"+weak]:null,[doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`,"prac:"]]],
+    ["Pomeriggio",[lab?[false,`Laboratorio: ${lab.title}`,"","lab:"+lab.id]:weak?[false,`Pratica mirata: ${T[weak].n}`,"","prac:"+weak]:null,exam,sprint]],
+    ["Sera",[revise,[false,"Flashcard","","fc"],hasGlossary()?[false,"Glossario: rileggi una categoria","","gl"]:null]]];
+  const li=l=>l.map(([y,t,v,a])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i>${a?`<button class="act" data-act="${a}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}<span>${esc(v)}</span></li>`).join("");
+  const per=has?periodOf(left):null,cs=checkState();
+  const ckl=per?`<h3>Checklist · ${CHECK[per][0]}</h3><ul class="ck ckl" id="rdCheck">${CHECK[per][1].map(([k,t])=>{const id=`${per}.${k}`,on=cs[id]===true;
+    return `<li class="${on?"y":"n"}"><button class="ckb" role="checkbox" aria-checked="${on}" data-ck="${id}"><i aria-hidden="true">${on?"✓":"○"}</i><span>${esc(t)}</span></button></li>`}).join("")}</ul>`:"";
   const when=isDate(date)?new Date(date+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}):"";
   const cd=left===null?"":left>1?`Esame tra ${left} giorni`:left===1?"Esame domani":left===0?"Esame oggi: in bocca al lupo!":"La data dell'esame è passata";
   el.innerHTML=`<div class="rh"><h2>Pronto all'esame?</h2>${has?`<span class="note">${esc(when)}</span>`:""}</div>`
-    +(has?`<div class="row"><span class="cd" id="rdCd">${esc(cd)}</span><span style="flex:1"></span><button class="btn ghost" id="rdEdit">Cambia data</button></div>`
+    +(has?`<div class="row"><span class="cd" id="rdCd">${esc(cd)}</span><span style="flex:1"></span><button class="btn ghost" id="rdEdit">Cambia data</button></div>${path!=="none"?`<p class="note" id="rdPath" style="margin:0">Percorso: ${PATHS[path]}</p>`:""}`
      :`<div class="row"><input class="inp" type="date" id="rdDate" aria-label="Data dell'esame" value="${isDate(date)?date:""}"><button class="btn pri" id="rdSave">Salva data</button></div>
        <p class="note" style="margin:0">Imposta la data dell'esame per il conto alla rovescia e l'obiettivo di ogni giorno.</p>`)
     +`<p class="rv ${ok===checks.length?"pass":"fail"}" id="rdVerdict">${ok===checks.length?"Sì: tutti gli obiettivi raggiunti":`Non ancora: ${ok}/${checks.length} obiettivi`}</p>
       <ul class="ck" id="rdChecks">${li(checks)}</ul>
-      <h3>${final?"Ultimi giorni":"Oggi"}</h3><ul class="ck" id="rdPlan">${li(plan)}</ul>`;
+      <h3>${final?"Ultimi giorni":"Oggi"}</h3><div id="rdPlan">${slots.map(([n,l])=>{const x=l.filter(Boolean);return x.length?`<h4 class="slot">${n}</h4><ul class="ck">${li(x)}</ul>`:""}).join("")}</div>${ckl}`;
   if(has)$("rdEdit").onclick=()=>{editDate=true;ready();$("rdDate").focus()};
   else $("rdSave").onclick=()=>{const v=$("rdDate").value;if(!isDate(v)){$("rdDate").focus();return}LS.set("saa_date",v);editDate=false;ready()};
 }
+// Plan actions and checklist (spec 025): delegated, so they keep working after every re-render of the panel.
+$("ready").addEventListener("click",e=>{
+  const c=e.target.closest("[data-ck]");if(c){const s=checkState(),k=c.dataset.ck;if(!CHECK_KEYS.has(k))return;if(s[k])delete s[k];else s[k]=true;LS.set("saa_check",s);ready();return}
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,i=a.indexOf(":"),kind=i<0?a:a.slice(0,i),arg=i<0?"":a.slice(i+1);
+  if(kind==="lesson")sheetFor("top:"+arg,b);
+  else if(kind==="prac"){$("pDom").value="0";$("pKind").value="";$("pTop").value=arg;startPrac(arg)}
+  else if(kind==="lab")openLab(arg,b);
+  else if(kind==="wrong")startWrong();
+  else if(kind==="fc"){$("fTop").value="";startFc()}
+  else if(kind==="gl")openGl();
+  else if(kind==="exam")startExam();
+  else if(kind==="sprint")startSprint();
+  else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
+// Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.
+function openLab(id,opener){const l=LABS[id];if(l&&!locked())openSheet(l.title,labHTML(id),opener)}
+let labHTML=()=>"";
 /* ---------- flashcards (docs/specs/021-flashcards.md) ---------- */
 // saa_cards = {id: box}: 0 = to review (answered "Da rivedere"), 1-3 = known 1-3 times in a row; missing = never seen.
 const FC_N=20;

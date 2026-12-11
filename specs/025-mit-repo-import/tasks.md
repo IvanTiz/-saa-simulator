@@ -49,14 +49,14 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: con date a 60, 14, 5, 1 e 0 giorni il pannello mostra percorso, piano e checklist attesi; le spunte restano dopo ricarica ed export/import.
 
-- [ ] T007 [US5] Add `saa_check` to `PDEF` (default `{}`) and validate it in `parseProg()` in `public/app.js` per data-model.md "Checklist pre-esame" (`saa_check` keys `w2|w1|d1|d0.<voce>`, boolean values; file without it valid; `format` stays 1)
-- [ ] T008 [US5] In `ready()` in `public/app.js` compute the path from days left per data-model.md "Percorso di studio" and show the line "Percorso: …" under the countdown (contracts/ui.md)
-- [ ] T009 [US5] Replace the 3-item plan in `ready()` with Mattina / Pomeriggio / Sera groups per research R7: action buttons with `data-act` (`lesson:<topic>`, `prac:<topic>`, `lab:<id>`, `wrong`, `fc`, `gl`, `exam`, `sprint`), weakest topic from `saa_topic`, review list from `saa_q`, exam/sprint cadence by path, no new topics when 2 days or fewer are left (spec FR-014, data-model.md "Percorso di studio"); keep the existing done/todo marks
-- [ ] T010 [US5] Add the delegated handler for `data-act` in `public/app.js` (opens atlas card of a topic, starts practice on a topic, opens a lab when US6 exists — otherwise the button is not rendered —, review, flashcards, glossary, exam, sprint)
-- [ ] T011 [US5] Add the pre-exam checklist for the current period (14–8 days `w2`, 7–2 `w1`, 1 `d1`, 0 `d0`) to `ready()` in `public/app.js` with items adapted from the roadmap to the app and to the online exam (rewritten in Italian), checkbox buttons ≥ 44 px saving to `saa_check`
-- [ ] T012 [US5] Add the readiness target "85% nelle ultime 3 simulazioni" (mean of c/n of the last 3 `saa_hist` entries with mode Esame or Sprint) to the checks of `ready()` in `public/app.js`; adapt `#rdChecks`/`#rdPlan` styles in `public/styles.css` (group titles, checklist)
-- [ ] T013 [P] [US5] Create `tests/plan_test.py` (360 px, light and dark) with the checks of quickstart.md for `plan_test.py`, and add `saa_check` cases to `tests/progress_test.py` (exported/imported, file without it accepted, invalid value rejected)
-- [ ] T014 [US5] Update `tests/ready_test.py` if its expectations on the old 3-item plan change, keeping its other checks
+- [X] T007 [US5] Add `saa_check` to `PDEF` (default `{}`) and validate it in `parseProg()` in `public/app.js` per data-model.md "Checklist pre-esame" (`saa_check` keys `w2|w1|d1|d0.<voce>`, boolean values; file without it valid; `format` stays 1)
+- [X] T008 [US5] In `ready()` in `public/app.js` compute the path from days left per data-model.md "Percorso di studio" and show the line "Percorso: …" under the countdown (contracts/ui.md)
+- [X] T009 [US5] Replace the 3-item plan in `ready()` with Mattina / Pomeriggio / Sera groups per research R7: action buttons with `data-act` (`lesson:<topic>`, `prac:<topic>`, `lab:<id>`, `wrong`, `fc`, `gl`, `exam`, `sprint`), weakest topic from `saa_topic`, review list from `saa_q`, exam/sprint cadence by path, no new topics when 2 days or fewer are left (spec FR-014, data-model.md "Percorso di studio"); keep the existing done/todo marks
+- [X] T010 [US5] Add the delegated handler for `data-act` in `public/app.js` (opens atlas card of a topic, starts practice on a topic, opens a lab when US6 exists — otherwise the button is not rendered —, review, flashcards, glossary, exam, sprint)
+- [X] T011 [US5] Add the pre-exam checklist for the current period (14–8 days `w2`, 7–2 `w1`, 1 `d1`, 0 `d0`) to `ready()` in `public/app.js` with items adapted from the roadmap to the app and to the online exam (rewritten in Italian), checkbox buttons ≥ 44 px saving to `saa_check`
+- [X] T012 [US5] Add the readiness target "85% nelle ultime 3 simulazioni" (mean of c/n of the last 3 `saa_hist` entries with mode Esame or Sprint) to the checks of `ready()` in `public/app.js`; adapt `#rdChecks`/`#rdPlan` styles in `public/styles.css` (group titles, checklist)
+- [X] T013 [P] [US5] Create `tests/plan_test.py` (360 px, light and dark) with the checks of quickstart.md for `plan_test.py`, and add `saa_check` cases to `tests/progress_test.py` (exported/imported, file without it accepted, invalid value rejected)
+- [X] T014 [US5] Update `tests/ready_test.py` if its expectations on the old 3-item plan change, keeping its other checks
 
 **Checkpoint**: MVP del metodo di studio utilizzabile da subito.
 

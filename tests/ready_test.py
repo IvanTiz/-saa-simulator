@@ -48,7 +48,7 @@ async def run(browser, scheme, failures):
 
     # 1. Fresh browser: date input, nothing reached; save a date 20 days ahead.
     ctx, page, errors = await open_app(browser, scheme, None)
-    if "0/4" not in await page.text_content("#rdVerdict"):
+    if "0/5" not in await page.text_content("#rdVerdict"):
         fail(f"fresh verdict: {await page.text_content('#rdVerdict')!r}")
     for sel in ("#rdDate", "#rdSave"):
         h = await page.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().height")
@@ -87,9 +87,9 @@ async def run(browser, scheme, failures):
     seed = {
         "saa_ver": 2,
         "saa_date": iso(12),
-        "saa_hist": [{"t": t, "m": "Esame", "c": 52, "n": 65, "s": 780},
-                     {"t": "01/12 20:00", "m": "Esame", "c": 50, "n": 65, "s": 760},
-                     {"t": "28/11 20:00", "m": "Esame", "c": 54, "n": 65, "s": 800}],
+        "saa_hist": [{"t": t, "m": "Esame", "c": 57, "n": 65, "s": 780},  # 88% right: also meets the 85% target (spec 025)
+                     {"t": "01/12 20:00", "m": "Esame", "c": 56, "n": 65, "s": 760},
+                     {"t": "28/11 20:00", "m": "Esame", "c": 58, "n": 65, "s": 800}],
         "saa_q": {q["id"]: {"n": 1, "c": 1, "f": 0 if i % 5 == 0 else 1, "r": 0, "d": ""} for i, q in enumerate(seen)},
         "saa_topic": {k: {"c": 8, "n": 10} for k in TOPICS},
     }
