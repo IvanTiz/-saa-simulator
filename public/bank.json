@@ -15899,5 +15899,363 @@
   "updated": "2026-12-12",
   "kind": "qualifier",
   "qual": "cost"
+ },
+ {
+  "id": "q-0901",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "A company has 12 application accounts in AWS Organizations, and each account runs its own VPC with its own NAT gateways in three Availability Zones. A central network team wants to manage one VPC for all applications and reduce costs, while each application team keeps launching and owning its own resources in its account. What should a solutions architect recommend?",
+  "options": [
+   "Share the subnets of a central VPC with the accounts using AWS RAM",
+   "Peer every application VPC with a central VPC and route through its NAT gateways",
+   "Create one IAM user per team in the network account so they deploy in its VPC",
+   "Attach all VPCs to a transit gateway and keep the NAT gateways in every account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "VPC sharing with AWS Resource Access Manager lets the VPC owner share subnets with other accounts in the organization; participants launch and own their resources in the shared subnets, while the owner manages the VPC, route tables and NAT gateways, so fewer VPCs and NAT gateways are needed. VPC peering is not transitive for internet egress through a NAT gateway. IAM users in one account remove account separation. A transit gateway keeps every NAT gateway and adds attachment charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+   "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0902",
+  "domain": 1,
+  "topic": "iam",
+  "question": "Developers in a company must be able to launch only a few approved architectures, such as a standard three-tier web stack defined in AWS CloudFormation, without receiving IAM permissions to create the underlying resources themselves. Administrators want a self-service catalog with versioned products. What should a solutions architect use?",
+  "options": [
+   "AWS Service Catalog portfolios with a launch constraint role",
+   "AWS CloudFormation StackSets deployed by the developers in their own accounts",
+   "An S3 bucket of approved templates and AdministratorAccess for the developers",
+   "AWS Config conformance packs that delete any resource that is not approved"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Service Catalog lets administrators publish approved, versioned CloudFormation-based products in portfolios. A launch constraint names an IAM role that Service Catalog uses to provision the product, so end users need permissions only for Service Catalog, not for the underlying resources. StackSets deploy stacks but are not a self-service catalog and still need permissions. Templates in S3 with administrator access do not restrict choices. Config conformance packs evaluate resources after creation.",
+  "refs": [
+   "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html",
+   "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0903",
+  "domain": 1,
+  "topic": "iam",
+  "question": "An automation tool runs on Lambda in a central operations account and must stop development EC2 instances every evening in 30 other accounts. The security team forbids long-term access keys. Which combination of IAM role and trust policy settings is the MOST secure way to give the tool access? (Choose two.)",
+  "options": [
+   "In each account, create a role that allows ec2:StopInstances, with a trust policy for the Lambda role",
+   "Allow sts:AssumeRole on those roles in the Lambda execution role",
+   "Create an IAM user in each account and store its access keys in Secrets Manager",
+   "Add a resource-based policy to each EC2 instance that allows the central account",
+   "Share the instances with the central account by using AWS RAM resource shares"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Cross-account access uses a role in each target account whose trust policy allows the central Lambda role, and an identity policy on the Lambda role that allows sts:AssumeRole on those roles. AWS STS then returns temporary credentials for each call. IAM users with access keys are long-term credentials. EC2 instances do not support resource-based policies, and AWS RAM does not share EC2 instances.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "secure",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0904",
+  "domain": 2,
+  "topic": "cont",
+  "question": "A manufacturer runs containerized quality-control applications on servers inside its factories, because the data must be processed on site. It already uses Amazon ECS in AWS and wants to manage the factory containers with the same ECS console, APIs and task definitions, without running its own container orchestrator. What should a solutions architect recommend?",
+  "options": [
+   "Amazon ECS Anywhere with the factory servers registered as external instances",
+   "Amazon ECS on AWS Fargate with the tasks running in the Region nearest each factory",
+   "Self-managed Kubernetes on the factory servers, connected with a Site-to-Site VPN",
+   "AWS Lambda functions invoked by the factory machines over a Direct Connect link"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon ECS Anywhere registers on-premises servers (with the SSM Agent and the ECS agent) as external instances of an ECS cluster, so tasks run on site but are managed with the same ECS console, APIs and task definitions. Fargate and Lambda run in the AWS Region, so data leaves the factory. Self-managed Kubernetes adds an orchestrator to operate.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0905",
+  "domain": 2,
+  "topic": "cont",
+  "question": "A bank has standardized on Kubernetes and runs its clusters in Amazon EKS. For regulatory reasons, some workloads must stay in its own data center on existing VMware vSphere servers. The bank wants an AWS-supported Kubernetes distribution there that is consistent with Amazon EKS and its tooling. What should a solutions architect recommend?",
+  "options": [
+   "Amazon EKS Anywhere on the vSphere environment",
+   "Amazon ECS Anywhere with the vSphere virtual machines as external instances",
+   "Amazon EKS with Fargate profiles in the AWS Region closest to the data center",
+   "A self-built Kubernetes distribution installed with scripts on every virtual machine"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EKS Anywhere creates and operates Kubernetes clusters on customer-managed infrastructure such as VMware vSphere or bare metal, using the same Kubernetes distribution as Amazon EKS (EKS Distro). ECS Anywhere runs ECS tasks, not Kubernetes. Fargate runs in the AWS Region. A self-built distribution is not supported by AWS.",
+  "refs": [
+   "https://aws.amazon.com/eks/eks-anywhere/",
+   "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0906",
+  "domain": 3,
+  "topic": "iac",
+  "question": "A software vendor builds small serverless utilities with AWS SAM, such as an image resizer made of a Lambda function and an S3 trigger. It wants to publish them so that any AWS customer can find them, review the permissions they need and deploy them into their own account in a few clicks. What should the vendor use?",
+  "options": [
+   "AWS Serverless Application Repository",
+   "Amazon ECR Public Gallery with the functions as container images",
+   "AWS CodeArtifact with each utility published as an npm package",
+   "An S3 static website listing the template files for download"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The AWS Serverless Application Repository stores SAM applications that can be shared publicly or privately; consumers browse them, see the required permissions and deploy them to their accounts. ECR Public shares container images, CodeArtifact shares code packages, and a static website requires manual downloads and deployments.",
+  "refs": [
+   "https://docs.aws.amazon.com/serverlessrepo/latest/devguide/what-is-serverlessrepo.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0907",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A front-end team builds a React single-page application in a Git repository. It wants every push to the main branch built and deployed automatically, a preview URL for each pull request, and a custom domain with HTTPS, with the LEAST operational overhead. What should a solutions architect recommend?",
+  "options": [
+   "AWS Amplify Hosting connected to the repository",
+   "Amazon EC2 instances with Nginx and an AWS CodeDeploy pipeline per branch",
+   "An S3 bucket behind CloudFront, with the build uploaded by hand after each merge",
+   "AWS Elastic Beanstalk with a separate environment created for every pull request"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Amplify Hosting connects to a Git repository and builds and deploys the app on every commit, can create pull request previews, and serves the site through a managed CDN with custom domains and HTTPS. EC2 with Nginx adds servers to manage. Manual uploads to S3 have no automation or previews. One Beanstalk environment per pull request is heavy to operate for a static app.",
+  "refs": [
+   "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html",
+   "https://docs.aws.amazon.com/amplify/latest/userguide/pr-previews.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0908",
+  "domain": 4,
+  "topic": "iac",
+  "question": "A startup releases a mobile app for Android and iOS every two weeks. Before each release it must run automated tests on dozens of real phone and tablet models, in parallel, and collect logs and screenshots. It does not want to buy or maintain physical devices. What is the MOST cost-effective solution?",
+  "options": [
+   "Run the tests on real devices in AWS Device Farm",
+   "Buy the most common devices and connect them to an EC2 Mac instance",
+   "Run Android emulators on a fleet of EC2 Spot Instances in Auto Scaling",
+   "Ask beta users to install the app and send screenshots before each release"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Device Farm runs automated tests on real Android and iOS devices hosted by AWS, in parallel, and returns logs, videos and screenshots, with no devices to buy or maintain. Buying devices adds capital and maintenance costs. Emulators are not real devices and do not cover iOS hardware. Beta users do not provide automated, repeatable tests.",
+  "refs": [
+   "https://docs.aws.amazon.com/devicefarm/latest/developerguide/welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0909",
+  "domain": 1,
+  "topic": "mon",
+  "question": "A security team wants to be told when an account shows unusual API activity compared with its own normal baseline, such as a sudden burst of TerminateInstances calls or a spike in AccessDenied errors, without defining a fixed threshold for each API. The events should be recorded with the existing trail. What should a solutions architect enable?",
+  "options": [
+   "CloudTrail Insights events on the trail",
+   "A CloudWatch metric filter and alarm with a fixed threshold for each API",
+   "AWS Config rules that evaluate every resource change against a baseline",
+   "Amazon Macie automated discovery on the S3 bucket that stores the trail"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "CloudTrail Insights analyzes write management events (and optionally error rates) against the account's normal patterns and records Insights events when API call rates or error rates are unusual, with no thresholds to define. Metric filters need a fixed threshold per pattern. Config evaluates resource configurations, not API call rates. Macie finds sensitive data in S3.",
+  "refs": [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-insights-events-with-cloudtrail.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0910",
+  "domain": 2,
+  "topic": "mon",
+  "question": "Application logs are written to a CloudWatch Logs log group. The operations team wants every log event that contains ERROR delivered in near real time to an Amazon OpenSearch Service domain for search and dashboards, without writing a log shipper. What should a solutions architect configure?",
+  "options": [
+   "A subscription filter that streams matching events to Firehose and on to OpenSearch",
+   "A daily export task from the log group to S3 followed by an OpenSearch ingestion job",
+   "A metric filter that counts ERROR events and an alarm that notifies the team",
+   "A CloudWatch Logs Insights query that is run every hour from the console"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A CloudWatch Logs subscription filter delivers matching log events in near real time to a destination such as Amazon Data Firehose, Kinesis Data Streams or Lambda; Firehose can deliver to an OpenSearch Service domain. Export tasks are batch and can take hours. Metric filters only create metrics. Logs Insights queries are interactive and do not deliver data.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html",
+   "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0911",
+  "domain": 3,
+  "topic": "mon",
+  "question": "An order API is built from API Gateway, six Lambda functions, DynamoDB and calls to an external payment service. Some requests take 4 seconds instead of 300 ms, and each function's logs look normal. The team needs to see the path of a single request across all components and find which call causes the delay. What should a solutions architect use?",
+  "options": [
+   "AWS X-Ray tracing with a service map and request traces",
+   "CloudTrail data events for the Lambda functions and the DynamoDB table",
+   "VPC Flow Logs on the subnets used by the Lambda functions",
+   "A CloudWatch dashboard with the average duration of each function"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS X-Ray collects traces of requests as they pass through API Gateway, Lambda, AWS SDK calls such as DynamoDB, and HTTP calls to external services, and shows a service map and per-segment timings to find the slow component. CloudTrail records API calls for auditing, not latency. Flow Logs record IP traffic. Average durations do not follow a single request across services.",
+  "refs": [
+   "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0912",
+  "domain": 2,
+  "topic": "mon",
+  "question": "Every EC2 instance in a fleet must always run the CloudWatch agent with the company's standard configuration. Instances are added by Auto Scaling at any time, and administrators sometimes stop the agent by mistake. Which solution keeps the agent installed and configured with the LEAST operational overhead?",
+  "options": [
+   "A Systems Manager State Manager association that targets the instances by tag",
+   "A Run Command invocation that an administrator starts every Monday morning",
+   "A user data script that installs the agent at launch, with no checks later",
+   "A Lambda function that connects to each instance over SSH every hour"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A State Manager association applies a document (for example, to install and configure the CloudWatch agent) to targets selected by tag, runs on new instances when they register and reapplies on a schedule, keeping the desired state. Run Command is a one-time action. User data runs only at launch. SSH from Lambda needs keys, open ports and custom code.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0913",
+  "domain": 1,
+  "topic": "ec2",
+  "question": "An urgent fix requires running a shell script on 400 Linux instances in private subnets today. The instances are managed by Systems Manager, have no inbound ports open and no bastion host. The team wants the output of every instance saved in S3 and the run limited to 50 instances at a time. What is the MOST secure solution?",
+  "options": [
+   "Run the script with Systems Manager Run Command, rate control and S3 output",
+   "Open port 22 from a new bastion host and loop over the instances with SSH",
+   "Store an SSH private key in Parameter Store and run the script from a laptop",
+   "Build a new AMI with the fix and replace all 400 instances during business hours"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Run Command runs a document on managed nodes through the SSM Agent, without inbound ports, SSH keys or a bastion, with concurrency and error thresholds (rate control), and can write the output to an S3 bucket; every action is logged in CloudTrail. A bastion and SSH open ports and distribute keys. Replacing instances with a new AMI is slower and does not run the script today.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html",
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/send-commands-multiple.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "secure",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0914",
+  "domain": 1,
+  "topic": "mon",
+  "question": "Auditors ask for a list of the installed applications and their versions on 300 EC2 instances and 80 on-premises servers, refreshed daily, and the security team wants to query it with SQL across all accounts. Which combination of steps meets these requirements? (Choose two.)",
+  "options": [
+   "Collect software inventory with Systems Manager Inventory, using hybrid activations for the on-premises servers",
+   "Configure a Systems Manager resource data sync to an S3 bucket and query it with Athena",
+   "Run AWS Trusted Advisor checks every day and download the report as a spreadsheet",
+   "Search CloudTrail event history for the installation commands on each server",
+   "Use AWS Compute Optimizer to list the applications on each instance and server"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Systems Manager Inventory collects installed applications and versions from managed nodes, including on-premises servers registered with hybrid activations. A resource data sync aggregates the inventory data from accounts and Regions into an S3 bucket that can be queried with Athena. Trusted Advisor, CloudTrail and Compute Optimizer do not list installed software.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-inventory.html",
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/inventory-create-resource-data-sync.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0915",
+  "domain": 2,
+  "topic": "files",
+  "question": "During a migration, a team moves a Java application from on-premises servers to EC2 without changing its code. At the same time it moves the self-managed MySQL database to Amazon RDS for MySQL so that backups and patching are managed by AWS. Which migration strategy describes the database move?",
+  "options": [
+   "Replatform: a few optimizations to use a managed service, no code redesign",
+   "Rehost: the same database software is moved as is onto EC2 virtual machines",
+   "Refactor: the application is redesigned with cloud-native services and code",
+   "Repurchase: the database is replaced with a SaaS product bought from a vendor"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Replatforming (lift, tinker and shift) moves a workload to the cloud with some optimizations, such as moving a database to a managed service like Amazon RDS, without changing the core architecture or code. Rehost moves it as is. Refactor redesigns the application. Repurchase replaces it with a different product, typically SaaS.",
+  "refs": [
+   "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none",
+  "origin": "mit-saa-c03"
  }
 ]

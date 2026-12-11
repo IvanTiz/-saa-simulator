@@ -8371,6 +8371,490 @@
    "gl": [
     "dynamodb"
    ]
+  },
+  "q-0901": {
+   "simple": "Con il **VPC sharing** il team di rete possiede una sola VPC e \"presta\" le sue subnet agli altri account tramite **AWS RAM**: ogni team lancia le proprie risorse lì, ma NAT gateway e routing restano uno solo.",
+   "kw": [
+    {
+     "t": "one VPC for all applications",
+     "m": "VPC condivisa"
+    },
+    {
+     "t": "reduce costs",
+     "m": "meno NAT gateway"
+    },
+    {
+     "t": "owning its own resources in its account",
+     "m": "subnet condivise con RAM"
+    }
+   ],
+   "req": "Una sola VPC gestita centralmente, risorse nei singoli account, costi più bassi.",
+   "why": "AWS RAM condivide le subnet della VPC centrale: i partecipanti creano le loro risorse, il proprietario gestisce rete e NAT.",
+   "no": {
+    "1": "Il peering non è transitivo per l'uscita attraverso il NAT: confonde **collegare** con **condividere**.",
+    "2": "Utenti IAM nell'account di rete tolgono la separazione tra account: confonde **accesso** con **proprietà**.",
+    "3": "Con il transit gateway restano tutti i NAT e si pagano gli attachment: confonde **instradare** con **risparmiare**."
+   },
+   "rule": "One VPC for many accounts, each owning its resources → VPC sharing with AWS RAM.",
+   "h": "853a196f",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "ram",
+    "vpc"
+   ]
+  },
+  "q-0902": {
+   "simple": "**Service Catalog** è un negozio interno: gli amministratori mettono in vetrina solo le architetture approvate e lo sviluppatore le \"compra\" con un clic. Con il **launch constraint** il lavoro lo fa un ruolo di Service Catalog, non lo sviluppatore.",
+   "kw": [
+    {
+     "t": "only a few approved architectures",
+     "m": "prodotti approvati"
+    },
+    {
+     "t": "without receiving IAM permissions",
+     "m": "launch constraint"
+    },
+    {
+     "t": "self-service catalog",
+     "m": "Service Catalog"
+    }
+   ],
+   "req": "Self-service di architetture approvate senza dare permessi sulle risorse.",
+   "why": "I portfolio di Service Catalog offrono prodotti versionati; il launch constraint usa un ruolo IAM per creare le risorse.",
+   "no": {
+    "1": "StackSets distribuiscono stack ma non sono un catalogo self-service: confonde **distribuire** con **offrire**.",
+    "2": "AdministratorAccess non limita nulla: confonde **template approvati** con **permessi limitati**.",
+    "3": "Config valuta dopo la creazione: confonde **controllare** con **prevenire**."
+   },
+   "rule": "Self-service of approved stacks without resource permissions → AWS Service Catalog + launch constraint.",
+   "h": "d82f1276",
+   "updated": "2026-12-11",
+   "gl": [
+    "service-catalog",
+    "cloudformation"
+   ]
+  },
+  "q-0903": {
+   "simple": "Per lavorare in un altro account si \"indossa\" un ruolo di quell'account: il ruolo deve fidarsi di te (**trust policy**) e tu devi avere il permesso di chiederlo (**sts:AssumeRole**). STS ti dà credenziali che scadono da sole.",
+   "kw": [
+    {
+     "t": "30 other accounts",
+     "m": "accesso cross-account"
+    },
+    {
+     "t": "forbids long-term access keys",
+     "m": "credenziali temporanee"
+    },
+    {
+     "t": "MOST secure",
+     "m": "ruoli e STS"
+    }
+   ],
+   "req": "Accesso cross-account per fermare istanze, senza chiavi a lungo termine: la soluzione **MOST secure**.",
+   "why": "Un ruolo in ogni account con trust policy verso il ruolo della Lambda, e sts:AssumeRole permesso nel ruolo della Lambda.",
+   "no": {
+    "2": "Le chiavi di utenti IAM sono credenziali a lungo termine: confonde **custodire** con **eliminare**.",
+    "3": "Le istanze EC2 non hanno resource policy: confonde **EC2** con **S3**.",
+    "4": "RAM non condivide istanze EC2: confonde **condividere risorse** con **delegare azioni**."
+   },
+   "rule": "Cross-account access → role with a trust policy + sts:AssumeRole (temporary credentials).",
+   "h": "890ecbdd",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ]
+  },
+  "q-0904": {
+   "simple": "**ECS Anywhere** porta il \"direttore d'orchestra\" ECS anche sui server della fabbrica: i container girano lì, vicino ai dati, ma si gestiscono dalla stessa console di AWS.",
+   "kw": [
+    {
+     "t": "processed on site",
+     "m": "esecuzione on-premises"
+    },
+    {
+     "t": "same ECS console, APIs and task definitions",
+     "m": "ECS Anywhere"
+    },
+    {
+     "t": "without running its own container orchestrator",
+     "m": "piano di controllo gestito"
+    }
+   ],
+   "req": "Container in fabbrica gestiti come quelli in ECS, senza orchestratore proprio.",
+   "why": "ECS Anywhere registra i server della fabbrica come external instances del cluster ECS.",
+   "no": {
+    "1": "Fargate gira nella Region: i dati lascerebbero la fabbrica.",
+    "2": "Kubernetes self-managed è un orchestratore da gestire: confonde **container** con **gestito**.",
+    "3": "Lambda gira in AWS: confonde **connessione** con **esecuzione locale**."
+   },
+   "rule": "Manage on-premises containers with ECS → Amazon ECS Anywhere (external instances).",
+   "h": "4be161ec",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs"
+   ]
+  },
+  "q-0905": {
+   "simple": "**EKS Anywhere** è la stessa \"ricetta\" Kubernetes di EKS, ma cucinata sui server del cliente (vSphere, bare metal): stesso Kubernetes, dentro il proprio data center.",
+   "kw": [
+    {
+     "t": "standardized on Kubernetes",
+     "m": "resta Kubernetes"
+    },
+    {
+     "t": "existing VMware vSphere servers",
+     "m": "infrastruttura del cliente"
+    },
+    {
+     "t": "consistent with Amazon EKS",
+     "m": "EKS Anywhere"
+    }
+   ],
+   "req": "Kubernetes supportato da AWS e coerente con EKS, nel proprio data center.",
+   "why": "EKS Anywhere gestisce cluster Kubernetes su vSphere con la distribuzione di EKS.",
+   "no": {
+    "1": "ECS Anywhere non è Kubernetes: confonde **container** con **Kubernetes**.",
+    "2": "Fargate gira nella Region: confonde **vicino** con **in sede**.",
+    "3": "Una distribuzione fai-da-te non è supportata da AWS: confonde **possibile** con **supportato**."
+   },
+   "rule": "AWS-supported Kubernetes on your own servers → Amazon EKS Anywhere.",
+   "h": "06865054",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks"
+   ]
+  },
+  "q-0906": {
+   "simple": "Il **Serverless Application Repository** è un catalogo di applicazioni SAM pronte: chi le trova vede i permessi richiesti e le installa nel proprio account con pochi clic.",
+   "kw": [
+    {
+     "t": "AWS SAM",
+     "m": "applicazioni serverless"
+    },
+    {
+     "t": "any AWS customer can find them",
+     "m": "pubblicazione pubblica"
+    },
+    {
+     "t": "deploy them into their own account",
+     "m": "deploy con pochi clic"
+    }
+   ],
+   "req": "Pubblicare applicazioni SAM che chiunque può trovare e installare.",
+   "why": "Il Serverless Application Repository condivide applicazioni SAM in modo pubblico o privato, pronte da installare.",
+   "no": {
+    "1": "ECR Public è per immagini container: confonde **app serverless** con **immagini**.",
+    "2": "CodeArtifact condivide pacchetti di codice: confonde **libreria** con **applicazione installabile**.",
+    "3": "Un sito statico richiede download e deploy manuali: confonde **pubblicare** con **distribuire**."
+   },
+   "rule": "Share deployable SAM applications → AWS Serverless Application Repository.",
+   "h": "93c0375c",
+   "updated": "2026-12-11",
+   "gl": [
+    "lambda",
+    "cloudformation"
+   ]
+  },
+  "q-0907": {
+   "simple": "**Amplify Hosting** collega il repository Git e a ogni push costruisce e pubblica il sito; per ogni pull request crea un indirizzo di anteprima. Dominio e HTTPS sono inclusi.",
+   "kw": [
+    {
+     "t": "React single-page application",
+     "m": "front-end statico"
+    },
+    {
+     "t": "preview URL for each pull request",
+     "m": "anteprime PR"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "CI/CD, anteprime per PR e dominio HTTPS per una SPA con la **LEAST operational overhead**.",
+   "why": "Amplify Hosting fa build e deploy a ogni commit, crea anteprime per le PR e gestisce dominio e certificato.",
+   "no": {
+    "1": "EC2 con Nginx sono server da gestire: confonde **controllo** con **gestito**.",
+    "2": "Gli upload manuali non hanno né automazione né anteprime: confonde **hosting** con **CI/CD**.",
+    "3": "Un ambiente Beanstalk per PR è pesante: confonde **app web** con **sito statico**."
+   },
+   "rule": "Git-based CI/CD and hosting for web front ends with PR previews → AWS Amplify Hosting.",
+   "h": "a0d81274",
+   "updated": "2026-12-11",
+   "gl": [
+    "amplify",
+    "cloudfront"
+   ]
+  },
+  "q-0908": {
+   "simple": "**Device Farm** è un laboratorio di telefoni veri gestito da AWS: carichi l'app e i test, e li esegue in parallelo su tanti modelli, restituendo log e screenshot.",
+   "kw": [
+    {
+     "t": "real phone and tablet models",
+     "m": "dispositivi reali"
+    },
+    {
+     "t": "in parallel",
+     "m": "test automatici"
+    },
+    {
+     "t": "not want to buy or maintain physical devices",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Test automatici su molti dispositivi reali senza comprarli: la soluzione **MOST** cost-effective.",
+   "why": "Device Farm esegue i test su dispositivi reali ospitati da AWS e restituisce log e screenshot.",
+   "no": {
+    "1": "Comprare dispositivi aggiunge costi e manutenzione: confonde **possedere** con **usare**.",
+    "2": "Gli emulatori non sono dispositivi reali: confonde **simulare** con **provare davvero**.",
+    "3": "I beta tester non sono test automatici e ripetibili: confonde **feedback** con **collaudo**."
+   },
+   "rule": "Automated tests on real mobile devices → AWS Device Farm.",
+   "h": "19544dd5",
+   "updated": "2026-12-11",
+   "gl": [
+    "device-farm"
+   ]
+  },
+  "q-0909": {
+   "simple": "**CloudTrail Insights** impara il ritmo normale delle chiamate API dell'account e segnala quando cambia di colpo: un'ondata di cancellazioni o di errori, senza soglie da scrivere a mano.",
+   "kw": [
+    {
+     "t": "normal baseline",
+     "m": "comportamento abituale"
+    },
+    {
+     "t": "sudden burst",
+     "m": "picco di chiamate"
+    },
+    {
+     "t": "without defining a fixed threshold",
+     "m": "rilevamento automatico"
+    }
+   ],
+   "req": "Segnalare attività API anomale rispetto al normale, senza soglie fisse.",
+   "why": "CloudTrail Insights confronta tassi di chiamate ed errori con la baseline dell'account e registra Insights events.",
+   "no": {
+    "1": "Un metric filter richiede una soglia per ogni API: confonde **soglia fissa** con **baseline**.",
+    "2": "Config valuta configurazioni, non volumi di chiamate: confonde **stato** con **attività**.",
+    "3": "Macie cerca dati sensibili in S3: confonde **dati** con **API**."
+   },
+   "rule": "Unusual API call or error rates vs baseline → CloudTrail Insights.",
+   "h": "caf84873",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudtrail"
+   ]
+  },
+  "q-0910": {
+   "simple": "Una **subscription filter** è un rubinetto sul gruppo di log: gli eventi che corrispondono al filtro escono subito verso Firehose, Kinesis o Lambda, e da lì verso OpenSearch.",
+   "kw": [
+    {
+     "t": "contains ERROR",
+     "m": "filtro sugli eventi"
+    },
+    {
+     "t": "near real time",
+     "m": "subscription"
+    },
+    {
+     "t": "without writing a log shipper",
+     "m": "Firehose gestito"
+    }
+   ],
+   "req": "Inviare in tempo quasi reale gli errori da CloudWatch Logs a OpenSearch, senza codice.",
+   "why": "La subscription filter invia gli eventi corrispondenti a Data Firehose, che li consegna a OpenSearch Service.",
+   "no": {
+    "1": "L'export verso S3 è a lotti e lento: confonde **archiviare** con **trasmettere**.",
+    "2": "Un metric filter crea solo metriche: confonde **contare** con **inviare**.",
+    "3": "Logs Insights interroga, non consegna dati: confonde **query** con **flusso**."
+   },
+   "rule": "Stream log events out of CloudWatch Logs in real time → subscription filter (Firehose / Kinesis / Lambda).",
+   "h": "4bc4e193",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudwatch",
+    "data-firehose",
+    "opensearch"
+   ]
+  },
+  "q-0911": {
+   "simple": "**X-Ray** segue una singola richiesta come un pacco tracciato: mostra ogni tappa (API Gateway, Lambda, DynamoDB, servizio esterno) e quanto tempo ci passa, così si vede dove si ferma.",
+   "kw": [
+    {
+     "t": "path of a single request",
+     "m": "tracing distribuito"
+    },
+    {
+     "t": "which call causes the delay",
+     "m": "tempi per segmento"
+    },
+    {
+     "t": "each function's logs look normal",
+     "m": "i log non bastano"
+    }
+   ],
+   "req": "Trovare quale chiamata rallenta una richiesta che attraversa molti servizi.",
+   "why": "X-Ray traccia la richiesta tra i servizi e mostra service map e tempi di ogni segmento.",
+   "no": {
+    "1": "CloudTrail registra chiamate per l'audit, non la latenza: confonde **chi ha fatto** con **quanto ci ha messo**.",
+    "2": "I Flow Logs registrano traffico IP: confonde **rete** con **richiesta applicativa**.",
+    "3": "Le medie non seguono una singola richiesta: confonde **metrica** con **traccia**."
+   },
+   "rule": "End-to-end latency across distributed services → AWS X-Ray traces and service map.",
+   "h": "07d338e4",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "x-ray",
+    "lambda"
+   ]
+  },
+  "q-0912": {
+   "simple": "**State Manager** dice \"queste istanze devono sempre essere così\" e lo riapplica da solo, anche sulle istanze nuove e dopo un errore umano. Run Command invece esegue una volta e basta.",
+   "kw": [
+    {
+     "t": "must always run",
+     "m": "stato desiderato"
+    },
+    {
+     "t": "added by Auto Scaling at any time",
+     "m": "target per tag"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "associazione automatica"
+    }
+   ],
+   "req": "Agente sempre installato e configurato su tutta la flotta con la **LEAST operational overhead**.",
+   "why": "Un'associazione di State Manager applica la configurazione ai target per tag e la riapplica periodicamente.",
+   "no": {
+    "1": "Run Command esegue una volta: confonde **comando** con **stato desiderato**.",
+    "2": "Lo user data gira solo all'avvio: confonde **installare** con **mantenere**.",
+    "3": "SSH da Lambda richiede chiavi e porte aperte: confonde **automatizzare** con **gestito**."
+   },
+   "rule": "Keep instances in a desired configuration over time → Systems Manager State Manager association.",
+   "h": "63343716",
+   "updated": "2026-12-11",
+   "gl": [
+    "systems-manager",
+    "cloudwatch"
+   ]
+  },
+  "q-0913": {
+   "simple": "**Run Command** manda un comando a centinaia di istanze attraverso l'agente SSM: niente porte aperte, niente chiavi, un gruppo alla volta, con l'output salvato in S3.",
+   "kw": [
+    {
+     "t": "no inbound ports open and no bastion host",
+     "m": "niente SSH"
+    },
+    {
+     "t": "50 instances at a time",
+     "m": "rate control"
+    },
+    {
+     "t": "MOST secure",
+     "m": "Run Command"
+    }
+   ],
+   "req": "Eseguire uno script subito su 400 istanze senza aprire porte: la soluzione **MOST secure**.",
+   "why": "Run Command usa l'agente SSM, ha il rate control, salva l'output in S3 e registra tutto in CloudTrail.",
+   "no": {
+    "1": "Bastion e SSH aprono porte e distribuiscono chiavi: confonde **accesso** con **sicuro**.",
+    "2": "Una chiave SSH da un portatile resta una chiave da proteggere: confonde **custodire** con **eliminare**.",
+    "3": "Ricostruire le istanze non esegue lo script oggi: confonde **immutabile** con **urgente**."
+   },
+   "rule": "Run a command on many instances without SSH → Systems Manager Run Command (rate control, S3 output).",
+   "h": "ebe7878b",
+   "updated": "2026-12-11",
+   "gl": [
+    "systems-manager"
+   ]
+  },
+  "q-0914": {
+   "simple": "**Inventory** di Systems Manager fa l'elenco del software installato su ogni nodo gestito, anche on-premises. La **resource data sync** raccoglie tutto in S3, dove Athena lo interroga con SQL.",
+   "kw": [
+    {
+     "t": "installed applications and their versions",
+     "m": "Inventory"
+    },
+    {
+     "t": "on-premises servers",
+     "m": "hybrid activations"
+    },
+    {
+     "t": "query it with SQL",
+     "m": "resource data sync + Athena"
+    }
+   ],
+   "req": "Elenco del software installato su istanze e server, interrogabile in SQL tra account.",
+   "why": "SSM Inventory raccoglie i dati; la resource data sync li porta in S3 per le query con Athena.",
+   "no": {
+    "2": "Trusted Advisor dà raccomandazioni, non l'elenco del software: confonde **controlli** con **inventario**.",
+    "3": "La cronologia di CloudTrail registra chiamate API, non installazioni: confonde **API** con **sistema operativo**.",
+    "4": "Compute Optimizer suggerisce dimensioni: confonde **prestazioni** con **software**."
+   },
+   "rule": "Installed software across EC2 and on premises → SSM Inventory + resource data sync to S3/Athena.",
+   "h": "c53654e4",
+   "updated": "2026-12-11",
+   "gl": [
+    "systems-manager",
+    "athena"
+   ]
+  },
+  "q-0915": {
+   "simple": "Le **7 R** sono il menù delle strategie di migrazione. Spostare MySQL da un server a **RDS** senza riscrivere nulla è **replatform**: un piccolo ritocco per avere un servizio gestito.",
+   "kw": [
+    {
+     "t": "without changing its code",
+     "m": "nessuna riprogettazione"
+    },
+    {
+     "t": "Amazon RDS for MySQL",
+     "m": "servizio gestito"
+    },
+    {
+     "t": "backups and patching are managed",
+     "m": "ottimizzazione leggera"
+    }
+   ],
+   "req": "Dare il nome della strategia per il passaggio da MySQL self-managed a RDS.",
+   "why": "Replatform: si adotta un servizio gestito senza cambiare architettura o codice.",
+   "no": {
+    "1": "Rehost sposta tutto com'è su EC2: confonde **stessa versione** con **servizio gestito**.",
+    "2": "Refactor riprogetta l'applicazione: confonde **ritocco** con **riscrittura**.",
+    "3": "Repurchase compra un altro prodotto: confonde **gestito** con **SaaS**."
+   },
+   "rule": "Move to a managed service without code changes (e.g. MySQL on server → RDS) → replatform.",
+   "h": "d28fadbd",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "rds",
+    "application-migration-service"
+   ]
   }
  },
  "glossary": {
@@ -8493,6 +8977,54 @@
     "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html"
    ]
   },
+  "amplify": {
+   "name": "AWS Amplify",
+   "cat": "compute",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Build, host and deploy web and mobile front ends",
+   "has": [
+    "Amplify Hosting: Git-based CI/CD, pull request previews, custom domains with HTTPS",
+    "Back ends with authentication (Cognito), data (AppSync, DynamoDB) and storage (S3)"
+   ],
+   "hasnt": [
+    "Not for long-running back-end servers or containers"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "cloudfront"
+    },
+    {
+     "r": "with",
+     "to": "cognito"
+    },
+    {
+     "r": "alt",
+     "to": "s3"
+    }
+   ],
+   "tips": [
+    "Sito o SPA da Git con build automatica e anteprime per le pull request → **Amplify Hosting**."
+   ],
+   "map": [
+    {
+     "req": "Pubblicare una SPA da Git con anteprime",
+     "path": [
+      "AWS Amplify Hosting",
+      "Git branch",
+      "Build",
+      "Managed CDN"
+     ]
+    }
+   ],
+   "topics": [
+    "edge"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html"
+   ]
+  },
   "api-gateway": {
    "name": "Amazon API Gateway",
    "cat": "integration",
@@ -8564,6 +9096,58 @@
    "refs": [
     "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html",
     "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+   ]
+  },
+  "appflow": {
+   "name": "Amazon AppFlow",
+   "cat": "integration",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "No-code data flows between SaaS apps and AWS",
+   "has": [
+    "Connectors for Salesforce, SAP, ServiceNow, Slack, Zendesk and more",
+    "On-demand, scheduled or event-triggered flows with filters and field mapping"
+   ],
+   "hasnt": [
+    "Not for databases (DMS) or file systems (DataSync)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "datasync"
+    },
+    {
+     "r": "confused",
+     "to": "dms"
+    },
+    {
+     "r": "with",
+     "to": "s3"
+    },
+    {
+     "r": "with",
+     "to": "redshift"
+    }
+   ],
+   "tips": [
+    "Dati da un'app SaaS (Salesforce) verso S3 o Redshift senza codice → **AppFlow**."
+   ],
+   "map": [
+    {
+     "req": "Copiare ogni giorno i dati di Salesforce in S3",
+     "path": [
+      "Amazon AppFlow",
+      "Flow",
+      "Salesforce → Amazon S3"
+     ]
+    }
+   ],
+   "topics": [
+    "data",
+    "msg"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html"
    ]
   },
   "application-migration-service": {
@@ -9606,6 +10190,50 @@
     "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
    ]
   },
+  "data-exchange": {
+   "name": "AWS Data Exchange",
+   "cat": "analytics",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Find and subscribe to third-party data sets",
+   "has": [
+    "Data products from providers as files, APIs, Redshift data shares or S3 data access",
+    "New revisions can be exported automatically to S3"
+   ],
+   "hasnt": [
+    "Not a tool to move your own data between systems (DataSync, AppFlow)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "appflow"
+    },
+    {
+     "r": "with",
+     "to": "s3"
+    }
+   ],
+   "tips": [
+    "Dati di terze parti (meteo, finanza) in abbonamento → **Data Exchange**."
+   ],
+   "map": [
+    {
+     "req": "Ricevere un dataset esterno aggiornato in S3",
+     "path": [
+      "AWS Data Exchange",
+      "Subscription",
+      "Auto-export",
+      "Amazon S3"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html"
+   ]
+  },
   "data-firehose": {
    "name": "Amazon Data Firehose",
    "short": "Firehose",
@@ -9733,6 +10361,45 @@
    ],
    "refs": [
     "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+   ]
+  },
+  "device-farm": {
+   "name": "AWS Device Farm",
+   "cat": "compute",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Test apps on real mobile devices and browsers",
+   "has": [
+    "Automated tests in parallel on real Android and iOS devices",
+    "Logs, videos and screenshots for each run; remote access for manual tests"
+   ],
+   "hasnt": [
+    "Not an emulator fleet you manage; not a load-testing tool"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "amplify"
+    }
+   ],
+   "tips": [
+    "Test su telefoni e tablet reali senza comprarli → **Device Farm**."
+   ],
+   "map": [
+    {
+     "req": "Collaudare un'app su molti dispositivi",
+     "path": [
+      "AWS Device Farm",
+      "Device pool",
+      "Test run"
+     ]
+    }
+   ],
+   "topics": [
+    "iac"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/devicefarm/latest/developerguide/welcome.html"
    ]
   },
   "direct-connect": {
@@ -11639,6 +12306,50 @@
     "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
    ]
   },
+  "keyspaces": {
+   "name": "Amazon Keyspaces (for Apache Cassandra)",
+   "short": "Amazon Keyspaces",
+   "cat": "database",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Serverless Apache Cassandra-compatible database",
+   "has": [
+    "CQL API and Cassandra drivers: existing application code keeps working",
+    "On-demand or provisioned capacity; data replicated across three Availability Zones"
+   ],
+   "hasnt": [
+    "Not MongoDB-compatible (DocumentDB) and not a graph database (Neptune)"
+   ],
+   "rel": [
+    {
+     "r": "alt",
+     "to": "dynamodb"
+    },
+    {
+     "r": "confused",
+     "to": "documentdb"
+    }
+   ],
+   "tips": [
+    "Cluster Cassandra da spostare su un servizio gestito senza riscrivere le query CQL → **Keyspaces**."
+   ],
+   "map": [
+    {
+     "req": "Migrare Cassandra su un servizio gestito",
+     "path": [
+      "Amazon Keyspaces",
+      "Keyspace",
+      "Table (CQL)"
+     ]
+    }
+   ],
+   "topics": [
+    "db"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html"
+   ]
+  },
   "kinesis-data-streams": {
    "name": "Amazon Kinesis Data Streams",
    "short": "Kinesis",
@@ -12399,6 +13110,63 @@
     "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
    ]
   },
+  "ram": {
+   "name": "AWS Resource Access Manager",
+   "short": "AWS RAM",
+   "cat": "management",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Share resources with other accounts or the organization",
+   "has": [
+    "Shares subnets (VPC sharing), transit gateways, Route 53 Resolver rules, prefix lists and more",
+    "With AWS Organizations, shares inside the organization need no invitations"
+   ],
+   "hasnt": [
+    "Does not copy resources: they stay in the owner's account"
+   ],
+   "feat": [
+    {
+     "n": "VPC sharing",
+     "one": "Other accounts launch resources in shared subnets"
+    }
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "organizations"
+    },
+    {
+     "r": "with",
+     "to": "vpc"
+    },
+    {
+     "r": "with",
+     "to": "transit-gateway"
+    }
+   ],
+   "tips": [
+    "Più account nella stessa VPC, ognuno con le proprie risorse → **VPC sharing con AWS RAM**.",
+    "Un transit gateway usato da tutti gli account → condividilo con **RAM**."
+   ],
+   "map": [
+    {
+     "req": "Usare una VPC centrale da più account",
+     "path": [
+      "AWS RAM",
+      "Resource share",
+      "Shared subnets"
+     ]
+    }
+   ],
+   "topics": [
+    "vpc",
+    "conn"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
+   ]
+  },
   "rds": {
    "name": "Amazon RDS",
    "short": "RDS",
@@ -12931,6 +13699,51 @@
    ],
    "refs": [
     "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+   ]
+  },
+  "service-catalog": {
+   "name": "AWS Service Catalog",
+   "cat": "management",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Self-service catalog of approved IaC products",
+   "has": [
+    "Portfolios of versioned products defined with CloudFormation (or Terraform)",
+    "Launch constraints: an IAM role provisions the product for the user"
+   ],
+   "hasnt": [
+    "Not a CI/CD pipeline; it does not replace IAM for direct access to resources"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "cloudformation"
+    },
+    {
+     "r": "with",
+     "to": "organizations"
+    }
+   ],
+   "tips": [
+    "Gli utenti lanciano solo architetture approvate, senza permessi sulle risorse → **Service Catalog** + launch constraint."
+   ],
+   "map": [
+    {
+     "req": "Offrire stack approvati in self-service",
+     "path": [
+      "AWS Service Catalog",
+      "Portfolio",
+      "Product",
+      "Launch constraint"
+     ]
+    }
+   ],
+   "topics": [
+    "iac",
+    "iam"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html"
    ]
   },
   "shield": {
@@ -13853,6 +14666,50 @@
     "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
    ]
   },
+  "wavelength": {
+   "name": "AWS Wavelength",
+   "cat": "compute",
+   "model": "managed",
+   "scope": "az",
+   "one": "AWS compute inside 5G carrier networks",
+   "has": [
+    "Wavelength Zones at the edge of telecom carriers' 5G networks",
+    "Very low latency to mobile devices connected to that carrier"
+   ],
+   "hasnt": [
+    "Not for users on other networks; not a CDN (CloudFront) or a metro zone (Local Zones)"
+   ],
+   "rel": [
+    {
+     "r": "alt",
+     "to": "local-zones"
+    },
+    {
+     "r": "alt",
+     "to": "outposts"
+    }
+   ],
+   "tips": [
+    "Latenza minima verso dispositivi 5G di un operatore → **Wavelength**."
+   ],
+   "map": [
+    {
+     "req": "Gioco AR con latenza minima su rete 5G",
+     "path": [
+      "AWS Wavelength",
+      "Wavelength Zone",
+      "Carrier gateway"
+     ]
+    }
+   ],
+   "topics": [
+    "infra",
+    "edge"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html"
+   ]
+  },
   "well-architected-tool": {
    "name": "AWS Well-Architected Tool",
    "cat": "management",
@@ -13939,6 +14796,57 @@
    ],
    "refs": [
     "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+   ]
+  },
+  "x-ray": {
+   "name": "AWS X-Ray",
+   "cat": "monitoring",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Distributed tracing of requests across services",
+   "has": [
+    "Traces, segments and a service map with latency and errors per component",
+    "Integrations with Lambda, API Gateway, ECS, EC2 and calls made with the AWS SDKs"
+   ],
+   "hasnt": [
+    "Does not audit API calls (CloudTrail) or store application logs (CloudWatch Logs)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "cloudtrail"
+    },
+    {
+     "r": "with",
+     "to": "cloudwatch"
+    },
+    {
+     "r": "with",
+     "to": "lambda"
+    }
+   ],
+   "tips": [
+    "Dove si perde il tempo di una richiesta che attraversa più servizi → **X-Ray**."
+   ],
+   "notes": [
+    "Per il codice nuovo AWS indica la strumentazione OpenTelemetry (AWS Distro for OpenTelemetry); le tracce arrivano comunque in X-Ray."
+   ],
+   "map": [
+    {
+     "req": "Trovare il servizio lento in un'API",
+     "path": [
+      "AWS X-Ray",
+      "Trace",
+      "Segments",
+      "Service map"
+     ]
+    }
+   ],
+   "topics": [
+    "mon"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
    ]
   }
  },
