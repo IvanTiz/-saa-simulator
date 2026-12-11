@@ -1,0 +1,85 @@
+"""Reasoning type (`kind`) and qualifier (`qual`) of a question (docs/specs/024-question-types-gaps.md).
+
+Shared by validate.py (consistency checks) and classify.py (proposals). The final value of each
+question is reviewed by hand; these rules only propose it and catch inconsistencies.
+"""
+import re
+
+KINDS = ("service", "qualifier", "config", "troubleshoot", "migration", "concept")
+QUALS = ("cost", "overhead", "secure", "available", "performance", "fastest", "none")
+
+KIND_IT = {"service": "Scelta del servizio", "qualifier": "Architettura con qualificatore",
+           "config": "Policy e configurazioni", "troubleshoot": "Troubleshooting",
+           "migration": "Migrazione e ibrido", "concept": "Concetto e principio"}
+
+# Wording that justifies each qualifier (searched in the question text, case-insensitive).
+QUAL_RE = {
+    "cost": r"\b(most|more) cost[- ]effective|least (expensive|costly)|lowest (possible |overall )?cost|cheapest"
+            r"|minimi[sz]e (the )?costs?|reduce (the )?costs?|(lower|lowest) (storage |compute )?costs?|most economical|cost[- ]optimi[sz]",
+    "overhead": r"least (operational|management|administrative|maintenance) (overhead|effort)|least amount of (operational|management)"
+                r"|(minimal|lowest|minimum) operational overhead|without (managing|having to manage)|no (servers|infrastructure) to manage"
+                r"|minimi[sz]e (the )?operational|least (amount of )?(ongoing )?maintenance",
+    "secure": r"\bmost secure\b|\bmore secure\b|securely as possible|least privilege|most secured",
+    "available": r"highly available|high(est)? availability|most (resilient|reliable|available)|fault[- ]toleran|resilien",
+    "performance": r"(lowest|least|minimal|minimum|reduce|lower) latency|best performance|most performant|highest performance"
+                   r"|improve (the )?performance|maximi[sz]e (the )?throughput|highest (possible )?throughput",
+    "fastest": r"\bfastest\b|\bquickest\b|least (amount of )?time|least (development )?effort|fewest changes|least (number of )?changes"
+               r"|minimal (code |application )?changes|as quickly as possible|least amount of (development|change|effort)|minimum (amount of )?effort",
+}
+UPPER_QUAL = re.compile(r"\b(MOST|LEAST)\b")
+
+CONFIG_RE = re.compile(
+    r'"Effect"|"Action"|\bCIDR\b|\d+\.\d+\.\d+\.\d+/\d+|route table|bucket policy|IAM policy|key policy|trust policy'
+    r"|\bSCPs?\b|service control polic|permissions boundar|security group rule|network ACL|\bNACL\b|listener rule"
+    r"|lifecycle (rule|policy|configuration)|parameter group|condition key|aws:[A-Za-z]+|\brule number|ephemeral port"
+    r"|resource-based policy|identity-based policy|policy (below|above|that (allows|denies|grants))|following (policy|rule|configuration)")
+TROUBLE_RE = re.compile(
+    r"\b(fails?|failing|failed|errors?|cannot|can't|unable to|not (working|able|reachable|receiving|loading|accessible)"
+    r"|time[sd]? out|timeouts?|throttl\w*|denied|is slow|are slow|slowed|why|cause of|root cause|bypass\w*|lost|are lost|stopped working|hung)\b", re.I)
+MIGRATION_RE = re.compile(
+    r"on-premises|on premises|data cent(er|re)|\bmigrat\w*|\bhybrid\b|Direct Connect|Site-to-Site|DataSync|Storage Gateway"
+    r"|Transfer Family|Snowball|Data Transfer Terminal|rehost|lift[- ]and[- ]shift", re.I)
+CONCEPT_RE = re.compile(
+    r"design principle|\bpillar\b|Well-Architected|which (statement|statements)|which .{0,40}(is|are) (true|correct)"
+    r"|what (is|are) the (benefit|difference)|how .{0,40}(behaves|works)|shared responsibility", re.I)
+
+
+def text_of(q):
+    return q["question"]
+
+
+def ask(q):
+    """The final sentence of the stem: the actual request, where the qualifier usually is."""
+    parts = re.split(r"(?<=[.?!])\s+", q["question"].strip())
+    return parts[-1] if parts else q["question"]
+
+
+def qual_matches(qual, text):
+    return qual == "none" or re.search(QUAL_RE[qual], text, re.I) is not None
+
+
+def propose_qual(q):
+    for scope in (ask(q), text_of(q)):
+        for k in ("cost", "overhead", "fastest", "secure", "performance", "available"):
+            if re.search(QUAL_RE[k], scope, re.I):
+                return k
+    return "none"
+
+
+def kind_signals(q):
+    t = text_of(q)
+    return {k: bool(r.search(t)) for k, r in (("concept", CONCEPT_RE), ("config", CONFIG_RE),
+                                               ("troubleshoot", TROUBLE_RE), ("migration", MIGRATION_RE))}
+
+
+def propose_kind(q, qual):
+    s = kind_signals(q)
+    for k in ("concept", "config", "troubleshoot", "migration"):
+        if s[k]:
+            return k
+    return "qualifier" if qual != "none" else "service"
+
+
+def uncertain(q):
+    """More than one structural signal: needs a human decision."""
+    return sum(kind_signals(q).values()) >= 2
