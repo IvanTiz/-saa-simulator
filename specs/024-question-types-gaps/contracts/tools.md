@@ -10,7 +10,7 @@
 
 ## `tools/originality.py` (solo locale)
 - Testi di confronto: set TD **e** Official Study Guide (se presenti in locale).
-- `python3 tools/originality.py "exam prep 11/exam prep 11" [q-0627 …]` → per le domande indicate (default: tutte quelle da `q-0627`) controlla sequenze comuni di 8 parole e Jaccard sui trigrammi (≥ 0,25) contro i set; stampa `id · max Jaccard · sequenze comuni` e mai il testo dei set; codice 1 se una domanda non passa.
+- `python3 tools/originality.py "exam prep 11/exam prep 11" [q-0627 …]` → per le domande indicate (default: tutte quelle da `q-0627`) controlla sequenze comuni di 10 parole (max 2) e Jaccard sui trigrammi (≥ 0,25) contro i set; stampa `id · max Jaccard · sequenze comuni` e mai il testo dei set; codice 1 se una domanda non passa.
 - Se la cartella non esiste: "set non disponibili", codice 0 (non blocca chi non ha i PDF).
 
 I PDF e i testi estratti non entrano mai nel repository (`exam prep 11/` resta non versionata).

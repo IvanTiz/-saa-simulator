@@ -71,7 +71,7 @@ Metodo: per ogni servizio o funzionalità (glossario della spec 023 + lista di c
 
 ## R7. Controllo di originalità
 
-- **Decision**: `tools/originality.py`, eseguito solo se esiste la cartella locale dei set: per ogni domanda (testo + opzioni) calcola le sequenze di 8 parole normalizzate in comune con i set e la somiglianza di Jaccard sui trigrammi di parole. **Fallisce** se c'è anche una sola sequenza di 8 parole in comune o Jaccard ≥ 0,25 con una domanda TD; stampa solo id e punteggi, mai il testo dei set. Senza la cartella, si ferma con "set non disponibili" (non blocca `validate.py`).
+- **Decision**: `tools/originality.py`, eseguito solo se esiste la cartella locale dei set: per ogni domanda (testo + opzioni) calcola le sequenze di 10 parole normalizzate in comune con i set e la somiglianza di Jaccard sui trigrammi di parole. **Fallisce** con più di 2 sequenze di 10 parole in comune o Jaccard ≥ 0,25 con una domanda TD (prova sulla banca: con 8 parole e tolleranza zero le frasi tecniche generiche, es. "in the same Region through a NAT gateway", davano falsi positivi); si ignorano le sequenze che compaiono in 3+ domande dei set o in 3+ domande della nostra banca (formule ricorrenti come "EC2 instances in an Auto Scaling group behind an Application Load Balancer"). Taratura: le 626 domande esistenti passano tutte; stampa solo id e punteggi, mai il testo dei set. Senza la cartella, si ferma con "set non disponibili" (non blocca `validate.py`).
 - **Rationale**: misura oggettiva contro copia e parafrasi stretta; nessun testo TD in output né nel repository.
 
 ## R8. Statistiche per tipo
