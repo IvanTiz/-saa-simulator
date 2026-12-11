@@ -22,7 +22,7 @@ Tipi di ragionamento, classificati con le stesse regole per le due fonti (eurist
 | Lettura di policy e configurazioni | 11% | 4% |
 | Concetto e principio | 3% | 6% |
 
-- **Decision**: obiettivi di calibrazione: configurazioni ≥ 7%, migrazione/ibrido ≥ 12%, qualificatore ≥ 12%, scegli 2 + scegli 3 ≥ 12% con almeno 5 "Choose three"; domini invariati (30/26/24/20 ± 2) perché il riferimento è la guida d'esame, non i set TD (che hanno pochissime domande Cost).
+- **Decision**: obiettivi di calibrazione (minimo di SC-005 = metà della quota TD, arrotondato): configurazioni ≥ 6%, migrazione/ibrido ≥ 10%, qualificatore ≥ 10%, scegli 2 + scegli 3 ≥ 12% con almeno 5 "Choose three"; domini invariati (30/26/24/20 ± 2) perché il riferimento è la guida d'esame, non i set TD (che hanno pochissime domande Cost).
 - **Rationale**: i set TD sono un campione di stile; i pesi ufficiali restano quelli della exam guide.
 
 ## R2. Lacune per servizio e concetto
@@ -80,5 +80,5 @@ Metodo: per ogni servizio o funzionalità (glossario della spec 023 + lista di c
 
 ## R9. Volume e composizione del blocco 1
 
-- **Decision**: circa **80 domande nuove** sulle lacune di R2, di cui almeno 30 a risposta multipla (≥ 5 "Choose three"), almeno 15 `config` e 20 `migration`; ripartite per dominio ~24/21/19/16 per mantenere i pesi. Le lacune non coperte restano nel report per i blocchi successivi.
+- **Decision**: circa **80 domande nuove** sulle lacune di R2, di cui almeno 30 a risposta multipla (≥ 5 "Choose three"), almeno 20 `config`, 25 `migration` e 15 `qualifier`; ripartite per dominio ~24/21/19/16 per mantenere i pesi. I valori esatti di partenza sono quelli della classificazione rivista (T006): se servono più domande per un obiettivo, il blocco cresce. Le lacune non coperte restano nel report per i blocchi successivi.
 - **Rationale**: (57 + 30) / (626 + 80) = 12,3% di risposte multiple; config da 25 a ≥ 40 (≥ 5,6%).

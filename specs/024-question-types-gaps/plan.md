@@ -70,6 +70,7 @@ public/
 └── styles.css       # eventuali ritocchi
 tools/
 ├── validate.py      # kind/qual, regole Choose two/three, distribuzioni
+├── pdftext.py       # NUOVO: estrazione del testo dei PDF in una cartella temporanea fuori dal repository
 ├── classify.py      # NUOVO: proposta e distribuzione di kind/qual
 ├── td_report.py     # NUOVO (locale): numeri dai set TD
 └── originality.py   # NUOVO (locale): controllo di originalità

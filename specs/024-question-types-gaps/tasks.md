@@ -39,7 +39,7 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 - [ ] T003 Add the fields of data-model.md `Question.kind` and `Question.qual` to `REQUIRED` in `tools/validate.py` with enum checks, plus the WARN rules of data-model.md "Regole di validazione" for `qual` vs text, uppercase MOST/LEAST with `qual` = none, and `kind` = config without a configuration element; print distributions by kind, qual, format and domain; update the module docstring
 - [ ] T004 Update the multi-answer rule in `tools/validate.py` per data-model.md `Question.answers` and `Question.options` (2 answers ⇒ "(Choose two.)" and 5 options; 3 answers ⇒ "(Choose three.)" and 6 options); keep R1–R4 working for 3 answers
 - [ ] T005 Create `tools/classify.py` per contracts/tools.md: without arguments print the distribution; with `--propose` fill missing `kind`/`qual` (data-model.md `Question.kind`, `Question.qual`) using the rules of research R5, never touching `updated`, ids, answers or text, and list the uncertain questions
-- [ ] T006 Run `python3 tools/classify.py --propose` on `public/bank.json`, then review the proposals by hand topic by topic (22 topics), fixing every uncertain case and every WARN of T003; record the final distribution in `specs/024-question-types-gaps/report.md` (section "Banca prima del blocco")
+- [ ] T006 Run `python3 tools/classify.py --propose` on `public/bank.json`, then review the proposals by hand topic by topic (22 topics), fixing every uncertain case and every WARN of T003 (done when `classify.py` reports 0 uncertain and `validate.py` 0 WARN); record the final distribution in `specs/024-question-types-gaps/report.md` (section "Banca prima del blocco")
 - [ ] T007 Confirm `python3 tools/compare_bank.py main` → OK (only `kind`/`qual` added) and `python3 tools/validate.py` → OK, zero WARN
 
 **Checkpoint**: tutte le 626 domande hanno tipo e qualificatore validi.
@@ -62,7 +62,20 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 ---
 
-## Phase 4: User Story 2 - Domande originali sulle lacune (Priority: P1)
+## Phase 4: User Story 3 - Domande "Choose three" (Priority: P2)
+
+**Goal**: formato a tre risposte nella banca e nell'app.
+
+**Independent Test**: una "Choose three" funziona in pratica, esame, revisione e mini-lezione.
+
+- [ ] T022 [US3] Generalize the multi-answer UI in `public/app.js` and `public/index.html`: tag "Choose two"/"Choose three" from `answers.length` (data-model.md `Question.answers`), "Scegli N risposte", "Selezionate n/N", review tags; partial answers already count as wrong (verify)
+- [ ] T023 [US3] Check `public/learn.js` mini-lesson title and distractor rows for 3 correct answers ("Perché A, C e E", 3 rows) and fix if needed
+- [ ] T024 [US3] Write ≥ 5 original "Choose three" questions on high-priority gaps (6 options, data-model.md `Question.options`) in `public/bank.json` with mini-lessons in `public/learn.json`, after T013 (originality tool) of Phase 5; counted in T020
+- [ ] T025 [P] [US3] Add to `tests/types_test.py` the "Choose three" checks of quickstart.md (selection counter, Verifica enabled only at 3, 3 distractor rows, partially right = wrong in exam)
+
+---
+
+## Phase 5: User Story 2 - Domande originali sulle lacune (Priority: P1)
 
 **Goal**: ~80 domande originali sulle lacune ad alta priorità (research R2, R9), con mini-lezione.
 
@@ -71,27 +84,14 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 - [ ] T013 [P] [US2] Create `tools/originality.py` per contracts/tools.md and research R7 (8-word shared sequences, trigram Jaccard ≥ 0.25 fails; compares against the TD sets and the Study Guide via `tools/pdftext.py`; prints only ids and scores; code 0 with "set non disponibili" when the folder is missing)
 - [ ] T014 [P] [US2] Create `tools/td_report.py` per contracts/tools.md (formats, domains, kinds, qualifiers, lengths, service gap table of research R2; output only numbers and service/concept names)
 - [ ] T015 [US2] Write the gap table in `specs/024-question-types-gaps/report.md` with the fields of data-model.md `Gap.nome`, `Gap.area`, `Gap.priorità`, `Gap.fonte`, `Gap.stato`, `Gap.domande`, starting from research R2 and the output of T014 (high priority = the 9 areas of research R2)
-- [ ] T016 [US2] Write the new questions for area "Migrazione e ibrido" (≥ 20, research R9) in `public/bank.json` with mini-lessons in `public/learn.json`; run validate, `lesson_stamp.py`, `originality.py`
-- [ ] T017 [US2] Write the new questions for areas "Compute e scaling" and "Container" in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T018 [US2] Write the new questions for areas "Monitoraggio", "Database" and "Storage file" in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T019 [US2] Write the new questions for areas "Sicurezza di rete", "Analytics" and "Altro" in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T020 [US2] Check the block totals against research R9 (≥ 30 multi-response overall including US3, ≥ 15 `config`, ≥ 20 `migration`, domains within ±2 of 30/26/24/20) and update the gap table states and ids in `specs/024-question-types-gaps/report.md`
+- [ ] T016 [US2] Write the new questions for area "Migrazione e ibrido" (≥ 25 `migration`, ≥ 8 multi-response, ≥ 5 `config`, research R9) in `public/bank.json` with mini-lessons in `public/learn.json`; run validate, `lesson_stamp.py`, `originality.py`
+- [ ] T017 [US2] Write the new questions for areas "Compute e scaling" and "Container" (≥ 8 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [ ] T018 [US2] Write the new questions for areas "Monitoraggio", "Database" and "Storage file" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [ ] T019 [US2] Write the new questions for areas "Sicurezza di rete", "Analytics" and "Altro" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [ ] T020 [US2] Check the block totals against research R1/R9 and spec SC-005 for **all 6 kinds** (≥ 30 multi-response overall including US3, ≥ 20 `config`, ≥ 25 `migration`, ≥ 15 `qualifier`, no kind below half of its TD share, domains within ±2 of 30/26/24/20) and update the gap table states and ids in `specs/024-question-types-gaps/report.md`
 - [ ] T021 [US2] Run `python3 tools/check_refs.py` → OK on the new `refs`
 
 (T016–T019 modificano gli stessi file: in sequenza.)
-
----
-
-## Phase 5: User Story 3 - Domande "Choose three" (Priority: P2)
-
-**Goal**: formato a tre risposte nella banca e nell'app.
-
-**Independent Test**: una "Choose three" funziona in pratica, esame, revisione e mini-lezione.
-
-- [ ] T022 [US3] Generalize the multi-answer UI in `public/app.js` and `public/index.html`: tag "Choose two"/"Choose three" from `answers.length` (data-model.md `Question.answers`), "Scegli N risposte", "Selezionate n/N", review tags; partial answers already count as wrong (verify)
-- [ ] T023 [US3] Check `public/learn.js` mini-lesson title and distractor rows for 3 correct answers ("Perché A, C e E", 3 rows) and fix if needed
-- [ ] T024 [US3] Write ≥ 5 original "Choose three" questions on high-priority gaps (6 options, data-model.md `Question.options`) in `public/bank.json` with mini-lessons in `public/learn.json`; counted in T020
-- [ ] T025 [P] [US3] Add to `tests/types_test.py` the "Choose three" checks of quickstart.md (selection counter, Verifica enabled only at 3, 3 distractor rows, partially right = wrong in exam)
 
 ---
 
@@ -133,8 +133,8 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 - Setup → Foundational (T003–T007) → stories.
 - **US1** (T008–T012): dopo la Phase 2. MVP.
-- **US2** (T013–T021): dopo la Phase 2; T016–T019 dopo T013 e T015. Le domande nuove devono avere `kind`/`qual` (Phase 2).
-- **US3**: T022–T023 indipendenti da US2; T024 dopo T013 (originalità); T025 dopo T012.
+- **US3** (Phase 4: T022–T025): dopo US1; T024 dopo T013 (originalità, Phase 5); T025 dopo T012.
+- **US2** (Phase 5: T013–T021): dopo la Phase 2; T016–T019 dopo T013 e T015. Le domande nuove devono avere `kind`/`qual` (Phase 2).
 - **US4**: T026 dopo T014; T027 dopo T020.
 - **US5**: dopo US4 (il report indica le domande da rivedere).
 - Polish alla fine.

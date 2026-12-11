@@ -73,7 +73,7 @@ Le domande a risposta multipla possono avere **tre** risposte giuste ("Select TH
 
 ---
 
-### User Story 4 - Report di confronto tra banca, set TD ed esempi AWS (Priority: P2)
+### User Story 4 - Report di confronto tra banca, set TD e Study Guide (Priority: P2)
 
 L'utente (e il team) legge un report che confronta le tre fonti: distribuzione per dominio, argomento, servizio, tipo di domanda, qualificatore, lunghezza dello scenario, risposte multiple. Il report spiega dove la banca è diversa dall'esame e cosa è stato fatto per calibrarla.
 
@@ -138,8 +138,8 @@ Dove il confronto mostra differenze di stile (scenari troppo brevi per un tipo, 
 
 **Analisi, report e lacune**
 
-- **FR-011**: Un report di confronto MUST riportare, per banca, set TD ed esempi AWS: distribuzione per dominio, argomenti, servizi più citati, tipi, qualificatori, formati, lunghezza media degli scenari.
-- **FR-012**: Il report MUST elencare le **lacune** (concetti, servizi, tipi o trappole presenti nei set TD o negli esempi AWS e assenti o rari nella banca), con priorità, stato (aperta/chiusa) e domande nuove che le chiudono.
+- **FR-011**: Un report di confronto MUST riportare, per banca, set TD e Study Guide (più gli esempi SAA-C03 se disponibili): distribuzione per dominio, argomenti, servizi più citati, tipi, qualificatori, formati, lunghezza media degli scenari.
+- **FR-012**: Il report MUST elencare le **lacune** (concetti, servizi, tipi o trappole presenti nei set TD o nella Study Guide e assenti o rari nella banca), con priorità, stato (aperta/chiusa) e domande nuove che le chiudono.
 - **FR-013**: Le domande nuove MUST rispettare tutte le regole della banca: stile d'esame, fonti ufficiali verificate, regola dei 3 mesi, servizi dismessi mai come risposta, regole di lunghezza delle opzioni, id nuovi mai riusati, mini-lezione obbligatoria (spec 023), tipo e qualificatore.
 - **FR-014**: I pesi d'esame per dominio (30/26/24/20%) MUST restare rispettati nella banca dopo l'aggiunta delle domande nuove, entro ±2 punti.
 - **FR-015**: Le revisioni di domande esistenti (calibrazione) MUST lasciare invariati id, risposte, dominio e argomento, e MUST rileggere e rimarcare la mini-lezione se presente.
@@ -160,7 +160,7 @@ Dove il confronto mostra differenze di stile (scenari troppo brevi per un tipo, 
 - **SC-002**: Il report elenca tutte le lacune trovate; alla fine del blocco il 100% delle lacune ad alta priorità è chiuso da almeno una domanda nuova.
 - **SC-003**: Il 100% delle domande nuove supera il controllo di originalità, la validazione della banca (zero avvisi), il controllo delle fonti e ha la mini-lezione.
 - **SC-004**: La quota di risposte multiple nella banca si avvicina a quella dei set di pratica (dal 9% ad almeno il 12%) e la banca contiene almeno 5 domande "Choose three".
-- **SC-005**: Nessun tipo di ragionamento presente nei set di pratica o negli esempi AWS ha nella banca una quota inferiore alla metà di quella osservata.
+- **SC-005**: Nessun tipo di ragionamento presente nei set di pratica ha nella banca una quota inferiore alla metà di quella osservata.
 - **SC-006**: Pesi per dominio della banca entro ±2 punti da 30/26/24/20% dopo il blocco.
 - **SC-007**: Nessuna regressione: tutti i test e i controlli esistenti passano; nessuno scroll orizzontale a 360 px.
 
