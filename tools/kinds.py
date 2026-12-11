@@ -37,7 +37,7 @@ CONFIG_RE = re.compile(
     r"|\bSCPs?\b|service control polic|permissions boundar|security group rule|network ACL|\bNACL\b|listener rule"
     r"|lifecycle (rule|policy|configuration)|parameter group|condition key|aws:[A-Za-z]+|\brule number|ephemeral port"
     r"|resource-based policy|identity-based policy|policy (below|above|that (allows|denies|grants))|following (policy|rule|configuration)"
-    r"|\bpriority \d+|\b(base|weight) \d+|capacity provider strategy")
+    r"|\bpriority \d+|\b(base|weight) \d+|capacity provider strategy|evaluation periods|datapoints to alarm|event pattern", re.I)
 # Troubleshooting = an observed malfunction to explain or fix (not a requirement such as "if an AZ fails").
 TROUBLE_RE = re.compile(
     r"\b(cannot|can't|unable to|not (working|able to|reachable|receiving|loading|accessible)|(is|are) denied|access denied"

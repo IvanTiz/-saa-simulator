@@ -14686,5 +14686,333 @@
   "updated": "2026-12-12",
   "kind": "migration",
   "qual": "overhead"
+ },
+ {
+  "id": "q-0655",
+  "domain": 1,
+  "topic": "s3",
+  "question": "Account A owns an Amazon S3 bucket whose bucket policy allows the principal arn:aws:iam::222233334444:root to call s3:GetObject on the bucket's objects. The objects are encrypted with SSE-S3. Developers in account 222233334444 still receive AccessDenied when they download objects, even though the bucket policy looks correct. What must be done to fix the problem?",
+  "options": [
+   "An administrator of account 222233334444 must grant s3:GetObject on the bucket to the developers' IAM identities",
+   "Account A must replace the account principal with the ARN of each developer's IAM user in its bucket policy",
+   "Account A must enable S3 Transfer Acceleration so that requests from other accounts are allowed",
+   "The developers must switch the objects to SSE-KMS with a key that both accounts can use"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "When a bucket policy grants access to another account (its root principal), the other account owns the delegation: its administrator must also grant the permission to its own IAM users or roles with identity-based policies. Listing each user in the bucket policy is not needed. Transfer Acceleration does not affect authorization. SSE-S3 objects need no extra KMS permissions.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0656",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A CloudWatch alarm on CPUUtilization uses a period of 60 seconds, 5 evaluation periods and 3 datapoints to alarm, with a threshold of 80 percent. In the last five minutes the values were 85, 70, 90, 60 and 88 percent, oldest first. Missing data is treated as missing. What is the state of the alarm after the fifth minute?",
+  "options": [
+   "ALARM, because 3 of the last 5 datapoints are above the threshold",
+   "OK, because the two most recent datapoints are not both above 80 percent",
+   "INSUFFICIENT_DATA, because 5 consecutive breaching datapoints are needed",
+   "OK, because the average of the five datapoints is below the threshold"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With \"M out of N\" evaluation, the alarm goes to ALARM when at least M (3) of the last N (5) datapoints breach the threshold; they do not need to be consecutive. Here 85, 90 and 88 breach. The alarm does not average the datapoints across evaluation periods, and the data is complete, so the state is not INSUFFICIENT_DATA.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0657",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A team writes an S3 Lifecycle configuration with one rule that transitions all objects to S3 Standard-IA 7 days after creation and to S3 Glacier Flexible Retrieval after 90 days, to lower storage costs for logs. The configuration is rejected when it is saved. What should the team change to keep the MOST cost-effective valid rule?",
+  "options": [
+   "Transition to S3 Standard-IA at 30 days or later, because it is the minimum for that transition",
+   "Transition directly to S3 Glacier Deep Archive at 7 days, because IA classes are not allowed",
+   "Remove the Glacier transition, because one rule cannot contain two transitions",
+   "Enable versioning on the bucket, because lifecycle rules need a versioned bucket"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Lifecycle rules cannot transition objects to S3 Standard-IA or S3 One Zone-IA until they have been stored at least 30 days in the current class, so 7 days is rejected; 30 days is the earliest valid and cheapest option. One rule can contain several transitions, and lifecycle works on unversioned buckets. Moving everything to Deep Archive at 7 days changes the retrieval behavior the team chose.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0658",
+  "domain": 3,
+  "topic": "s3",
+  "question": "A genomics lab uploads files of 50 to 200 GB from its data center to Amazon S3. Single PUT uploads of the largest files fail, and failed transfers restart from the beginning. The lab also found that it pays for storage of many incomplete uploads that were never finished. Which combination of actions solves both problems in the MOST cost-effective way? (Choose two.)",
+  "options": [
+   "Upload the files with multipart upload so that parts are sent in parallel and retried individually",
+   "Add a lifecycle rule that aborts incomplete multipart uploads after a few days",
+   "Enable S3 Versioning so that every failed upload can be resumed from its last version",
+   "Turn on S3 Transfer Acceleration and keep using single PUT requests for each file",
+   "Compress each file with gzip so that it fits in a single PUT request of 5 GB"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "A single PUT supports objects up to 5 GB; multipart upload is required for larger objects and lets parts upload in parallel and be retried individually. Parts of uploads that are never completed are stored and billed until the upload is aborted, which a lifecycle rule (AbortIncompleteMultipartUpload) does automatically. Versioning does not resume uploads. Transfer Acceleration does not remove the 5 GB PUT limit, and compression cannot reliably shrink 200 GB below it.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0659",
+  "domain": 3,
+  "topic": "db",
+  "question": "An Aurora MySQL cluster has a writer and four Aurora Replicas: two db.r6g.large replicas serve the web application, and two db.r6g.4xlarge replicas were added for heavy analytics queries. Using the reader endpoint, analytics queries sometimes land on the small replicas and slow down the web application. How should a solutions architect route the analytics queries only to the large replicas?",
+  "options": [
+   "Create an Aurora custom endpoint that contains only the two large replicas and use it for analytics",
+   "Use the cluster endpoint for analytics so that the queries always go to the writer instance",
+   "Create a second Aurora cluster with an Aurora global database and run analytics on it",
+   "Set a lower failover priority on the small replicas so the reader endpoint skips them"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Aurora custom endpoint load-balances connections across a chosen subset of DB instances, so analytics can use only the large replicas while the application keeps using the reader endpoint or another custom endpoint. The cluster endpoint sends queries to the writer. A global database is for cross-Region use. Failover priority (tier) does not change reader endpoint load balancing.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0660",
+  "domain": 1,
+  "topic": "ddb",
+  "question": "A web application stores session data in Amazon ElastiCache for Redis OSS. A security review requires that only clients that know a password can run commands on the cache and that the password never travels in clear text over the network. Which combination of settings is the MOST secure way to meet these requirements? (Choose two.)",
+  "options": [
+   "Enable encryption in transit (TLS) on the replication group",
+   "Enable Redis AUTH with an authentication token on the replication group",
+   "Enable encryption at rest with an AWS KMS customer managed key",
+   "Place the cache in a public subnet with a security group for the clients",
+   "Store the password in the application code as an environment variable"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Redis AUTH (or RBAC user groups) requires clients to present a token before running commands, and ElastiCache requires in-transit encryption to be enabled to use AUTH, so the token is sent over TLS. Encryption at rest protects data on disk, not the password on the network. A public subnet increases exposure. Hard-coding the password is not a security control.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "secure"
+ },
+ {
+  "id": "q-0661",
+  "domain": 2,
+  "topic": "mon",
+  "question": "An Amazon EventBridge rule uses the following event pattern: {\"source\": [\"aws.ec2\"], \"detail-type\": [\"EC2 Instance State-change Notification\"], \"detail\": {\"state\": [\"stopped\", \"terminated\"]}}. The rule targets an AWS Lambda function that updates an inventory. Which events invoke the function?",
+  "options": [
+   "State-change events of any EC2 instance in the account and Region that move to stopped or terminated",
+   "Only events of instances that were stopped or terminated by an API call recorded in CloudTrail",
+   "State-change events for every state, because the detail field is ignored when matching",
+   "Only events of instances tagged with stopped or terminated in the AWS account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An event matches a pattern when every field in the pattern matches: the source must be aws.ec2, the detail-type must be the state-change notification and detail.state must be one of the listed values. No instance filter is present, so it applies to all instances that send these events on the default event bus. Fields in detail are part of matching, and tags are not involved.",
+  "refs": [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0662",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A company keeps 200 Linux servers in its data center while it migrates to AWS over the next year. The operations team wants to patch these servers and collect their memory and disk metrics in Amazon CloudWatch with the same tools it uses for EC2, with the LEAST operational overhead. Which combination of steps meets these requirements? (Choose two.)",
+  "options": [
+   "Register the servers as managed nodes with a Systems Manager hybrid activation",
+   "Install the CloudWatch agent on the servers and configure it through Systems Manager",
+   "Create an IAM user for every server and store its access keys on the server",
+   "Set up an Amazon Inspector scan of the data center through a VPN connection",
+   "Deploy a Prometheus server on EC2 that scrapes every server over the internet"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "A Systems Manager hybrid activation registers on-premises servers as managed nodes, so Patch Manager, Run Command and other capabilities work as for EC2. The CloudWatch agent collects memory, disk and other OS metrics and logs, and can be installed and configured with Systems Manager. Per-server IAM users add long-term keys. Inspector finds vulnerabilities but does not patch or collect metrics. A self-managed Prometheus server adds operational work.",
+  "refs": [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html",
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0663",
+  "domain": 1,
+  "topic": "files",
+  "question": "Windows users in a branch office access a file share on an on-premises server. The company wants the files stored in Amazon S3, with the users keeping their existing SMB drive mappings and their Active Directory permissions, and with recently used files cached locally. Which solution should a solutions architect recommend?",
+  "options": [
+   "An S3 File Gateway with an SMB file share joined to the company's Active Directory domain",
+   "An Amazon EFS file system mounted on the users' Windows computers over AWS Direct Connect",
+   "AWS Transfer Family with an SFTP server that uses Active Directory for authentication",
+   "An S3 bucket mounted on each computer with Mountpoint for Amazon S3 and IAM users"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "S3 File Gateway presents SMB shares backed by Amazon S3, caches recently used data locally and can be joined to Microsoft Active Directory so users authenticate with their domain accounts and file permissions are enforced. EFS is NFS and is not supported on Windows clients. SFTP changes how users access files. Mountpoint for Amazon S3 is a Linux client and does not use AD.",
+  "refs": [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0664",
+  "domain": 1,
+  "topic": "s3",
+  "question": "A company stores financial records in an Amazon S3 bucket. After a ransomware incident at a partner, the security team wants to make sure that records can always be recovered if they are overwritten, deleted by mistake, or deleted by an attacker who has taken over an administrator account in the production AWS account. Which combination of measures meets these requirements? (Choose three.)",
+  "options": [
+   "Enable S3 Versioning on the bucket",
+   "Use S3 Object Lock in compliance mode with a retention period",
+   "Replicate the objects to a bucket in a separate backup account",
+   "Encrypt the objects with SSE-KMS and a customer managed key",
+   "Enable S3 Transfer Acceleration for the bucket",
+   "Move the objects to S3 Intelligent-Tiering after 30 days"
+  ],
+  "answers": [
+   0,
+   1,
+   2
+  ],
+  "explanation": "Versioning keeps earlier versions of overwritten or deleted objects; Object Lock in compliance mode prevents any user, including the root user, from deleting locked versions before the retention date; replication to a bucket in a separate account keeps a copy outside the reach of a compromised production account. Encryption does not prevent deletion, and Transfer Acceleration or a storage class does not protect data.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0665",
+  "domain": 3,
+  "topic": "vpc",
+  "question": "A private subnet's route table has these routes: 10.0.0.0/16 to local, 0.0.0.0/0 to a NAT gateway, and the prefix list of Amazon S3 in the Region (pl-xxxx) to a gateway VPC endpoint. An instance in the subnet downloads an object from a bucket in the same Region. Which path does the traffic take?",
+  "options": [
+   "Through the gateway VPC endpoint, because the prefix list route is more specific than 0.0.0.0/0",
+   "Through the NAT gateway, because default routes always have priority over endpoint routes",
+   "Through the NAT gateway first and then through the endpoint, as both routes apply in sequence",
+   "Through the local route, because Amazon S3 addresses are inside the VPC CIDR block"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Route tables use the most specific route that matches the destination (longest prefix match). The S3 prefix list route added for the gateway endpoint covers the S3 IP ranges and is more specific than 0.0.0.0/0, so S3 traffic goes through the endpoint and not through the NAT gateway. Only one route is used per packet, and S3 addresses are not in the VPC CIDR.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0666",
+  "domain": 3,
+  "topic": "vpc",
+  "question": "A team is carving subnets out of a VPC with the CIDR block 10.20.0.0/16. Each subnet must provide at least 100 usable IP addresses for EC2 instances, and the team wants to keep as much address space free as possible for future subnets. Which subnet size is the smallest that meets the requirement?",
+  "options": [
+   "/25, which provides 128 addresses of which 123 are usable",
+   "/26, which provides 64 addresses of which 59 are usable",
+   "/24, which provides 256 addresses of which 251 are usable",
+   "/27, which provides 32 addresses of which 27 are usable"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS reserves 5 addresses in every subnet (network address, VPC router, DNS, future use and broadcast). A /25 has 128 addresses and 123 usable, the smallest size with at least 100. A /26 gives only 59 usable addresses. A /24 works but uses twice the space.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0667",
+  "domain": 2,
+  "topic": "files",
+  "question": "A content management system runs on EC2 instances in three Availability Zones and shares uploaded files through Amazon EFS. To reduce costs, a developer proposes moving the files to an EFS One Zone file system in the first Availability Zone. The business requires that the site keeps working and keeps all files if an Availability Zone fails. Which storage choice keeps the site highly available?",
+  "options": [
+   "Keep an EFS Regional file system with mount targets in all three AZs",
+   "Use EFS One Zone in the first AZ and take daily AWS Backup copies",
+   "Use EFS One Zone in each AZ and synchronize the three with DataSync",
+   "Move the files to EBS Multi-Attach io2 volumes in the three AZs"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "EFS Regional (Standard) file systems store data redundantly across multiple Availability Zones and stay available if one AZ fails, with a mount target in each AZ. One Zone stores data in a single AZ, so an AZ failure makes it unavailable and data written since the last backup can be lost. Synchronizing three One Zone file systems does not give a single consistent shared file system. EBS Multi-Attach works only within one AZ.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+   "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available"
+ },
+ {
+  "id": "q-0668",
+  "domain": 2,
+  "topic": "db",
+  "question": "A company is migrating a self-managed MySQL database from its data center to Amazon Aurora MySQL with AWS DMS, using a full load followed by ongoing replication until cutover. The full load works, but the change data capture (CDC) task fails to start on the source. Which source settings must be in place for CDC from MySQL? (Choose two.)",
+  "options": [
+   "Binary logging enabled on the source database",
+   "The binlog_format parameter set to ROW",
+   "The source database placed behind a Network Load Balancer",
+   "The general query log enabled on the source database",
+   "Multi-AZ enabled on the target Aurora cluster before the full load"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "AWS DMS reads ongoing changes from a MySQL source through the binary log, which must be enabled with binlog_format set to ROW (and enough retention so DMS can read it). A load balancer, the general query log or Multi-AZ on the target are not requirements for CDC.",
+  "refs": [
+   "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.MySQL.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
  }
 ]

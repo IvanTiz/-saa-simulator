@@ -6689,6 +6689,461 @@
     "eks",
     "fargate"
    ]
+  },
+  "q-0655": {
+   "simple": "Concedere l'accesso a un **account** è come dare la chiave al portiere di un altro palazzo: poi è il portiere (l'amministratore dell'altro account) a decidere quali inquilini possono usarla.",
+   "kw": [
+    {
+     "t": "arn:aws:iam::222233334444:root",
+     "m": "il principal è l'intero account"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "manca un permesso"
+    },
+    {
+     "t": "bucket policy looks correct",
+     "m": "il blocco è dall'altra parte"
+    }
+   ],
+   "req": "Capire perché gli sviluppatori dell'altro account sono rifiutati nonostante la bucket policy.",
+   "why": "Con un account come principal serve anche un permesso IAM nell'account ricevente: lì l'amministratore deve concedere s3:GetObject.",
+   "no": {
+    "1": "Elencare ogni utente non è necessario: confonde **delegare all'account** con **elencare utenti**.",
+    "2": "Transfer Acceleration non tocca i permessi: confonde **velocità** con **autorizzazione**.",
+    "3": "SSE-S3 non richiede permessi KMS: confonde **cifratura** con **accesso**."
+   },
+   "rule": "Cross-account access to S3: resource policy in the owner account + identity policy in the caller account.",
+   "h": "d95afaff",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3",
+    "iam"
+   ]
+  },
+  "q-0656": {
+   "simple": "\"3 su 5\" vuol dire che guardi gli ultimi 5 minuti e conti quante volte la soglia è stata superata: se sono almeno 3, anche non di fila, l'allarme scatta.",
+   "kw": [
+    {
+     "t": "5 evaluation periods",
+     "m": "N = 5"
+    },
+    {
+     "t": "3 datapoints to alarm",
+     "m": "M = 3"
+    },
+    {
+     "t": "85, 70, 90, 60 and 88",
+     "m": "3 valori sopra 80"
+    }
+   ],
+   "req": "Calcolare lo stato di un allarme M-of-N dati cinque valori.",
+   "why": "Tre valori su cinque (85, 90, 88) superano 80: con 3 datapoints to alarm su 5 lo stato è ALARM.",
+   "no": {
+    "1": "Non servono superamenti consecutivi: confonde **M di N** con **ultimi di fila**.",
+    "2": "I dati ci sono tutti: confonde **mancanti** con **sotto soglia**.",
+    "3": "L'allarme conta i punti, non fa la media dei periodi: confonde **statistica del periodo** con **valutazione**."
+   },
+   "rule": "CloudWatch alarm M of N → ALARM when at least M of the last N datapoints breach (not necessarily consecutive).",
+   "h": "cea1c110",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudwatch"
+   ]
+  },
+  "q-0657": {
+   "simple": "S3 non permette di spostare un oggetto nelle classi IA prima che abbia **30 giorni**: la regola con 7 giorni viene rifiutata, quella con 30 è la più economica che funziona.",
+   "kw": [
+    {
+     "t": "S3 Standard-IA 7 days after creation",
+     "m": "transizione troppo presto"
+    },
+    {
+     "t": "is rejected",
+     "m": "vincolo di Lifecycle"
+    },
+    {
+     "t": "90 days",
+     "m": "seconda transizione valida"
+    }
+   ],
+   "req": "Correggere la regola rifiutata mantenendo la soluzione **MOST** cost-effective.",
+   "why": "Le transizioni verso Standard-IA o One Zone-IA richiedono almeno 30 giorni nella classe corrente.",
+   "no": {
+    "1": "Le classi IA sono ammesse, solo non prima di 30 giorni: confonde **vietato** con **troppo presto**.",
+    "2": "Una regola può avere più transizioni: confonde **una regola** con **una transizione**.",
+    "3": "Lifecycle funziona anche senza versioning: confonde **versioni** con **transizioni**."
+   },
+   "rule": "Lifecycle to Standard-IA / One Zone-IA → not before 30 days in the current class.",
+   "h": "1bf50485",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0658": {
+   "simple": "Un file enorme si spedisce a pacchi: con il **multipart upload** ogni pezzo viaggia da solo e, se si perde, rispedisci solo quello. I pacchi mai completati però restano in magazzino e si pagano: una regola li butta dopo qualche giorno.",
+   "kw": [
+    {
+     "t": "50 to 200 GB",
+     "m": "oltre il limite di 5 GB per PUT"
+    },
+    {
+     "t": "restart from the beginning",
+     "m": "serve ripresa per parti"
+    },
+    {
+     "t": "incomplete uploads",
+     "m": "parti orfane pagate"
+    }
+   ],
+   "req": "Upload affidabili di file enormi e niente costi per gli upload incompiuti: la scelta **MOST** cost-effective.",
+   "why": "Multipart upload per i file grandi e una regola lifecycle che interrompe gli upload incompleti dopo pochi giorni.",
+   "no": {
+    "2": "Il versioning non riprende un upload: confonde **versioni** con **parti**.",
+    "3": "Transfer Acceleration non toglie il limite di 5 GB per PUT: confonde **velocità** con **dimensione**.",
+    "4": "La compressione non porta 200 GB sotto 5 GB in modo affidabile: confonde **ridurre** con **dividere**."
+   },
+   "rule": "Objects > 5 GB → multipart upload; abort incomplete multipart uploads with a lifecycle rule.",
+   "h": "a5305133",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0659": {
+   "simple": "Il reader endpoint distribuisce su **tutte** le repliche. Un **custom endpoint** è un ingresso riservato a un gruppo di repliche che scegli tu: qui solo le due grandi per l'analisi.",
+   "kw": [
+    {
+     "t": "reader endpoint",
+     "m": "distribuisce su tutte le repliche"
+    },
+    {
+     "t": "only to the large replicas",
+     "m": "sottoinsieme scelto"
+    },
+    {
+     "t": "analytics queries",
+     "m": "carico separato"
+    }
+   ],
+   "req": "Mandare le query analitiche solo sulle due repliche grandi.",
+   "why": "Un custom endpoint di Aurora bilancia le connessioni solo sulle istanze che ci metti dentro.",
+   "no": {
+    "1": "Il cluster endpoint porta al writer: confonde **scrittura** con **lettura dedicata**.",
+    "2": "Una global database serve per più Region: confonde **altra Region** con **altro gruppo di repliche**.",
+    "3": "La priorità di failover non cambia il bilanciamento del reader endpoint: confonde **failover** con **routing**."
+   },
+   "rule": "Route a workload to a subset of Aurora replicas → Aurora custom endpoint.",
+   "h": "62bd26fa",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ]
+  },
+  "q-0660": {
+   "simple": "**AUTH** è la parola d'ordine per parlare con Redis; la cifratura **in transito** fa sì che la parola d'ordine viaggi dentro una busta chiusa. ElastiCache chiede la cifratura in transito per usare AUTH.",
+   "kw": [
+    {
+     "t": "know a password",
+     "m": "Redis AUTH"
+    },
+    {
+     "t": "never travels in clear text",
+     "m": "TLS in transito"
+    },
+    {
+     "t": "session data",
+     "m": "cache di sessione"
+    }
+   ],
+   "req": "Password obbligatoria e mai in chiaro sulla rete: le impostazioni **MOST** secure.",
+   "why": "AUTH con token richiede la password; la cifratura in transito (necessaria per AUTH) protegge il token sulla rete.",
+   "no": {
+    "2": "La cifratura a riposo protegge i dischi, non il traffico: confonde **at rest** con **in transit**.",
+    "3": "Una subnet pubblica aumenta l'esposizione: confonde **raggiungibile** con **sicuro**.",
+    "4": "Una password nel codice non è un controllo: confonde **configurare** con **proteggere**."
+   },
+   "rule": "ElastiCache Redis OSS password over a safe channel → AUTH token + in-transit encryption.",
+   "h": "4c5e993b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "elasticache"
+   ]
+  },
+  "q-0661": {
+   "simple": "Un event pattern è un filtro: un evento passa solo se **tutti** i campi scritti nel pattern corrispondono. Qui: viene da EC2, è un cambio di stato e lo stato è \"stopped\" o \"terminated\".",
+   "kw": [
+    {
+     "t": "event pattern",
+     "m": "filtro sul contenuto"
+    },
+    {
+     "t": "\"state\": [\"stopped\", \"terminated\"]",
+     "m": "valori ammessi del campo"
+    },
+    {
+     "t": "aws.ec2",
+     "m": "sorgente degli eventi"
+    }
+   ],
+   "req": "Leggere il pattern e capire quali eventi attivano la funzione.",
+   "why": "Devono corrispondere tutti i campi: sorgente EC2, tipo state-change e stato stopped o terminated, per qualsiasi istanza.",
+   "no": {
+    "1": "Il pattern non filtra sulle chiamate API di CloudTrail: confonde **evento di servizio** con **evento API**.",
+    "2": "Anche i campi di detail contano nel confronto: confonde **ignorato** con **filtrato**.",
+    "3": "Il pattern non guarda i tag: confonde **stato** con **tag**."
+   },
+   "rule": "EventBridge pattern: every listed field must match; arrays mean \"any of these values\".",
+   "h": "56c9341b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge"
+   ]
+  },
+  "q-0662": {
+   "simple": "Con una **hybrid activation** i server dell'ufficio diventano \"nodi gestiti\" di Systems Manager come le istanze EC2: li patchi con gli stessi strumenti, e l'**agente CloudWatch** manda memoria e disco a CloudWatch.",
+   "kw": [
+    {
+     "t": "data center",
+     "m": "server on-premises"
+    },
+    {
+     "t": "patch these servers",
+     "m": "Patch Manager"
+    },
+    {
+     "t": "memory and disk metrics",
+     "m": "CloudWatch agent"
+    }
+   ],
+   "req": "Patch e metriche dei server on-premises con gli strumenti di EC2, con la **LEAST** operational overhead.",
+   "why": "Hybrid activation per gestirli con Systems Manager e agente CloudWatch per memoria e disco.",
+   "no": {
+    "2": "Utenti IAM per server sono chiavi a lungo termine: confonde **accesso** con **gestione**.",
+    "3": "Inspector trova vulnerabilità, non patcha né raccoglie metriche: confonde **scansione** con **operazioni**.",
+    "4": "Prometheus su EC2 è infrastruttura in più: confonde **possibile** con **meno lavoro**."
+   },
+   "rule": "Manage on-premises servers like EC2 → Systems Manager hybrid activation (+ CloudWatch agent for OS metrics).",
+   "h": "04020123",
+   "updated": "2026-12-11",
+   "gl": [
+    "systems-manager",
+    "cloudwatch"
+   ]
+  },
+  "q-0663": {
+   "simple": "Gli utenti continuano a vedere la loro unità di rete Windows, ma dietro c'è S3: la **S3 File Gateway** in ufficio parla SMB, usa gli account di dominio e tiene in cache i file usati di recente.",
+   "kw": [
+    {
+     "t": "existing SMB drive mappings",
+     "m": "protocollo SMB"
+    },
+    {
+     "t": "Active Directory permissions",
+     "m": "gateway unita al dominio"
+    },
+    {
+     "t": "cached locally",
+     "m": "cache in sede"
+    }
+   ],
+   "req": "File in S3, stesse unità SMB e permessi AD per gli utenti, cache locale.",
+   "why": "La S3 File Gateway con share SMB unita ad AD dà accesso SMB autenticato con cache, con i dati in S3.",
+   "no": {
+    "1": "EFS è NFS e non è supportato su Windows: confonde **condiviso** con **SMB**.",
+    "2": "SFTP cambia il modo di lavorare degli utenti: confonde **trasferimento** con **unità di rete**.",
+    "3": "Mountpoint è un client Linux senza AD: confonde **montare S3** con **share Windows**."
+   },
+   "rule": "On-premises Windows users, SMB + AD, data in S3 with local cache → S3 File Gateway (SMB, AD-joined).",
+   "h": "598140fc",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015",
+    "k-003"
+   ],
+   "gl": [
+    "storage-gateway"
+   ]
+  },
+  "q-0664": {
+   "simple": "Tre difese diverse: le **versioni** conservano le copie precedenti, l'**Object Lock in compliance** impedisce a chiunque di cancellarle, e una **copia in un altro account** resta fuori dalla portata di chi ha rubato le credenziali di produzione.",
+   "kw": [
+    {
+     "t": "overwritten, deleted by mistake",
+     "m": "Versioning"
+    },
+    {
+     "t": "deleted by an attacker",
+     "m": "Object Lock compliance"
+    },
+    {
+     "t": "administrator account in the production AWS account",
+     "m": "copia in un altro account"
+    }
+   ],
+   "req": "Poter sempre recuperare i record, anche se un amministratore compromesso prova a cancellarli.",
+   "why": "Versioning, Object Lock in compliance mode e replica in un account di backup separato coprono errori e attaccanti.",
+   "no": {
+    "3": "La cifratura non impedisce la cancellazione: confonde **riservatezza** con **protezione dalla cancellazione**.",
+    "4": "Transfer Acceleration accelera gli upload: confonde **velocità** con **protezione**.",
+    "5": "Una classe di storage riduce i costi: confonde **costo** con **recuperabilità**."
+   },
+   "rule": "Ransomware-proof S3 → Versioning + Object Lock (compliance) + replication to a separate account.",
+   "h": "16f492da",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3",
+    "aws-backup"
+   ]
+  },
+  "q-0665": {
+   "simple": "La route table sceglie sempre la strada **più specifica**: l'elenco di indirizzi di S3 è più preciso di \"tutto internet\" (0.0.0.0/0), quindi il traffico verso S3 passa dal gateway endpoint.",
+   "kw": [
+    {
+     "t": "0.0.0.0/0 to a NAT gateway",
+     "m": "rotta di default"
+    },
+    {
+     "t": "prefix list of Amazon S3",
+     "m": "rotta del gateway endpoint"
+    },
+    {
+     "t": "same Region",
+     "m": "il gateway endpoint vale nella Region"
+    }
+   ],
+   "req": "Capire quale rotta usa il traffico verso S3 con NAT e gateway endpoint nella stessa tabella.",
+   "why": "Vince la rotta più specifica: la prefix list di S3 batte 0.0.0.0/0 e il traffico va all'endpoint.",
+   "no": {
+    "1": "La rotta di default è la meno specifica: confonde **default** con **priorità**.",
+    "2": "Ogni pacchetto usa una sola rotta: confonde **tabella** con **catena**.",
+    "3": "Gli IP di S3 non sono nel CIDR della VPC: confonde **local** con **servizio AWS**."
+   },
+   "rule": "Route tables use the most specific route; the S3 prefix-list route beats 0.0.0.0/0.",
+   "h": "f28f7c1d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0666": {
+   "simple": "In ogni subnet AWS si tiene **5 indirizzi**. Una /25 ne ha 128, quindi 123 utilizzabili: è la più piccola che arriva a 100.",
+   "kw": [
+    {
+     "t": "10.20.0.0/16",
+     "m": "spazio della VPC"
+    },
+    {
+     "t": "at least 100 usable IP addresses",
+     "m": "requisito minimo"
+    },
+    {
+     "t": "as much address space free as possible",
+     "m": "subnet più piccola possibile"
+    }
+   ],
+   "req": "La subnet più piccola con almeno 100 IP utilizzabili, per risparmiare spazio di indirizzamento.",
+   "why": "/25 = 128 indirizzi − 5 riservati = 123 utilizzabili, la taglia minima sopra 100.",
+   "no": {
+    "1": "/26 dà solo 59 indirizzi utilizzabili: confonde **64 totali** con **abbastanza**.",
+    "2": "/24 funziona ma spreca metà dello spazio: confonde **sufficiente** con **più piccola**.",
+    "3": "/27 dà 27 indirizzi utilizzabili: confonde **dimensione** con **requisito**."
+   },
+   "rule": "Usable IPs in a subnet = 2^(32−prefix) − 5.",
+   "h": "abd71bd6",
+   "updated": "2026-12-11",
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0667": {
+   "simple": "EFS One Zone costa meno perché tiene i file in **una sola AZ**: se quella AZ cade, il sito perde i file. EFS Regional li tiene in più AZ ed è la scelta altamente disponibile.",
+   "kw": [
+    {
+     "t": "three Availability Zones",
+     "m": "istanze in più AZ"
+    },
+    {
+     "t": "EFS One Zone",
+     "m": "dati in una sola AZ"
+    },
+    {
+     "t": "keeps all files if an Availability Zone fails",
+     "m": "storage multi-AZ"
+    }
+   ],
+   "req": "Mantenere il sito **highly available** e tutti i file se cade una AZ.",
+   "why": "EFS Regional conserva i dati in più AZ e resta disponibile con un mount target per AZ.",
+   "no": {
+    "1": "One Zone più backup giornaliero perde disponibilità e dati recenti: confonde **backup** con **alta disponibilità**.",
+    "2": "Tre One Zone sincronizzati non sono un file system condiviso coerente: confonde **copie** con **condivisione**.",
+    "3": "EBS Multi-Attach funziona in una sola AZ: confonde **condivisione** con **multi-AZ**."
+   },
+   "rule": "Shared files must survive an AZ failure → EFS Regional, not One Zone.",
+   "h": "c5b4dedc",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ]
+  },
+  "q-0668": {
+   "simple": "Per copiare le modifiche mentre il database lavora, DMS legge il \"diario\" di MySQL, il **binary log**, che deve essere attivo e scritto riga per riga (**ROW**).",
+   "kw": [
+    {
+     "t": "ongoing replication until cutover",
+     "m": "CDC"
+    },
+    {
+     "t": "change data capture (CDC) task fails",
+     "m": "manca qualcosa sulla sorgente"
+    },
+    {
+     "t": "self-managed MySQL",
+     "m": "sorgente MySQL"
+    }
+   ],
+   "req": "Le impostazioni della sorgente MySQL necessarie per la CDC di DMS.",
+   "why": "DMS legge le modifiche dal binary log, che deve essere attivo con binlog_format = ROW.",
+   "no": {
+    "2": "Un load balancer davanti alla sorgente non serve a DMS: confonde **rete** con **log delle modifiche**.",
+    "3": "Il general query log non è ciò che DMS legge: confonde **log delle query** con **binary log**.",
+    "4": "Multi-AZ sul target non abilita la CDC: confonde **disponibilità** con **replica**."
+   },
+   "rule": "DMS CDC from MySQL → binary logging on, binlog_format = ROW.",
+   "h": "402cb8d3",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "aurora"
+   ]
   }
  },
  "glossary": {
