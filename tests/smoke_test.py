@@ -53,7 +53,8 @@ async def main() -> int:
                 if not links:
                     failures.append(f"[{scheme}] q{n}: no 'Fonte' link under the explanation")
                 for a in links:
-                    if not a["href"].startswith("https://") or a["target"] != "_blank" or "noopener" not in a["rel"]:
+                    own = a["href"] == URL.rsplit("/", 1)[0] + "/credits.txt"  # provenance line (spec 025)
+                    if not (a["href"].startswith("https://") or own) or a["target"] != "_blank" or "noopener" not in a["rel"]:
                         failures.append(f"[{scheme}] q{n}: bad source link {a}")
                     if a["h"] < 44:
                         failures.append(f"[{scheme}] q{n}: source link {a['h']:.0f}px high (< 44)")
