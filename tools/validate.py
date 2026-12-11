@@ -49,7 +49,8 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
            "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual")
-OPTIONAL = ()
+OPTIONAL = ("origin",)  # provenance of adapted open content (spec 025)
+ORIGINS = ("mit-saa-c03",)
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
 
@@ -155,6 +156,8 @@ for i, q in enumerate(bank):
         errors.append(f"{where}: 3 answers need 6 options and '(Choose three.)'")
     if len(ans) > 3 or (len(ans) == 1 and ("(Choose two.)" in text or "(Choose three.)" in text)):
         errors.append(f"{where}: number of answers does not match the (Choose N.) wording")
+    if "origin" in q and q["origin"] not in ORIGINS:
+        errors.append(f"{where}: origin must be one of {ORIGINS}")
     kd, ql = q["kind"], q["qual"]
     if kd not in kinds.KINDS:
         errors.append(f"{where}: kind {kd!r} not in {kinds.KINDS}")
@@ -202,8 +205,11 @@ CARD_ID = re.compile(r"^c-\d{3}$")
 card_ids, card_fronts = set(), set()
 for k, card in enumerate(cards if isinstance(cards, list) else []):
     where = f"card #{k} ({card.get('id', '?') if isinstance(card, dict) else '?'})"
-    if not isinstance(card, dict) or set(card) != {"id", "topic", "front", "back", "refs"}:
-        errors.append(f"{where}: fields must be id, topic, front, back, refs")
+    if not isinstance(card, dict) or not {"id", "topic", "front", "back", "refs"} <= set(card) <= {"id", "topic", "front", "back", "refs", "origin"}:
+        errors.append(f"{where}: fields must be id, topic, front, back, refs (+ optional origin)")
+        continue
+    if "origin" in card and card["origin"] not in ORIGINS:
+        errors.append(f"{where}: origin must be one of {ORIGINS}")
         continue
     if not CARD_ID.match(str(card["id"])) or card["id"] in card_ids:
         errors.append(f"{where}: id must look like 'c-001' and be unique")

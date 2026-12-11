@@ -238,7 +238,7 @@ function fcRender(){const c=CARDS.find(x=>x.id===F.ids[F.i]);
   $("fcPos").textContent=`${F.i+1}/${F.ids.length}`;$("fcTop").textContent=T[c.topic]?.n||"";$("fcFront").textContent=c.front;$("fcBack").textContent=c.back;
   $("fcBack").classList.toggle("hide",!F.open);$("fcHint").textContent=F.open?"":"Tocca per vedere la risposta";$("fcHint").classList.toggle("hide",F.open);
   $("fcAns").classList.toggle("hide",!F.open);$("fcSrc").classList.toggle("hide",!F.open);
-  $("fcSrc").innerHTML=F.open?c.refs.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join(""):"";
+  $("fcSrc").innerHTML=F.open?c.refs.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")+(c.origin==="mit-saa-c03"?`<a href="credits.txt" target="_blank" rel="noopener">Adattata da: repository open SAA-C03 (MIT) ↗</a>`:""):"";
   $("fcCard").setAttribute("aria-expanded",F.open)}
 function fcFlip(){if(!F||F.open)return;F.open=true;fcRender();$("fcYes").focus({preventScroll:true})}
 function fcAnswer(ok){const id=F.ids[F.i],bx=cardBoxes();bx[id]=ok?Math.min(3,(bx[id]||0)+1):0;LS.set("saa_cards",bx);if(!ok)F.no.push(id);
@@ -321,8 +321,10 @@ function optsHTML(it,reveal){
 const srcLabel=u=>{try{const x=new URL(u),p=x.pathname.split("/").filter(Boolean);
   if(x.hostname==="docs.aws.amazon.com"&&p.length>1)return `${p[0]} › ${p[p.length-1].replace(/\.html$/,"")}`;
   return p.length?`${x.hostname} › ${p.join("/")}`:x.hostname}catch(e){return u}};
+// Content adapted from the MIT repository (docs/specs/025-mit-repo-import.md) shows its provenance.
+const originHTML=x=>x&&x.origin==="mit-saa-c03"?`<div class="src origin"><span>Adattata da:</span><a href="credits.txt" target="_blank" rel="noopener">repository open SAA-C03 (MIT) ↗</a></div>`:"";
 const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
-  return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`};
+  return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`+originHTML(q)};
 // With a mini-lesson (docs/specs/023-feynman-lessons.md) it replaces the English explanation; without one, nothing changes.
 function expHTML(it){const q=Q(it),ok=isRight(it),head=`<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>`;
   return LN.questions[q.id]?head+lessonHTML(q,it,T,CARDS,L)+srcHTML(q):head+esc(q.explanation)+srcHTML(q)+refHTML(q.topic)}
