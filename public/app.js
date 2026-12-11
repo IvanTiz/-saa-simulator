@@ -1,5 +1,6 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
+import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,cardsHTML,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
 const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
@@ -142,7 +143,7 @@ const L="ABCDE";
 const refHTML=t=>{const x=T[t];if(!x)return"";return `<div class="ref">Topic: <b>${esc(x.n)}</b> · Course guide: ${esc(x.m)}</div><details><summary>Diagram and review notes</summary>${diag(t)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></details>`};
 
 let S=null,tick=null,view="home";
-function show(v){view=v;for(const x of["home","exam","res","atlas","fc"])$(x).classList.toggle("hide",x!==v);$("tbar").classList.toggle("hide",v!=="exam");$("tabs").classList.toggle("hide",v==="exam");
+function show(v){view=v;for(const x of["home","exam","res","atlas","fc","gl"])$(x).classList.toggle("hide",x!==v);$("tbar").classList.toggle("hide",v!=="exam");$("tabs").classList.toggle("hide",v==="exam");
  for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
@@ -246,7 +247,7 @@ function build(ids,mode,saved,kind="exam"){
   S.inRev=false;S.seenRev=false;S.rf="a";S.ti=null;S.t0=0;
   $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
   if(mode==="exam"){if(!saved)S.end=Date.now()+S.dur}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
-  $("check").classList.toggle("hide",mode==="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
+  $("check").classList.toggle("hide",mode==="exam");$("exam").classList.toggle("pr",mode!=="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
   $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":"esame"):mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
   if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
@@ -311,7 +312,9 @@ const srcLabel=u=>{try{const x=new URL(u),p=x.pathname.split("/").filter(Boolean
   return p.length?`${x.hostname} › ${p.join("/")}`:x.hostname}catch(e){return u}};
 const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
   return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`};
-function expHTML(it){const q=Q(it),ok=isRight(it);return `<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>${esc(q.explanation)}${srcHTML(q)}${refHTML(q.topic)}`}
+// With a mini-lesson (docs/specs/023-feynman-lessons.md) it replaces the English explanation; without one, nothing changes.
+function expHTML(it){const q=Q(it),ok=isRight(it),head=`<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>`;
+  return LN.questions[q.id]?head+lessonHTML(q,it,T,CARDS,L)+srcHTML(q):head+esc(q.explanation)+srcHTML(q)+refHTML(q.topic)}
 /* ---------- time per question (docs/specs/022-question-timing.md) ---------- */
 // S.ti = index of the question being timed (null when none), S.t0 = start of the current stretch.
 // A stretch is capped at STRETCH_MS so a phone left on the table does not count as thinking time.
@@ -338,6 +341,7 @@ function render(){
   $("flag").classList.toggle("on",it.f);$("flag").textContent=ex?(it.f?"Segnata ✓":"Segna da rivedere"):(it.f?"Non sicuro ✓":"Non sono sicuro");
   $("flag").disabled=!ex&&it.done;
   $("grid").innerHTML=S.items.map((x,i)=>{let c=[];if(x.sel.length)c.push("a");if(x.f)c.push("f");if(i===S.cur)c.push("cur");if(S.mode!=="exam"&&x.done)c.push(isRight(x)?"r":"w");return `<button class="${c.join(" ")}" data-i="${i}" aria-label="Domanda ${i+1}">${i+1}</button>`}).join("");
+  $("tbGl").classList.toggle("hide",S.mode==="exam"||!hasGlossary());
   $("conf").classList.add("hide");saveExam();
 }
 function pick(k){
@@ -404,8 +408,11 @@ function review(){
 function atlas(){
   const cnt={},fcn={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;for(const c of CARDS)fcn[c.topic]=(fcn[c.topic]||0)+1;
   const keys=Object.keys(T);
-  $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
-  $("tcards").innerHTML=keys.map(k=>{const x=T[k];return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${diag(k)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${fcn[k]?`<button class="btn" data-fc="${k}">Flashcard · ${fcn[k]}</button>`:""}</div></section>`}).join("");
+  const lc={};for(const id in LN.questions){const q=BY_ID[id];if(q)lc[q.topic]=(lc[q.topic]||0)+1}
+  const cmps=cmpList(),anyL=Object.keys(LN.questions).length+Object.keys(LN.topics).length>0;
+  $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+(cmps.length?`<button data-j="cmp">Confronti</button>`:"")+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
+  $("tcards").innerHTML=(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
+  +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${fcn[k]?`<button class="btn" data-fc="${k}">Flashcard · ${fcn[k]}</button>`:""}</div></section>`}).join("");
 }
 $("goExam").onclick=startExam;$("goSprint").onclick=startSprint;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};$("goFc").onclick=()=>startFc();$("fTop").onchange=fcInfo;
@@ -424,11 +431,13 @@ $("finish").onclick=askFinish;
 $("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
   c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
   c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else show("atlas")};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else if(b.dataset.v==="gl")openGl();else show("atlas")};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const fc=e.target.closest("[data-fc]");if(fc){$("fTop").value=fc.dataset.fc;startFc()}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
-document.addEventListener("keydown",e=>{if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A"].includes(e.target.tagName))return;
+document.addEventListener("keydown",e=>{if(sheetOpen()){if(e.key==="Escape")closeSheet();return}if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A","INPUT"].includes(e.target.tagName))return;
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
+// learn.json is optional and never delays the start (docs/specs/023-feynman-lessons.md, research R5).
+const learnReq=fetch("learn.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // cards.json is optional: without it the flashcards stay disabled and the rest of the app works.
 const cardsReq=fetch("cards.json").then(r=>r.ok?r.json():[]).then(c=>Array.isArray(c)?c:[]).catch(()=>[]);
 Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json()),cardsReq]).then(([b,t,cs])=>{
@@ -436,6 +445,56 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   const ft=new Set(CARDS.map(c=>c.topic));$("fTop").innerHTML+=Object.entries(T).filter(([k])=>ft.has(k)).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+  learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();
+    if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
+/* ---------- links sheet and glossary (docs/specs/023-feynman-lessons.md) ---------- */
+// The sheet shows a topic, a comparison, flashcards or a glossary card over the current screen, so the session never changes.
+let shOpener=null;
+const sheetOpen=()=>!$("sheet").classList.contains("hide");
+function openSheet(title,html,opener){if(!sheetOpen())shOpener=opener||document.activeElement;
+  $("shT").textContent=title;$("shB").innerHTML=html;$("sheet").classList.remove("hide");$("shB").scrollTop=0;$("shX").focus({preventScroll:true})}
+function closeSheet(){$("sheet").classList.add("hide");$("shB").innerHTML="";const o=shOpener;shOpener=null;if(o&&document.contains(o))o.focus({preventScroll:true})}
+// Before an exam or sprint is handed in there are no lessons, no glossary and no links (contracts/ui.md §4).
+const locked=()=>view==="exam"&&S&&S.mode==="exam";
+function sheetFor(sh,opener){if(locked())return;const i=sh.indexOf(":"),kind=sh.slice(0,i),k=sh.slice(i+1);
+  if(kind==="top"&&T[k])openSheet(T[k].n,topicSheetHTML(k,T),opener);
+  else if(kind==="cmp"&&LN.compare[k])openSheet(LN.compare[k].t,cmpHTML(k),opener);
+  else if(kind==="gl"&&LN.glossary[k])openSheet(LN.glossary[k].name,glSheetHTML(k),opener);
+  else if(kind==="cards")openSheet("Flashcard collegate",cardsHTML(k,CARDS),opener)}
+$("shX").onclick=closeSheet;
+$("sheet").onclick=e=>{if(e.target.id==="sheet"){closeSheet();return}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(b){e.preventDefault();sheetFor(b.dataset.sh,sheetOpen()?shOpener:b)}});
+// Glossary view: always available except during an exam or sprint in progress; from a question it returns to it unchanged.
+const G={t:"c",q:"",cat:"",top:"",prev:"home",y:0};
+function glSetup(){const on=hasGlossary();$("tabGl").classList.toggle("hide",!on);if(!on)return;
+  const cs=new Set(Object.values(LN.glossary).map(g=>g.cat)),ts=new Set(Object.values(LN.glossary).flatMap(g=>g.topics||[]));
+  $("glCat").innerHTML=`<option value="">Tutte le categorie</option>`+CATS.filter(c=>cs.has(c)).map(c=>`<option value="${c}">${CATL[c]}</option>`).join("");
+  $("glTop").innerHTML=`<option value="">Tutti gli argomenti</option>`+Object.entries(T).filter(([k])=>ts.has(k)).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
+  if(S&&view==="exam")$("tbGl").classList.toggle("hide",S.mode==="exam")}
+function openGl(){if(locked()||!hasGlossary())return;
+  if(view!=="gl"){G.prev=view;G.y=window.scrollY;if(view==="exam"&&S){stamp();S.ti=null}}
+  show("gl");$("glBack").classList.toggle("hide",G.prev!=="exam");renderGl()}
+function glReturn(){if(G.prev==="exam"&&S){show("exam");render();window.scrollTo(0,G.y)}else home()}
+function renderGl(){
+  for(const b of $("glTabs").children){const on=b.dataset.gt===G.t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
+  const list=glFilter(G);
+  if(G.t==="f"){const fs=faqFilter(G);$("glN").textContent=`${fs.length} ${fs.length===1?"voce":"voci"} FAQ`;
+    $("glList").innerHTML=fs.length?fs.map(faqHTML).join(""):`<p class="note">Nessuna voce in questo filtro.</p>`;return}
+  $("glN").textContent=`${list.length} ${list.length===1?"scheda":"schede"}`;
+  if(G.t==="s"){const bl=summaryBlocks(list);$("glList").innerHTML=bl.length?`<h3 class="glsh">🎯 Sintesi da memorizzare</h3>`+bl.map(([c,txt])=>`<h4>${CATL[c]}</h4><pre class="tree">${esc(txt)}</pre>`).join(""):`<p class="note">Nessuna scheda in questo filtro.</p>`;return}
+  $("glList").innerHTML=list.length?list.map(({k,hl})=>glCardHTML(k,hl,!!hl)).join(""):`<p class="note">Nessuna scheda in questo filtro.</p>`}
+$("tbGl").onclick=openGl;$("glRet").onclick=glReturn;
+$("glTabs").onclick=e=>{const b=e.target.closest("[data-gt]");if(b){G.t=b.dataset.gt;renderGl()}};
+$("glQ").oninput=e=>{G.q=e.target.value;renderGl()};
+$("glQ").onkeydown=e=>{if(e.key==="Escape"){e.target.value="";G.q="";renderGl()}};
+$("glCat").onchange=e=>{G.cat=e.target.value;renderGl()};$("glTop").onchange=e=>{G.top=e.target.value;renderGl()};
+$("glMd").onclick=()=>{const list=glFilter(G),day=ymd(),lab=[G.cat&&CATL[G.cat],G.top&&T[G.top]?.n,G.q&&`"${G.q}"`].filter(Boolean).join(", ")||"tutte le schede";
+  const blob=new Blob([exportMd(list,faqFilter(G),lab,day)],{type:"text/markdown;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=u;a.download=`saa-glossario-${day}.md`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+// Print / PDF: every card open while printing, then back as it was.
+$("glPr").onclick=()=>{const ds=[...$("glList").querySelectorAll("details")],was=ds.map(d=>d.open);ds.forEach(d=>d.open=true);
+  const back=()=>{ds.forEach((d,i)=>d.open=was[i]);document.body.classList.remove("pgl");window.removeEventListener("afterprint",back)};
+  document.body.classList.add("pgl");window.addEventListener("afterprint",back);window.print()};
 // Offline use and installation (docs/specs/008-pwa.md). Optional: without it the app works as before.
 try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}

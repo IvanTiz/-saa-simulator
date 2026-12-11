@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate public/bank.json, public/topics.json and public/cards.json.
+"""Validate public/bank.json, public/topics.json, public/cards.json and public/learn.json.
 
 Usage: python3 tools/validate.py
 Exit code 0 = OK, 1 = errors found.
@@ -18,6 +18,9 @@ bank.json is a list of question objects (see docs/specs/001-stable-ids.md):
 
 cards.json is a list of flashcards (docs/specs/021-flashcards.md):
   id "c-NNN" (unique, never reused), topic, front, back (English), refs (as for questions)
+
+learn.json (optional) holds lessons, comparisons, glossary and FAQ (docs/specs/023-feynman-lessons.md);
+its checks are in tools/learn_check.py.
 """
 import json
 import re
@@ -201,6 +204,23 @@ if not isinstance(cards, list):
 card_next = f"c-{max((int(x[2:]) for x in card_ids if CARD_ID.match(str(x))), default=0) + 1:03d}"
 print(f"{len(card_ids)} flashcards · next id {card_next}")
 
+# Feynman lessons, comparisons, glossary and FAQ (docs/specs/023-feynman-lessons.md): optional file, rules in learn_check.py.
+LEARN = ROOT / "public" / "learn.json"
+learn_info = []
+if LEARN.exists():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import learn_check
+    dg_src = (ROOT / "public" / "diagrams.js").read_text(encoding="utf-8")
+    dg_block = dg_src.split("const DG={", 1)[1].split("\n};", 1)[0] if "const DG={" in dg_src else ""
+    diagram_topics = set(re.findall(r"^\s*([a-z0-9]+):\(\)", dg_block, re.M))
+    le, lw, learn_info = learn_check.check(
+        json.loads(LEARN.read_text(encoding="utf-8")), {q["id"]: q for q in valid}, topics, card_ids,
+        diagram_topics, RETIRED, valid_ref, valid_date)
+    errors += le
+    warnings += lw
+else:
+    learn_info = ["learn.json: assente (lezioni e glossario disattivati)"]
+
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
@@ -210,6 +230,8 @@ if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems aver
           f"{sum(w >= 50 for w in words)}/{len(words)} with 50+ words")
 print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
       f"{correct_longest}/{len(valid)} ({share:.0%}, expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
+for line in learn_info:
+    print(line)
 for w in warnings:
     print("WARN ", w)
 for e in errors:

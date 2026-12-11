@@ -36,9 +36,14 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - Barre per dominio (rosse sotto il 70%), argomenti da ripassare di quel tentativo, revisione filtrabile (sbagliate / segnate / più lente / tutte) con le spiegazioni.
 - Tempo (spec 022): media a domanda rispetto ai 2:00 dell'esame, le 5 domande più lente, tag ⏱ su ogni domanda.
 
+**Lezioni Feynman e glossario** (spec 023, file `learn.json`)
+- **Mini-lezione** dopo "Verifica" (pratica, ripassa errori) e nella revisione di esame e Sprint dopo la consegna: in parole semplici, keyword, cosa chiede davvero, perché la giusta, perché non le altre (una riga per opzione sbagliata, con la lettera mostrata), regola d'esame, collegamenti (argomento, confronti, glossario, flashcard) che si aprono in un pannello sopra la domanda. Spiegazione in italiano, keyword e regole in inglese. Le domande senza mini-lezione mostrano la spiegazione di sempre (blocco 1: 122 su 626).
+- **Glossario** (scheda fissa, nascosta solo durante esame e Sprint in corso): 78 schede servizio con lo stesso schema (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità, correlazioni, trucchi, mapping requisito → servizio → funzionalità, note, fonti), vista "Sintesi da memorizzare", 23 FAQ di ragionamento, ricerca e filtri, esportazione Markdown e stampa/PDF.
+- **Confronti**: 18 tabelle di servizi confondibili, dall'atlante e dalle lezioni.
+
 **Ripasso**
 - Scheda "Tips & tricks d'esame" (spec 017): metodo dei tre giri, lettura delle domande, tabella keyword → answer.
-- 22 schede (una per argomento): diagramma SVG (17 argomenti ne hanno uno; s3, ddb, iam ed ec2 ne hanno due), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
+- 22 schede (una per argomento), ognuna con la **lezione Feynman** (idea, paragone, come leggere lo schema, regole d'esame, trappole, da memorizzare) e la copertura delle mini-lezioni: diagramma SVG (17 argomenti ne hanno uno; s3, ddb, iam ed ec2 ne hanno due), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
 
 ## 4. Modello dati
 ### bank.json
@@ -67,6 +72,9 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
 ```
 Argomenti: wa, infra, iam, vpc, sgnacl, conn, ec2, ebs, s3, files, db, ddb, mon, elb, iac, cont, msg, edge, sec, dr, cost, data.
 I diagrammi sono funzioni JS in `diagrams.js` (oggetto `DG`, chiave = argomento).
+
+### learn.json (spec 023)
+File opzionale `{format: 1, topics, compare, questions, glossary, faq}`: lezioni per argomento, confronti (`k-NNN`), mini-lezioni per id di domanda (con l'impronta `h` della domanda), schede del glossario (chiave slug), FAQ (`f-NNN`). Id e chiavi non si cambiano e non si riusano. Formato e regole: `specs/023-feynman-lessons/data-model.md` e `contracts/learn-json.md`; controlli in `tools/learn_check.py` (chiamato da `validate.py`). Nessun dato utente nuovo.
 
 ### localStorage
 | Chiave | Contenuto |
@@ -105,6 +113,8 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] 40 domande "Choose two": le risposte multiple passano da 17 a 57 (9%), 626 in totale. → `docs/specs/019-multi-response.md`
 
 **Fase 2 — app**
+- [x] Lezioni Feynman, confronti e glossario con FAQ (blocco 1: 22 lezioni, 18 confronti, 122 mini-lezioni, 78 schede, 23 FAQ). → `docs/specs/023-feynman-lessons.md`
+- [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
@@ -120,6 +130,6 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/flashcard_test.py` e `tests/timing_test.py` → OK.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/flashcard_test.py`, `tests/timing_test.py`, `tests/lesson_test.py` e `tests/glossary_test.py` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
