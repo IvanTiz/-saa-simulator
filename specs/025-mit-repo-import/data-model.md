@@ -37,7 +37,7 @@ Id `p-NNN` unico, mai riusato; validazione in `tools/learn_check.py` (ERROR su c
 
 ## Percorso di studio (derivato, non salvato)
 
-`left` (giorni all'esame) → `path`: `full` (> 28), `fast` (7–28), `ultra` (2–6), `light` (1), `day` (0), `none` (nessuna data o data passata).
+`left` (giorni all'esame) → `path`: `full` (> 28), `fast` (7–28), `ultra` (2–6), `light` (1), `day` (0), `none` (nessuna data o data passata). Regola FR-014: con `left` ≤ 2 (ultime 48 ore, quindi anche `ultra` a 2 giorni) il piano non propone argomenti nuovi.
 
 ## Lab — `public/labs.js`
 

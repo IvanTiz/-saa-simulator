@@ -63,7 +63,7 @@ Le flashcard del repository che non duplicano le 128 esistenti diventano carte n
 
 ### User Story 3 - Schemi per gli argomenti senza schema (Priority: P2)
 
-Nell'atlante 6 argomenti oggi non hanno uno schema (EBS e instance store, file system e migrazione, monitoraggio, automazione e IaC, container, costi). L'utente trova uno schema per ciascuno, ispirato ai diagrammi del repository ma disegnato nello stile dell'atlante (leggibile a 360 px, temi chiaro e scuro, offline), con etichette in inglese; dove utile, anche un secondo schema per argomenti già coperti.
+Nell'atlante 6 argomenti oggi non hanno uno schema (EBS e instance store, file system e migrazione, monitoraggio, automazione e IaC, container, costi). L'utente trova uno schema per ciascuno, ispirato ai diagrammi del repository ma disegnato nello stile dell'atlante (leggibile a 360 px, temi chiaro e scuro, offline), con etichette in inglese; un secondo schema per argomenti già coperti è facoltativo e fuori dal blocco 1.
 
 **Why this priority**: lo schema è parte della lezione Feynman ("Come leggere lo schema"); colma un buco visibile dell'atlante.
 
@@ -151,7 +151,7 @@ L'utente impara "facendo" con piccoli simulatori: inserisce una richiesta e vede
 **Verifica e qualità**
 
 - **FR-004**: Ogni fatto importato MUST essere verificato sulla documentazione AWS ufficiale e rispettare la regola dei 3 mesi e il divieto di servizi dismessi come risposta; ogni elemento importato MUST avere almeno un `refs` ufficiale valido.
-- **FR-005**: Le domande importate MUST rispettare tutte le regole della banca (stile d'esame con scenario, opzioni bilanciate R1–R4, id nuovi mai riusati, mini-lezione obbligatoria) e, se la spec 024 è su main, tipo e qualificatore.
+- **FR-005**: Le domande importate MUST rispettare tutte le regole della banca (stile d'esame con scenario, opzioni bilanciate R1–R4, id nuovi mai riusati, mini-lezione obbligatoria), tipo e qualificatore (spec 024, già su main) e superare `originality.py`; i servizi nuovi citati nelle risposte ricevono una scheda del glossario (spec 023) quando manca.
 - **FR-006**: Prima di importare MUST esserci un confronto di copertura: concetti del repository (servizi, funzionalità, pattern) presenti o assenti nella banca e nelle flashcard; si importano solo elementi con valore aggiunto (concetto assente o raro).
 - **FR-007**: Le domande e le flashcard nuove MUST NOT duplicare elementi esistenti (stessa risposta sullo stesso concetto con scenario simile; fronte simile).
 
@@ -199,7 +199,7 @@ L'utente impara "facendo" con piccoli simulatori: inserisce una richiesta e vede
 - **SC-001**: Il 100% dei concetti del repository marcati come "assenti dalla banca" e scelti per il blocco ha almeno una domanda nuova; nessuna domanda nuova duplica una domanda esistente.
 - **SC-002**: Il 100% degli elementi importati ha provenienza visibile, almeno una fonte AWS valida e supera la validazione dei dati senza avvisi.
 - **SC-003**: 22 argomenti su 22 hanno almeno uno schema nell'atlante, leggibile a 360 px senza scroll orizzontale in entrambi i temi.
-- **SC-004**: La sezione pattern contiene almeno 20 pattern, ognuno con almeno un collegamento al glossario o a un confronto.
+- **SC-004**: La sezione pattern contiene almeno 40 pattern, ognuno con almeno un collegamento al glossario o a un confronto.
 - **SC-005**: Il report rende conto del 100% degli elementi esaminati (importati + scartati con motivo).
 - **SC-007**: Con 5 date d'esame di prova (60, 14, 5, 1, 0 giorni) il pannello mostra percorso, piano e checklist attesi nel 100% dei casi.
 - **SC-008**: 9 laboratori su 9 danno il risultato atteso su tutti i loro casi di prova verificati.
