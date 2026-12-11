@@ -15014,5 +15014,477 @@
   "updated": "2026-12-12",
   "kind": "migration",
   "qual": "none"
+ },
+ {
+  "id": "q-0669",
+  "domain": 4,
+  "topic": "cost",
+  "question": "ECS tasks in private subnets pull container images from Amazon ECR in the same Region. All traffic leaves through a NAT gateway, and NAT data processing charges for image pulls are high. The company wants to reduce costs and keep the subnets private, with no internet path for the pulls. Which combination of VPC endpoints is needed? (Choose three.)",
+  "options": [
+   "An interface endpoint for com.amazonaws.region.ecr.api",
+   "An interface endpoint for com.amazonaws.region.ecr.dkr",
+   "A gateway endpoint for Amazon S3 in the subnets' route tables",
+   "A gateway endpoint for Amazon DynamoDB in the subnets' route tables",
+   "An interface endpoint for AWS Systems Manager in each subnet used by the tasks",
+   "An egress-only internet gateway attached to the VPC for the image layer downloads"
+  ],
+  "answers": [
+   0,
+   1,
+   2
+  ],
+  "explanation": "Private image pulls from ECR need the ecr.api endpoint (API calls), the ecr.dkr endpoint (Docker registry) and the Amazon S3 gateway endpoint, because image layers are stored in S3. The gateway endpoint for S3 has no data processing charge. DynamoDB and Systems Manager endpoints are not used for pulls. An egress-only internet gateway is for IPv6 internet traffic.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0670",
+  "domain": 4,
+  "topic": "data",
+  "question": "A company runs nightly Spark jobs on Amazon EMR. The jobs can be retried if some capacity disappears, but the cluster's HDFS data and the primary node must not be lost during a run. The company wants the MOST cost-effective cluster configuration. Which combination of choices meets these requirements? (Choose two.)",
+  "options": [
+   "Run the primary node and the core nodes on On-Demand Instances",
+   "Run the task nodes, which add compute only, on Spot Instances",
+   "Run all nodes, including the primary node, on Spot Instances",
+   "Run the core nodes on Spot and the task nodes on On-Demand",
+   "Run every node on Dedicated Hosts so that no capacity is lost"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Core nodes store HDFS data and the primary node manages the cluster, so losing them can fail the run; they stay On-Demand. Task nodes only add compute and hold no HDFS data, so Spot Instances lower costs and interruptions only slow the job. All-Spot or Spot core nodes risk data and cluster loss. Dedicated Hosts add cost.",
+  "refs": [
+   "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0671",
+  "domain": 4,
+  "topic": "data",
+  "question": "An AWS Glue ETL job runs every hour over an S3 prefix that receives new JSON files continuously. Each run reprocesses all files since the beginning, so run time and cost keep growing, and analysts query the output with Amazon Athena. Which combination of changes will reduce costs the MOST? (Choose two.)",
+  "options": [
+   "Enable job bookmarks on the Glue job so that each run processes only new files",
+   "Write the output as partitioned Apache Parquet files for the Athena queries",
+   "Increase the number of Glue workers so that each run finishes sooner",
+   "Convert the job into a Python shell job that reads the files one by one",
+   "Copy all files to a new prefix before each run so the job sees a clean set"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Job bookmarks keep state between runs so a Glue job processes only data that is new since the last run. Partitioned, columnar Parquet output reduces the data Athena scans and therefore its cost. More workers shorten runs but still reprocess everything. A Python shell job loses Spark parallelism. Copying files adds S3 requests and storage.",
+  "refs": [
+   "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
+   "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0672",
+  "domain": 4,
+  "topic": "db",
+  "question": "An Aurora PostgreSQL cluster runs an I/O-intensive order processing workload. The monthly bill shows that I/O charges are more than half of the total Aurora cost and vary a lot with traffic. The company wants lower and more predictable database costs without changing the application. What is the MOST cost-effective change?",
+  "options": [
+   "Switch the cluster storage configuration to Aurora I/O-Optimized",
+   "Move the database to Amazon RDS for PostgreSQL on io2 Block Express",
+   "Add Aurora Replicas so that read I/O is spread across more instances",
+   "Enable Aurora Serverless v2 so that capacity scales down at night"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Aurora I/O-Optimized has no charges for read and write I/O operations, with higher instance and storage prices; AWS recommends it when I/O spending is more than about 25% of the Aurora bill, giving lower and predictable costs without application changes. RDS on io2 is a migration and still costly for IOPS. More replicas add instance costs and do not remove I/O charges. Serverless v2 scales compute, not I/O pricing.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html",
+   "https://aws.amazon.com/rds/aurora/pricing/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0673",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A bucket has one S3 Lifecycle rule whose filter is an And of the prefix logs/ and the tag retention=short, with an expiration action after 30 days. Which objects does the rule delete after 30 days?",
+  "options": [
+   "Objects whose key starts with logs/ and that also have the tag retention=short",
+   "All objects under logs/, and also any object in the bucket with the tag retention=short",
+   "Only objects under logs/ that have no tags at all, because tags disable the prefix",
+   "All objects in the bucket, because the expiration action ignores the rule filter"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "When a Lifecycle filter combines a prefix and tags with And, an object must match all the conditions: its key must begin with the prefix and it must have all the specified tags. Objects that match only one condition are not affected. The action applies only to objects that match the filter.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0674",
+  "domain": 4,
+  "topic": "iam",
+  "question": "To control costs, a company attaches this SCP to its development OU: {\"Effect\": \"Deny\", \"Action\": \"ec2:RunInstances\", \"Resource\": \"arn:aws:ec2:*:*:instance/*\", \"Condition\": {\"StringNotEquals\": {\"ec2:InstanceType\": [\"t3.micro\", \"t3.small\"]}}}. The FullAWSAccess policy is still attached. What happens when a developer with administrator permissions launches an m5.large instance in a development account?",
+  "options": [
+   "The launch is denied because the instance type is not in the allowed list",
+   "The launch succeeds because the developer's administrator policy allows it",
+   "The launch succeeds because SCPs do not apply to EC2 resource ARNs",
+   "The launch is denied only if the developer also has a permissions boundary"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The SCP explicitly denies ec2:RunInstances for instance resources whose type is not t3.micro or t3.small; an explicit deny in an SCP applies to all principals in member accounts, including administrators, whatever their IAM permissions. SCPs can restrict any action and resource. No permissions boundary is needed.",
+  "refs": [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0675",
+  "domain": 1,
+  "topic": "sgnacl",
+  "question": "A company routes all traffic between 30 spoke VPCs and to the internet through an inspection VPC that contains AWS Network Firewall endpoints in two Availability Zones, connected with AWS Transit Gateway. Some connections that cross Availability Zones are dropped because the transit gateway route tables send the return traffic through a different firewall endpoint than the request. Which combination of steps fixes this? (Choose two.)",
+  "options": [
+   "Enable appliance mode on the transit gateway attachment of the inspection VPC",
+   "Keep the transit gateway route tables that send spoke traffic to the inspection VPC",
+   "Remove the Network Firewall endpoint from the second Availability Zone",
+   "Replace the transit gateway with VPC peering between each spoke and the inspection VPC",
+   "Turn off the stateful rule groups so the firewall no longer tracks connections"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Appliance mode on the inspection VPC attachment makes the transit gateway keep both directions of a flow on the same Availability Zone attachment, so the same stateful firewall endpoint sees request and response. The route tables that steer spoke traffic through the inspection VPC remain needed. A single endpoint removes AZ resilience. Peering is not transitive. Disabling stateful inspection removes the protection.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html",
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0676",
+  "domain": 1,
+  "topic": "sgnacl",
+  "question": "Instances in private subnets download packages from the internet through a NAT gateway. The security team wants outbound HTTPS to be allowed only to a list of approved package repository domains, such as a specific vendor's update site, and every other outbound connection blocked. Security groups and network ACLs cannot filter by domain name. What should a solutions architect use?",
+  "options": [
+   "AWS Network Firewall with a stateful domain list rule group",
+   "AWS WAF web ACL attached to the NAT gateway of the VPC",
+   "Route 53 Resolver query logging for the private subnets",
+   "Amazon GuardDuty findings with an automatic Lambda block"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Network Firewall stateful domain list rule groups allow or deny traffic to domain names (using the HTTP Host header or the TLS SNI), so outbound traffic can be limited to approved domains. AWS WAF cannot be attached to a NAT gateway. Query logging only records DNS queries. GuardDuty detects threats after the fact rather than enforcing an allow list.",
+  "refs": [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0677",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A ticketing website on Amazon CloudFront sells only to customers in two countries. During sales, bots from other countries and individual IP addresses send thousands of requests per minute and slow down the origin. The company wants to block traffic from other countries and limit how many requests a single IP can send. Which combination of AWS WAF rules should be added? (Choose two.)",
+  "options": [
+   "A geographic match rule that blocks requests from all other countries",
+   "A rate-based rule that limits the number of requests from each IP address",
+   "A size constraint rule that blocks request bodies larger than 8 KB",
+   "An IP set rule that allows only the IP addresses of known customers",
+   "A SQL injection rule group that inspects the query string of each request"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "A geo match statement blocks requests by country of origin, and a rate-based rule counts requests per IP over a time window and blocks IPs above the limit. A size constraint does not address the volume of requests. Customers' IPs are unknown, so an allow list is not practical. SQL injection rules protect against a different attack.",
+  "refs": [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html",
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0678",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company with 120 AWS accounts in AWS Organizations wants Amazon GuardDuty enabled in every account, including accounts created in the future, with all findings visible to the security team in a single security account. Which combination of steps meets these requirements with the LEAST operational overhead? (Choose two.)",
+  "options": [
+   "Designate the security account as the GuardDuty delegated administrator",
+   "Turn on auto-enable for all new and existing member accounts",
+   "Enable GuardDuty manually in each account and invite it as a member",
+   "Send findings from each account to an S3 bucket and query them with Athena",
+   "Create a Lambda function that enables GuardDuty in new accounts nightly"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "With Organizations, a delegated administrator account manages GuardDuty for the whole organization and sees all member findings; auto-enable turns GuardDuty on for existing and newly created member accounts. Manual invitations and custom Lambda automation add work. Exporting findings to S3 is optional and does not enable GuardDuty.",
+  "refs": [
+   "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0679",
+  "domain": 3,
+  "topic": "msg",
+  "question": "A sports app shows live match scores to millions of mobile users. The mobile developers want one GraphQL API that combines data from Amazon DynamoDB and a Lambda function, and they want clients to receive score updates in real time without polling. Users sign in with an Amazon Cognito user pool. Which service should a solutions architect recommend for the API layer?",
+  "options": [
+   "AWS AppSync with GraphQL subscriptions and Cognito user pool authorization",
+   "Amazon API Gateway REST API with a caching stage and a Lambda authorizer",
+   "Amazon SNS mobile push notifications triggered for every score update",
+   "Application Load Balancer with WebSocket support in front of EC2 instances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS AppSync is a managed GraphQL service that can resolve data from DynamoDB and Lambda and pushes real-time updates to clients through GraphQL subscriptions over WebSockets, with Cognito user pool authorization. A REST API is not GraphQL and needs polling or a separate WebSocket API. Push notifications are not a data API. An ALB with EC2 adds servers to manage.",
+  "refs": [
+   "https://docs.aws.amazon.com/appsync/latest/devguide/what-is-appsync.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0680",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A CloudFront distribution uses a cache policy with a minimum TTL of 0 seconds, a default TTL of 1 day and a maximum TTL of 1 year. The origin returns the product price API responses with the header Cache-Control: max-age=60. How long does CloudFront cache these responses at the edge?",
+  "options": [
+   "60 seconds, because the origin's max-age is within the minimum and maximum TTL",
+   "1 day, because the default TTL always overrides the origin's Cache-Control header",
+   "1 year, because CloudFront uses the maximum TTL when a header is present",
+   "0 seconds, because API responses are never cached when a cache policy exists"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "When the origin sends Cache-Control max-age, CloudFront caches the object for that duration as long as it is between the minimum and maximum TTL of the cache policy. The default TTL applies only when the origin sends no caching headers. API responses can be cached like any other content.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html",
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0681",
+  "domain": 2,
+  "topic": "iac",
+  "question": "A team deploys a web application with AWS Elastic Beanstalk. A bad release last month took the site down while an in-place deployment was rolled back instance by instance. The team wants to test a new version on a full copy of production and be able to return to the previous version as quickly as possible. What should the team use?",
+  "options": [
+   "A blue/green deployment with a separate environment and a swap of environment URLs",
+   "An all-at-once deployment policy with a CloudWatch alarm that pages the team",
+   "A rolling deployment policy with a batch size of one instance at a time",
+   "A manual snapshot of the EC2 instances before each in-place deployment"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "In a blue/green deployment with Elastic Beanstalk, the new version runs in a separate environment; after testing, swapping the environment URLs (CNAMEs) moves traffic, and swapping back restores the previous version immediately. All-at-once and rolling deployments change the production instances in place. Instance snapshots make rollback slow and manual.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html",
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "fastest"
+ },
+ {
+  "id": "q-0682",
+  "domain": 2,
+  "topic": "db",
+  "question": "A company replicates its on-premises Oracle database to Amazon RDS with AWS DMS, using ongoing replication for several weeks before cutover. An outage of the replication instance's Availability Zone last week stopped the replication for hours. The company wants the replication to be highly available during the migration. What should a solutions architect do?",
+  "options": [
+   "Use a Multi-AZ replication instance for the DMS task",
+   "Create a second DMS task on another instance in the same AZ",
+   "Take hourly snapshots of the replication instance volume",
+   "Run the DMS replication instance on an EC2 Spot Instance"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A Multi-AZ DMS replication instance has a synchronous standby in another Availability Zone and fails over automatically, so ongoing replication continues after an AZ failure. A second instance in the same AZ shares the failure. Snapshots do not keep replication running. Spot Instances are not a DMS option and can be interrupted.",
+  "refs": [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "available"
+ },
+ {
+  "id": "q-0683",
+  "domain": 2,
+  "topic": "db",
+  "question": "A company plans to migrate 60 on-premises Oracle databases with many stored procedures to Amazon Aurora PostgreSQL. Before committing to a schedule, the architects need to know for each database how much code can be converted automatically and how much effort the manual work will take. What should they do first?",
+  "options": [
+   "Run a DMS Schema Conversion (or AWS SCT) assessment report for each database",
+   "Start DMS full-load tasks for all databases and count the failed tables",
+   "Restore each database to Amazon RDS for Oracle and compare execution plans",
+   "Use AWS Application Migration Service to replicate the database servers"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The database migration assessment report of DMS Schema Conversion or AWS SCT summarizes which schema objects and code can be converted automatically and estimates the effort for the items that need manual conversion. Full-load tasks move data, not code. Restoring to RDS for Oracle does not assess PostgreSQL conversion. Application Migration Service rehosts servers and keeps Oracle.",
+  "refs": [
+   "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0684",
+  "domain": 3,
+  "topic": "msg",
+  "question": "A company runs a self-managed Apache Kafka cluster in its data center with dozens of producer and consumer applications. It wants to move to Amazon MSK while keeping the Kafka APIs and client code, and it needs topics replicated continuously from the old cluster to the new one so that consumers can switch over gradually. What should a solutions architect recommend?",
+  "options": [
+   "Create an Amazon MSK cluster and replicate the topics with Apache Kafka MirrorMaker 2",
+   "Move the topics to Amazon Kinesis Data Streams with the Kinesis Client Library",
+   "Replace the cluster with Amazon SQS FIFO queues, one queue for each Kafka topic",
+   "Export each topic to Amazon S3 nightly and load it into MSK with an AWS Glue job"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon MSK runs Apache Kafka, so producers and consumers keep the Kafka APIs; MirrorMaker 2 replicates topics continuously from the existing cluster to MSK, allowing a gradual cutover. Kinesis and SQS require rewriting clients. A nightly export is not continuous replication.",
+  "refs": [
+   "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0685",
+  "domain": 3,
+  "topic": "ddb",
+  "question": "A company runs a self-managed MongoDB replica set in its data center for a product catalog. It wants to move the catalog to a managed AWS database that keeps MongoDB API compatibility, with minimal downtime and the LEAST operational overhead during the migration. Which combination of steps should a solutions architect recommend? (Choose two.)",
+  "options": [
+   "Create an Amazon DocumentDB cluster as the target database",
+   "Use AWS DMS with full load and ongoing replication from MongoDB",
+   "Install MongoDB on EC2 instances and copy the data with mongodump",
+   "Rewrite the application to use DynamoDB and import the JSON exports",
+   "Use AWS DataSync to copy the MongoDB data files to an EFS file system"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Amazon DocumentDB is a managed document database with MongoDB API compatibility. AWS DMS supports MongoDB as a source and DocumentDB as a target with full load and change data capture, so downtime is limited to the cutover. MongoDB on EC2 keeps the operational work. Moving to DynamoDB requires an application rewrite. Copying data files is not a supported database migration method.",
+  "refs": [
+   "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0686",
+  "domain": 4,
+  "topic": "msg",
+  "question": "A company runs 40 cron jobs on two on-premises Linux servers. Each job runs for less than five minutes and calls internal HTTP APIs that are now hosted on AWS. The company wants to retire the servers and run the jobs on schedule in AWS with the least operational overhead and lowest cost. Which combination of steps should a solutions architect recommend? (Choose two.)",
+  "options": [
+   "Create Amazon EventBridge Scheduler schedules with the jobs' cron expressions",
+   "Package each job as an AWS Lambda function that the schedules invoke",
+   "Launch an EC2 instance with crontab and move the job scripts to it",
+   "Run an Amazon ECS service on Fargate that sleeps between scheduled runs",
+   "Use AWS Step Functions Standard workflows that wait in a loop for each run"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "EventBridge Scheduler runs cron and rate schedules without servers and can invoke Lambda directly; short jobs fit Lambda and are billed only while they run. An EC2 instance with crontab must be managed and paid continuously. A Fargate service that sleeps pays for idle time. Looping Step Functions workflows add cost and complexity.",
+  "refs": [
+   "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0687",
+  "domain": 1,
+  "topic": "files",
+  "question": "A company is moving its partner SFTP service from an on-premises server to AWS Transfer Family with storage in Amazon S3. The partners' user names and passwords are stored in an existing in-house user database that must remain the source of truth, and partners must not have to change their credentials. How should a solutions architect configure authentication?",
+  "options": [
+   "Use a custom identity provider in Transfer Family backed by a Lambda function that checks the database",
+   "Create service-managed users in Transfer Family and ask partners to switch to SSH keys",
+   "Create an IAM user with access keys for each partner and share the keys securely",
+   "Use an Amazon Cognito user pool and import the partners from the database every night"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Transfer Family supports a custom identity provider: a Lambda function (or an API Gateway method) authenticates each login against an existing identity store and returns the IAM role and home directory, so partners keep their credentials. Service-managed users would duplicate the users and change credentials. IAM access keys change the protocol and add long-term keys. Transfer Family does not use Cognito user pools directly as an identity provider.",
+  "refs": [
+   "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0688",
+  "domain": 2,
+  "topic": "iam",
+  "question": "A company runs Windows workloads joined to AWS Managed Microsoft AD in eu-west-1. It is deploying the same workloads in eu-central-1 and wants directory authentication to stay highly available and local to each Region, even if eu-west-1 becomes unavailable, using the same domain. What should a solutions architect do?",
+  "options": [
+   "Use multi-Region replication of AWS Managed Microsoft AD (Enterprise Edition) to eu-central-1",
+   "Create a second, separate AWS Managed Microsoft AD in eu-central-1 with a new domain name",
+   "Deploy AD Connector in eu-central-1 that points to the directory in eu-west-1",
+   "Take daily snapshots of the directory and restore them in eu-central-1 when needed"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Managed Microsoft AD Enterprise Edition supports multi-Region replication: the same directory is extended to additional Regions with domain controllers in each one, so authentication stays local and continues if one Region fails. A separate directory creates a different domain. AD Connector would still depend on eu-west-1. Restoring snapshots is a manual recovery.",
+  "refs": [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available"
  }
 ]

@@ -7144,6 +7144,678 @@
     "dms",
     "aurora"
    ]
+  },
+  "q-0669": {
+   "simple": "Scaricare un'immagine da ECR tocca tre porte: l'**API** di ECR, il **registro** Docker e **S3**, dove stanno davvero i livelli delle immagini. Con tre endpoint privati il NAT non serve più per i pull.",
+   "kw": [
+    {
+     "t": "NAT data processing charges",
+     "m": "costo da eliminare"
+    },
+    {
+     "t": "Amazon ECR",
+     "m": "endpoint ecr.api ed ecr.dkr"
+    },
+    {
+     "t": "no internet path",
+     "m": "endpoint VPC"
+    },
+    {
+     "t": "Choose three",
+     "m": "tre endpoint"
+    }
+   ],
+   "req": "Pull da ECR senza NAT e senza internet per **reduce costs**.",
+   "why": "Servono gli interface endpoint ecr.api ed ecr.dkr e il gateway endpoint S3, perché i livelli stanno in S3.",
+   "no": {
+    "3": "DynamoDB non c'entra con i pull: confonde **gateway endpoint** con **servizio giusto**.",
+    "4": "Systems Manager non serve per scaricare immagini: confonde **gestione** con **registro**.",
+    "5": "L'egress-only IGW è per IPv6 verso internet: confonde **uscita** con **privato**."
+   },
+   "rule": "Private ECR pulls → ecr.api + ecr.dkr interface endpoints + S3 gateway endpoint (layers).",
+   "h": "aeb0ca80",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "ecr",
+    "vpc"
+   ]
+  },
+  "q-0670": {
+   "simple": "In EMR i nodi hanno ruoli diversi: il **primary** dirige, i **core** tengono i dati HDFS, i **task** fanno solo calcolo. Spot va bene solo dove un'interruzione non fa perdere dati: sui task node.",
+   "kw": [
+    {
+     "t": "HDFS data and the primary node must not be lost",
+     "m": "primary e core su On-Demand"
+    },
+    {
+     "t": "can be retried",
+     "m": "tolleranza alle interruzioni"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "Spot dove possibile"
+    }
+   ],
+   "req": "Cluster EMR **MOST** cost-effective senza rischiare HDFS e primary node.",
+   "why": "Primary e core su On-Demand proteggono cluster e HDFS; i task node su Spot riducono il costo.",
+   "no": {
+    "2": "Tutto su Spot rischia di perdere cluster e dati: confonde **economico** con **affidabile**.",
+    "3": "Core su Spot rischia l'HDFS: confonde **core** con **task**.",
+    "4": "I Dedicated Hosts costano di più: confonde **isolamento** con **disponibilità di capacità**."
+   },
+   "rule": "EMR cost: primary + core On-Demand, task nodes on Spot.",
+   "h": "3027ae1b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-018",
+    "k-016"
+   ],
+   "gl": [
+    "emr",
+    "ec2"
+   ]
+  },
+  "q-0671": {
+   "simple": "I **job bookmark** sono un segnalibro: Glue ricorda dove si è fermato e alla prossima esecuzione legge solo i file nuovi. Scrivere in **Parquet partizionato** fa leggere meno dati ad Athena.",
+   "kw": [
+    {
+     "t": "reprocesses all files",
+     "m": "manca lo stato tra le esecuzioni"
+    },
+    {
+     "t": "job",
+     "m": "job bookmarks"
+    },
+    {
+     "t": "Amazon Athena",
+     "m": "costo per dati letti"
+    }
+   ],
+   "req": "Ridurre il costo di ETL e query, con i cambiamenti che **reduce costs the MOST**.",
+   "why": "I job bookmark elaborano solo i file nuovi; Parquet partizionato riduce i dati scansionati da Athena.",
+   "no": {
+    "2": "Più worker finiscono prima ma rileggono tutto: confonde **velocità** con **meno lavoro**.",
+    "3": "Un Python shell job perde il parallelismo Spark: confonde **semplice** con **efficiente**.",
+    "4": "Copiare i file aggiunge richieste e storage: confonde **ordine** con **risparmio**."
+   },
+   "rule": "Incremental Glue ETL → job bookmarks; cheaper Athena → partitioned Parquet.",
+   "h": "942a5c7f",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "glue",
+    "athena"
+   ]
+  },
+  "q-0672": {
+   "simple": "Aurora può farti pagare ogni operazione di I/O (Standard) oppure includerle nel prezzo (**I/O-Optimized**). Se l'I/O è una grossa fetta del conto, conviene la seconda: costo più basso e prevedibile.",
+   "kw": [
+    {
+     "t": "I/O charges are more than half",
+     "m": "I/O-Optimized conviene"
+    },
+    {
+     "t": "more predictable",
+     "m": "niente costo per I/O"
+    },
+    {
+     "t": "without changing the application",
+     "m": "cambio di configurazione"
+    }
+   ],
+   "req": "Costi del database più bassi e prevedibili senza cambiare l'app: la scelta **MOST** cost-effective.",
+   "why": "Aurora I/O-Optimized non fa pagare le operazioni di I/O ed è indicato quando l'I/O supera circa il 25% della spesa.",
+   "no": {
+    "1": "Passare a RDS su io2 è una migrazione e le IOPS costano: confonde **cambiare servizio** con **cambiare tariffa**.",
+    "2": "Più repliche aggiungono istanze e non tolgono l'I/O: confonde **scalare letture** con **tariffa**.",
+    "3": "Serverless v2 scala il calcolo, non il prezzo dell'I/O: confonde **capacità** con **I/O**."
+   },
+   "rule": "Aurora with I/O > ~25% of spend → Aurora I/O-Optimized.",
+   "h": "98d4747f",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ]
+  },
+  "q-0673": {
+   "simple": "Un filtro **And** è un \"e\" logico: l'oggetto deve stare sotto logs/ **e** avere il tag retention=short. Se manca una delle due condizioni, la regola non lo tocca.",
+   "kw": [
+    {
+     "t": "And of the prefix logs/ and the tag",
+     "m": "tutte le condizioni"
+    },
+    {
+     "t": "expiration action",
+     "m": "cancellazione"
+    },
+    {
+     "t": "after 30 days",
+     "m": "età dell'oggetto"
+    }
+   ],
+   "req": "Capire quali oggetti cancella una regola con filtro And.",
+   "why": "Con And l'oggetto deve corrispondere a prefisso e tag insieme.",
+   "no": {
+    "1": "And non è Or: confonde **entrambe** con **una delle due**.",
+    "2": "I tag non annullano il prefisso: confonde **combinare** con **escludere**.",
+    "3": "L'azione vale solo per gli oggetti filtrati: confonde **regola** con **bucket intero**."
+   },
+   "rule": "Lifecycle filter And(prefix, tags) → object must match all conditions.",
+   "h": "7c21dd5c",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0674": {
+   "simple": "La SCP è il regolamento dell'organizzazione: qui dice \"vietato avviare istanze che non siano t3.micro o t3.small\". Un **deny** esplicito vince su qualsiasi permesso, anche da amministratore.",
+   "kw": [
+    {
+     "t": "\"Effect\": \"Deny\"",
+     "m": "deny esplicito"
+    },
+    {
+     "t": "StringNotEquals",
+     "m": "tutti i tipi tranne quelli elencati"
+    },
+    {
+     "t": "administrator permissions",
+     "m": "il deny della SCP vince lo stesso"
+    }
+   ],
+   "req": "Leggere la SCP e prevedere l'esito di un avvio m5.large, per il controllo dei costi.",
+   "why": "m5.large non è nella lista: il Deny esplicito della SCP blocca RunInstances per tutti gli account dell'OU.",
+   "no": {
+    "1": "Un deny della SCP batte qualsiasi allow IAM: confonde **amministratore** con **sopra le regole**.",
+    "2": "Le SCP limitano qualsiasi azione e risorsa: confonde **servizio** con **eccezione**.",
+    "3": "Il boundary non serve: confonde **due livelli di limite** con **uno solo**."
+   },
+   "rule": "Explicit Deny in an SCP blocks every principal in member accounts, admins included.",
+   "h": "16d2c157",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "organizations",
+    "iam"
+   ]
+  },
+  "q-0675": {
+   "simple": "Un firewall stateful deve vedere andata e ritorno della stessa conversazione. L'**appliance mode** del Transit Gateway tiene i due sensi del traffico sullo stesso endpoint, anche tra AZ diverse.",
+   "kw": [
+    {
+     "t": "inspection VPC",
+     "m": "ispezione centralizzata"
+    },
+    {
+     "t": "return traffic goes through a different firewall endpoint",
+     "m": "flusso asimmetrico"
+    },
+    {
+     "t": "Transit Gateway",
+     "m": "appliance mode sull'attachment"
+    }
+   ],
+   "req": "Evitare che le connessioni tra AZ vengano scartate dal firewall stateful.",
+   "why": "L'appliance mode sull'attachment della VPC di ispezione rende simmetrico il flusso; le route verso l'ispezione restano necessarie.",
+   "no": {
+    "2": "Un solo endpoint toglie la resilienza tra AZ: confonde **semplificare** con **correggere**.",
+    "3": "Il peering non è transitivo: confonde **collegare** con **instradare attraverso**.",
+    "4": "Senza regole stateful si perde la protezione: confonde **eliminare il sintomo** con **risolvere**."
+   },
+   "rule": "Stateful appliances behind Transit Gateway → enable appliance mode on the inspection VPC attachment.",
+   "h": "a4a9d3a0",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006",
+    "k-011"
+   ],
+   "gl": [
+    "network-firewall",
+    "transit-gateway"
+   ]
+  },
+  "q-0676": {
+   "simple": "Per dire \"puoi uscire solo verso questi siti\" serve un firewall che legga i **nomi di dominio**: Network Firewall controlla l'host HTTP o il nome TLS (SNI) e blocca il resto.",
+   "kw": [
+    {
+     "t": "approved package repository domains",
+     "m": "allow list di domini"
+    },
+    {
+     "t": "cannot filter by domain name",
+     "m": "SG e NACL lavorano su IP"
+    },
+    {
+     "t": "outbound HTTPS",
+     "m": "filtro in uscita"
+    }
+   ],
+   "req": "Uscita HTTPS consentita solo verso domini approvati.",
+   "why": "Una domain list stateful di Network Firewall permette solo i domini elencati.",
+   "no": {
+    "1": "WAF non si collega a un NAT gateway: confonde **filtro HTTP in ingresso** con **filtro in uscita**.",
+    "2": "Il query logging registra soltanto: confonde **log** con **blocco**.",
+    "3": "GuardDuty rileva dopo, non applica una lista: confonde **rilevare** con **impedire**."
+   },
+   "rule": "Egress allow list by domain name → AWS Network Firewall domain list rule group.",
+   "h": "a21ffdd0",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "network-firewall",
+    "waf"
+   ]
+  },
+  "q-0677": {
+   "simple": "Due regole per due problemi: il **geo match** chiude la porta ai paesi dove non vendi, la regola **rate-based** mette un tetto alle richieste di ogni singolo IP.",
+   "kw": [
+    {
+     "t": "two countries",
+     "m": "geo match"
+    },
+    {
+     "t": "thousands of requests per minute",
+     "m": "rate-based"
+    },
+    {
+     "t": "single IP",
+     "m": "limite per IP"
+    }
+   ],
+   "req": "Bloccare gli altri paesi e limitare le richieste per IP.",
+   "why": "Una regola geo match blocca per paese; una rate-based limita le richieste di ogni IP.",
+   "no": {
+    "2": "La dimensione del corpo non riduce il volume: confonde **formato** con **frequenza**.",
+    "3": "Gli IP dei clienti non si conoscono: confonde **allow list** con **pratica**.",
+    "4": "Le regole SQLi proteggono da un altro attacco: confonde **iniezione** con **flood di bot**."
+   },
+   "rule": "Block countries → WAF geo match; throttle each IP → WAF rate-based rule.",
+   "h": "3a111c37",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf",
+    "cloudfront"
+   ]
+  },
+  "q-0678": {
+   "simple": "Con Organizations un account fa da \"centrale\" (**delegated administrator**) per GuardDuty: vede tutti i finding e, con l'**auto-enable**, accende GuardDuty anche negli account nuovi.",
+   "kw": [
+    {
+     "t": "120 AWS accounts",
+     "m": "gestione multi-account"
+    },
+    {
+     "t": "accounts created in the future",
+     "m": "auto-enable"
+    },
+    {
+     "t": "single security account",
+     "m": "delegated administrator"
+    }
+   ],
+   "req": "GuardDuty ovunque, anche negli account futuri, finding in un solo account: **LEAST operational overhead**.",
+   "why": "Delegated administrator nell'account di sicurezza e auto-enable per gli account membri.",
+   "no": {
+    "2": "Inviti manuali in 120 account sono lavoro ripetitivo: confonde **possibile** con **gestito**.",
+    "3": "Esportare in S3 non abilita GuardDuty: confonde **analisi** con **attivazione**.",
+    "4": "Una Lambda notturna è automazione da mantenere: confonde **automatico** con **nativo**."
+   },
+   "rule": "Org-wide security services → delegated administrator + auto-enable for member accounts.",
+   "h": "879df6ba",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "guardduty",
+    "organizations"
+   ]
+  },
+  "q-0679": {
+   "simple": "AppSync è uno sportello **GraphQL** gestito: un'unica API che pesca da più fonti, e con le **subscription** spinge gli aggiornamenti alle app appena cambiano, senza che debbano chiedere di continuo.",
+   "kw": [
+    {
+     "t": "GraphQL API",
+     "m": "AppSync"
+    },
+    {
+     "t": "real time without polling",
+     "m": "subscription"
+    },
+    {
+     "t": "Amazon Cognito user pool",
+     "m": "autorizzazione integrata"
+    }
+   ],
+   "req": "API GraphQL su più sorgenti con aggiornamenti in tempo reale e login Cognito.",
+   "why": "AppSync combina DynamoDB e Lambda in un'API GraphQL e invia aggiornamenti in tempo reale con le subscription.",
+   "no": {
+    "1": "Una REST API non è GraphQL e richiede polling: confonde **API** con **tempo reale**.",
+    "2": "Le notifiche push non sono un'API dati: confonde **avviso** con **query**.",
+    "3": "ALB con EC2 sono server da gestire: confonde **WebSocket** con **GraphQL gestito**."
+   },
+   "rule": "Managed GraphQL with real-time updates → AWS AppSync (subscriptions).",
+   "h": "bb12c01b",
+   "updated": "2026-12-11",
+   "gl": [
+    "api-gateway",
+    "cognito"
+   ]
+  },
+  "q-0680": {
+   "simple": "Il **default TTL** vale solo quando l'origine non dice nulla. Se l'origine scrive max-age=60, CloudFront lo rispetta, purché stia tra minimo e massimo della cache policy.",
+   "kw": [
+    {
+     "t": "minimum TTL of 0 seconds",
+     "m": "limite inferiore"
+    },
+    {
+     "t": "Cache-Control: max-age=60",
+     "m": "durata chiesta dall'origine"
+    },
+    {
+     "t": "default TTL of 1 day",
+     "m": "solo senza header"
+    }
+   ],
+   "req": "Capire per quanto CloudFront tiene in cache una risposta con max-age=60.",
+   "why": "max-age=60 è tra 0 e 1 anno, quindi CloudFront usa 60 secondi.",
+   "no": {
+    "1": "Il default TTL vale solo senza header di cache: confonde **default** con **sempre**.",
+    "2": "Il massimo TTL è un tetto, non il valore usato: confonde **limite** con **durata**.",
+    "3": "Le risposte delle API si possono mettere in cache: confonde **dinamico** con **non cacheabile**."
+   },
+   "rule": "CloudFront TTL: origin max-age wins if between min and max TTL; default TTL only without headers.",
+   "h": "c112b14b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "cloudfront"
+   ]
+  },
+  "q-0681": {
+   "simple": "Blue/green = due ambienti uguali: il nuovo (green) si prova a parte, poi si scambiano gli indirizzi. Se qualcosa va storto, si riscambiano e si torna indietro in un attimo.",
+   "kw": [
+    {
+     "t": "in-place deployment",
+     "m": "il problema da evitare"
+    },
+    {
+     "t": "full copy of production",
+     "m": "ambiente separato"
+    },
+    {
+     "t": "as quickly as possible",
+     "m": "rollback con swap"
+    }
+   ],
+   "req": "Provare su una copia completa e tornare indietro **as quickly as possible**.",
+   "why": "Blue/green in un ambiente separato e swap degli URL: il rollback è un altro swap.",
+   "no": {
+    "1": "All-at-once aggiorna tutto in produzione insieme: confonde **veloce da rilasciare** con **veloce da annullare**.",
+    "2": "Il rolling è ancora in-place: confonde **graduale** con **separato**.",
+    "3": "Gli snapshot rendono il rollback lento e manuale: confonde **backup** con **strategia di rilascio**."
+   },
+   "rule": "Instant rollback with Elastic Beanstalk → blue/green environments + swap environment URLs.",
+   "h": "9d3db062",
+   "updated": "2026-12-11",
+   "gl": [
+    "cloudformation",
+    "elb"
+   ]
+  },
+  "q-0682": {
+   "simple": "Anche il \"motore\" della migrazione può guastarsi. Una replication instance **Multi-AZ** ha un gemello in un'altra AZ che prende il suo posto da solo.",
+   "kw": [
+    {
+     "t": "ongoing replication for several weeks",
+     "m": "CDC lunga"
+    },
+    {
+     "t": "Availability Zone",
+     "m": "guasto di una AZ"
+    },
+    {
+     "t": "highly available during the migration",
+     "m": "Multi-AZ"
+    }
+   ],
+   "req": "Replica DMS **highly available** durante settimane di CDC.",
+   "why": "Una replication instance Multi-AZ ha uno standby in un'altra AZ con failover automatico.",
+   "no": {
+    "1": "Due istanze nella stessa AZ cadono insieme: confonde **duplicare** con **separare**.",
+    "2": "Gli snapshot non tengono viva la replica: confonde **backup** con **continuità**.",
+    "3": "Spot può essere interrotto e non è un'opzione DMS: confonde **economico** con **disponibile**."
+   },
+   "rule": "Resilient DMS replication → Multi-AZ replication instance.",
+   "h": "0914075e",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "rds"
+   ]
+  },
+  "q-0683": {
+   "simple": "Prima di cambiare motore di database serve una \"perizia\": il **report di assessment** dice quanto codice si converte da solo e quanto lavoro a mano resta, database per database.",
+   "kw": [
+    {
+     "t": "stored procedures",
+     "m": "codice da convertire"
+    },
+    {
+     "t": "Aurora PostgreSQL",
+     "m": "cambio di motore"
+    },
+    {
+     "t": "how much effort",
+     "m": "assessment report"
+    }
+   ],
+   "req": "Stimare conversione automatica e lavoro manuale prima della pianificazione.",
+   "why": "Il report di assessment di DMS Schema Conversion/SCT riassume cosa si converte e stima lo sforzo manuale.",
+   "no": {
+    "1": "Il full load sposta dati, non valuta il codice: confonde **dati** con **schema**.",
+    "2": "Restare su Oracle non valuta PostgreSQL: confonde **stesso motore** con **conversione**.",
+    "3": "MGN rehosta i server con Oracle: confonde **rehost** con **cambio di motore**."
+   },
+   "rule": "Heterogeneous DB migration planning → Schema Conversion assessment report first.",
+   "h": "a421452c",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "aurora"
+   ]
+  },
+  "q-0684": {
+   "simple": "Se le app parlano già Kafka, in AWS trovi Kafka gestito: **MSK**. **MirrorMaker 2** copia i topic dal vecchio cluster al nuovo mentre i consumatori passano uno alla volta.",
+   "kw": [
+    {
+     "t": "self-managed Apache Kafka",
+     "m": "migrazione Kafka"
+    },
+    {
+     "t": "keeping the Kafka APIs",
+     "m": "MSK"
+    },
+    {
+     "t": "replicated continuously",
+     "m": "MirrorMaker 2"
+    }
+   ],
+   "req": "Passare a MSK tenendo le API Kafka, con replica continua dei topic.",
+   "why": "MSK è Kafka gestito; MirrorMaker 2 replica i topic in continuo per un passaggio graduale.",
+   "no": {
+    "1": "Kinesis richiede di riscrivere i client: confonde **streaming** con **compatibile Kafka**.",
+    "2": "SQS cambia modello e API: confonde **coda** con **log di eventi**.",
+    "3": "Un export notturno non è replica continua: confonde **copia** con **sincronizzazione**."
+   },
+   "rule": "Move Kafka to AWS keeping clients → Amazon MSK (+ MirrorMaker 2 for migration).",
+   "h": "9edd2301",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "msk",
+    "kinesis-data-streams"
+   ]
+  },
+  "q-0685": {
+   "simple": "Il database gestito che parla \"MongoDB\" in AWS è **DocumentDB**; **DMS** copia i dati e poi le modifiche mentre l'app continua a lavorare, così il fermo si riduce al passaggio finale.",
+   "kw": [
+    {
+     "t": "MongoDB API compatibility",
+     "m": "DocumentDB"
+    },
+    {
+     "t": "minimal downtime",
+     "m": "full load + CDC"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizi gestiti"
+    }
+   ],
+   "req": "Migrare MongoDB a un servizio gestito compatibile, con poco fermo e la **LEAST** operational overhead.",
+   "why": "DocumentDB come target gestito compatibile con MongoDB e DMS con full load e replica continua.",
+   "no": {
+    "2": "MongoDB su EC2 tiene tutto il lavoro operativo: confonde **migrare** con **gestito**.",
+    "3": "DynamoDB richiede di riscrivere l'app: confonde **NoSQL** con **compatibile**.",
+    "4": "Copiare i file di dati non è una migrazione supportata: confonde **file** con **database**."
+   },
+   "rule": "MongoDB to managed AWS with minimal downtime → DocumentDB + DMS (full load + CDC).",
+   "h": "7b90eb30",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010",
+    "k-015"
+   ],
+   "gl": [
+    "documentdb",
+    "dms"
+   ]
+  },
+  "q-0686": {
+   "simple": "Un cron in AWS senza server: **EventBridge Scheduler** è la sveglia, **Lambda** fa il lavoro di pochi minuti e si paga solo mentre gira.",
+   "kw": [
+    {
+     "t": "cron jobs",
+     "m": "pianificazione"
+    },
+    {
+     "t": "less than five minutes",
+     "m": "adatto a Lambda"
+    },
+    {
+     "t": "least operational overhead and lowest cost",
+     "m": "serverless"
+    }
+   ],
+   "req": "Spostare 40 cron job brevi in AWS con la **least operational overhead** e il costo più basso.",
+   "why": "EventBridge Scheduler con espressioni cron invoca funzioni Lambda, senza server e a consumo.",
+   "no": {
+    "2": "Un'istanza con crontab è un server da gestire e pagare: confonde **trasloco** con **modernizzazione**.",
+    "3": "Un servizio Fargate che dorme paga il tempo inattivo: confonde **container** con **pianificato**.",
+    "4": "Step Functions in loop aggiunge costi e complessità: confonde **orchestrare** con **pianificare**."
+   },
+   "rule": "Scheduled short jobs, serverless → EventBridge Scheduler + Lambda.",
+   "h": "98f0a406",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008",
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge",
+    "lambda"
+   ]
+  },
+  "q-0687": {
+   "simple": "Con un **custom identity provider** Transfer Family chiede a una tua funzione \"questa password è giusta?\": la funzione controlla il database esistente, così i partner non cambiano nulla.",
+   "kw": [
+    {
+     "t": "existing in-house user database",
+     "m": "fonte di verità esterna"
+    },
+    {
+     "t": "must not have to change their credentials",
+     "m": "stesse password"
+    },
+    {
+     "t": "AWS Transfer Family",
+     "m": "custom identity provider"
+    }
+   ],
+   "req": "Autenticare i partner su Transfer Family con il database utenti esistente, senza cambiare credenziali.",
+   "why": "Un custom identity provider basato su Lambda verifica le credenziali nel database esistente.",
+   "no": {
+    "1": "Utenti gestiti dal servizio duplicano le identità e cambiano credenziali: confonde **comodo** con **fonte unica**.",
+    "2": "Chiavi IAM cambiano protocollo e sono credenziali a lungo termine: confonde **AWS** con **SFTP**.",
+    "3": "Copiare gli utenti ogni notte crea una seconda fonte: confonde **sincronizzare** con **verificare**."
+   },
+   "rule": "Transfer Family with an existing user store → custom identity provider (Lambda / API Gateway).",
+   "h": "6ff3f157",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "transfer-family",
+    "lambda"
+   ]
+  },
+  "q-0688": {
+   "simple": "Con la **replica multi-Region** lo stesso dominio AD ha domain controller anche nella seconda Region: gli utenti si autenticano lì vicino e il servizio continua anche se la prima Region cade.",
+   "kw": [
+    {
+     "t": "eu-central-1",
+     "m": "seconda Region"
+    },
+    {
+     "t": "highly available and local to each Region",
+     "m": "domain controller in ogni Region"
+    },
+    {
+     "t": "same domain",
+     "m": "stesso directory"
+    }
+   ],
+   "req": "Autenticazione AD **highly available** e locale in due Region, con lo stesso dominio.",
+   "why": "La multi-Region replication di Managed Microsoft AD estende lo stesso directory alla seconda Region.",
+   "no": {
+    "1": "Un secondo directory ha un altro dominio: confonde **due directory** con **uno replicato**.",
+    "2": "AD Connector dipende ancora dalla prima Region: confonde **proxy** con **replica**.",
+    "3": "Ripristinare snapshot è manuale e lento: confonde **backup** con **alta disponibilità**."
+   },
+   "rule": "Same AD domain in several Regions → AWS Managed Microsoft AD multi-Region replication.",
+   "h": "411f42e1",
+   "updated": "2026-12-11",
+   "gl": [
+    "directory-service"
+   ]
   }
  },
  "glossary": {
