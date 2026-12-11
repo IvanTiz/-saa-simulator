@@ -5,6 +5,11 @@ import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpLis
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
 const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
 const MIX={1:20,2:17,3:15,4:13};
+// Reasoning type and qualifier of each question (docs/specs/024-question-types-gaps.md).
+const KINDS={service:"Scelta del servizio",qualifier:"Architettura con qualificatore",config:"Policy e configurazioni",troubleshoot:"Troubleshooting",migration:"Migrazione e ibrido",concept:"Concetto e principio"};
+const QUALS={cost:"MOST cost-effective",overhead:"LEAST operational overhead",secure:"MOST secure",available:"Highly available",performance:"Best performance",fastest:"Fastest / least effort"};
+const kindTag=q=>KINDS[q.kind]?`${KINDS[q.kind]}${QUALS[q.qual]?" · "+QUALS[q.qual]:""}`:"";
+const chooseN=q=>q.answers.length===3?"Choose three":"Choose two";
 let B=[],T={},BY_ID={},CARDS=[];
 // Questions are identified by their stable id (docs/specs/001-stable-ids.md), never by index.
 const Q=it=>BY_ID[it.id];
@@ -161,6 +166,12 @@ function home(){
   $("hist").innerHTML=h.length?`<h3>Ultimi tentativi</h3><table><thead><tr><th>Data</th><th>Modalità</th><th style="text-align:right">Corrette</th><th style="text-align:right">Stima</th></tr></thead><tbody>${h.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td class="n">${r.c}/${r.n}</td><td class="n">${r.s}</td></tr>`).join("")}</tbody></table>`:"";
   const st=LS.get("saa_topic",{});const ws=Object.entries(st).filter(([k,v])=>T[k]&&v.n>=3).map(([k,v])=>[k,v.c/v.n,v.n]).sort((a,b)=>a[1]-b[1]).slice(0,5);
   $("weak").innerHTML=ws.length?`<h3>Argomenti da ripassare</h3><div class="weak">${ws.map(([k,p,n])=>`<div class="bar"><div class="l"><span>${esc(T[k].n)}</span><span>${Math.round(p*100)}% su ${n}</span></div><div class="t"><i class="${p<.7?"lo":""}" style="width:${Math.round(p*100)}%"></i></div></div>`).join("")}</div>`:"";
+  // Per reasoning type, from saa_q (answers and right answers per question): no new storage (spec 024, research R8).
+  const kc={};for(const q of B){const e=qs[q.id];if(!e?.n||!KINDS[q.kind])continue;const x=kc[q.kind]=kc[q.kind]||{c:0,n:0};x.n+=e.n;x.c+=e.c}
+  const kl=Object.keys(KINDS).filter(k=>kc[k]?.n>=5);
+  $("kinds").innerHTML=kl.length?`<h3>Tipi di domanda</h3><div class="weak">${kl.map(k=>{const{c,n}=kc[k],p=Math.round(c/n*100);
+    return `<div class="bar"><div class="l"><span>${KINDS[k]}</span><span>${c}/${n} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`
+      +(p<70?`<button class="btn ghost" data-kind="${k}">Pratica su questo tipo</button>`:"")}).join("")}</div>`:"";
 }
 /* ---------- readiness panel (docs/specs/020-readiness.md) ---------- */
 // Targets with a margin over the pass mark: 720 on the linear estimate is about 69% right.
@@ -295,7 +306,7 @@ function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Ripren
   let ids=[];for(const d of[1,2,3,4]){const pool=fresh(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
 // Sprint: SPRINT_N questions from all domains in SPRINT_MS, like the exam (2 minutes each), unseen ones first.
 function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(q=>q.id)).slice(0,SPRINT_N)),"exam",null,"sprint")}
-function startPrac(top){const d=+$("pDom").value,t=top??$("pTop").value,n=top?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
+function startPrac(top,kind){const d=+$("pDom").value,t=top??$("pTop").value,k=kind??$("pKind").value,n=top||kind?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
 // Questions not yet reviewed today come first.
 function startWrong(){const w=wrongIds(),qs=qState(),today=ymd();if(w.length)build(shuf(w).sort((a,b)=>(qs[a]?.d===today)-(qs[b]?.d===today)),"wrong")}
 function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<Math.min(600000,S.dur/4));if(r<=0)finish()}
@@ -326,11 +337,12 @@ document.addEventListener("visibilitychange",()=>{if(!S||view!=="exam")return;if
 function render(){
   if(!S.inRev)timeFrom();
   const it=S.items[S.cur],q=Q(it),multi=q.answers.length>1,n=S.items.length;
-  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);
+  $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);$("qMulti").textContent=chooseN(q);
   $("qDom").classList.toggle("hide",S.mode==="exam");  // no hints in the real exam
   $("qTop").textContent=S.mode==="exam"?"":(T[q.topic]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
   $("qText").textContent=q.question;
   const rev=S.mode!=="exam"&&it.done;
+  $("qKind").textContent=kindTag(q);$("qKind").classList.toggle("hide",!rev||!kindTag(q));  // never during an exam or sprint
   $("opts").innerHTML=optsHTML(it,rev);
   const e=$("exp");if(rev){e.innerHTML=expHTML(it);e.classList.remove("hide")}else e.classList.add("hide");
   $("check").disabled=it.done||it.sel.length!==q.answers.length;setTimeout(paint,0);
@@ -403,7 +415,7 @@ function slowHTML(items){const timed=items.filter(x=>x.ms>0),el=$("slow");if(!ti
 function review(){
   const f=$("filt").value;let list=S.items.map((it,i)=>({it,i})).filter(({it})=>f==="a"||f==="s"||(f==="w"&&!isRight(it))||(f==="f"&&it.f));
   if(f==="s")list=list.filter(({it})=>it.ms>0).sort((a,b)=>b.it.ms-a.it.ms).slice(0,10);
-  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}" id="rv-${i}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span>${it.ms>0?`<span class="tag">⏱ ${mmss(it.ms)}</span>`:""}<span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?'<span class="tag multi">Choose two</span>':""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
+  $("rev").innerHTML=list.length?list.map(({it,i})=>{const q=Q(it),ok=isRight(it);return `<div class="item ${ok?"r":"w"}" id="rv-${i}"><div class="meta"><span class="tag">#${i+1} · ${DS[q.domain]}</span>${it.ms>0?`<span class="tag">⏱ ${mmss(it.ms)}</span>`:""}<span class="tag">${esc(T[q.topic]?.n||"")}</span>${q.answers.length>1?`<span class="tag multi">${chooseN(q)}</span>`:""}${kindTag(q)?`<span class="tag">${kindTag(q)}</span>`:""}</div><p class="qt">${esc(q.question)}</p><div class="opts">${optsHTML(it,true)}</div><div class="exp">${expHTML(it)}</div></div>`}).join(""):`<p class="note" style="margin:20px 0">Nessuna domanda in questo filtro.</p>`;
 }
 function atlas(){
   const cnt={},fcn={};for(const q of B)cnt[q.topic]=(cnt[q.topic]||0)+1;for(const c of CARDS)fcn[c.topic]=(fcn[c.topic]||0)+1;
@@ -432,7 +444,7 @@ $("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
   c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
   c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else if(b.dataset.v==="gl")openGl();else show("atlas")};
-document.addEventListener("click",e=>{const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";startPrac(t.dataset.top)}const fc=e.target.closest("[data-fc]");if(fc){$("fTop").value=fc.dataset.fc;startFc()}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("click",e=>{const dk=e.target.closest("[data-kind]");if(dk){$("pDom").value="0";$("pTop").value="";$("pKind").value=dk.dataset.kind;startPrac(undefined,dk.dataset.kind);return}const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";$("pKind").value="";startPrac(t.dataset.top)}const fc=e.target.closest("[data-fc]");if(fc){$("fTop").value=fc.dataset.fc;startFc()}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("keydown",e=>{if(sheetOpen()){if(e.key==="Escape")closeSheet();return}if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A","INPUT"].includes(e.target.tagName))return;
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
@@ -444,6 +456,7 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   B=b;T=t;CARDS=cs.filter(c=>isObj(c)&&typeof c.id==="string"&&typeof c.front==="string"&&typeof c.back==="string"&&Array.isArray(c.refs));BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();
   const ft=new Set(CARDS.map(c=>c.topic));$("fTop").innerHTML+=Object.entries(T).filter(([k])=>ft.has(k)).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
+  $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});

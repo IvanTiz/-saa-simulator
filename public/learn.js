@@ -40,7 +40,7 @@ const glBtns=ids=>(ids||[]).filter(g=>LN.glossary[g]).map(g=>btn("gl:"+g,"Glossa
 // it.o = shown order of the option indexes; the distractor rows use the letter shown in this session.
 export function lessonHTML(q,it,T,CARDS,L){
   const m=LN.questions[q.id];if(!m)return"";
-  const lt=k=>L[it.o.indexOf(k)],right=q.answers.map(lt).sort().join(" e ");
+  const lt=k=>L[it.o.indexOf(k)],ls=q.answers.map(lt).sort(),right=ls.length>1?ls.slice(0,-1).join(", ")+" e "+ls[ls.length-1]:ls[0];
   const wrong=it.o.filter(k=>!q.answers.includes(k)).map(k=>{const o=q.options[k],s=o.length>56?o.slice(0,52).trimEnd()+"…":o;
     return `<li class="${it.sel.includes(k)?"mine":""}"><b>${lt(k)}</b> · <i>${esc(s)}</i>${it.sel.includes(k)?' <span class="you">la tua risposta</span>':""}<br>${md(m.no[k]||"")}</li>`}).join("");
   const cs=(m.cards||[]).filter(c=>CARDS.some(x=>x.id===c));

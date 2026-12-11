@@ -15,6 +15,10 @@ bank.json is a list of question objects (see docs/specs/001-stable-ids.md):
   refs         list[str], at least one https URL on docs.aws.amazon.com or aws.amazon.com
                confirming the answer (required since docs/specs/003-question-refs.md)
   updated      str ISO date YYYY-MM-DD of the last substantive change
+  kind         reasoning type: service, qualifier, config, troubleshoot, migration, concept (spec 024)
+  qual         qualifier: cost, overhead, secure, available, performance, fastest, none (spec 024);
+               rules in tools/kinds.py
+  Multi-response: 2 answers need "(Choose two.)" and 5 options, 3 answers "(Choose three.)" and 6 options.
 
 cards.json is a list of flashcards (docs/specs/021-flashcards.md):
   id "c-NNN" (unique, never reused), topic, front, back (English), refs (as for questions)
@@ -30,6 +34,9 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kinds  # noqa: E402  (spec 024: kind/qual rules)
+
 ROOT = Path(__file__).resolve().parent.parent
 bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
 topics = json.loads((ROOT / "public" / "topics.json").read_text(encoding="utf-8"))
@@ -41,7 +48,7 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
            "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock",
            "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics"]
 
-REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated")
+REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual")
 OPTIONAL = ()
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
@@ -142,11 +149,23 @@ for i, q in enumerate(bank):
         continue
     if len(ans) == 1 and len(opts) != 4:
         warnings.append(f"{where}: single-answer question with {len(opts)} options (exam style is 4)")
-    if len(ans) > 1:
-        if len(opts) < 5:
-            errors.append(f"{where}: multi-answer question needs 5 options")
-        if "Choose" not in text:
-            errors.append(f"{where}: multi-answer question must say '(Choose two.)'")
+    if len(ans) == 2 and (len(opts) != 5 or "(Choose two.)" not in text):
+        errors.append(f"{where}: 2 answers need 5 options and '(Choose two.)'")
+    if len(ans) == 3 and (len(opts) != 6 or "(Choose three.)" not in text):
+        errors.append(f"{where}: 3 answers need 6 options and '(Choose three.)'")
+    if len(ans) > 3 or (len(ans) == 1 and ("(Choose two.)" in text or "(Choose three.)" in text)):
+        errors.append(f"{where}: number of answers does not match the (Choose N.) wording")
+    kd, ql = q["kind"], q["qual"]
+    if kd not in kinds.KINDS:
+        errors.append(f"{where}: kind {kd!r} not in {kinds.KINDS}")
+    if ql not in kinds.QUALS:
+        errors.append(f"{where}: qual {ql!r} not in {kinds.QUALS}")
+    elif not kinds.qual_matches(ql, text):
+        warnings.append(f"{where}: qual {ql!r} without its wording in the question (tools/kinds.py QUAL_RE)")
+    elif ql == "none" and kinds.UPPER_QUAL.search(text):
+        warnings.append(f"{where}: MOST/LEAST in the question but qual is 'none'")
+    if kd == "config" and not kinds.CONFIG_RE.search(text):
+        warnings.append(f"{where}: kind 'config' without a configuration element in the question")
     if not isinstance(exp, str) or len(exp) < 60:
         errors.append(f"{where}: explanation missing or too short")
     for name in RETIRED:
@@ -224,6 +243,13 @@ else:
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
+nq = len(valid) or 1
+print("kind: " + " · ".join(f"{k} {100 * sum(q['kind'] == k for q in valid) / nq:.1f}%" for k in kinds.KINDS))
+print("qual: " + " · ".join(f"{k} {100 * sum(q['qual'] == k for q in valid) / nq:.1f}%" for k in kinds.QUALS))
+fm = Counter(len(q["answers"]) for q in valid)
+print(f"format: single {fm[1]} · choose two {fm[2]} · choose three {fm[3]} · multi {100 * (fm[2] + fm[3]) / nq:.1f}%")
+dm = Counter(q["domain"] for q in valid)
+print("domains %: " + " · ".join(f"{d}:{100 * dm[d] / nq:.1f}" for d in (1, 2, 3, 4)))
 words = [len(q["question"].split()) for q in valid]
 if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems average ~64 words
     print(f"scenario: {sum(words) / len(words):.0f} words per question on average, "

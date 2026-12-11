@@ -5761,6 +5761,2616 @@
    ],
    "h": "3a626613",
    "updated": "2026-12-11"
+  },
+  "q-0627": {
+   "simple": "DataSync è un trasloco gestito: copia le cartelle condivise Windows dentro FSx portandosi dietro i permessi NTFS, controlla che tutto sia arrivato e rispetta il limite di banda che gli dai.",
+   "kw": [
+    {
+     "t": "NTFS permissions",
+     "m": "metadati da preservare"
+    },
+    {
+     "t": "500 Mbps",
+     "m": "limite di banda sul task"
+    },
+    {
+     "t": "verified",
+     "m": "verifica integrata di DataSync"
+    }
+   ],
+   "req": "Migrare share SMB su FSx for Windows tenendo i permessi, con banda limitata e verifica, con la **LEAST** operational overhead.",
+   "why": "DataSync con sorgente SMB e destinazione FSx copia anche gli ACL NTFS, verifica i dati e accetta un limite di banda per task.",
+   "no": {
+    "1": "Robocopy più script è lavoro da costruire e mantenere: confonde **possibile** con **gestito**.",
+    "2": "S3 File Gateway porta i file in S3, non in FSx: confonde **accesso ibrido** con **migrazione**.",
+    "3": "EFS è NFS e non si collega a FSx for Windows: confonde **file system Linux** con **share Windows**."
+   },
+   "rule": "Migrate SMB shares to FSx for Windows keeping ACLs, throttled and verified → AWS DataSync.",
+   "h": "d27e8161",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "datasync",
+    "fsx-windows"
+   ]
+  },
+  "q-0628": {
+   "simple": "Quando i dati sono tantissimi e la rete è piccola, conviene portarli di persona: alla **Data Transfer Terminal** colleghi i tuoi dischi a una rete AWS velocissima e carichi tutto in poche ore.",
+   "kw": [
+    {
+     "t": "400 TB",
+     "m": "volume grande, una volta sola"
+    },
+    {
+     "t": "busy all day",
+     "m": "la rete non basta"
+    },
+    {
+     "t": "Snowball Edge devices are no longer available",
+     "m": "serve l'alternativa attuale"
+    }
+   ],
+   "req": "Spostare 400 TB in poche settimane senza usare la linea già satura e senza Snowball.",
+   "why": "Data Transfer Terminal è un luogo fisico AWS dove carichi i tuoi dispositivi su una connessione ad alta velocità verso AWS.",
+   "no": {
+    "1": "400 TB su 1 Gbps occupato richiedono mesi: confonde **strumento gestito** con **banda sufficiente**.",
+    "2": "Direct Connect richiede settimane e non conviene per una copia unica: confonde **collegamento stabile** con **trasferimento una tantum**.",
+    "3": "File Gateway usa la stessa linea internet: confonde **accesso ibrido** con **trasferimento massivo**."
+   },
+   "rule": "Huge one-time upload over a slow link, Snowball closed to new customers → AWS Data Transfer Terminal.",
+   "h": "367a9ab8",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "datasync",
+    "s3"
+   ]
+  },
+  "q-0629": {
+   "simple": "Tape Gateway finge di essere la vecchia libreria a nastri: il software di backup continua a \"scrivere su nastro\", ma i nastri sono virtuali e finiscono in S3 e poi nell'archivio più economico.",
+   "kw": [
+    {
+     "t": "physical tape library",
+     "m": "sostituire i nastri fisici"
+    },
+    {
+     "t": "same backup software",
+     "m": "nessun cambio di workflow"
+    },
+    {
+     "t": "10 years",
+     "m": "archivio a lungo termine"
+    }
+   ],
+   "req": "Eliminare i nastri fisici senza cambiare software di backup, con conservazione decennale al costo minimo.",
+   "why": "Tape Gateway espone una VTL al software esistente e archivia i nastri virtuali in S3 Glacier Deep Archive.",
+   "no": {
+    "1": "Una File Gateway obbliga a cambiare i job da nastro a file: confonde **file** con **nastro**.",
+    "2": "AWS Backup sostituisce il software: confonde **servizio di backup** con **stesso workflow**.",
+    "3": "EBS cold HDD costa molto più di Deep Archive per 10 anni: confonde **economico** con **archivio**."
+   },
+   "rule": "Replace physical tapes, keep backup software → Storage Gateway Tape Gateway + Glacier Deep Archive.",
+   "h": "805edd5e",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "storage-gateway"
+   ]
+  },
+  "q-0630": {
+   "simple": "Il Volume Gateway con **cached volumes** è come un armadio piccolo in ufficio con il magazzino grande in AWS: in sede tieni solo ciò che usi spesso, tutto il resto sta in S3.",
+   "kw": [
+    {
+     "t": "iSCSI",
+     "m": "storage a blocchi → Volume Gateway"
+    },
+    {
+     "t": "almost full",
+     "m": "non tutto può stare in sede"
+    },
+    {
+     "t": "frequently used images kept locally",
+     "m": "cache locale"
+    }
+   ],
+   "req": "Blocchi iSCSI con la maggior parte dei dati in AWS e solo i dati caldi in sede, più copie per il ripristino.",
+   "why": "I cached volumes tengono i dati primari in S3 e quelli usati spesso nella cache locale; gli snapshot diventano snapshot EBS.",
+   "no": {
+    "1": "Gli stored volumes tengono tutto in sede: confonde **stored** con **cached**.",
+    "2": "File Gateway è NFS/SMB, non blocchi: confonde **file** con **iSCSI**.",
+    "3": "Un LUN via internet non dà bassa latenza locale: confonde **storage in cloud** con **cache in sede**."
+   },
+   "rule": "iSCSI on premises, most data in AWS, hot data local → Volume Gateway cached volumes.",
+   "h": "74116deb",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "storage-gateway"
+   ]
+  },
+  "q-0631": {
+   "simple": "Transfer Family è uno sportello di posta gestito da AWS: i fornitori continuano a spedire con il loro protocollo (qui AS2) e i documenti arrivano direttamente in S3, senza server da curare.",
+   "kw": [
+    {
+     "t": "AS2 protocol",
+     "m": "protocollo EDI → Transfer Family AS2"
+    },
+    {
+     "t": "signed receipts",
+     "m": "MDN firmati"
+    },
+    {
+     "t": "does not want to run or patch",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Ricevere EDI via AS2 da 300 fornitori in S3, senza server da gestire: **LEAST** operational overhead.",
+   "why": "Transfer Family supporta AS2 come servizio gestito e salva i file in S3, con ricevute firmate.",
+   "no": {
+    "1": "Un server AS2 su EC2 va aggiornato e scalato: confonde **controllo** con **gestito**.",
+    "2": "Utenti IAM e CLI cambiano il protocollo dei fornitori: confonde **accesso a S3** con **protocollo EDI**.",
+    "3": "DataSync usa agenti e non parla AS2: confonde **copia di dati** con **scambio con partner**."
+   },
+   "rule": "Partners send files with SFTP/FTPS/AS2 into S3, no servers → AWS Transfer Family.",
+   "h": "af41d201",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "transfer-family",
+    "s3"
+   ]
+  },
+  "q-0632": {
+   "simple": "\"Rehost\" vuol dire traslocare i server così come sono. Application Migration Service copia di continuo i dischi in AWS, ti fa provare le istanze prima e poi passa all'ambiente nuovo in pochi minuti.",
+   "kw": [
+    {
+     "t": "must not be changed",
+     "m": "rehost, niente refactor"
+    },
+    {
+     "t": "test launches",
+     "m": "prove prima del cutover"
+    },
+    {
+     "t": "under one hour",
+     "m": "cutover breve → replica continua"
+    }
+   ],
+   "req": "Migrare 150 VM senza modifiche, con test e cutover brevi, con il **LEAST** effort.",
+   "why": "MGN fa rehost con replica continua a blocchi, istanze di test e cutover rapido.",
+   "no": {
+    "2": "Il refactor in container cambia le applicazioni: confonde **modernizzare** con **migrare subito**.",
+    "3": "Export e import manuali al cutover sono lenti: confonde **possibile** con **finestra di un'ora**.",
+    "4": "Ricostruire da zero è il contrario di \"senza modifiche\": confonde **rebuild** con **rehost**."
+   },
+   "rule": "Lift and shift many servers with tests and short cutover → Application Migration Service (rehost).",
+   "h": "4cd55577",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "application-migration-service",
+    "ec2"
+   ]
+  },
+  "q-0633": {
+   "simple": "Il **Direct Connect gateway** è un centralino globale: una sola linea DX entra nel centralino e da lì raggiungi le VPC di qualsiasi Region.",
+   "kw": [
+    {
+     "t": "three Regions",
+     "m": "più Region da una sola connessione"
+    },
+    {
+     "t": "single AWS Direct Connect connection",
+     "m": "riusare la linea"
+    },
+    {
+     "t": "without creating a separate connection per Region",
+     "m": "Direct Connect gateway"
+    }
+   ],
+   "req": "Raggiungere VPC in tre Region con una sola connessione DX.",
+   "why": "Una private VIF su un Direct Connect gateway (risorsa globale) raggiunge i virtual private gateway delle VPC in tutte le Region.",
+   "no": {
+    "1": "Il peering non è transitivo: dal data center non si passa attraverso la VPC di us-east-1. Confonde **peering** con **hub**.",
+    "2": "VPN sopra una public VIF aggiunge tunnel da gestire: confonde **cifratura** con **instradamento multi-Region**.",
+    "3": "Nuove connessioni per Region sono proprio ciò da evitare: confonde **ridondanza** con **portata globale**."
+   },
+   "rule": "One Direct Connect to VPCs in many Regions → Direct Connect gateway.",
+   "h": "4f3a4d99",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "direct-connect",
+    "vpc"
+   ]
+  },
+  "q-0634": {
+   "simple": "Un tunnel VPN è una corsia con un limite di velocità; con il Transit Gateway puoi aprire più corsie (più connessioni VPN) e l'**ECMP** distribuisce il traffico su tutte.",
+   "kw": [
+    {
+     "t": "1.25 Gbps",
+     "m": "limite per tunnel"
+    },
+    {
+     "t": "Transit Gateway",
+     "m": "supporta ECMP sulle VPN"
+    },
+    {
+     "t": "more bandwidth",
+     "m": "aggregare tunnel"
+    }
+   ],
+   "req": "Aumentare la banda VPN subito, prima di Direct Connect: la scelta che **MOST** migliora il throughput.",
+   "why": "Più connessioni VPN verso il transit gateway con ECMP attivo sommano la banda dei tunnel.",
+   "no": {
+    "2": "Il peering non c'entra con il traffico on-premises: confonde **VPC-VPC** con **ibrido**.",
+    "3": "Il virtual private gateway non fa ECMP tra connessioni VPN: confonde **terminazione VPN** con **aggregazione**.",
+    "4": "I tunnel VPN non supportano jumbo frame: confonde **rete interna AWS** con **IPsec su internet**."
+   },
+   "rule": "More VPN bandwidth to many VPCs → several VPN connections on Transit Gateway with ECMP.",
+   "h": "deb8762c",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "transit-gateway",
+    "site-to-site-vpn"
+   ]
+  },
+  "q-0635": {
+   "simple": "Il Resolver ha due porte: **outbound** per le domande che dalla VPC escono verso i DNS dell'ufficio, **inbound** per quelle che dall'ufficio entrano verso AWS. Qui la domanda esce.",
+   "kw": [
+    {
+     "t": "resolve host names in the on-premises domain",
+     "m": "direzione VPC → on-premises"
+    },
+    {
+     "t": "does not want to run DNS forwarders",
+     "m": "Resolver gestito"
+    }
+   ],
+   "req": "Dalle VPC risolvere i nomi del dominio interno on-premises, senza forwarder su EC2.",
+   "why": "Un outbound endpoint con una forwarding rule per il dominio inoltra le query dalle VPC ai DNS on-premises.",
+   "no": {
+    "1": "L'inbound endpoint serve all'on-premises per risolvere nomi AWS: confonde **inbound** con **outbound**.",
+    "2": "Copiare i record in una zona privata li fa divergere: confonde **duplicare** con **inoltrare**.",
+    "3": "DHCP solo verso i DNS on-premises rompe la risoluzione dei nomi AWS: confonde **tutto** con **solo un dominio**."
+   },
+   "rule": "VPC → on-premises names: Resolver outbound endpoint + forwarding rule; on-premises → AWS names: inbound endpoint.",
+   "h": "d40390a3",
+   "updated": "2026-12-11",
+   "gl": [
+    "route53"
+   ]
+  },
+  "q-0636": {
+   "simple": "I server fuori da AWS non possono avere un ruolo IAM come le istanze EC2. **IAM Roles Anywhere** colma il buco: mostrano il loro certificato aziendale e ricevono credenziali temporanee del ruolo.",
+   "kw": [
+    {
+     "t": "on-premises Linux servers",
+     "m": "workload fuori da AWS"
+    },
+    {
+     "t": "X.509 certificates",
+     "m": "trust anchor"
+    },
+    {
+     "t": "remove all long-term credentials",
+     "m": "solo credenziali temporanee"
+    }
+   ],
+   "req": "Togliere le chiavi a lungo termine da server on-premises: la soluzione **MOST** secure.",
+   "why": "Roles Anywhere scambia certificati X.509 della CA registrata con credenziali temporanee di un ruolo.",
+   "no": {
+    "1": "Chiavi ruotate in Secrets Manager restano chiavi a lungo termine sul server: confonde **ruotare** con **eliminare**.",
+    "2": "Utenti IAM per server sono ancora chiavi; l'MFA non funziona per script: confonde **più utenti** con **più sicurezza**.",
+    "3": "L'agente CloudWatch raccoglie metriche e log, non carica report: confonde **monitoraggio** con **trasferimento**."
+   },
+   "rule": "On-premises workloads need AWS credentials without keys → IAM Roles Anywhere (X.509).",
+   "h": "51c86316",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ]
+  },
+  "q-0637": {
+   "simple": "Se hai già il backup nativo del database, il modo più semplice è \"restore\": metti il file .bak in S3 e RDS lo ripristina con la sua funzione nativa.",
+   "kw": [
+    {
+     "t": "native backup (.bak) files",
+     "m": "backup nativo esistente"
+    },
+    {
+     "t": "fewest changes",
+     "m": "migrazione omogenea semplice"
+    },
+    {
+     "t": "short outage",
+     "m": "niente CDC necessario"
+    }
+   ],
+   "req": "Migrazione omogenea SQL Server → RDS con il minimo di modifiche, accettando un breve fermo: **fewest changes**.",
+   "why": "RDS for SQL Server ripristina file .bak da S3 con l'opzione SQLSERVER_BACKUP_RESTORE.",
+   "no": {
+    "1": "SCT serve per cambiare motore: confonde **eterogenea** con **omogenea**.",
+    "2": "Un'istanza EC2 non si promuove a RDS: confonde **self-managed** con **gestito**.",
+    "3": "CSV e bcp per ogni tabella sono più lenti e fragili: confonde **possibile** con **semplice**."
+   },
+   "rule": "Homogeneous SQL Server to RDS with an outage window → native .bak restore from S3.",
+   "h": "9ff7a21d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015",
+    "k-010"
+   ],
+   "gl": [
+    "rds",
+    "dms"
+   ]
+  },
+  "q-0638": {
+   "simple": "Se oggi usi NetApp ONTAP, in AWS c'è lo stesso motore gestito: **FSx for NetApp ONTAP**. Stessi volumi multiprotocollo, stessi snapshot, e SnapMirror copia i dati dal vecchio al nuovo.",
+   "kw": [
+    {
+     "t": "NetApp ONTAP",
+     "m": "stesso motore in AWS"
+    },
+    {
+     "t": "NFS and SMB",
+     "m": "multiprotocollo sugli stessi volumi"
+    },
+    {
+     "t": "SnapMirror replication",
+     "m": "migrazione con le funzioni ONTAP"
+    }
+   ],
+   "req": "Spostare volumi ONTAP multiprotocollo con il minimo cambiamento, mantenendo snapshot e SnapMirror.",
+   "why": "FSx for NetApp ONTAP è ONTAP gestito, multiprotocollo, e accetta repliche SnapMirror dall'on-premises.",
+   "no": {
+    "1": "EFS + FSx for Windows separano i dati per protocollo: confonde **due servizi** con **stessi volumi**.",
+    "2": "File Gateway salva oggetti in S3 senza funzioni ONTAP: confonde **ibrido** con **compatibile**.",
+    "3": "FSx for Lustre è per HPC e non ha SMB: confonde **prestazioni** con **compatibilità**."
+   },
+   "rule": "Existing NetApp ONTAP, NFS + SMB, SnapMirror → FSx for NetApp ONTAP.",
+   "h": "000f3d53",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs",
+    "fsx-windows"
+   ]
+  },
+  "q-0639": {
+   "simple": "Nel data center calcolo e dischi stanno insieme e restano accesi. In AWS i dati vivono in S3 e i cluster EMR si accendono solo per il lavoro notturno: paghi il calcolo solo mentre lavora.",
+   "kw": [
+    {
+     "t": "idle for most of the day",
+     "m": "capacità sprecata"
+    },
+    {
+     "t": "pay only while they run",
+     "m": "cluster transitori"
+    },
+    {
+     "t": "HDFS",
+     "m": "da sostituire con S3"
+    }
+   ],
+   "req": "Spostare i job Spark pagando solo durante l'esecuzione: la soluzione **MOST** cost-effective.",
+   "why": "Dati in S3 + cluster EMR transitori che terminano a fine job separano storage e calcolo.",
+   "no": {
+    "2": "Un cluster permanente paga i nodi inattivi: confonde **migrare** con **ottimizzare**.",
+    "3": "Istanze sempre accese con EBS pagano tutto il giorno: confonde **lift and shift** con **pay per use**.",
+    "4": "Riscrivere per Redshift è un'altra applicazione: confonde **data warehouse** con **job Spark**."
+   },
+   "rule": "Spiky Hadoop/Spark jobs → data in S3 + transient EMR clusters.",
+   "h": "196c741b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "emr",
+    "s3"
+   ]
+  },
+  "q-0640": {
+   "simple": "Il gateway endpoint è una scorciatoia che vale solo per chi parte dentro la VPC. Chi arriva dall'ufficio via Direct Connect ha bisogno di un indirizzo privato a cui bussare: l'**interface endpoint**.",
+   "kw": [
+    {
+     "t": "data center",
+     "m": "traffico che parte on-premises"
+    },
+    {
+     "t": "private virtual interface",
+     "m": "rete privata verso la VPC"
+    },
+    {
+     "t": "public IP addresses",
+     "m": "niente endpoint pubblici"
+    }
+   ],
+   "req": "Dal data center a S3 via DX senza internet e senza IP pubblici.",
+   "why": "L'interface endpoint per S3 ha IP privati nella VPC, raggiungibili dall'on-premises via DX.",
+   "no": {
+    "1": "Il gateway endpoint non si raggiunge dall'on-premises: confonde **gateway** con **interface**.",
+    "2": "Il NAT porta all'endpoint pubblico: confonde **uscita** con **privato**.",
+    "3": "Transfer Acceleration usa la rete pubblica di CloudFront: confonde **veloce** con **privato**."
+   },
+   "rule": "On-premises to S3 privately over DX/VPN → S3 interface endpoint (gateway endpoints are VPC-only).",
+   "h": "65e811ee",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "direct-connect"
+   ]
+  },
+  "q-0641": {
+   "simple": "Alta disponibilità vuol dire \"almeno due di tutto, in posti diversi, con qualcuno che sposta il traffico da solo\": load balancer su due AZ, istanze in due AZ che si rimpiazzano, database con standby in un'altra AZ.",
+   "kw": [
+    {
+     "t": "one Availability Zone",
+     "m": "single point of failure"
+    },
+    {
+     "t": "whole Availability Zone fails",
+     "m": "serve multi-AZ"
+    },
+    {
+     "t": "without manual steps",
+     "m": "failover automatico"
+    },
+    {
+     "t": "Choose three",
+     "m": "tre livelli: ingresso, calcolo, dati"
+    }
+   ],
+   "req": "Portale **highly available** che sopravvive al guasto di un'istanza o di una AZ senza interventi.",
+   "why": "ALB su due AZ, Auto Scaling con almeno due istanze in due AZ e RDS Multi-AZ coprono ingresso, calcolo e database.",
+   "no": {
+    "3": "Il cluster placement group sta in una sola AZ: confonde **latenza** con **disponibilità**.",
+    "4": "Le sessioni sull'instance store spariscono con l'istanza: confonde **veloce** con **durevole**.",
+    "5": "Uno snapshot notturno è un ripristino manuale con perdita di dati: confonde **backup** con **alta disponibilità**."
+   },
+   "rule": "Highly available web app → ALB + Auto Scaling across AZs + RDS Multi-AZ.",
+   "h": "b4c3b4d7",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013",
+    "k-010"
+   ],
+   "gl": [
+    "elb",
+    "ec2-auto-scaling",
+    "rds"
+   ]
+  },
+  "q-0642": {
+   "simple": "Il target tracking è un termostato: scegli la metrica giusta e il valore da mantenere, e il gruppo aggiunge o toglie istanze da solo. Qui la metrica giusta sono le richieste per istanza, non la CPU.",
+   "kw": [
+    {
+     "t": "CPU of the instances stays low",
+     "m": "la CPU non è il collo di bottiglia"
+    },
+    {
+     "t": "requests per instance",
+     "m": "ALBRequestCountPerTarget"
+    },
+    {
+     "t": "keep each instance close to that load",
+     "m": "target tracking"
+    }
+   ],
+   "req": "Tenere ogni istanza vicino a 1.000 richieste al minuto mentre il traffico cambia.",
+   "why": "Il target tracking su ALBRequestCountPerTarget mantiene le richieste per target intorno al valore scelto.",
+   "no": {
+    "1": "La CPU resta bassa anche quando l'app rallenta: confonde **metrica comoda** con **metrica giusta**.",
+    "2": "Le azioni pianificate non seguono il traffico reale: confonde **orari** con **carico**.",
+    "3": "NetworkIn non misura le richieste per istanza: confonde **byte** con **richieste**."
+   },
+   "rule": "Scale on load per instance behind an ALB → target tracking on ALBRequestCountPerTarget.",
+   "h": "16cfa175",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "elb"
+   ]
+  },
+  "q-0643": {
+   "simple": "Un **lifecycle hook** è un \"aspetta un attimo\" prima dello spegnimento: l'istanza resta in attesa finché non finisce di salvare i log, poi il gruppo la termina.",
+   "kw": [
+    {
+     "t": "scales in",
+     "m": "terminazione delle istanze"
+    },
+    {
+     "t": "before it is terminated",
+     "m": "azione prima della terminazione"
+    },
+    {
+     "t": "time limit of a few minutes",
+     "m": "heartbeat timeout dell'hook"
+    }
+   ],
+   "req": "Caricare gli ultimi log prima che un'istanza venga terminata dallo scale-in.",
+   "why": "Un lifecycle hook di terminazione mette l'istanza in Terminating:Wait finché lo script completa l'azione.",
+   "no": {
+    "1": "Il grace period riguarda gli health check dopo l'avvio: confonde **avvio** con **terminazione**.",
+    "2": "Il warm pool serve a scalare più in fretta: confonde **istanze pronte** con **azioni in uscita**.",
+    "3": "La protezione dallo scale-in tiene istanze che il gruppo vuole togliere: confonde **proteggere** con **chiudere bene**."
+   },
+   "rule": "Run actions before launch/termination in an ASG → lifecycle hooks.",
+   "h": "8b557320",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2-auto-scaling"
+   ]
+  },
+  "q-0644": {
+   "simple": "Il warm pool è una panchina di riserve già cambiate: le istanze hanno già fatto la loro lunga preparazione e restano ferme (paghi solo i dischi), pronte a entrare in campo subito.",
+   "kw": [
+    {
+     "t": "12 minutes to boot",
+     "m": "inizializzazione lenta"
+    },
+    {
+     "t": "as quickly as possible",
+     "m": "capacità pronta"
+    },
+    {
+     "t": "paying as little as possible",
+     "m": "istanze ferme, non accese"
+    }
+   ],
+   "req": "Capacità pronta **as quickly as possible** con il minimo costo per le istanze in attesa.",
+   "why": "Un warm pool di istanze già inizializzate in stato Stopped entra in servizio rapidamente e costa solo lo storage.",
+   "no": {
+    "1": "Un minimo più alto paga istanze accese sempre: confonde **pronto** con **economico**.",
+    "2": "Un'istanza più grande non toglie i 12 minuti di caricamento: confonde **potenza** con **avvio**.",
+    "3": "Lo step scaling cambia quante istanze, non quanto ci mettono: confonde **quantità** con **tempo**."
+   },
+   "rule": "Slow-booting instances must scale out fast and cheaply → ASG warm pool (Stopped).",
+   "h": "4ab2a05d",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2-auto-scaling"
+   ]
+  },
+  "q-0645": {
+   "simple": "Le regole dell'ALB si leggono come una lista dall'alto in basso (numero di priorità più basso prima) e vince la **prima** che corrisponde: la regola più specifica deve stare più in alto.",
+   "kw": [
+    {
+     "t": "priority 1",
+     "m": "valutata per prima"
+    },
+    {
+     "t": "/api/v2/orders",
+     "m": "corrisponde anche a /api/*"
+    },
+    {
+     "t": "reach TG-A",
+     "m": "vince la prima regola che corrisponde"
+    }
+   ],
+   "req": "Far arrivare /api/v2/* a TG-B nonostante la regola più generica.",
+   "why": "Le regole si valutano dalla priorità più bassa; la regola /api/v2/* deve avere un numero più basso di /api/*.",
+   "no": {
+    "1": "L'azione di default non ha condizioni: confonde **default** con **regola**.",
+    "2": "Le sticky sessions non cambiano l'ordine delle regole: confonde **affinità** con **instradamento**.",
+    "3": "Una condizione sull'host non scavalca la priorità: confonde **più condizioni** con **ordine**."
+   },
+   "rule": "ALB rules: lowest priority number first, first match wins → specific paths first.",
+   "h": "b48e14a7",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ]
+  },
+  "q-0646": {
+   "simple": "Quando qualcuno deve mettere i tuoi IP in una lista fissa serve un load balancer con indirizzi che non cambiano: l'**NLB** può avere un Elastic IP per AZ e lavora a livello TCP.",
+   "kw": [
+    {
+     "t": "TCP connections",
+     "m": "livello 4"
+    },
+    {
+     "t": "fixed list of IP addresses",
+     "m": "IP statici → Elastic IP"
+    },
+    {
+     "t": "original client IP address",
+     "m": "NLB preserva l'IP"
+    }
+   ],
+   "req": "TCP con IP fissi da mettere in allow list e IP del client preservato.",
+   "why": "Un NLB internet-facing accetta un Elastic IP per AZ e preserva l'IP del client per i target di tipo istanza.",
+   "no": {
+    "1": "Gli IP di un ALB cambiano: confonde **DNS fisso** con **IP fissi**.",
+    "2": "Il GWLB serve per appliance in linea: confonde **ispezione** con **bilanciamento**.",
+    "3": "Gli intervalli IP di CloudFront sono ampi e cambiano: confonde **CDN** con **IP statici**."
+   },
+   "rule": "Static IPs for allow lists, TCP, client IP preserved → NLB with Elastic IPs.",
+   "h": "115332ac",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ]
+  },
+  "q-0647": {
+   "simple": "Lo spread placement group mette ogni istanza su un rack diverso, ma ne accetta al massimo **7 per AZ**: per averne 15 servono almeno tre AZ.",
+   "kw": [
+    {
+     "t": "must not share underlying hardware",
+     "m": "spread placement group"
+    },
+    {
+     "t": "15 critical EC2 instances",
+     "m": "oltre il limite di una AZ"
+    },
+    {
+     "t": "three Availability Zones",
+     "m": "7 per AZ × 3"
+    }
+   ],
+   "req": "Far girare 15 istanze su hardware separato con uno spread placement group.",
+   "why": "Lo spread group ha al massimo 7 istanze in esecuzione per AZ: con tre AZ ci stanno 15 istanze.",
+   "no": {
+    "1": "Esiste il limite di 7 per AZ: confonde **nessun limite** con **7 per AZ**.",
+    "2": "Il cluster group le avvicina sullo stesso hardware: confonde **latenza** con **isolamento**.",
+    "3": "Le partition group hanno al massimo 7 partizioni per AZ e le istanze di una partizione condividono rack: confonde **partizione** con **istanza singola**."
+   },
+   "rule": "Spread placement group → max 7 running instances per AZ per group.",
+   "h": "be8a0bb5",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2"
+   ]
+  },
+  "q-0648": {
+   "simple": "La banda di rete di un'istanza dipende dal tipo e dalla taglia, e l'**ENA** (enhanced networking) è la scheda di rete veloce dei tipi Nitro. Aggiungere schede in più non alza il limite dell'istanza.",
+   "kw": [
+    {
+     "t": "network throughput",
+     "m": "collo di bottiglia di rete"
+    },
+    {
+     "t": "Nitro instance type",
+     "m": "supporta ENA"
+    },
+    {
+     "t": "without changing the application",
+     "m": "solo configurazione dell'istanza"
+    }
+   ],
+   "req": "La **best performance** di rete senza toccare l'applicazione.",
+   "why": "Enhanced networking con ENA su un tipo e taglia ottimizzati per la rete dà più banda e pacchetti al secondo.",
+   "no": {
+    "1": "Più ENI non superano il limite di banda dell'istanza: confonde **più porte** con **più banda**.",
+    "2": "Lo spread group riguarda i guasti hardware: confonde **isolamento** con **prestazioni**.",
+    "3": "Global Accelerator serve ai client su internet: confonde **utenti globali** con **traffico interno**."
+   },
+   "rule": "More network throughput on EC2 → ENA enhanced networking + network-optimized instance size.",
+   "h": "3a66c6a6",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2"
+   ]
+  },
+  "q-0649": {
+   "simple": "In ECS su EC2 ci sono due livelli da scalare: i **task** (service auto scaling) e le **istanze** su cui girano (capacity provider con managed scaling). Se ne scali uno solo, l'altro diventa il collo di bottiglia.",
+   "kw": [
+    {
+     "t": "does not add tasks",
+     "m": "manca il service auto scaling"
+    },
+    {
+     "t": "stay pending",
+     "m": "mancano istanze → capacity provider"
+    },
+    {
+     "t": "both the tasks and the instances",
+     "m": "due livelli di scaling"
+    }
+   ],
+   "req": "Scalare in automatico sia i task sia le istanze del cluster.",
+   "why": "Il service auto scaling regola il numero di task; il capacity provider con managed scaling aggiunge istanze per i task in attesa.",
+   "no": {
+    "2": "Riserve più grandi chiedono ancora più capacità: confonde **dimensionare** con **scalare**.",
+    "3": "Una dashboard mostra, non agisce: confonde **osservare** con **automatizzare**.",
+    "4": "Un numero fisso spreca capacità fuori picco: confonde **sovradimensionare** con **scalare**."
+   },
+   "rule": "ECS on EC2 → service auto scaling for tasks + capacity provider managed scaling for instances.",
+   "h": "85dc2e40",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs",
+    "ec2-auto-scaling"
+   ]
+  },
+  "q-0650": {
+   "simple": "Il ruolo del nodo è la chiave di casa data a tutti gli inquilini. Con **EKS Pod Identity** ogni microservizio riceve la sua chiave temporanea, legata al suo service account.",
+   "kw": [
+    {
+     "t": "worker node IAM role",
+     "m": "permesso troppo ampio"
+    },
+    {
+     "t": "only the pods of this microservice",
+     "m": "permesso per pod"
+    },
+    {
+     "t": "temporary credentials and no keys",
+     "m": "ruolo IAM, non chiavi"
+    }
+   ],
+   "req": "Solo i pod di un microservizio leggono il bucket, con credenziali temporanee: la scelta **MOST** secure.",
+   "why": "EKS Pod Identity associa un ruolo IAM al service account del microservizio e dà credenziali temporanee solo ai suoi pod.",
+   "no": {
+    "1": "Gli IP dei pod cambiano e il ruolo del nodo resta aperto a tutti: confonde **rete** con **identità**.",
+    "2": "Le chiavi in un secret sono credenziali a lungo termine: confonde **nascondere** con **non avere**.",
+    "3": "Nodi dedicati danno accesso a qualunque pod vi finisca: confonde **nodo** con **pod**."
+   },
+   "rule": "Per-pod AWS permissions on EKS → EKS Pod Identity (or IRSA), not the node role.",
+   "h": "1fcbdf54",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "eks",
+    "iam"
+   ]
+  },
+  "q-0651": {
+   "simple": "Se le immagini stanno solo in una Region, il piano di DR dipende da quella Region. Con la **replica di ECR** ogni Region ha la sua copia del registro.",
+   "kw": [
+    {
+     "t": "could not pull the images",
+     "m": "dipendenza dalla Region primaria"
+    },
+    {
+     "t": "highly available across Regions",
+     "m": "copia locale in ogni Region"
+    },
+    {
+     "t": "least manual work",
+     "m": "replica automatica"
+    }
+   ],
+   "req": "Servizio **highly available** tra Region, con il minimo lavoro manuale.",
+   "why": "La replica cross-Region di ECR copia le immagini nel registro della seconda Region in automatico.",
+   "no": {
+    "1": "Un repository pubblico resta ospitato in us-east-1: confonde **accessibile** con **ridondante**.",
+    "2": "Ricostruire durante l'incidente è lento e manuale: confonde **possibile** con **pronto**.",
+    "3": "Livelli in S3 richiedono caricamento personalizzato: confonde **copiare file** con **registro di immagini**."
+   },
+   "rule": "Container images needed in a DR Region → ECR cross-Region replication.",
+   "h": "e98e709a",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecr"
+   ]
+  },
+  "q-0652": {
+   "simple": "Nella capacity provider strategy **base** è \"quanti task metto sicuramente qui\", **weight** è \"come divido tutti gli altri\". Base 4 su Fargate normale, il resto tutto su Spot.",
+   "kw": [
+    {
+     "t": "tolerates interruptions",
+     "m": "adatto a Fargate Spot"
+    },
+    {
+     "t": "at least 4 tasks on regular Fargate",
+     "m": "base = 4"
+    },
+    {
+     "t": "run the rest on Fargate Spot",
+     "m": "weight solo su Spot"
+    }
+   ],
+   "req": "Almeno 4 task su Fargate normale, il resto su Spot: la strategia **MOST** cost-effective.",
+   "why": "Base 4 e weight 0 su FARGATE, weight 1 su FARGATE_SPOT: 4 task garantiti e 16 su Spot.",
+   "no": {
+    "1": "Pesi uguali mettono metà dei task su Fargate normale: confonde **bilanciato** con **economico**.",
+    "2": "La base su Spot mette i task garantiti su capacità interrompibile: confonde **base** con **peso**.",
+    "3": "Base 20 su FARGATE non usa Spot: confonde **sicuro** con **economico**."
+   },
+   "rule": "Capacity provider strategy: base = guaranteed tasks on a provider, weight = split of the rest.",
+   "h": "d51ad180",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "fargate",
+    "ecs"
+   ]
+  },
+  "q-0653": {
+   "simple": "Se non possiedi licenze trasferibili, la licenza la paghi \"inclusa\" nell'istanza. Se i server girano 24/7 per anni, il resto del risparmio viene da un impegno di 3 anni (Savings Plans).",
+   "kw": [
+    {
+     "t": "no Windows Server licenses",
+     "m": "license included"
+    },
+    {
+     "t": "around the clock for at least three years",
+     "m": "impegno di 3 anni"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "massimo sconto compatibile"
+    }
+   ],
+   "req": "Licenze e acquisto **MOST** cost-effective per Windows 24/7 per 3 anni, senza licenze proprie.",
+   "why": "Istanze Windows con licenza inclusa e un Compute Savings Plan di 3 anni per l'uso stabile.",
+   "no": {
+    "2": "Senza License Mobility non si portano licenze su istanze condivise: confonde **BYOL** con **licenze che non hai**.",
+    "3": "Spot può essere interrotto: confonde **economico** con **adatto al 24/7**.",
+    "4": "I Dedicated Hosts non regalano licenze: confonde **hardware dedicato** con **licenza**."
+   },
+   "rule": "No transferable licenses → license-included instances; steady 24/7 → Savings Plans.",
+   "h": "a2a02b98",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ]
+  },
+  "q-0654": {
+   "simple": "Se usi già Kubernetes, in AWS lo trovi gestito: **EKS** gestisce il piano di controllo e con **Fargate** non hai nemmeno nodi da curare. I manifesti e Helm restano gli stessi.",
+   "kw": [
+    {
+     "t": "self-managed Kubernetes cluster",
+     "m": "migrazione verso Kubernetes gestito"
+    },
+    {
+     "t": "Helm charts and kubectl",
+     "m": "strumenti da mantenere"
+    },
+    {
+     "t": "least operational overhead",
+     "m": "gestito + serverless"
+    }
+   ],
+   "req": "Spostare i microservizi tenendo manifesti e strumenti Kubernetes, con la **least operational overhead**.",
+   "why": "EKS è Kubernetes gestito compatibile; i Fargate profile tolgono la gestione dei nodi.",
+   "no": {
+    "1": "ECS richiede di riscrivere i manifesti come task definition: confonde **container** con **Kubernetes**.",
+    "2": "Un cluster self-managed su EC2 tiene tutto il lavoro operativo: confonde **migrare** con **gestito**.",
+    "3": "Beanstalk richiede un nuovo modello di deploy: confonde **semplice** con **compatibile**."
+   },
+   "rule": "Existing Kubernetes, minimal ops → Amazon EKS (+ Fargate profiles).",
+   "h": "442a1e95",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks",
+    "fargate"
+   ]
+  },
+  "q-0655": {
+   "simple": "Concedere l'accesso a un **account** è come dare la chiave al portiere di un altro palazzo: poi è il portiere (l'amministratore dell'altro account) a decidere quali inquilini possono usarla.",
+   "kw": [
+    {
+     "t": "arn:aws:iam::222233334444:root",
+     "m": "il principal è l'intero account"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "manca un permesso"
+    },
+    {
+     "t": "bucket policy looks correct",
+     "m": "il blocco è dall'altra parte"
+    }
+   ],
+   "req": "Capire perché gli sviluppatori dell'altro account sono rifiutati nonostante la bucket policy.",
+   "why": "Con un account come principal serve anche un permesso IAM nell'account ricevente: lì l'amministratore deve concedere s3:GetObject.",
+   "no": {
+    "1": "Elencare ogni utente non è necessario: confonde **delegare all'account** con **elencare utenti**.",
+    "2": "Transfer Acceleration non tocca i permessi: confonde **velocità** con **autorizzazione**.",
+    "3": "SSE-S3 non richiede permessi KMS: confonde **cifratura** con **accesso**."
+   },
+   "rule": "Cross-account access to S3: resource policy in the owner account + identity policy in the caller account.",
+   "h": "d95afaff",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3",
+    "iam"
+   ]
+  },
+  "q-0656": {
+   "simple": "\"3 su 5\" vuol dire che guardi gli ultimi 5 minuti e conti quante volte la soglia è stata superata: se sono almeno 3, anche non di fila, l'allarme scatta.",
+   "kw": [
+    {
+     "t": "5 evaluation periods",
+     "m": "N = 5"
+    },
+    {
+     "t": "3 datapoints to alarm",
+     "m": "M = 3"
+    },
+    {
+     "t": "85, 70, 90, 60 and 88",
+     "m": "3 valori sopra 80"
+    }
+   ],
+   "req": "Calcolare lo stato di un allarme M-of-N dati cinque valori.",
+   "why": "Tre valori su cinque (85, 90, 88) superano 80: con 3 datapoints to alarm su 5 lo stato è ALARM.",
+   "no": {
+    "1": "Non servono superamenti consecutivi: confonde **M di N** con **ultimi di fila**.",
+    "2": "I dati ci sono tutti: confonde **mancanti** con **sotto soglia**.",
+    "3": "L'allarme conta i punti, non fa la media dei periodi: confonde **statistica del periodo** con **valutazione**."
+   },
+   "rule": "CloudWatch alarm M of N → ALARM when at least M of the last N datapoints breach (not necessarily consecutive).",
+   "h": "cea1c110",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudwatch"
+   ]
+  },
+  "q-0657": {
+   "simple": "S3 non permette di spostare un oggetto nelle classi IA prima che abbia **30 giorni**: la regola con 7 giorni viene rifiutata, quella con 30 è la più economica che funziona.",
+   "kw": [
+    {
+     "t": "S3 Standard-IA 7 days after creation",
+     "m": "transizione troppo presto"
+    },
+    {
+     "t": "is rejected",
+     "m": "vincolo di Lifecycle"
+    },
+    {
+     "t": "90 days",
+     "m": "seconda transizione valida"
+    }
+   ],
+   "req": "Correggere la regola rifiutata mantenendo la soluzione **MOST** cost-effective.",
+   "why": "Le transizioni verso Standard-IA o One Zone-IA richiedono almeno 30 giorni nella classe corrente.",
+   "no": {
+    "1": "Le classi IA sono ammesse, solo non prima di 30 giorni: confonde **vietato** con **troppo presto**.",
+    "2": "Una regola può avere più transizioni: confonde **una regola** con **una transizione**.",
+    "3": "Lifecycle funziona anche senza versioning: confonde **versioni** con **transizioni**."
+   },
+   "rule": "Lifecycle to Standard-IA / One Zone-IA → not before 30 days in the current class.",
+   "h": "1bf50485",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0658": {
+   "simple": "Un file enorme si spedisce a pacchi: con il **multipart upload** ogni pezzo viaggia da solo e, se si perde, rispedisci solo quello. I pacchi mai completati però restano in magazzino e si pagano: una regola li butta dopo qualche giorno.",
+   "kw": [
+    {
+     "t": "50 to 200 GB",
+     "m": "oltre il limite di 5 GB per PUT"
+    },
+    {
+     "t": "restart from the beginning",
+     "m": "serve ripresa per parti"
+    },
+    {
+     "t": "incomplete uploads",
+     "m": "parti orfane pagate"
+    }
+   ],
+   "req": "Upload affidabili di file enormi e niente costi per gli upload incompiuti: la scelta **MOST** cost-effective.",
+   "why": "Multipart upload per i file grandi e una regola lifecycle che interrompe gli upload incompleti dopo pochi giorni.",
+   "no": {
+    "2": "Il versioning non riprende un upload: confonde **versioni** con **parti**.",
+    "3": "Transfer Acceleration non toglie il limite di 5 GB per PUT: confonde **velocità** con **dimensione**.",
+    "4": "La compressione non porta 200 GB sotto 5 GB in modo affidabile: confonde **ridurre** con **dividere**."
+   },
+   "rule": "Objects > 5 GB → multipart upload; abort incomplete multipart uploads with a lifecycle rule.",
+   "h": "a5305133",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0659": {
+   "simple": "Il reader endpoint distribuisce su **tutte** le repliche. Un **custom endpoint** è un ingresso riservato a un gruppo di repliche che scegli tu: qui solo le due grandi per l'analisi.",
+   "kw": [
+    {
+     "t": "reader endpoint",
+     "m": "distribuisce su tutte le repliche"
+    },
+    {
+     "t": "only to the large replicas",
+     "m": "sottoinsieme scelto"
+    },
+    {
+     "t": "analytics queries",
+     "m": "carico separato"
+    }
+   ],
+   "req": "Mandare le query analitiche solo sulle due repliche grandi.",
+   "why": "Un custom endpoint di Aurora bilancia le connessioni solo sulle istanze che ci metti dentro.",
+   "no": {
+    "1": "Il cluster endpoint porta al writer: confonde **scrittura** con **lettura dedicata**.",
+    "2": "Una global database serve per più Region: confonde **altra Region** con **altro gruppo di repliche**.",
+    "3": "La priorità di failover non cambia il bilanciamento del reader endpoint: confonde **failover** con **routing**."
+   },
+   "rule": "Route a workload to a subset of Aurora replicas → Aurora custom endpoint.",
+   "h": "62bd26fa",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ]
+  },
+  "q-0660": {
+   "simple": "**AUTH** è la parola d'ordine per parlare con Redis; la cifratura **in transito** fa sì che la parola d'ordine viaggi dentro una busta chiusa. ElastiCache chiede la cifratura in transito per usare AUTH.",
+   "kw": [
+    {
+     "t": "know a password",
+     "m": "Redis AUTH"
+    },
+    {
+     "t": "never travels in clear text",
+     "m": "TLS in transito"
+    },
+    {
+     "t": "session data",
+     "m": "cache di sessione"
+    }
+   ],
+   "req": "Password obbligatoria e mai in chiaro sulla rete: le impostazioni **MOST** secure.",
+   "why": "AUTH con token richiede la password; la cifratura in transito (necessaria per AUTH) protegge il token sulla rete.",
+   "no": {
+    "2": "La cifratura a riposo protegge i dischi, non il traffico: confonde **at rest** con **in transit**.",
+    "3": "Una subnet pubblica aumenta l'esposizione: confonde **raggiungibile** con **sicuro**.",
+    "4": "Una password nel codice non è un controllo: confonde **configurare** con **proteggere**."
+   },
+   "rule": "ElastiCache Redis OSS password over a safe channel → AUTH token + in-transit encryption.",
+   "h": "4c5e993b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "elasticache"
+   ]
+  },
+  "q-0661": {
+   "simple": "Un event pattern è un filtro: un evento passa solo se **tutti** i campi scritti nel pattern corrispondono. Qui: viene da EC2, è un cambio di stato e lo stato è \"stopped\" o \"terminated\".",
+   "kw": [
+    {
+     "t": "event pattern",
+     "m": "filtro sul contenuto"
+    },
+    {
+     "t": "\"state\": [\"stopped\", \"terminated\"]",
+     "m": "valori ammessi del campo"
+    },
+    {
+     "t": "aws.ec2",
+     "m": "sorgente degli eventi"
+    }
+   ],
+   "req": "Leggere il pattern e capire quali eventi attivano la funzione.",
+   "why": "Devono corrispondere tutti i campi: sorgente EC2, tipo state-change e stato stopped o terminated, per qualsiasi istanza.",
+   "no": {
+    "1": "Il pattern non filtra sulle chiamate API di CloudTrail: confonde **evento di servizio** con **evento API**.",
+    "2": "Anche i campi di detail contano nel confronto: confonde **ignorato** con **filtrato**.",
+    "3": "Il pattern non guarda i tag: confonde **stato** con **tag**."
+   },
+   "rule": "EventBridge pattern: every listed field must match; arrays mean \"any of these values\".",
+   "h": "56c9341b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge"
+   ]
+  },
+  "q-0662": {
+   "simple": "Con una **hybrid activation** i server dell'ufficio diventano \"nodi gestiti\" di Systems Manager come le istanze EC2: li patchi con gli stessi strumenti, e l'**agente CloudWatch** manda memoria e disco a CloudWatch.",
+   "kw": [
+    {
+     "t": "data center",
+     "m": "server on-premises"
+    },
+    {
+     "t": "patch these servers",
+     "m": "Patch Manager"
+    },
+    {
+     "t": "memory and disk metrics",
+     "m": "CloudWatch agent"
+    }
+   ],
+   "req": "Patch e metriche dei server on-premises con gli strumenti di EC2, con la **LEAST** operational overhead.",
+   "why": "Hybrid activation per gestirli con Systems Manager e agente CloudWatch per memoria e disco.",
+   "no": {
+    "2": "Utenti IAM per server sono chiavi a lungo termine: confonde **accesso** con **gestione**.",
+    "3": "Inspector trova vulnerabilità, non patcha né raccoglie metriche: confonde **scansione** con **operazioni**.",
+    "4": "Prometheus su EC2 è infrastruttura in più: confonde **possibile** con **meno lavoro**."
+   },
+   "rule": "Manage on-premises servers like EC2 → Systems Manager hybrid activation (+ CloudWatch agent for OS metrics).",
+   "h": "04020123",
+   "updated": "2026-12-11",
+   "gl": [
+    "systems-manager",
+    "cloudwatch"
+   ]
+  },
+  "q-0663": {
+   "simple": "Gli utenti continuano a vedere la loro unità di rete Windows, ma dietro c'è S3: la **S3 File Gateway** in ufficio parla SMB, usa gli account di dominio e tiene in cache i file usati di recente.",
+   "kw": [
+    {
+     "t": "existing SMB drive mappings",
+     "m": "protocollo SMB"
+    },
+    {
+     "t": "Active Directory permissions",
+     "m": "gateway unita al dominio"
+    },
+    {
+     "t": "cached locally",
+     "m": "cache in sede"
+    }
+   ],
+   "req": "File in S3, stesse unità SMB e permessi AD per gli utenti, cache locale.",
+   "why": "La S3 File Gateway con share SMB unita ad AD dà accesso SMB autenticato con cache, con i dati in S3.",
+   "no": {
+    "1": "EFS è NFS e non è supportato su Windows: confonde **condiviso** con **SMB**.",
+    "2": "SFTP cambia il modo di lavorare degli utenti: confonde **trasferimento** con **unità di rete**.",
+    "3": "Mountpoint è un client Linux senza AD: confonde **montare S3** con **share Windows**."
+   },
+   "rule": "On-premises Windows users, SMB + AD, data in S3 with local cache → S3 File Gateway (SMB, AD-joined).",
+   "h": "598140fc",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015",
+    "k-003"
+   ],
+   "gl": [
+    "storage-gateway"
+   ]
+  },
+  "q-0664": {
+   "simple": "Tre difese diverse: le **versioni** conservano le copie precedenti, l'**Object Lock in compliance** impedisce a chiunque di cancellarle, e una **copia in un altro account** resta fuori dalla portata di chi ha rubato le credenziali di produzione.",
+   "kw": [
+    {
+     "t": "overwritten, deleted by mistake",
+     "m": "Versioning"
+    },
+    {
+     "t": "deleted by an attacker",
+     "m": "Object Lock compliance"
+    },
+    {
+     "t": "administrator account in the production AWS account",
+     "m": "copia in un altro account"
+    }
+   ],
+   "req": "Poter sempre recuperare i record, anche se un amministratore compromesso prova a cancellarli.",
+   "why": "Versioning, Object Lock in compliance mode e replica in un account di backup separato coprono errori e attaccanti.",
+   "no": {
+    "3": "La cifratura non impedisce la cancellazione: confonde **riservatezza** con **protezione dalla cancellazione**.",
+    "4": "Transfer Acceleration accelera gli upload: confonde **velocità** con **protezione**.",
+    "5": "Una classe di storage riduce i costi: confonde **costo** con **recuperabilità**."
+   },
+   "rule": "Ransomware-proof S3 → Versioning + Object Lock (compliance) + replication to a separate account.",
+   "h": "16f492da",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3",
+    "aws-backup"
+   ]
+  },
+  "q-0665": {
+   "simple": "La route table sceglie sempre la strada **più specifica**: l'elenco di indirizzi di S3 è più preciso di \"tutto internet\" (0.0.0.0/0), quindi il traffico verso S3 passa dal gateway endpoint.",
+   "kw": [
+    {
+     "t": "0.0.0.0/0 to a NAT gateway",
+     "m": "rotta di default"
+    },
+    {
+     "t": "prefix list of Amazon S3",
+     "m": "rotta del gateway endpoint"
+    },
+    {
+     "t": "same Region",
+     "m": "il gateway endpoint vale nella Region"
+    }
+   ],
+   "req": "Capire quale rotta usa il traffico verso S3 con NAT e gateway endpoint nella stessa tabella.",
+   "why": "Vince la rotta più specifica: la prefix list di S3 batte 0.0.0.0/0 e il traffico va all'endpoint.",
+   "no": {
+    "1": "La rotta di default è la meno specifica: confonde **default** con **priorità**.",
+    "2": "Ogni pacchetto usa una sola rotta: confonde **tabella** con **catena**.",
+    "3": "Gli IP di S3 non sono nel CIDR della VPC: confonde **local** con **servizio AWS**."
+   },
+   "rule": "Route tables use the most specific route; the S3 prefix-list route beats 0.0.0.0/0.",
+   "h": "f28f7c1d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0666": {
+   "simple": "In ogni subnet AWS si tiene **5 indirizzi**. Una /25 ne ha 128, quindi 123 utilizzabili: è la più piccola che arriva a 100.",
+   "kw": [
+    {
+     "t": "10.20.0.0/16",
+     "m": "spazio della VPC"
+    },
+    {
+     "t": "at least 100 usable IP addresses",
+     "m": "requisito minimo"
+    },
+    {
+     "t": "as much address space free as possible",
+     "m": "subnet più piccola possibile"
+    }
+   ],
+   "req": "La subnet più piccola con almeno 100 IP utilizzabili, per risparmiare spazio di indirizzamento.",
+   "why": "/25 = 128 indirizzi − 5 riservati = 123 utilizzabili, la taglia minima sopra 100.",
+   "no": {
+    "1": "/26 dà solo 59 indirizzi utilizzabili: confonde **64 totali** con **abbastanza**.",
+    "2": "/24 funziona ma spreca metà dello spazio: confonde **sufficiente** con **più piccola**.",
+    "3": "/27 dà 27 indirizzi utilizzabili: confonde **dimensione** con **requisito**."
+   },
+   "rule": "Usable IPs in a subnet = 2^(32−prefix) − 5.",
+   "h": "abd71bd6",
+   "updated": "2026-12-11",
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0667": {
+   "simple": "EFS One Zone costa meno perché tiene i file in **una sola AZ**: se quella AZ cade, il sito perde i file. EFS Regional li tiene in più AZ ed è la scelta altamente disponibile.",
+   "kw": [
+    {
+     "t": "three Availability Zones",
+     "m": "istanze in più AZ"
+    },
+    {
+     "t": "EFS One Zone",
+     "m": "dati in una sola AZ"
+    },
+    {
+     "t": "keeps all files if an Availability Zone fails",
+     "m": "storage multi-AZ"
+    }
+   ],
+   "req": "Mantenere il sito **highly available** e tutti i file se cade una AZ.",
+   "why": "EFS Regional conserva i dati in più AZ e resta disponibile con un mount target per AZ.",
+   "no": {
+    "1": "One Zone più backup giornaliero perde disponibilità e dati recenti: confonde **backup** con **alta disponibilità**.",
+    "2": "Tre One Zone sincronizzati non sono un file system condiviso coerente: confonde **copie** con **condivisione**.",
+    "3": "EBS Multi-Attach funziona in una sola AZ: confonde **condivisione** con **multi-AZ**."
+   },
+   "rule": "Shared files must survive an AZ failure → EFS Regional, not One Zone.",
+   "h": "c5b4dedc",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ]
+  },
+  "q-0668": {
+   "simple": "Per copiare le modifiche mentre il database lavora, DMS legge il \"diario\" di MySQL, il **binary log**, che deve essere attivo e scritto riga per riga (**ROW**).",
+   "kw": [
+    {
+     "t": "ongoing replication until cutover",
+     "m": "CDC"
+    },
+    {
+     "t": "change data capture (CDC) task fails",
+     "m": "manca qualcosa sulla sorgente"
+    },
+    {
+     "t": "self-managed MySQL",
+     "m": "sorgente MySQL"
+    }
+   ],
+   "req": "Le impostazioni della sorgente MySQL necessarie per la CDC di DMS.",
+   "why": "DMS legge le modifiche dal binary log, che deve essere attivo con binlog_format = ROW.",
+   "no": {
+    "2": "Un load balancer davanti alla sorgente non serve a DMS: confonde **rete** con **log delle modifiche**.",
+    "3": "Il general query log non è ciò che DMS legge: confonde **log delle query** con **binary log**.",
+    "4": "Multi-AZ sul target non abilita la CDC: confonde **disponibilità** con **replica**."
+   },
+   "rule": "DMS CDC from MySQL → binary logging on, binlog_format = ROW.",
+   "h": "402cb8d3",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "aurora"
+   ]
+  },
+  "q-0669": {
+   "simple": "Scaricare un'immagine da ECR tocca tre porte: l'**API** di ECR, il **registro** Docker e **S3**, dove stanno davvero i livelli delle immagini. Con tre endpoint privati il NAT non serve più per i pull.",
+   "kw": [
+    {
+     "t": "NAT data processing charges",
+     "m": "costo da eliminare"
+    },
+    {
+     "t": "Amazon ECR",
+     "m": "endpoint ecr.api ed ecr.dkr"
+    },
+    {
+     "t": "no internet path",
+     "m": "endpoint VPC"
+    },
+    {
+     "t": "Choose three",
+     "m": "tre endpoint"
+    }
+   ],
+   "req": "Pull da ECR senza NAT e senza internet per **reduce costs**.",
+   "why": "Servono gli interface endpoint ecr.api ed ecr.dkr e il gateway endpoint S3, perché i livelli stanno in S3.",
+   "no": {
+    "3": "DynamoDB non c'entra con i pull: confonde **gateway endpoint** con **servizio giusto**.",
+    "4": "Systems Manager non serve per scaricare immagini: confonde **gestione** con **registro**.",
+    "5": "L'egress-only IGW è per IPv6 verso internet: confonde **uscita** con **privato**."
+   },
+   "rule": "Private ECR pulls → ecr.api + ecr.dkr interface endpoints + S3 gateway endpoint (layers).",
+   "h": "aeb0ca80",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "ecr",
+    "vpc"
+   ]
+  },
+  "q-0670": {
+   "simple": "In EMR i nodi hanno ruoli diversi: il **primary** dirige, i **core** tengono i dati HDFS, i **task** fanno solo calcolo. Spot va bene solo dove un'interruzione non fa perdere dati: sui task node.",
+   "kw": [
+    {
+     "t": "HDFS data and the primary node must not be lost",
+     "m": "primary e core su On-Demand"
+    },
+    {
+     "t": "can be retried",
+     "m": "tolleranza alle interruzioni"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "Spot dove possibile"
+    }
+   ],
+   "req": "Cluster EMR **MOST** cost-effective senza rischiare HDFS e primary node.",
+   "why": "Primary e core su On-Demand proteggono cluster e HDFS; i task node su Spot riducono il costo.",
+   "no": {
+    "2": "Tutto su Spot rischia di perdere cluster e dati: confonde **economico** con **affidabile**.",
+    "3": "Core su Spot rischia l'HDFS: confonde **core** con **task**.",
+    "4": "I Dedicated Hosts costano di più: confonde **isolamento** con **disponibilità di capacità**."
+   },
+   "rule": "EMR cost: primary + core On-Demand, task nodes on Spot.",
+   "h": "3027ae1b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-018",
+    "k-016"
+   ],
+   "gl": [
+    "emr",
+    "ec2"
+   ]
+  },
+  "q-0671": {
+   "simple": "I **job bookmark** sono un segnalibro: Glue ricorda dove si è fermato e alla prossima esecuzione legge solo i file nuovi. Scrivere in **Parquet partizionato** fa leggere meno dati ad Athena.",
+   "kw": [
+    {
+     "t": "reprocesses all files",
+     "m": "manca lo stato tra le esecuzioni"
+    },
+    {
+     "t": "job",
+     "m": "job bookmarks"
+    },
+    {
+     "t": "Amazon Athena",
+     "m": "costo per dati letti"
+    }
+   ],
+   "req": "Ridurre il costo di ETL e query, con i cambiamenti che **reduce costs the MOST**.",
+   "why": "I job bookmark elaborano solo i file nuovi; Parquet partizionato riduce i dati scansionati da Athena.",
+   "no": {
+    "2": "Più worker finiscono prima ma rileggono tutto: confonde **velocità** con **meno lavoro**.",
+    "3": "Un Python shell job perde il parallelismo Spark: confonde **semplice** con **efficiente**.",
+    "4": "Copiare i file aggiunge richieste e storage: confonde **ordine** con **risparmio**."
+   },
+   "rule": "Incremental Glue ETL → job bookmarks; cheaper Athena → partitioned Parquet.",
+   "h": "942a5c7f",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "glue",
+    "athena"
+   ]
+  },
+  "q-0672": {
+   "simple": "Aurora può farti pagare ogni operazione di I/O (Standard) oppure includerle nel prezzo (**I/O-Optimized**). Se l'I/O è una grossa fetta del conto, conviene la seconda: costo più basso e prevedibile.",
+   "kw": [
+    {
+     "t": "I/O charges are more than half",
+     "m": "I/O-Optimized conviene"
+    },
+    {
+     "t": "more predictable",
+     "m": "niente costo per I/O"
+    },
+    {
+     "t": "without changing the application",
+     "m": "cambio di configurazione"
+    }
+   ],
+   "req": "Costi del database più bassi e prevedibili senza cambiare l'app: la scelta **MOST** cost-effective.",
+   "why": "Aurora I/O-Optimized non fa pagare le operazioni di I/O ed è indicato quando l'I/O supera circa il 25% della spesa.",
+   "no": {
+    "1": "Passare a RDS su io2 è una migrazione e le IOPS costano: confonde **cambiare servizio** con **cambiare tariffa**.",
+    "2": "Più repliche aggiungono istanze e non tolgono l'I/O: confonde **scalare letture** con **tariffa**.",
+    "3": "Serverless v2 scala il calcolo, non il prezzo dell'I/O: confonde **capacità** con **I/O**."
+   },
+   "rule": "Aurora with I/O > ~25% of spend → Aurora I/O-Optimized.",
+   "h": "98d4747f",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ]
+  },
+  "q-0673": {
+   "simple": "Un filtro **And** è un \"e\" logico: l'oggetto deve stare sotto logs/ **e** avere il tag retention=short. Se manca una delle due condizioni, la regola non lo tocca.",
+   "kw": [
+    {
+     "t": "And of the prefix logs/ and the tag",
+     "m": "tutte le condizioni"
+    },
+    {
+     "t": "expiration action",
+     "m": "cancellazione"
+    },
+    {
+     "t": "after 30 days",
+     "m": "età dell'oggetto"
+    }
+   ],
+   "req": "Capire quali oggetti cancella una regola con filtro And.",
+   "why": "Con And l'oggetto deve corrispondere a prefisso e tag insieme.",
+   "no": {
+    "1": "And non è Or: confonde **entrambe** con **una delle due**.",
+    "2": "I tag non annullano il prefisso: confonde **combinare** con **escludere**.",
+    "3": "L'azione vale solo per gli oggetti filtrati: confonde **regola** con **bucket intero**."
+   },
+   "rule": "Lifecycle filter And(prefix, tags) → object must match all conditions.",
+   "h": "7c21dd5c",
+   "updated": "2026-12-11",
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0674": {
+   "simple": "La SCP è il regolamento dell'organizzazione: qui dice \"vietato avviare istanze che non siano t3.micro o t3.small\". Un **deny** esplicito vince su qualsiasi permesso, anche da amministratore.",
+   "kw": [
+    {
+     "t": "\"Effect\": \"Deny\"",
+     "m": "deny esplicito"
+    },
+    {
+     "t": "StringNotEquals",
+     "m": "tutti i tipi tranne quelli elencati"
+    },
+    {
+     "t": "administrator permissions",
+     "m": "il deny della SCP vince lo stesso"
+    }
+   ],
+   "req": "Leggere la SCP e prevedere l'esito di un avvio m5.large, per il controllo dei costi.",
+   "why": "m5.large non è nella lista: il Deny esplicito della SCP blocca RunInstances per tutti gli account dell'OU.",
+   "no": {
+    "1": "Un deny della SCP batte qualsiasi allow IAM: confonde **amministratore** con **sopra le regole**.",
+    "2": "Le SCP limitano qualsiasi azione e risorsa: confonde **servizio** con **eccezione**.",
+    "3": "Il boundary non serve: confonde **due livelli di limite** con **uno solo**."
+   },
+   "rule": "Explicit Deny in an SCP blocks every principal in member accounts, admins included.",
+   "h": "16d2c157",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "organizations",
+    "iam"
+   ]
+  },
+  "q-0675": {
+   "simple": "Un firewall stateful deve vedere andata e ritorno della stessa conversazione. L'**appliance mode** del Transit Gateway tiene i due sensi del traffico sullo stesso endpoint, anche tra AZ diverse.",
+   "kw": [
+    {
+     "t": "inspection VPC",
+     "m": "ispezione centralizzata"
+    },
+    {
+     "t": "return traffic through a different firewall endpoint",
+     "m": "flusso asimmetrico"
+    },
+    {
+     "t": "Transit Gateway",
+     "m": "appliance mode sull'attachment"
+    }
+   ],
+   "req": "Evitare che le connessioni tra AZ vengano scartate dal firewall stateful.",
+   "why": "L'appliance mode sull'attachment della VPC di ispezione rende simmetrico il flusso; le route verso l'ispezione restano necessarie.",
+   "no": {
+    "2": "Un solo endpoint toglie la resilienza tra AZ: confonde **semplificare** con **correggere**.",
+    "3": "Il peering non è transitivo: confonde **collegare** con **instradare attraverso**.",
+    "4": "Senza regole stateful si perde la protezione: confonde **eliminare il sintomo** con **risolvere**."
+   },
+   "rule": "Stateful appliances behind Transit Gateway → enable appliance mode on the inspection VPC attachment.",
+   "h": "a4a9d3a0",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006",
+    "k-011"
+   ],
+   "gl": [
+    "network-firewall",
+    "transit-gateway"
+   ]
+  },
+  "q-0676": {
+   "simple": "Per dire \"puoi uscire solo verso questi siti\" serve un firewall che legga i **nomi di dominio**: Network Firewall controlla l'host HTTP o il nome TLS (SNI) e blocca il resto.",
+   "kw": [
+    {
+     "t": "approved package repository domains",
+     "m": "allow list di domini"
+    },
+    {
+     "t": "cannot filter by domain name",
+     "m": "SG e NACL lavorano su IP"
+    },
+    {
+     "t": "outbound HTTPS",
+     "m": "filtro in uscita"
+    }
+   ],
+   "req": "Uscita HTTPS consentita solo verso domini approvati.",
+   "why": "Una domain list stateful di Network Firewall permette solo i domini elencati.",
+   "no": {
+    "1": "WAF non si collega a un NAT gateway: confonde **filtro HTTP in ingresso** con **filtro in uscita**.",
+    "2": "Il query logging registra soltanto: confonde **log** con **blocco**.",
+    "3": "GuardDuty rileva dopo, non applica una lista: confonde **rilevare** con **impedire**."
+   },
+   "rule": "Egress allow list by domain name → AWS Network Firewall domain list rule group.",
+   "h": "a21ffdd0",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "network-firewall",
+    "waf"
+   ]
+  },
+  "q-0677": {
+   "simple": "Due regole per due problemi: il **geo match** chiude la porta ai paesi dove non vendi, la regola **rate-based** mette un tetto alle richieste di ogni singolo IP.",
+   "kw": [
+    {
+     "t": "two countries",
+     "m": "geo match"
+    },
+    {
+     "t": "thousands of requests per minute",
+     "m": "rate-based"
+    },
+    {
+     "t": "single IP",
+     "m": "limite per IP"
+    }
+   ],
+   "req": "Bloccare gli altri paesi e limitare le richieste per IP.",
+   "why": "Una regola geo match blocca per paese; una rate-based limita le richieste di ogni IP.",
+   "no": {
+    "2": "La dimensione del corpo non riduce il volume: confonde **formato** con **frequenza**.",
+    "3": "Gli IP dei clienti non si conoscono: confonde **allow list** con **pratica**.",
+    "4": "Le regole SQLi proteggono da un altro attacco: confonde **iniezione** con **flood di bot**."
+   },
+   "rule": "Block countries → WAF geo match; throttle each IP → WAF rate-based rule.",
+   "h": "3a111c37",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf",
+    "cloudfront"
+   ]
+  },
+  "q-0678": {
+   "simple": "Con Organizations un account fa da \"centrale\" (**delegated administrator**) per GuardDuty: vede tutti i finding e, con l'**auto-enable**, accende GuardDuty anche negli account nuovi.",
+   "kw": [
+    {
+     "t": "120 AWS accounts",
+     "m": "gestione multi-account"
+    },
+    {
+     "t": "accounts created in the future",
+     "m": "auto-enable"
+    },
+    {
+     "t": "single security account",
+     "m": "delegated administrator"
+    }
+   ],
+   "req": "GuardDuty ovunque, anche negli account futuri, finding in un solo account: **LEAST operational overhead**.",
+   "why": "Delegated administrator nell'account di sicurezza e auto-enable per gli account membri.",
+   "no": {
+    "2": "Inviti manuali in 120 account sono lavoro ripetitivo: confonde **possibile** con **gestito**.",
+    "3": "Esportare in S3 non abilita GuardDuty: confonde **analisi** con **attivazione**.",
+    "4": "Una Lambda notturna è automazione da mantenere: confonde **automatico** con **nativo**."
+   },
+   "rule": "Org-wide security services → delegated administrator + auto-enable for member accounts.",
+   "h": "879df6ba",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "guardduty",
+    "organizations"
+   ]
+  },
+  "q-0679": {
+   "simple": "AppSync è uno sportello **GraphQL** gestito: un'unica API che pesca da più fonti, e con le **subscription** spinge gli aggiornamenti alle app appena cambiano, senza che debbano chiedere di continuo.",
+   "kw": [
+    {
+     "t": "GraphQL API",
+     "m": "AppSync"
+    },
+    {
+     "t": "real time without polling",
+     "m": "subscription"
+    },
+    {
+     "t": "Amazon Cognito user pool",
+     "m": "autorizzazione integrata"
+    }
+   ],
+   "req": "API GraphQL su più sorgenti con aggiornamenti in tempo reale e login Cognito.",
+   "why": "AppSync combina DynamoDB e Lambda in un'API GraphQL e invia aggiornamenti in tempo reale con le subscription.",
+   "no": {
+    "1": "Una REST API non è GraphQL e richiede polling: confonde **API** con **tempo reale**.",
+    "2": "Le notifiche push non sono un'API dati: confonde **avviso** con **query**.",
+    "3": "ALB con EC2 sono server da gestire: confonde **WebSocket** con **GraphQL gestito**."
+   },
+   "rule": "Managed GraphQL with real-time updates → AWS AppSync (subscriptions).",
+   "h": "bb12c01b",
+   "updated": "2026-12-11",
+   "gl": [
+    "api-gateway",
+    "cognito"
+   ]
+  },
+  "q-0680": {
+   "simple": "Il **default TTL** vale solo quando l'origine non dice nulla. Se l'origine scrive max-age=60, CloudFront lo rispetta, purché stia tra minimo e massimo della cache policy.",
+   "kw": [
+    {
+     "t": "minimum TTL of 0 seconds",
+     "m": "limite inferiore"
+    },
+    {
+     "t": "Cache-Control: max-age=60",
+     "m": "durata chiesta dall'origine"
+    },
+    {
+     "t": "default TTL of 1 day",
+     "m": "solo senza header"
+    }
+   ],
+   "req": "Capire per quanto CloudFront tiene in cache una risposta con max-age=60.",
+   "why": "max-age=60 è tra 0 e 1 anno, quindi CloudFront usa 60 secondi.",
+   "no": {
+    "1": "Il default TTL vale solo senza header di cache: confonde **default** con **sempre**.",
+    "2": "Il massimo TTL è un tetto, non il valore usato: confonde **limite** con **durata**.",
+    "3": "Le risposte delle API si possono mettere in cache: confonde **dinamico** con **non cacheabile**."
+   },
+   "rule": "CloudFront TTL: origin max-age wins if between min and max TTL; default TTL only without headers.",
+   "h": "c112b14b",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "cloudfront"
+   ]
+  },
+  "q-0681": {
+   "simple": "Blue/green = due ambienti uguali: il nuovo (green) si prova a parte, poi si scambiano gli indirizzi. Se qualcosa va storto, si riscambiano e si torna indietro in un attimo.",
+   "kw": [
+    {
+     "t": "in-place deployment",
+     "m": "il problema da evitare"
+    },
+    {
+     "t": "full copy of production",
+     "m": "ambiente separato"
+    },
+    {
+     "t": "as quickly as possible",
+     "m": "rollback con swap"
+    }
+   ],
+   "req": "Provare su una copia completa e tornare indietro **as quickly as possible**.",
+   "why": "Blue/green in un ambiente separato e swap degli URL: il rollback è un altro swap.",
+   "no": {
+    "1": "All-at-once aggiorna tutto in produzione insieme: confonde **veloce da rilasciare** con **veloce da annullare**.",
+    "2": "Il rolling è ancora in-place: confonde **graduale** con **separato**.",
+    "3": "Gli snapshot rendono il rollback lento e manuale: confonde **backup** con **strategia di rilascio**."
+   },
+   "rule": "Instant rollback with Elastic Beanstalk → blue/green environments + swap environment URLs.",
+   "h": "9d3db062",
+   "updated": "2026-12-11",
+   "gl": [
+    "cloudformation",
+    "elb"
+   ]
+  },
+  "q-0682": {
+   "simple": "Anche il \"motore\" della migrazione può guastarsi. Una replication instance **Multi-AZ** ha un gemello in un'altra AZ che prende il suo posto da solo.",
+   "kw": [
+    {
+     "t": "ongoing replication for several weeks",
+     "m": "CDC lunga"
+    },
+    {
+     "t": "Availability Zone",
+     "m": "guasto di una AZ"
+    },
+    {
+     "t": "highly available during the migration",
+     "m": "Multi-AZ"
+    }
+   ],
+   "req": "Replica DMS **highly available** durante settimane di CDC.",
+   "why": "Una replication instance Multi-AZ ha uno standby in un'altra AZ con failover automatico.",
+   "no": {
+    "1": "Due istanze nella stessa AZ cadono insieme: confonde **duplicare** con **separare**.",
+    "2": "Gli snapshot non tengono viva la replica: confonde **backup** con **continuità**.",
+    "3": "Spot può essere interrotto e non è un'opzione DMS: confonde **economico** con **disponibile**."
+   },
+   "rule": "Resilient DMS replication → Multi-AZ replication instance.",
+   "h": "0914075e",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "rds"
+   ]
+  },
+  "q-0683": {
+   "simple": "Prima di cambiare motore di database serve una \"perizia\": il **report di assessment** dice quanto codice si converte da solo e quanto lavoro a mano resta, database per database.",
+   "kw": [
+    {
+     "t": "stored procedures",
+     "m": "codice da convertire"
+    },
+    {
+     "t": "Aurora PostgreSQL",
+     "m": "cambio di motore"
+    },
+    {
+     "t": "how much effort",
+     "m": "assessment report"
+    }
+   ],
+   "req": "Stimare conversione automatica e lavoro manuale prima della pianificazione.",
+   "why": "Il report di assessment di DMS Schema Conversion/SCT riassume cosa si converte e stima lo sforzo manuale.",
+   "no": {
+    "1": "Il full load sposta dati, non valuta il codice: confonde **dati** con **schema**.",
+    "2": "Restare su Oracle non valuta PostgreSQL: confonde **stesso motore** con **conversione**.",
+    "3": "MGN rehosta i server con Oracle: confonde **rehost** con **cambio di motore**."
+   },
+   "rule": "Heterogeneous DB migration planning → Schema Conversion assessment report first.",
+   "h": "a421452c",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "dms",
+    "aurora"
+   ]
+  },
+  "q-0684": {
+   "simple": "Se le app parlano già Kafka, in AWS trovi Kafka gestito: **MSK**. **MirrorMaker 2** copia i topic dal vecchio cluster al nuovo mentre i consumatori passano uno alla volta.",
+   "kw": [
+    {
+     "t": "self-managed Apache Kafka",
+     "m": "migrazione Kafka"
+    },
+    {
+     "t": "keeping the Kafka APIs",
+     "m": "MSK"
+    },
+    {
+     "t": "replicated continuously",
+     "m": "MirrorMaker 2"
+    }
+   ],
+   "req": "Passare a MSK tenendo le API Kafka, con replica continua dei topic.",
+   "why": "MSK è Kafka gestito; MirrorMaker 2 replica i topic in continuo per un passaggio graduale.",
+   "no": {
+    "1": "Kinesis richiede di riscrivere i client: confonde **streaming** con **compatibile Kafka**.",
+    "2": "SQS cambia modello e API: confonde **coda** con **log di eventi**.",
+    "3": "Un export notturno non è replica continua: confonde **copia** con **sincronizzazione**."
+   },
+   "rule": "Move Kafka to AWS keeping clients → Amazon MSK (+ MirrorMaker 2 for migration).",
+   "h": "9edd2301",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "msk",
+    "kinesis-data-streams"
+   ]
+  },
+  "q-0685": {
+   "simple": "Il database gestito che parla \"MongoDB\" in AWS è **DocumentDB**; **DMS** copia i dati e poi le modifiche mentre l'app continua a lavorare, così il fermo si riduce al passaggio finale.",
+   "kw": [
+    {
+     "t": "MongoDB API compatibility",
+     "m": "DocumentDB"
+    },
+    {
+     "t": "minimal downtime",
+     "m": "full load + CDC"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizi gestiti"
+    }
+   ],
+   "req": "Migrare MongoDB a un servizio gestito compatibile, con poco fermo e la **LEAST** operational overhead.",
+   "why": "DocumentDB come target gestito compatibile con MongoDB e DMS con full load e replica continua.",
+   "no": {
+    "2": "MongoDB su EC2 tiene tutto il lavoro operativo: confonde **migrare** con **gestito**.",
+    "3": "DynamoDB richiede di riscrivere l'app: confonde **NoSQL** con **compatibile**.",
+    "4": "Copiare i file di dati non è una migrazione supportata: confonde **file** con **database**."
+   },
+   "rule": "MongoDB to managed AWS with minimal downtime → DocumentDB + DMS (full load + CDC).",
+   "h": "7b90eb30",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010",
+    "k-015"
+   ],
+   "gl": [
+    "documentdb",
+    "dms"
+   ]
+  },
+  "q-0686": {
+   "simple": "Un cron in AWS senza server: **EventBridge Scheduler** è la sveglia, **Lambda** fa il lavoro di pochi minuti e si paga solo mentre gira.",
+   "kw": [
+    {
+     "t": "cron jobs",
+     "m": "pianificazione"
+    },
+    {
+     "t": "less than five minutes",
+     "m": "adatto a Lambda"
+    },
+    {
+     "t": "least operational overhead and lowest cost",
+     "m": "serverless"
+    }
+   ],
+   "req": "Spostare 40 cron job brevi in AWS con la **least operational overhead** e il costo più basso.",
+   "why": "EventBridge Scheduler con espressioni cron invoca funzioni Lambda, senza server e a consumo.",
+   "no": {
+    "2": "Un'istanza con crontab è un server da gestire e pagare: confonde **trasloco** con **modernizzazione**.",
+    "3": "Un servizio Fargate che dorme paga il tempo inattivo: confonde **container** con **pianificato**.",
+    "4": "Step Functions in loop aggiunge costi e complessità: confonde **orchestrare** con **pianificare**."
+   },
+   "rule": "Scheduled short jobs, serverless → EventBridge Scheduler + Lambda.",
+   "h": "98f0a406",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-008",
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge",
+    "lambda"
+   ]
+  },
+  "q-0687": {
+   "simple": "Con un **custom identity provider** Transfer Family chiede a una tua funzione \"questa password è giusta?\": la funzione controlla il database esistente, così i partner non cambiano nulla.",
+   "kw": [
+    {
+     "t": "existing in-house user database",
+     "m": "fonte di verità esterna"
+    },
+    {
+     "t": "must not have to change their credentials",
+     "m": "stesse password"
+    },
+    {
+     "t": "AWS Transfer Family",
+     "m": "custom identity provider"
+    }
+   ],
+   "req": "Autenticare i partner su Transfer Family con il database utenti esistente, senza cambiare credenziali.",
+   "why": "Un custom identity provider basato su Lambda verifica le credenziali nel database esistente.",
+   "no": {
+    "1": "Utenti gestiti dal servizio duplicano le identità e cambiano credenziali: confonde **comodo** con **fonte unica**.",
+    "2": "Chiavi IAM cambiano protocollo e sono credenziali a lungo termine: confonde **AWS** con **SFTP**.",
+    "3": "Copiare gli utenti ogni notte crea una seconda fonte: confonde **sincronizzare** con **verificare**."
+   },
+   "rule": "Transfer Family with an existing user store → custom identity provider (Lambda / API Gateway).",
+   "h": "6ff3f157",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "transfer-family",
+    "lambda"
+   ]
+  },
+  "q-0688": {
+   "simple": "Con la **replica multi-Region** lo stesso dominio AD ha domain controller anche nella seconda Region: gli utenti si autenticano lì vicino e il servizio continua anche se la prima Region cade.",
+   "kw": [
+    {
+     "t": "eu-central-1",
+     "m": "seconda Region"
+    },
+    {
+     "t": "highly available and local to each Region",
+     "m": "domain controller in ogni Region"
+    },
+    {
+     "t": "same domain",
+     "m": "stesso directory"
+    }
+   ],
+   "req": "Autenticazione AD **highly available** e locale in due Region, con lo stesso dominio.",
+   "why": "La multi-Region replication di Managed Microsoft AD estende lo stesso directory alla seconda Region.",
+   "no": {
+    "1": "Un secondo directory ha un altro dominio: confonde **due directory** con **uno replicato**.",
+    "2": "AD Connector dipende ancora dalla prima Region: confonde **proxy** con **replica**.",
+    "3": "Ripristinare snapshot è manuale e lento: confonde **backup** con **alta disponibilità**."
+   },
+   "rule": "Same AD domain in several Regions → AWS Managed Microsoft AD multi-Region replication.",
+   "h": "411f42e1",
+   "updated": "2026-12-11",
+   "gl": [
+    "directory-service"
+   ]
+  },
+  "q-0689": {
+   "simple": "In S3 il **bucket** e gli **oggetti** hanno ARN diversi: ListBucket va sul bucket (`arn:aws:s3:::reports`), GetObject sugli oggetti (`arn:aws:s3:::reports/*`). Con l'ARN del bucket, il permesso di lettura non tocca nessun file.",
+   "kw": [
+    {
+     "t": "s3:ListBucket",
+     "m": "azione sul bucket"
+    },
+    {
+     "t": "s3:GetObject on arn:aws:s3:::reports",
+     "m": "ARN sbagliato per gli oggetti"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "nessuna regola corrisponde"
+    }
+   ],
+   "req": "Capire perché il ruolo elenca gli oggetti ma non riesce a scaricarli.",
+   "why": "GetObject agisce sugli oggetti: la risorsa deve essere `arn:aws:s3:::reports/*`.",
+   "no": {
+    "1": "ListBucket sugli oggetti non ha senso: confonde **bucket** con **oggetti**.",
+    "2": "GetBucketLocation non serve per leggere: confonde **azione accessoria** con **causa**.",
+    "3": "Nello stesso account basta la policy di identità: confonde **resource policy** con **obbligatoria**."
+   },
+   "rule": "S3 permissions: bucket actions on arn:aws:s3:::bucket, object actions on arn:aws:s3:::bucket/*.",
+   "h": "855dda5a",
+   "updated": "2026-12-11",
+   "gl": [
+    "iam",
+    "s3"
+   ]
+  },
+  "q-0690": {
+   "simple": "Un security group che cita un altro security group vuol dire \"lascia entrare chi porta quel badge\", qualunque IP abbia. Ed essendo **stateful**, le risposte passano sempre da sole.",
+   "kw": [
+    {
+     "t": "from the web security group",
+     "m": "riferimento a un SG"
+    },
+    {
+     "t": "default outbound rule",
+     "m": "uscita aperta"
+    },
+    {
+     "t": "inbound TCP 3306 from the app security group",
+     "m": "solo l'app tier"
+    }
+   ],
+   "req": "Leggere tre regole di security group e scegliere le due affermazioni vere.",
+   "why": "Il riferimento al SG del web tier ammette solo quelle istanze; i security group sono stateful e le risposte passano.",
+   "no": {
+    "2": "I security group sono stateful: confonde **SG** con **NACL**.",
+    "3": "Il database accetta 3306 solo dal SG dell'app: confonde **tier vicini** con **tutti i tier**.",
+    "4": "Il riferimento al SG segue le istanze, non gli IP: confonde **gruppo** con **indirizzo**."
+   },
+   "rule": "SG referencing another SG → any ENI with that group, any IP; SGs are stateful.",
+   "h": "9a45a3cf",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0691": {
+   "simple": "Due regole insieme: la **cifratura di default** mette la chiave giusta a chi non dice nulla, e la **bucket policy** rifiuta chi chiede esplicitamente una chiave diversa.",
+   "kw": [
+    {
+     "t": "one specific customer managed key",
+     "m": "chiave obbligatoria"
+    },
+    {
+     "t": "without encryption headers",
+     "m": "default encryption"
+    },
+    {
+     "t": "any other KMS key must be rejected",
+     "m": "Deny nella bucket policy"
+    }
+   ],
+   "req": "Ogni upload cifrato con una sola chiave KMS e rifiuto delle altre chiavi.",
+   "why": "La default encryption SSE-KMS copre gli upload senza intestazioni; la bucket policy nega quelli con un'altra chiave.",
+   "no": {
+    "2": "Object Lock blocca cancellazioni, non sceglie la chiave: confonde **immutabilità** con **cifratura**.",
+    "3": "Il versioning conserva versioni, non cifra: confonde **storico** con **chiave**.",
+    "4": "L'MFA non controlla la chiave usata: confonde **identità** con **cifratura**."
+   },
+   "rule": "Enforce one KMS key on S3 → default SSE-KMS with that key + bucket policy denying other key IDs.",
+   "h": "27dd24ce",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ]
+  },
+  "q-0692": {
+   "simple": "10.0.128.0/17 sta **dentro** 10.0.0.0/16: due reti con indirizzi sovrapposti non si possono collegare con il peering, perché il traffico non saprebbe da che parte andare.",
+   "kw": [
+    {
+     "t": "10.0.0.0/16",
+     "m": "VPC A: 10.0.0.0–10.0.255.255"
+    },
+    {
+     "t": "10.0.128.0/17",
+     "m": "VPC B: dentro VPC A"
+    },
+    {
+     "t": "VPC peering connection",
+     "m": "richiede CIDR non sovrapposti"
+    }
+   ],
+   "req": "Capire perché il peering tra le due VPC non si può creare.",
+   "why": "I CIDR si sovrappongono e il peering richiede intervalli IPv4 distinti.",
+   "no": {
+    "1": "Le dimensioni possono essere diverse: confonde **uguali** con **distinti**.",
+    "2": "Il peering funziona anche nello stesso account: confonde **cross-account** con **obbligatorio**.",
+    "3": "Il peering non usa internet gateway: confonde **pubblico** con **privato**."
+   },
+   "rule": "VPC peering → no overlapping CIDR blocks (use PrivateLink or re-addressing otherwise).",
+   "h": "c47bb747",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0693": {
+   "simple": "Con il routing **weighted** ogni record riceve peso/somma dei pesi: 70 e 30 su 100. Il record con peso **0** resta a riposo, come riserva, finché gli altri sono sani.",
+   "kw": [
+    {
+     "t": "weight 70",
+     "m": "70%"
+    },
+    {
+     "t": "weight 0",
+     "m": "nessun traffico in condizioni normali"
+    },
+    {
+     "t": "all endpoints are healthy",
+     "m": "nessun failover"
+    }
+   ],
+   "req": "Leggere i pesi e prevedere come Route 53 distribuisce le risposte.",
+   "why": "La quota è peso/somma dei pesi; un record a peso 0 non riceve traffico finché gli altri sono sani.",
+   "no": {
+    "2": "I pesi non sono uguali: confonde **sani** con **equamente divisi**.",
+    "3": "Peso 0 non significa primario: confonde **peso** con **failover**.",
+    "4": "Quello è il latency routing: confonde **weighted** con **latency**."
+   },
+   "rule": "Route 53 weighted: share = weight / sum of weights; weight 0 gets traffic only as a fallback.",
+   "h": "db9367ce",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ]
+  },
+  "q-0694": {
+   "simple": "Il TTL di DynamoDB legge solo un **numero**: i secondi dall'epoca Unix. Una data scritta come testo viene ignorata. E la cancellazione è un servizio di pulizia in background, non un timer al secondo.",
+   "kw": [
+    {
+     "t": "Time to Live",
+     "m": "TTL"
+    },
+    {
+     "t": "ISO 8601 string",
+     "m": "tipo sbagliato"
+    },
+    {
+     "t": "never deleted",
+     "m": "attributo ignorato"
+    }
+   ],
+   "req": "Far funzionare la scadenza automatica delle sessioni con il TTL.",
+   "why": "L'attributo TTL deve essere un Number in epoch seconds; la cancellazione è asincrona, di solito entro pochi giorni.",
+   "no": {
+    "2": "Il TTL funziona con qualsiasi modalità di capacità: confonde **capacità** con **scadenza**.",
+    "3": "Un indice non attiva le cancellazioni: confonde **query** con **pulizia**.",
+    "4": "Gli Streams non servono al TTL: confonde **eventi** con **requisito**."
+   },
+   "rule": "DynamoDB TTL → Number attribute in epoch seconds; deletion is asynchronous.",
+   "h": "980c3b3d",
+   "updated": "2026-12-11",
+   "gl": [
+    "dynamodb"
+   ]
+  },
+  "q-0695": {
+   "simple": "Ogni shard accetta in scrittura **1 MB/s oppure 1.000 record/s**, e vale il limite raggiunto prima. Fai i due conti e tieni il più grande: 5 MB/s → 5 shard, 4.000 record/s → 4 shard, quindi 5.",
+   "kw": [
+    {
+     "t": "provisioned mode",
+     "m": "shard gestiti da te"
+    },
+    {
+     "t": "5 MB per second",
+     "m": "limite in MB"
+    },
+    {
+     "t": "4,000 records per second",
+     "m": "limite in record"
+    }
+   ],
+   "req": "Calcolare il numero minimo di shard senza throttling in scrittura.",
+   "why": "Per shard: 1 MB/s o 1.000 record/s; servono max(5, 4) = 5 shard.",
+   "no": {
+    "1": "Conta anche il limite in MB: confonde **record** con **byte**.",
+    "2": "2 MB/s è il limite di lettura: confonde **lettura** con **scrittura**.",
+    "3": "In provisioned non scala da solo: confonde **provisioned** con **on-demand**."
+   },
+   "rule": "Kinesis shard writes: 1 MB/s or 1,000 records/s; shards = max of the two counts.",
+   "h": "71dcd2ef",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "kinesis-data-streams"
+   ]
+  },
+  "q-0696": {
+   "simple": "Tre difese: **IMDSv2** chiede un gettone ottenuto con una PUT (le SSRF di solito fanno solo GET), l'**hop limit 1** non lascia uscire il gettone dall'istanza, e un ruolo con **pochi permessi** limita i danni se le credenziali vengono rubate.",
+   "kw": [
+    {
+     "t": "server-side request forgery (SSRF)",
+     "m": "richieste forgiate dal server"
+    },
+    {
+     "t": "instance metadata service",
+     "m": "IMDS"
+    },
+    {
+     "t": "Choose three",
+     "m": "tre livelli di difesa"
+    }
+   ],
+   "req": "Difesa in profondità contro il furto delle credenziali del ruolo via SSRF.",
+   "why": "IMDSv2 obbligatorio, hop limit 1 e ruolo con privilegi minimi riducono il rischio.",
+   "no": {
+    "3": "Le chiavi nello user data si leggono dai metadati e sono a lungo termine: confonde **nascondere** con **proteggere**.",
+    "4": "Senza IMDS l'app perde le credenziali del ruolo: confonde **spegnere** con **proteggere**.",
+    "5": "I security group non filtrano l'indirizzo dei metadati: confonde **firewall** con **IMDS**."
+   },
+   "rule": "Protect EC2 role credentials from SSRF → IMDSv2 required + hop limit 1 + least-privilege role.",
+   "h": "90e5de73",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2",
+    "iam"
+   ]
+  },
+  "q-0697": {
+   "simple": "Tre sprechi da togliere: istanze accese di notte e nel weekend, dischi gp2 che con gp3 costano meno a parità di prestazioni, e volumi orfani che si pagano anche se nessuno li usa.",
+   "kw": [
+    {
+     "t": "only during working hours",
+     "m": "spegnere fuori orario"
+    },
+    {
+     "t": "gp2 volumes",
+     "m": "passare a gp3"
+    },
+    {
+     "t": "no longer attached",
+     "m": "volumi da cancellare"
+    }
+   ],
+   "req": "Le azioni che **reduce costs the MOST** senza disturbare gli sviluppatori.",
+   "why": "Spegnimento programmato, gp3 al posto di gp2 e cancellazione dei volumi non collegati.",
+   "no": {
+    "3": "RI triennali per istanze accese un quarto del tempo sprecano l'impegno: confonde **sconto** con **risparmio reale**.",
+    "4": "io2 costa di più: confonde **prestazioni** con **costo**.",
+    "5": "Il monitoring dettagliato aggiunge costo: confonde **misurare** con **risparmiare**."
+   },
+   "rule": "Dev/test cost → schedule stop/start, gp2→gp3, delete unattached EBS volumes.",
+   "h": "535a996d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ebs",
+    "ec2"
+   ]
+  },
+  "q-0698": {
+   "simple": "Metti una **coda** tra chi chiede e chi lavora: i lavori aspettano al sicuro in SQS, e un gruppo di worker in più AZ li prende quando può, crescendo nei picchi.",
+   "kw": [
+    {
+     "t": "jobs are lost",
+     "m": "manca un buffer durevole"
+    },
+    {
+     "t": "highly available",
+     "m": "worker in più AZ"
+    },
+    {
+     "t": "absorb peaks",
+     "m": "coda + scaling"
+    }
+   ],
+   "req": "Servizio **highly available** che assorbe i picchi senza perdere lavori.",
+   "why": "SQS conserva i lavori in modo ridondante; un Auto Scaling group su più AZ li elabora e sostituisce i worker guasti.",
+   "no": {
+    "2": "Un'istanza più grande resta un single point of failure: confonde **potenza** con **ridondanza**.",
+    "3": "L'instance store si perde con l'istanza: confonde **veloce** con **durevole**.",
+    "4": "Il cluster placement group sta in una AZ: confonde **latenza** con **disponibilità**."
+   },
+   "rule": "Lost jobs + peaks → SQS buffer + Auto Scaling workers across AZs.",
+   "h": "b3748aca",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "ec2-auto-scaling"
+   ]
+  },
+  "q-0699": {
+   "simple": "Un data warehouse usato poche ore a settimana non deve restare acceso tutto il mese: **Redshift Serverless** fa pagare la capacità solo mentre le query girano, con lo stesso SQL.",
+   "kw": [
+    {
+     "t": "a few times a week",
+     "m": "uso sporadico"
+    },
+    {
+     "t": "runs all month",
+     "m": "spreco da eliminare"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "pagamento a consumo"
+    }
+   ],
+   "req": "Data warehouse usato raramente: l'opzione **MOST** cost-effective con lo stesso SQL di Redshift.",
+   "why": "Redshift Serverless addebita le RPU-ora solo durante l'uso e mantiene SQL e integrazioni BI.",
+   "no": {
+    "1": "Un cluster più grande costa di più: confonde **prestazioni** con **risparmio**.",
+    "2": "RDS PostgreSQL non è un warehouse colonnare: confonde **database** con **analytics**.",
+    "3": "Un cluster EMR sempre acceso paga anche quando è inattivo: confonde **big data** con **a consumo**."
+   },
+   "rule": "Sporadic data warehouse queries → Amazon Redshift Serverless.",
+   "h": "7bde21f6",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "redshift"
+   ]
+  },
+  "q-0700": {
+   "simple": "Intelligent-Tiering scende da solo fino all'archivio \"istantaneo\". I due piani più economici (**Archive Access** e **Deep Archive Access**) sono opzionali: vanno attivati, poi i dati non letti ci finiscono da soli.",
+   "kw": [
+    {
+     "t": "S3 Intelligent-Tiering",
+     "m": "spostamenti automatici"
+    },
+    {
+     "t": "wait several hours",
+     "m": "accesso asincrono accettato"
+    },
+    {
+     "t": "lowest-cost tiers",
+     "m": "piani d'archivio opzionali"
+    }
+   ],
+   "req": "Far arrivare in automatico i dati freddi ai piani più economici di Intelligent-Tiering.",
+   "why": "I piani Archive Access e Deep Archive Access si attivano nella configurazione di Intelligent-Tiering.",
+   "no": {
+    "1": "I piani d'archivio non sono attivi di default: confonde **automatico** con **attivato**.",
+    "2": "Standard-IA non è un piano d'archivio di Intelligent-Tiering: confonde **classe** con **piano**.",
+    "3": "One Zone-IA non archivia da sola: confonde **più economico** con **archivio**."
+   },
+   "rule": "Intelligent-Tiering archive tiers (Archive / Deep Archive Access) → opt in via configuration.",
+   "h": "a11f105a",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0701": {
+   "simple": "In RDS non si tocca il file di configurazione del server: si usa un **parameter group**. Quello di default è in sola lettura, quindi se ne crea uno proprio; i parametri **statici** valgono solo dopo un riavvio.",
+   "kw": [
+    {
+     "t": "default DB parameter group",
+     "m": "non modificabile"
+    },
+    {
+     "t": "static parameter",
+     "m": "serve un reboot"
+    },
+    {
+     "t": "survive future restarts",
+     "m": "parameter group personalizzato"
+    }
+   ],
+   "req": "Cambiare parametri di RDS MySQL in modo persistente: due affermazioni vere.",
+   "why": "Serve un parameter group personalizzato; i parametri statici si applicano dopo il riavvio.",
+   "no": {
+    "2": "RDS non dà accesso SSH all'host: confonde **self-managed** con **gestito**.",
+    "3": "I parametri statici richiedono reboot: confonde **statici** con **dinamici**.",
+    "4": "Il parameter group si può cambiare anche dopo: confonde **creazione** con **modifica**."
+   },
+   "rule": "RDS settings → custom DB parameter group; static parameters need a reboot.",
+   "h": "c7420046",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ]
+  },
+  "q-0702": {
+   "simple": "Il **healthy threshold** è un numero di controlli riusciti di fila, non un tempo. 5 controlli ogni 30 secondi fanno circa 150 secondi prima che l'istanza riceva traffico.",
+   "kw": [
+    {
+     "t": "health check interval of 30 seconds",
+     "m": "intervallo"
+    },
+    {
+     "t": "healthy threshold of 5",
+     "m": "5 controlli di fila"
+    },
+    {
+     "t": "newly registered instance",
+     "m": "stato initial"
+    }
+   ],
+   "req": "Calcolare dopo quanto una nuova istanza riceve traffico dall'ALB.",
+   "why": "Servono 5 controlli consecutivi a 30 secondi: circa 150 secondi.",
+   "no": {
+    "1": "Un controllo non basta con soglia 5: confonde **primo** con **consecutivi**.",
+    "2": "La soglia è un conteggio: confonde **numero** con **secondi**.",
+    "3": "I nuovi target partono in stato initial: confonde **registrato** con **sano**."
+   },
+   "rule": "Time to healthy ≈ healthy threshold × interval.",
+   "h": "cf6d2348",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ]
+  },
+  "q-0703": {
+   "simple": "Due cose diverse: **dimostrare** che un log non è stato toccato (file di digest firmati della validazione di integrità) e **impedire** che venga toccato (Object Lock in compliance, nemmeno l'amministratore può cancellare).",
+   "kw": [
+    {
+     "t": "have not been modified or deleted",
+     "m": "prova di integrità"
+    },
+    {
+     "t": "even by administrators",
+     "m": "Object Lock compliance"
+    },
+    {
+     "t": "central logging bucket",
+     "m": "bucket dei log"
+    }
+   ],
+   "req": "Provare e garantire che i log di CloudTrail non siano modificati o cancellati, anche dagli amministratori.",
+   "why": "La validazione di integrità dà la prova; Object Lock in compliance impedisce modifiche e cancellazioni.",
+   "no": {
+    "2": "Insights rileva attività insolite, non protegge i file: confonde **anomalie** con **integrità**.",
+    "3": "La cifratura non impedisce la cancellazione: confonde **riservatezza** con **immutabilità**.",
+    "4": "Gli allarmi non proteggono gli oggetti in S3: confonde **avviso** con **protezione**."
+   },
+   "rule": "Tamper-proof CloudTrail logs → log file integrity validation + S3 Object Lock (compliance).",
+   "h": "752d99b8",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudtrail",
+    "s3"
+   ]
+  },
+  "q-0704": {
+   "simple": "In una coda FIFO l'ordine vale **dentro un message group**: usa un gruppo per cliente e i clienti diversi avanzano in parallelo. La **high throughput mode** alza i limiti quando i gruppi sono tanti.",
+   "kw": [
+    {
+     "t": "in order per customer",
+     "m": "message group per cliente"
+    },
+    {
+     "t": "exactly-once processing",
+     "m": "resta FIFO"
+    },
+    {
+     "t": "limits throughput",
+     "m": "high throughput mode"
+    }
+   ],
+   "req": "Più throughput mantenendo ordine ed exactly-once per cliente.",
+   "why": "Message group ID = cliente per il parallelismo e high throughput mode per alzare i limiti della FIFO.",
+   "no": {
+    "2": "La coda standard perde ordine ed exactly-once: confonde **veloce** con **ordinato**.",
+    "3": "Un solo gruppo serializza tutto: confonde **ordine globale** con **ordine per cliente**.",
+    "4": "La visibility timeout non aumenta il throughput: confonde **ritentare** con **parallelizzare**."
+   },
+   "rule": "SQS FIFO throughput → many message group IDs + high throughput mode.",
+   "h": "8a6f8e3d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ]
+  },
+  "q-0705": {
+   "simple": "Due tavoli, due rimedi: traffico costante → **provisioned con auto scaling** costa meno di on-demand; tabella che si legge poco ma pesa tanto → classe **Standard-IA**, che fa pagare meno lo storage.",
+   "kw": [
+    {
+     "t": "steady, predictable traffic",
+     "m": "provisioned + auto scaling"
+    },
+    {
+     "t": "rarely read",
+     "m": "Standard-IA table class"
+    },
+    {
+     "t": "storage is most of its cost",
+     "m": "risparmiare sullo storage"
+    }
+   ],
+   "req": "La combinazione **MOST** cost-effective per due tabelle con profili diversi.",
+   "why": "Provisioned con auto scaling per il traffico stabile e classe Standard-IA per la tabella d'archivio.",
+   "no": {
+    "2": "DAX aggiunge costo e non riduce lo storage: confonde **cache** con **risparmio**.",
+    "3": "Le global tables replicano e costano di più: confonde **distribuire** con **risparmiare**.",
+    "4": "Riservare letture per una tabella poco letta spreca capacità: confonde **provisioned** con **adatto**."
+   },
+   "rule": "DynamoDB cost: steady traffic → provisioned + auto scaling; cold big tables → Standard-IA table class.",
+   "h": "44b4d6f7",
+   "updated": "2026-12-11",
+   "gl": [
+    "dynamodb"
+   ]
   }
  },
  "glossary": {
