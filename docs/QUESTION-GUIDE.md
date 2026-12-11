@@ -79,3 +79,12 @@ Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/02
 **Glossario:** una scheda per servizio, sempre con le stesse sezioni (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità con alias per la ricerca, correlazioni `alt`/`with`/`confused`/`partof`, trucchi, almeno un mapping requisito → servizio → funzionalità, fonti). I servizi chiusi ai nuovi clienti hanno `st: "closed"` e non compaiono mai come scelta nei trucchi. `validate.py` stampa i servizi più citati nelle risposte che non hanno ancora una scheda.
 
 **Fonti:** gli appunti personali e il materiale d'esempio danno lo stile, mai i fatti: ogni fatto va verificato sulla documentazione AWS e i `refs` passano `check_refs.py`.
+
+## Tipo di ragionamento, qualificatore e formato (spec 024)
+- **`kind`**: `service` (scegli il servizio), `qualifier` (più soluzioni funzionano, decide il qualificatore), `config` (leggere o correggere una policy, una regola, un CIDR, una route table, un parametro: l'elemento deve comparire nel testo), `troubleshoot` (un malfunzionamento osservato da spiegare o correggere), `migration` (on-premises, ibrido, migrazione), `concept` (principi, comportamento di un servizio).
+- **`qual`**: la formula deve essere nel testo, di solito nella frase finale (MOST cost-effective, LEAST operational overhead, MOST secure, highly available, best performance / MOST improve, fastest / fewest changes); "MOST likely cause" non è un qualificatore. Senza formula: `none`.
+- **Choose three**: 3 risposte giuste su 6 opzioni, testo con "(Choose three.)"; mini-lezione con una riga per ognuna delle 3 opzioni sbagliate.
+- Proposte automatiche con `python3 tools/classify.py --propose`, poi revisione a mano; `validate.py` segnala le incoerenze.
+
+## Materiale di terzi e originalità
+I set di pratica commerciali e i libri servono solo a capire **quali concetti e quali tipi** mancano: mai riprendere testo, scenario o opzioni. Prima del commit: `python3 tools/originality.py "exam prep 11/exam prep 11" <id nuovi>` → 0 casi (sequenze di 10 parole condivise > 2 o Jaccard ≥ 0,25 = da riscrivere).

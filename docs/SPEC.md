@@ -41,6 +41,8 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - **Glossario** (scheda fissa, nascosta solo durante esame e Sprint in corso): 78 schede servizio con lo stesso schema (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità, correlazioni, trucchi, mapping requisito → servizio → funzionalità, note, fonti), vista "Sintesi da memorizzare", 23 FAQ di ragionamento, ricerca e filtri, esportazione Markdown e stampa/PDF.
 - **Confronti**: 18 tabelle di servizi confondibili, dall'atlante e dalle lezioni.
 
+**Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
+
 **Ripasso**
 - Scheda "Tips & tricks d'esame" (spec 017): metodo dei tre giri, lettura delle domande, tabella keyword → answer.
 - 22 schede (una per argomento), ognuna con la **lezione Feynman** (idea, paragone, come leggere lo schema, regole d'esame, trappole, da memorizzare) e la copertura delle mini-lezioni: diagramma SVG (17 argomenti ne hanno uno; s3, ddb, iam ed ec2 ne hanno due), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
@@ -59,8 +61,10 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
 | domain | 1–4 |
 | topic | chiave in topics.json |
 | question | inglese; le multi-answer finiscono con "(Choose two.)" |
-| options | 4 (single) o 5 (multi) |
-| answers | indici (in `options`) delle risposte corrette |
+| options | 4 (single), 5 (Choose two) o 6 (Choose three) |
+| answers | indici (in `options`) delle risposte corrette: 1, 2 o 3 |
+| kind | tipo di ragionamento: service, qualifier, config, troubleshoot, migration, concept (spec 024) |
+| qual | qualificatore: cost, overhead, secure, available, performance, fastest, none (spec 024) |
 | explanation | inglese; perché la giusta è giusta e le altre no |
 | refs | obbligatorio (spec 003); almeno un URL `https` su docs.aws.amazon.com o aws.amazon.com che conferma la risposta |
 | updated | data ISO dell'ultima modifica sostanziale |
@@ -115,6 +119,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 **Fase 2 — app**
 - [x] Lezioni Feynman, confronti e glossario con FAQ (blocco 1: 22 lezioni, 18 confronti, 122 mini-lezioni, 78 schede, 23 FAQ). → `docs/specs/023-feynman-lessons.md`
 - [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
+- [x] Tipi di domanda, qualificatori, Choose three e 79 domande sulle lacune emerse dall'analisi dei set di pratica (705 domande). → `docs/specs/024-question-types-gaps.md`
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
@@ -130,6 +135,6 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/flashcard_test.py`, `tests/timing_test.py`, `tests/lesson_test.py` e `tests/glossary_test.py` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/flashcard_test.py`, `tests/timing_test.py`, `tests/lesson_test.py`, `tests/glossary_test.py` e `tests/types_test.py` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
