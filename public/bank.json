@@ -14042,5 +14042,649 @@
   "updated": "2026-12-08",
   "qual": "cost",
   "kind": "concept"
+ },
+ {
+  "id": "q-0627",
+  "domain": 2,
+  "topic": "files",
+  "question": "A company is moving 80 TB of departmental file shares from an on-premises Windows file server to Amazon FSx for Windows File Server. The shares use NTFS permissions that must be kept on every file and folder. The network team allows the transfer to use at most 500 Mbps during business hours, and the copy must be verified. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "Use AWS DataSync with an SMB source location and an FSx for Windows File Server destination, with a bandwidth limit on the task",
+   "Copy the files with Robocopy from an EC2 instance that mounts both shares, and schedule a script that checks file hashes",
+   "Deploy an S3 File Gateway on premises, copy the files to it, and then load the S3 objects into FSx for Windows File Server",
+   "Export the shares to an Amazon EFS file system over Direct Connect and attach it to FSx for Windows File Server"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "DataSync copies SMB shares to FSx for Windows File Server and can copy file metadata such as NTFS ACLs, verifies the data and lets you set a bandwidth limit per task. A Robocopy script works but must be built and maintained. An S3 File Gateway stores objects in S3 and would lose the direct path to FSx. EFS is an NFS file system and cannot be attached to FSx for Windows.",
+  "refs": [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "https://docs.aws.amazon.com/datasync/latest/userguide/configure-bandwidth.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0628",
+  "domain": 3,
+  "topic": "files",
+  "question": "A media company keeps 400 TB of finished projects on an on-premises NAS. The data must move into Amazon S3 Glacier Deep Archive, and nobody will read it again for years. The office has a 1 Gbps internet link that is busy all day, and the migration must finish within a few weeks. AWS Snowball Edge devices are no longer available to the company. What should a solutions architect recommend?",
+  "options": [
+   "Copy the data onto the company's own storage devices and upload it at an AWS Data Transfer Terminal location",
+   "Use AWS DataSync over the existing internet link at night and send the data straight to S3 Glacier Deep Archive",
+   "Order an AWS Direct Connect dedicated connection and copy the data through it once it is provisioned",
+   "Install an S3 File Gateway in the office and let the gateway upload the projects in the background"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Data Transfer Terminal is a secure physical location where you bring your own storage devices and upload data to AWS over a high-throughput connection, for large one-time transfers. 400 TB over a busy 1 Gbps link would take months, even at night. A dedicated Direct Connect connection takes weeks to provision and is not justified for a one-time copy. A File Gateway uses the same internet link. Snowball Edge devices are not an option for new customers.",
+  "refs": [
+   "https://aws.amazon.com/data-transfer-terminal/",
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0629",
+  "domain": 2,
+  "topic": "files",
+  "question": "A company's backup software writes to a physical tape library in its data center. The tape library is old, and the company wants to stop handling physical tapes while keeping the same backup software and its tape-based workflow. Backups must be stored durably in AWS and kept for 10 years at the lowest storage cost. What should a solutions architect recommend?",
+  "options": [
+   "Deploy an AWS Storage Gateway Tape Gateway and archive the virtual tapes to S3 Glacier Deep Archive",
+   "Deploy an S3 File Gateway and change the backup jobs to write files to an SMB share in the gateway",
+   "Replace the backup software with AWS Backup and protect the on-premises servers with backup plans",
+   "Copy each backup to Amazon EBS cold HDD volumes attached to an EC2 instance that acts as a media server"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Tape Gateway presents a virtual tape library (iSCSI VTL) to existing backup software, stores virtual tapes in S3 and archives them to S3 Glacier Flexible Retrieval or Deep Archive. A File Gateway or AWS Backup would change the backup workflow. EBS volumes cost much more than Deep Archive for 10-year retention.",
+  "refs": [
+   "https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0630",
+  "domain": 3,
+  "topic": "files",
+  "question": "A hospital runs an imaging application on premises that needs block storage over iSCSI. Its local storage array is almost full, and the hospital wants most of the 60 TB dataset stored in AWS, with only frequently used images kept locally for low-latency access. Point-in-time copies must be available in AWS for recovery. Which solution should a solutions architect recommend?",
+  "options": [
+   "Storage Gateway Volume Gateway with cached volumes and EBS snapshots of the volumes",
+   "Storage Gateway Volume Gateway with stored volumes and a second local array for the full set",
+   "S3 File Gateway with an NFS share and S3 Versioning for the point-in-time copies",
+   "Amazon FSx for NetApp ONTAP with an iSCSI LUN mounted over the internet"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Cached volumes keep the primary data in Amazon S3 and only the frequently accessed data in the local cache, which fits a full local array. Snapshots of the volumes are stored as EBS snapshots. Stored volumes keep the entire dataset on premises. A File Gateway offers NFS/SMB, not iSCSI block storage. Mounting a LUN over the internet does not give low-latency local access.",
+  "refs": [
+   "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0631",
+  "domain": 1,
+  "topic": "files",
+  "question": "A retailer exchanges purchase orders with 300 suppliers. The suppliers send EDI documents over the AS2 protocol and expect signed receipts. The retailer wants the documents to land in an Amazon S3 bucket for processing and does not want to run or patch any file transfer servers. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "Create an AWS Transfer Family server with the AS2 protocol and connectors for the suppliers",
+   "Run an open source AS2 server on Amazon EC2 instances in an Auto Scaling group",
+   "Give each supplier an IAM user and let them upload with the AWS CLI to the bucket",
+   "Create an AWS DataSync task for each supplier that copies files to the bucket"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Transfer Family supports AS2 (as well as SFTP, FTPS and FTP) as a managed service that stores the files in Amazon S3, including signed message disposition notifications (MDNs). An AS2 server on EC2 must be patched and scaled. IAM users and the CLI change the suppliers' protocol. DataSync needs agents and does not speak AS2.",
+  "refs": [
+   "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
+ },
+ {
+  "id": "q-0632",
+  "domain": 3,
+  "topic": "files",
+  "question": "A company must move 150 on-premises VMware virtual machines that run line-of-business applications to Amazon EC2 within two months. The applications must not be changed, the cutover window for each application is under one hour, and the team wants to run test launches before cutting over. Which approach meets these requirements with the LEAST effort? (Choose two.)",
+  "options": [
+   "Rehost the virtual machines with AWS Application Migration Service",
+   "Replicate the servers continuously and launch test instances before cutover",
+   "Refactor each application into containers and deploy them on Amazon ECS",
+   "Export each VM as an image file and import it manually into EC2 at cutover",
+   "Rebuild every server on EC2 from scratch and reinstall the applications"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Application Migration Service rehosts (lift and shift) physical, virtual and cloud servers to EC2 by replicating them continuously at block level, lets you launch test instances and then performs a short cutover. Refactoring or rebuilding changes the applications and takes far longer. A manual export and import at cutover cannot keep the window under one hour for many servers.",
+  "refs": [
+   "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "fastest"
+ },
+ {
+  "id": "q-0633",
+  "domain": 1,
+  "topic": "conn",
+  "question": "A company has VPCs in us-east-1, eu-west-1 and ap-southeast-2. Its data center connects to AWS through a single AWS Direct Connect connection in a Direct Connect location near us-east-1. The company wants on-premises servers to reach private resources in the VPCs of all three Regions over this connection without creating a separate connection per Region. What should a solutions architect configure?",
+  "options": [
+   "A Direct Connect gateway associated with the virtual private gateways of the three VPCs, with one private VIF",
+   "Three VPC peering connections from the us-east-1 VPC to the other VPCs and static routes on premises",
+   "A public virtual interface and Site-to-Site VPN connections to each VPC over the public interface",
+   "A second and third Direct Connect connection in Direct Connect locations near the other Regions"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A Direct Connect gateway is a global resource: a private VIF attached to it can reach virtual private gateways (or transit gateways through a transit VIF) of VPCs in any Region. VPC peering is not transitive, so on-premises traffic cannot reach the other VPCs through the us-east-1 VPC. VPNs over a public VIF add tunnels to manage. New connections per Region are what the company wants to avoid.",
+  "refs": [
+   "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0634",
+  "domain": 3,
+  "topic": "conn",
+  "question": "A company connects its data center to 40 VPCs through an AWS Transit Gateway with a Site-to-Site VPN. A single VPN tunnel is limited to about 1.25 Gbps, and nightly replication jobs now need more bandwidth than that. Direct Connect is planned for next year. Which change will MOST improve throughput now? (Choose two.)",
+  "options": [
+   "Create additional Site-to-Site VPN connections to the transit gateway",
+   "Enable equal-cost multi-path (ECMP) routing on the transit gateway",
+   "Replace the transit gateway with VPC peering to each of the 40 VPCs",
+   "Move the VPN to a virtual private gateway attached to one hub VPC",
+   "Increase the MTU of the VPN tunnels to 9001 bytes for jumbo frames"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "With ECMP enabled on a transit gateway and dynamic (BGP) routing, traffic is spread across multiple VPN tunnels, so adding VPN connections increases aggregate bandwidth. A virtual private gateway does not support ECMP across VPN connections. Peering does not apply to on-premises traffic. VPN tunnels do not support jumbo frames.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+   "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "performance"
+ },
+ {
+  "id": "q-0635",
+  "domain": 1,
+  "topic": "conn",
+  "question": "Applications in a company's VPCs must resolve host names in the on-premises domain corp.example.internal, which is served by DNS servers in the data center. The data center is connected through AWS Direct Connect. The company does not want to run DNS forwarders on EC2 instances. What should a solutions architect configure?",
+  "options": [
+   "A Route 53 Resolver outbound endpoint with a forwarding rule for the domain, shared with the VPCs",
+   "A Route 53 Resolver inbound endpoint in each VPC that points to the on-premises DNS servers",
+   "A Route 53 private hosted zone named corp.example.internal with copies of the on-premises records",
+   "A DHCP options set that lists only the on-premises DNS servers for every VPC in the account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Outbound endpoints let Route 53 Resolver forward queries for specified domains from VPCs to on-premises DNS servers; forwarding rules can be shared with other VPCs and accounts through AWS RAM. Inbound endpoints serve the opposite direction (on premises resolving AWS names). A private hosted zone with copied records gets out of sync. Pointing DHCP only to on-premises DNS breaks resolution of AWS names.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0636",
+  "domain": 1,
+  "topic": "iam",
+  "question": "Scripts on on-premises Linux servers upload reports to Amazon S3 every hour. Today they use access keys of an IAM user stored in a file on each server. The security team wants to remove all long-term credentials from these servers. The company already runs its own certificate authority that issues X.509 certificates to the servers. Which solution is the MOST secure?",
+  "options": [
+   "Use IAM Roles Anywhere with a trust anchor for the company's CA to obtain temporary credentials",
+   "Store the access keys in AWS Secrets Manager and rotate them automatically every 30 days",
+   "Create a separate IAM user for every server and require MFA for the access keys of each user",
+   "Install the CloudWatch agent on the servers and let it upload the reports to S3 with its role"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IAM Roles Anywhere lets workloads outside AWS use X.509 certificates issued by a registered certificate authority (trust anchor) to obtain temporary AWS credentials for an IAM role, so no long-term keys stay on the servers. Secrets Manager and per-server IAM users still rely on long-term access keys, and MFA cannot be used by unattended scripts. The CloudWatch agent does not upload arbitrary files to S3.",
+  "refs": [
+   "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "secure"
+ },
+ {
+  "id": "q-0637",
+  "domain": 2,
+  "topic": "db",
+  "question": "A company is moving a 2 TB Microsoft SQL Server database from its data center to Amazon RDS for SQL Server. The DBA team already produces full native backup (.bak) files every night and wants the simplest migration with the fewest changes, accepting a short outage during the restore. What should the team do?",
+  "options": [
+   "Upload the .bak file to Amazon S3 and restore it with the RDS native backup and restore option",
+   "Convert the schema with AWS Schema Conversion Tool and load the data with AWS DMS full load",
+   "Install SQL Server on an EC2 instance, restore there, and then promote it to an RDS instance",
+   "Export every table to CSV with SQL Server tools and import the files with the bcp utility to RDS"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "RDS for SQL Server supports native backup and restore: you add the SQLSERVER_BACKUP_RESTORE option to an option group and restore .bak files stored in Amazon S3, which is the simplest path for a homogeneous migration that accepts an outage. Schema conversion is for heterogeneous migrations. An EC2 instance cannot be promoted to RDS. Exporting every table to CSV is slower and more error-prone.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/SQLServer.Procedural.Importing.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "fastest"
+ },
+ {
+  "id": "q-0638",
+  "domain": 3,
+  "topic": "files",
+  "question": "A company runs NetApp ONTAP storage arrays in its data center and serves NFS and SMB shares to Linux and Windows applications from the same volumes. It wants to move these volumes to AWS with the fewest changes for the applications and keep using ONTAP features such as snapshots and SnapMirror replication during the migration. What should a solutions architect recommend?",
+  "options": [
+   "Amazon FSx for NetApp ONTAP, with SnapMirror replication from the on-premises arrays",
+   "Amazon EFS for the NFS shares and FSx for Windows File Server for the SMB shares",
+   "Amazon S3 with an S3 File Gateway that presents both NFS and SMB file shares",
+   "Amazon FSx for Lustre linked to an S3 bucket that receives the volume exports"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "FSx for NetApp ONTAP provides fully managed ONTAP file systems with multiprotocol (NFS and SMB) access, snapshots and SnapMirror, so volumes can be replicated from on-premises ONTAP systems with minimal change. Splitting into EFS and FSx for Windows breaks multiprotocol access to the same data. A File Gateway stores objects in S3 and does not offer ONTAP features. FSx for Lustre is for HPC and has no SMB.",
+  "refs": [
+   "https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "fastest"
+ },
+ {
+  "id": "q-0639",
+  "domain": 4,
+  "topic": "data",
+  "question": "A company runs a 50-node on-premises Hadoop cluster for nightly Spark jobs. The cluster stores 300 TB in HDFS and sits idle for most of the day, but the hardware must be sized for the peak. The company wants to move these jobs to AWS and pay only while they run. Which solution is the MOST cost-effective? (Choose two.)",
+  "options": [
+   "Store the data in Amazon S3 instead of HDFS so storage is independent of compute",
+   "Run the Spark jobs on transient Amazon EMR clusters that terminate after each job",
+   "Run a permanent EMR cluster with 50 core nodes that hold the data in HDFS on EBS",
+   "Copy HDFS to EBS volumes attached to EC2 instances that stay up between runs",
+   "Move the data to Amazon Redshift and rewrite the Spark jobs as SQL stored procedures"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Keeping the data in Amazon S3 (EMRFS) separates storage from compute, so EMR clusters can be launched for the nightly jobs and terminated afterwards, paying for compute only while jobs run. A permanent cluster or always-on instances with HDFS on EBS keep paying for idle capacity. Rewriting the jobs for Redshift is a large change and a different workload.",
+  "refs": [
+   "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0640",
+  "domain": 1,
+  "topic": "conn",
+  "question": "Servers in a company's data center must upload files to Amazon S3 over the existing AWS Direct Connect connection with a private virtual interface. The security policy forbids sending this traffic over the internet or through public IP addresses. What should a solutions architect configure?",
+  "options": [
+   "An interface VPC endpoint for Amazon S3 in the VPC, used by the servers through its private IP addresses",
+   "A gateway VPC endpoint for Amazon S3 added to the route tables of the VPC behind the private VIF",
+   "A NAT gateway in the VPC that forwards the on-premises traffic to the public S3 endpoint",
+   "S3 Transfer Acceleration on the bucket and the accelerate endpoint in the servers' configuration"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Interface endpoints for S3 have private IP addresses in your subnets and can be reached from on premises over Direct Connect or VPN. Gateway endpoints only work for traffic that originates in the VPC and cannot be used from on premises. A NAT gateway and Transfer Acceleration use public endpoints.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html",
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none"
+ },
+ {
+  "id": "q-0641",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A company is redesigning a customer portal that today runs on one EC2 instance in one Availability Zone with a MySQL database on the same instance. The new design must stay available if an instance or a whole Availability Zone fails, without manual steps. Which combination of steps makes the portal highly available? (Choose three.)",
+  "options": [
+   "Place an Application Load Balancer in front of the web tier with subnets in two Availability Zones",
+   "Run the web tier in an Auto Scaling group with a minimum of two instances spread across two Availability Zones",
+   "Move the database to Amazon RDS for MySQL with a Multi-AZ deployment",
+   "Launch the web instances in a cluster placement group to keep them close together",
+   "Store user sessions on the instance store of each web instance to keep them fast",
+   "Take a nightly EBS snapshot of the instance and restore it in another AZ if needed"
+  ],
+  "answers": [
+   0,
+   1,
+   2
+  ],
+  "explanation": "An ALB across two AZs sends traffic only to healthy targets, an Auto Scaling group spread over two AZs replaces failed instances, and RDS Multi-AZ fails over automatically to a standby in another AZ. A cluster placement group keeps instances in one AZ. Sessions on instance store are lost when an instance fails. Restoring a nightly snapshot is a manual recovery with data loss.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available"
+ },
+ {
+  "id": "q-0642",
+  "domain": 3,
+  "topic": "elb",
+  "question": "An API runs on EC2 instances in an Auto Scaling group behind an Application Load Balancer. The CPU of the instances stays low, but response times grow when the number of requests per instance goes above about 1,000 per minute. The team wants the group to keep each instance close to that load as traffic changes during the day. Which scaling policy should be used?",
+  "options": [
+   "Target tracking scaling on the ALBRequestCountPerTarget metric with a target of 1,000",
+   "Target tracking scaling on average CPU utilization with a target of 70 percent",
+   "Scheduled scaling actions that add instances at the busiest hours of the day",
+   "Simple scaling on a CloudWatch alarm for the NetworkIn metric of the group"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ALBRequestCountPerTarget is a predefined target tracking metric: Auto Scaling adds or removes instances to keep the number of requests per target near the target value. CPU does not reflect this bottleneck. Scheduled actions do not follow real traffic. NetworkIn is not a direct measure of requests per instance.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0643",
+  "domain": 2,
+  "topic": "elb",
+  "question": "Instances in an Auto Scaling group write application logs to local disk and upload them to Amazon S3 every hour. When the group scales in, the logs of the last hour on the terminated instances are lost. The team wants each instance to upload its remaining logs before it is terminated, with a time limit of a few minutes. What should a solutions architect configure?",
+  "options": [
+   "A lifecycle hook for instance termination that runs the upload and then completes the lifecycle action",
+   "A longer health check grace period so that instances stay in service for a few more minutes",
+   "A warm pool so that instances are stopped instead of terminated when the group scales in",
+   "An instance scale-in protection setting on every instance in the Auto Scaling group"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A termination lifecycle hook puts the instance in the Terminating:Wait state, so a script or automation can upload the logs and then complete the lifecycle action (or the heartbeat timeout expires). The grace period applies to health checks after launch. A warm pool is for faster scale-out. Scale-in protection would keep instances that the group wants to remove.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0644",
+  "domain": 3,
+  "topic": "elb",
+  "question": "A trading application on EC2 takes 12 minutes to boot because it loads large reference data into memory. During sudden market spikes, new instances from the Auto Scaling group arrive too late. The company wants new capacity to be ready as quickly as possible while paying as little as possible for capacity that is waiting. What should a solutions architect do?",
+  "options": [
+   "Add a warm pool of pre-initialized instances in the Stopped state to the Auto Scaling group",
+   "Raise the minimum capacity of the group so that extra instances always run in service",
+   "Use a larger instance type so that the application loads its reference data faster",
+   "Replace target tracking with step scaling that adds more instances for each alarm"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A warm pool keeps instances that have already run their initialization; in the Stopped state you pay only for their EBS volumes, and they enter service much faster than new instances. A higher minimum pays for running instances all the time. A larger instance or step scaling does not remove the 12-minute initialization.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "fastest"
+ },
+ {
+  "id": "q-0645",
+  "domain": 3,
+  "topic": "elb",
+  "question": "An Application Load Balancer listener has these rules: priority 1 forwards path /api/* to target group TG-A; priority 2 forwards path /api/v2/* to target group TG-B; the default action forwards to TG-C. The team expected requests to /api/v2/orders to reach TG-B, but they reach TG-A. What should the team change?",
+  "options": [
+   "Give the /api/v2/* rule a lower priority number than the /api/* rule",
+   "Move the /api/v2/* path condition into the default action of the listener",
+   "Enable sticky sessions on TG-B so that requests for v2 stay on that group",
+   "Add a host header condition with the API domain to the /api/v2/* rule"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Listener rules are evaluated in priority order, from the lowest value to the highest, and the first matching rule is applied. /api/v2/orders matches /api/* first, so the more specific rule needs the lower priority number. The default action has no conditions. Stickiness and an extra host condition do not change the evaluation order.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0646",
+  "domain": 1,
+  "topic": "elb",
+  "question": "A payment gateway receives TCP connections from banks whose firewalls allow outbound traffic only to a fixed list of IP addresses. The service runs on EC2 instances in two Availability Zones, and the banks also need the original client IP address to reach the instances for auditing. Which load balancer setup meets these requirements?",
+  "options": [
+   "A Network Load Balancer with an Elastic IP address in each Availability Zone and instance targets",
+   "An Application Load Balancer with the X-Forwarded-For header and a static DNS name for the banks",
+   "A Gateway Load Balancer in front of the instances with GENEVE encapsulation of the client traffic",
+   "An Application Load Balancer behind Amazon CloudFront with the CloudFront IP ranges for the banks"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An internet-facing Network Load Balancer can have one Elastic IP address per AZ, so the banks can allow-list fixed IPs, and it handles TCP while preserving the client IP for instance targets. ALB IP addresses change and it works at layer 7. A Gateway Load Balancer is for inline appliances. CloudFront IP ranges are large and change over time.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/create-network-load-balancer.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0647",
+  "domain": 2,
+  "topic": "ec2",
+  "question": "A company runs 15 critical EC2 instances that must not share underlying hardware, so that a single hardware failure affects at most one instance. The company plans to use a spread placement group across Availability Zones in a Region that has three Availability Zones. What is the configuration that allows all 15 instances to run?",
+  "options": [
+   "Spread the instances over the three Availability Zones, with at most seven running instances per AZ",
+   "Put all 15 instances in one Availability Zone because a spread group has no instance limit",
+   "Use a cluster placement group in each Availability Zone with five instances per group",
+   "Use a partition placement group with 15 partitions in a single Availability Zone"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A spread placement group can have at most seven running instances per Availability Zone per group, each on distinct racks, so 15 instances need at least three AZs (7 + 7 + 1 or 5 + 5 + 5). A cluster group packs instances together. A partition group allows at most seven partitions per AZ, and instances in one partition can share hardware.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0648",
+  "domain": 3,
+  "topic": "ec2",
+  "question": "A video encoding fleet on EC2 moves large files between instances and Amazon S3, and network throughput is now the bottleneck. The instances use a current-generation Nitro instance type. The team wants the best performance for network throughput and packets per second without changing the application. What should the team do?",
+  "options": [
+   "Enable enhanced networking with ENA on a network-optimized instance size",
+   "Attach several secondary elastic network interfaces to each instance to multiply the bandwidth",
+   "Move the instances into a spread placement group so that they run on separate racks",
+   "Use AWS Global Accelerator between the instances and Amazon S3 for the transfers"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Enhanced networking with ENA provides higher bandwidth, higher packets per second and lower latency on supported instance types, and bandwidth grows with instance size and network-optimized families. Extra ENIs do not add bandwidth beyond the instance limit. A spread placement group is about fault isolation. Global Accelerator is for internet clients, not instance-to-S3 traffic.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html",
+   "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "performance"
+ },
+ {
+  "id": "q-0649",
+  "domain": 3,
+  "topic": "cont",
+  "question": "A company runs an Amazon ECS service on an EC2-backed cluster. During traffic peaks, the tasks reach high CPU and the service does not add tasks; when tasks are added manually, they stay pending because the cluster has no free instances. The company wants both the tasks and the instances to scale automatically. Which combination of steps should be taken? (Choose two.)",
+  "options": [
+   "Configure ECS service auto scaling with target tracking on the average CPU of the service",
+   "Use a capacity provider with managed scaling for the Auto Scaling group of the cluster",
+   "Increase the CPU and memory reservations in the task definition of the service",
+   "Create a CloudWatch dashboard that shows the CPU and memory of every task",
+   "Set the desired count of the service to the maximum expected during peaks"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Service auto scaling (Application Auto Scaling) changes the desired count of tasks, for example with target tracking on ECSServiceAverageCPUUtilization. A capacity provider with managed scaling adjusts the Auto Scaling group so that pending tasks get instances. Bigger reservations need even more capacity. A dashboard only shows metrics. A fixed desired count wastes capacity off-peak.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html",
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0650",
+  "domain": 1,
+  "topic": "cont",
+  "question": "Pods of a microservice on an Amazon EKS cluster must read objects from one Amazon S3 bucket. Today the worker node IAM role has S3 read access, so every pod on those nodes can read the bucket. The security team wants only the pods of this microservice to get access, with temporary credentials and no keys in the containers. Which solution is the MOST secure?",
+  "options": [
+   "Use EKS Pod Identity to associate an IAM role with the service account of the microservice",
+   "Keep the node role and add a bucket policy that allows only the private IP range of the pods",
+   "Store an IAM user's access keys in a Kubernetes secret mounted only into the microservice pods",
+   "Run the microservice on dedicated nodes whose IAM role is the only one with S3 read access"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "EKS Pod Identity (or IAM roles for service accounts) gives the pods of a Kubernetes service account temporary credentials for a specific IAM role, so only those pods can read the bucket. A bucket policy on private IP ranges does not work like this and pod IPs change. Access keys in a secret are long-term credentials. Dedicated nodes still give access to any pod scheduled on them.",
+  "refs": [
+   "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "secure"
+ },
+ {
+  "id": "q-0651",
+  "domain": 2,
+  "topic": "cont",
+  "question": "A company deploys a containerized service in two AWS Regions for disaster recovery. Images are built in us-east-1 and stored in Amazon ECR. During a recent us-east-1 incident, deployments in the second Region failed because they could not pull the images. The company wants the service to be highly available across Regions with the least manual work. What should a solutions architect do?",
+  "options": [
+   "Configure ECR cross-Region replication to the second Region and pull images from the local registry",
+   "Make the ECR repository public so that the second Region can pull images over the internet",
+   "Build the images again in the second Region with the same pipeline during an incident",
+   "Copy the image layers to an S3 bucket with Cross-Region Replication and load them at startup"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ECR replication copies images to registries in other Regions (and accounts) automatically, so each Region pulls from its own registry even if the source Region is impaired. A public repository is still hosted in us-east-1. Rebuilding during an incident is slow and manual. Storing layers in S3 needs custom loading.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available"
+ },
+ {
+  "id": "q-0652",
+  "domain": 4,
+  "topic": "cont",
+  "question": "An Amazon ECS service on AWS Fargate runs 20 tasks for a queue-processing workload that tolerates interruptions. The team wants to keep at least 4 tasks on regular Fargate and run the rest on Fargate Spot to lower costs. Which capacity provider strategy is the MOST cost-effective that meets this requirement?",
+  "options": [
+   "FARGATE with base 4 and weight 0, plus FARGATE_SPOT with weight 1",
+   "FARGATE with weight 1 and FARGATE_SPOT with weight 1, with no base value",
+   "FARGATE_SPOT with base 4 and weight 1, plus FARGATE with weight 0",
+   "FARGATE with base 20 and weight 1, plus FARGATE_SPOT with weight 4"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "In a capacity provider strategy, base is the minimum number of tasks placed on a provider and weight splits the remaining tasks. Base 4 on FARGATE keeps 4 regular tasks; weight 0 on FARGATE and weight 1 on FARGATE_SPOT send the other 16 tasks to Spot. Equal weights send half to regular Fargate. A base on Spot puts the guaranteed tasks on interruptible capacity. Base 20 on FARGATE uses no Spot.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0653",
+  "domain": 4,
+  "topic": "ec2",
+  "question": "A company is migrating 40 Windows Server workloads from its data center to Amazon EC2. It has no Windows Server licenses with Software Assurance or License Mobility, and the servers run around the clock for at least three years. The company wants the MOST cost-effective licensing and purchasing approach. Which combination of choices meets these requirements? (Choose two.)",
+  "options": [
+   "Use EC2 instances with Windows Server license included in the hourly price",
+   "Buy a three-year Compute Savings Plan for the steady usage of the instances",
+   "Bring the existing licenses to shared-tenancy instances without Dedicated Hosts",
+   "Run the workloads on Spot Instances because they run around the clock",
+   "Buy Dedicated Hosts to bring licenses the company does not own"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Without eligible licenses the company uses license-included Windows instances, where the license cost is part of the price. For steady 24/7 use over three years, a three-year Compute Savings Plan gives the largest discount while keeping flexibility. Licenses without License Mobility cannot be used on shared tenancy, and Dedicated Hosts do not provide licenses. Spot can be interrupted at any time.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html",
+   "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0654",
+  "domain": 3,
+  "topic": "cont",
+  "question": "A company runs 30 microservices on a self-managed Kubernetes cluster in its data center, deployed with Helm charts and kubectl. It wants to move them to AWS with the least operational overhead for the control plane and worker nodes, while keeping its Kubernetes manifests and tooling unchanged. What should a solutions architect recommend?",
+  "options": [
+   "Amazon EKS with Fargate profiles for the workloads, reusing the existing manifests and Helm charts",
+   "Amazon ECS on Fargate, after converting each Kubernetes manifest into an ECS task definition",
+   "A self-managed Kubernetes cluster on EC2 instances created with the same installation scripts",
+   "AWS Elastic Beanstalk with the Docker platform, one environment for each microservice"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EKS runs a managed, upstream-compatible Kubernetes control plane, so existing manifests, Helm charts and kubectl keep working; Fargate profiles remove the worker nodes to manage. ECS and Elastic Beanstalk require rewriting the deployment definitions. A self-managed cluster on EC2 keeps all the operational work.",
+  "refs": [
+   "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html",
+   "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "overhead"
  }
 ]
