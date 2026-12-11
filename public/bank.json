@@ -15486,5 +15486,418 @@
   "updated": "2026-12-12",
   "kind": "qualifier",
   "qual": "available"
+ },
+ {
+  "id": "q-0689",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A role used by a reporting job has this IAM policy: one statement allows s3:ListBucket on arn:aws:s3:::reports, and a second statement allows s3:GetObject on arn:aws:s3:::reports. The job can list the objects in the bucket but every download fails with AccessDenied. There is no bucket policy. What is the cause?",
+  "options": [
+   "s3:GetObject must name the object ARN arn:aws:s3:::reports/*",
+   "s3:ListBucket must also be granted on every object in the bucket so that downloads succeed",
+   "The role needs s3:GetBucketLocation before it can read any object from the bucket",
+   "A bucket policy is mandatory for roles, so the role cannot read objects without one"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "s3:ListBucket applies to the bucket resource (arn:aws:s3:::reports), while s3:GetObject applies to object resources, which need the object ARN such as arn:aws:s3:::reports/*. With only the bucket ARN, the GetObject statement never matches an object. ListBucket on objects is meaningless, GetBucketLocation is not required to read objects, and a bucket policy is not required when an identity policy allows the action in the same account.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0690",
+  "domain": 1,
+  "topic": "sgnacl",
+  "question": "A three-tier application uses these security group rules: the web security group allows inbound TCP 443 from 0.0.0.0/0; the app security group allows inbound TCP 8080 from the web security group; the database security group allows inbound TCP 3306 from the app security group. All groups keep the default outbound rule. Which statements are correct? (Choose two.)",
+  "options": [
+   "Only instances in the web security group can reach the app tier on port 8080",
+   "Responses from the database to the app tier are allowed without any extra rule",
+   "The database needs an outbound rule to the app security group so responses can return",
+   "Instances in the web tier can open connections directly to the database on port 3306",
+   "Changing a web instance's IP address requires an update of the app security group rule"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "A rule that references a security group allows traffic from any network interface that has that group, whatever its IP address. Security groups are stateful, so responses to allowed inbound connections are allowed automatically. The database allows 3306 only from the app group, so web instances cannot connect directly. No rule change is needed when IP addresses change.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0691",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A compliance rule says every object uploaded to a bucket must be encrypted with SSE-KMS using one specific customer managed key, and uploads that try to use any other KMS key must be rejected. Applications sometimes upload without encryption headers, and the team can change the bucket settings and the bucket policy. Which combination of configurations meets these requirements? (Choose two.)",
+  "options": [
+   "Set default bucket encryption to SSE-KMS with the required key",
+   "Add a bucket policy that denies PutObject naming another KMS key",
+   "Enable S3 Object Lock in governance mode on the bucket",
+   "Turn on S3 Versioning so that unencrypted versions are kept",
+   "Require MFA in the bucket policy for every PutObject call to the bucket"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Default bucket encryption applies SSE-KMS with the chosen key to uploads that do not specify encryption. A bucket policy with a Deny on s3:PutObject when the s3:x-amz-server-side-encryption-aws-kms-key-id condition key names a different key rejects uploads that request another key. Object Lock, Versioning and MFA conditions do not control the encryption key.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0692",
+  "domain": 2,
+  "topic": "conn",
+  "question": "A team tries to create a VPC peering connection between VPC A with CIDR 10.0.0.0/16 and VPC B with CIDR 10.0.128.0/17 in the same account, so that applications can call each other privately. The request cannot be completed. What is the reason?",
+  "options": [
+   "The CIDR blocks overlap, and VPC peering requires non-overlapping CIDRs",
+   "Peering needs both VPCs to use the same /16 size, so VPC B must be resized first",
+   "VPC peering works only across accounts, so both VPCs cannot be in one account",
+   "Peering requires an internet gateway attached to each of the two VPCs first"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "10.0.128.0/17 is inside 10.0.0.0/16, so the address ranges overlap; you cannot create a VPC peering connection between VPCs with matching or overlapping IPv4 CIDR blocks. Peering does not require equal sizes, works within one account, and does not need internet gateways.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0693",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A Route 53 hosted zone has three weighted records for api.example.com that point to three Regions: us-east-1 with weight 70, eu-west-1 with weight 30, and ap-south-1 with weight 0. Health checks are associated with all records and all endpoints are healthy. Which statements describe how Route 53 answers queries? (Choose two.)",
+  "options": [
+   "About 70% of answers return us-east-1 and about 30% return eu-west-1",
+   "ap-south-1 gets no traffic unless the other records are unhealthy or weighted 0",
+   "Each Region gets one third of the queries because all endpoints are healthy",
+   "ap-south-1 gets all traffic, because a weight of 0 marks a primary record",
+   "Route 53 sends each user to the Region with the lowest latency for that user"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "With weighted routing, each record gets a share equal to its weight divided by the sum of weights (70/100 and 30/100). A record with weight 0 receives no traffic unless all records in the group have weight 0 or the nonzero records are unhealthy. Weighted routing does not split equally or route by latency.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0694",
+  "domain": 2,
+  "topic": "ddb",
+  "question": "A DynamoDB table stores user sessions with Time to Live enabled on the attribute expiresAt. Developers store expiresAt as an ISO 8601 string such as 2026-12-31T10:00:00Z, and expired sessions are never deleted. What must the developers change? (Choose two.)",
+  "options": [
+   "Store expiresAt as a Number in Unix epoch time in seconds",
+   "Expect deletion to happen in the background, not exactly at expiry",
+   "Change the table to provisioned capacity so TTL deletions can run",
+   "Add a global secondary index on expiresAt to trigger the deletions",
+   "Enable DynamoDB Streams, because TTL only works when a stream exists"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "TTL deletes an item only if the TTL attribute is a Number holding a Unix epoch time in seconds; other types are ignored. Deletion is a background process and typically happens within a few days after expiry, so applications should filter expired items in queries. Capacity mode, indexes and Streams are not requirements for TTL.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0695",
+  "domain": 3,
+  "topic": "data",
+  "question": "A telemetry pipeline writes to an Amazon Kinesis data stream in provisioned mode. Producers send 5 MB per second in total, as 4,000 records per second, and the team wants no write throttling at the current rate. What is the minimum number of shards the stream needs?",
+  "options": [
+   "5 shards, because each shard accepts up to 1 MB/s or 1,000 records/s",
+   "4 shards, because each shard accepts 1,000 records per second of any size",
+   "3 shards, because each shard accepts up to 2 MB per second for writes",
+   "1 shard, because Kinesis scales writes automatically in provisioned mode"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "In provisioned mode each shard supports writes of up to 1 MB per second or 1,000 records per second, whichever limit is reached first. 5 MB/s needs 5 shards and 4,000 records/s needs 4, so the minimum is 5. Reads are 2 MB/s per shard. Provisioned mode does not scale shards automatically (on-demand mode does).",
+  "refs": [
+   "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0696",
+  "domain": 1,
+  "topic": "ec2",
+  "question": "A penetration test found that a web application on EC2 has a server-side request forgery (SSRF) flaw that could be used to read the instance metadata service and steal the instance role's credentials. The team is fixing the code but wants defense in depth on the instances. Which combination of measures reduces the risk? (Choose three.)",
+  "options": [
+   "Require IMDSv2 (session tokens) on the instances",
+   "Set the metadata response hop limit to 1",
+   "Give the instance role only the permissions it needs",
+   "Put long-term access keys in user data instead of a role",
+   "Turn off the instance metadata service and keep the role",
+   "Allow the metadata address in the security group only"
+  ],
+  "answers": [
+   0,
+   1,
+   2
+  ],
+  "explanation": "IMDSv2 requires a session token obtained with a PUT request, which most SSRF flaws cannot perform; a hop limit of 1 stops the token from being used beyond the instance; a least-privilege role limits what stolen credentials can do. Keys in user data are readable from metadata and are long-term. Turning off IMDS removes the role credentials the application needs. Security groups do not filter the link-local metadata address.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+   "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0697",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company's development and test environments run 60 EC2 instances with gp2 volumes. The instances are used only during working hours on weekdays, and a review found many EBS volumes that are no longer attached to any instance. Which combination of actions will reduce costs the MOST without affecting the developers? (Choose three.)",
+  "options": [
+   "Stop the instances outside working hours with a schedule",
+   "Migrate the gp2 volumes to gp3 with equivalent performance",
+   "Delete the EBS volumes that are no longer attached",
+   "Buy three-year Standard Reserved Instances for every instance",
+   "Change all development volumes to io2 Block Express volumes",
+   "Enable detailed monitoring so that idle time can be measured"
+  ],
+  "answers": [
+   0,
+   1,
+   2
+  ],
+  "explanation": "Stopping instances outside working hours removes most compute hours (EBS storage is still billed); gp3 costs less per GB than gp2 and can match its performance; unattached volumes are billed until they are deleted. Reserved Instances for instances that run about a quarter of the time waste the commitment. io2 is more expensive. Detailed monitoring adds cost.",
+  "refs": [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+   "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0698",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A document conversion service runs on one EC2 instance that receives jobs through an HTTP endpoint. When the instance fails, jobs are lost, and during peaks jobs time out. The company wants the service to be highly available and to absorb peaks without losing jobs. Which combination of changes meets these requirements? (Choose two.)",
+  "options": [
+   "Send the jobs to an Amazon SQS queue instead of the instance",
+   "Process the queue with an Auto Scaling group spread over AZs",
+   "Move the instance to a larger type and add more EBS IOPS",
+   "Store the jobs on the instance store of the converter",
+   "Use a cluster placement group for the converter instance"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "An SQS queue stores jobs redundantly across Availability Zones until they are processed, so jobs are not lost when a worker fails and peaks are buffered. Workers in an Auto Scaling group across AZs replace failed instances and can scale on queue depth. A larger single instance is still a single point of failure. Instance store is lost with the instance. A cluster placement group stays in one AZ.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available"
+ },
+ {
+  "id": "q-0699",
+  "domain": 4,
+  "topic": "data",
+  "question": "A small finance team runs complex SQL reports against a 2 TB data warehouse a few times a week, usually for less than an hour each time. Today a provisioned Amazon Redshift cluster runs all month. The team wants the MOST cost-effective option that keeps Redshift SQL and its BI tools working.",
+  "options": [
+   "Amazon Redshift Serverless, billed for capacity only while queries run",
+   "A larger provisioned Redshift cluster with concurrency scaling turned on",
+   "Amazon RDS for PostgreSQL on a Reserved Instance with the same schema",
+   "Amazon EMR with a Hive warehouse that runs on a long-running cluster"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Redshift Serverless charges for the compute capacity (RPU-hours) used while queries run, so sporadic workloads stop paying for an idle cluster, and it keeps Redshift SQL and BI integrations. A larger cluster costs more. RDS PostgreSQL is not a columnar warehouse. A long-running EMR cluster also pays when idle and changes the SQL engine.",
+  "refs": [
+   "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
+ },
+ {
+  "id": "q-0700",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A company stores 800 TB of research data in S3 Intelligent-Tiering. Some datasets are not read for many months, and when they are, the researchers can wait several hours. The company wants Intelligent-Tiering to move this data into its lowest-cost tiers automatically. What should a solutions architect do?",
+  "options": [
+   "Activate the Archive Access and Deep Archive Access tiers in the bucket's Intelligent-Tiering configuration",
+   "Nothing, because Intelligent-Tiering already moves objects to Deep Archive Access after 90 days by default",
+   "Add a lifecycle rule that transitions the objects from Intelligent-Tiering to S3 Standard-IA after 30 days",
+   "Change the objects to S3 One Zone-IA so that Intelligent-Tiering can archive them automatically"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Intelligent-Tiering moves objects automatically between Frequent, Infrequent and Archive Instant Access tiers; the asynchronous Archive Access and Deep Archive Access tiers are optional and must be activated in an Intelligent-Tiering archive configuration, after which objects not accessed for the configured days move there. They are not used by default. Moving to Standard-IA or One Zone-IA does not use the archive tiers.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0701",
+  "domain": 2,
+  "topic": "db",
+  "question": "A DBA needs to change max_connections and a static parameter on an Amazon RDS for MySQL instance that uses the default DB parameter group. The change must survive future restarts. Which statements are correct? (Choose two.)",
+  "options": [
+   "A custom parameter group must be created, because the default one cannot be modified",
+   "Changes to static parameters take effect only after the DB instance is rebooted",
+   "Parameter changes are applied by editing the my.cnf file over SSH on the host",
+   "Static parameters apply immediately once the parameter group is saved",
+   "The parameter group can be changed only when the instance is created"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Default DB parameter groups cannot be modified, so you create a custom parameter group, change the parameters and associate it with the instance. Dynamic parameters can apply immediately, but static parameters require a reboot (the instance shows pending-reboot). RDS gives no SSH access to the host, and the parameter group of an existing instance can be changed.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0702",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A target group of an Application Load Balancer uses a health check interval of 30 seconds and a healthy threshold of 5. A newly registered instance passes every health check. After how long, at the earliest, does the ALB start sending traffic to it?",
+  "options": [
+   "About 150 seconds, after 5 consecutive successful checks",
+   "About 30 seconds, after the first successful health check",
+   "About 5 seconds, because the threshold is in seconds",
+   "Immediately, because new targets are healthy by default"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A target becomes healthy after the number of consecutive successful health checks set by the healthy threshold; with a 30-second interval and a threshold of 5 this takes about 150 seconds. The threshold is a count, not seconds, and targets start in the initial state until they pass the checks.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none"
+ },
+ {
+  "id": "q-0703",
+  "domain": 1,
+  "topic": "mon",
+  "question": "Auditors require proof that CloudTrail log files in the central logging bucket have not been modified or deleted after delivery, even by administrators of the logging account. Which combination of measures meets this requirement? (Choose two.)",
+  "options": [
+   "Enable CloudTrail log file integrity validation",
+   "Use S3 Object Lock in compliance mode on the bucket",
+   "Turn on CloudTrail Insights events for all trails",
+   "Encrypt the log files with SSE-S3 instead of KMS",
+   "Send the trail to CloudWatch Logs for alarms"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Log file integrity validation creates signed digest files that let you prove whether delivered log files were modified or deleted. S3 Object Lock in compliance mode prevents anyone, including the root user, from deleting or overwriting locked objects during the retention period. Insights events detect unusual activity. The encryption type does not prevent deletion. CloudWatch Logs alarms do not protect the files in S3.",
+  "refs": [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0704",
+  "domain": 3,
+  "topic": "msg",
+  "question": "An order service must process messages in order per customer with exactly-once processing, but a single SQS FIFO queue now limits throughput during sales. Most orders come from many different customers. Which combination of changes increases throughput while keeping the per-customer ordering? (Choose two.)",
+  "options": [
+   "Use the customer ID as the message group ID",
+   "Enable high throughput mode for the FIFO queue",
+   "Switch the queue to an SQS standard queue with retries",
+   "Use one message group ID for all orders to keep them in order",
+   "Increase the visibility timeout of the queue to 12 hours"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "FIFO ordering applies within a message group, so using the customer ID as the group ID keeps per-customer order while allowing parallel processing across customers; high throughput mode raises the FIFO throughput limits when messages are spread across many message groups. A standard queue loses ordering and exactly-once processing. A single group serializes everything. The visibility timeout does not raise throughput.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none"
+ },
+ {
+  "id": "q-0705",
+  "domain": 4,
+  "topic": "ddb",
+  "question": "A company has two large DynamoDB tables in on-demand mode. The orders table has steady, predictable traffic all day. The archive table stores old orders that are rarely read, and storage is most of its cost. Which combination of changes is the MOST cost-effective? (Choose two.)",
+  "options": [
+   "Switch the orders table to provisioned capacity with auto scaling",
+   "Change the archive table to the DynamoDB Standard-IA table class",
+   "Add a DAX cluster in front of the archive table to reduce reads",
+   "Enable global tables for both tables to spread the load",
+   "Switch the archive table to provisioned capacity with high reserved reads"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "For steady, predictable traffic, provisioned capacity with auto scaling costs less than on-demand. The Standard-IA table class lowers storage cost for tables that are stored long-term and read rarely, where storage dominates. DAX adds cost and does not lower storage. Global tables replicate and add cost. Reserving reads for a rarely read table wastes capacity.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost"
  }
 ]

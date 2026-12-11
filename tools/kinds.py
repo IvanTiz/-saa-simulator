@@ -38,7 +38,7 @@ CONFIG_RE = re.compile(
     r"|lifecycle (rule|policy|configuration)|parameter group|condition key|aws:[A-Za-z]+|\brule number|ephemeral port"
     r"|resource-based policy|identity-based policy|policy (below|above|that (allows|denies|grants))|following (policy|rule|configuration)"
     r"|\bpriority \d+|\b(base|weight) \d+|capacity provider strategy|evaluation periods|datapoints to alarm|event pattern"
-    r"|Cache-Control|max-age|\bTTL\b|appliance mode", re.I)
+    r"|Cache-Control|max-age|\bTTL\b|Time to Live|appliance mode|health check interval|healthy threshold", re.I)
 # Troubleshooting = an observed malfunction to explain or fix (not a requirement such as "if an AZ fails").
 TROUBLE_RE = re.compile(
     r"\b(cannot|can't|unable to|not (working|able to|reachable|receiving|loading|accessible)|(is|are) denied|access denied"

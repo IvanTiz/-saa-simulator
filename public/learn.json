@@ -7816,6 +7816,561 @@
    "gl": [
     "directory-service"
    ]
+  },
+  "q-0689": {
+   "simple": "In S3 il **bucket** e gli **oggetti** hanno ARN diversi: ListBucket va sul bucket (`arn:aws:s3:::reports`), GetObject sugli oggetti (`arn:aws:s3:::reports/*`). Con l'ARN del bucket, il permesso di lettura non tocca nessun file.",
+   "kw": [
+    {
+     "t": "s3:ListBucket",
+     "m": "azione sul bucket"
+    },
+    {
+     "t": "s3:GetObject on arn:aws:s3:::reports",
+     "m": "ARN sbagliato per gli oggetti"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "nessuna regola corrisponde"
+    }
+   ],
+   "req": "Capire perché il ruolo elenca gli oggetti ma non riesce a scaricarli.",
+   "why": "GetObject agisce sugli oggetti: la risorsa deve essere `arn:aws:s3:::reports/*`.",
+   "no": {
+    "1": "ListBucket sugli oggetti non ha senso: confonde **bucket** con **oggetti**.",
+    "2": "GetBucketLocation non serve per leggere: confonde **azione accessoria** con **causa**.",
+    "3": "Nello stesso account basta la policy di identità: confonde **resource policy** con **obbligatoria**."
+   },
+   "rule": "S3 permissions: bucket actions on arn:aws:s3:::bucket, object actions on arn:aws:s3:::bucket/*.",
+   "h": "855dda5a",
+   "updated": "2026-12-11",
+   "gl": [
+    "iam",
+    "s3"
+   ]
+  },
+  "q-0690": {
+   "simple": "Un security group che cita un altro security group vuol dire \"lascia entrare chi porta quel badge\", qualunque IP abbia. Ed essendo **stateful**, le risposte passano sempre da sole.",
+   "kw": [
+    {
+     "t": "from the web security group",
+     "m": "riferimento a un SG"
+    },
+    {
+     "t": "default outbound rule",
+     "m": "uscita aperta"
+    },
+    {
+     "t": "inbound TCP 3306 from the app security group",
+     "m": "solo l'app tier"
+    }
+   ],
+   "req": "Leggere tre regole di security group e scegliere le due affermazioni vere.",
+   "why": "Il riferimento al SG del web tier ammette solo quelle istanze; i security group sono stateful e le risposte passano.",
+   "no": {
+    "2": "I security group sono stateful: confonde **SG** con **NACL**.",
+    "3": "Il database accetta 3306 solo dal SG dell'app: confonde **tier vicini** con **tutti i tier**.",
+    "4": "Il riferimento al SG segue le istanze, non gli IP: confonde **gruppo** con **indirizzo**."
+   },
+   "rule": "SG referencing another SG → any ENI with that group, any IP; SGs are stateful.",
+   "h": "9a45a3cf",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0691": {
+   "simple": "Due regole insieme: la **cifratura di default** mette la chiave giusta a chi non dice nulla, e la **bucket policy** rifiuta chi chiede esplicitamente una chiave diversa.",
+   "kw": [
+    {
+     "t": "one specific customer managed key",
+     "m": "chiave obbligatoria"
+    },
+    {
+     "t": "without encryption headers",
+     "m": "default encryption"
+    },
+    {
+     "t": "any other KMS key must be rejected",
+     "m": "Deny nella bucket policy"
+    }
+   ],
+   "req": "Ogni upload cifrato con una sola chiave KMS e rifiuto delle altre chiavi.",
+   "why": "La default encryption SSE-KMS copre gli upload senza intestazioni; la bucket policy nega quelli con un'altra chiave.",
+   "no": {
+    "2": "Object Lock blocca cancellazioni, non sceglie la chiave: confonde **immutabilità** con **cifratura**.",
+    "3": "Il versioning conserva versioni, non cifra: confonde **storico** con **chiave**.",
+    "4": "L'MFA non controlla la chiave usata: confonde **identità** con **cifratura**."
+   },
+   "rule": "Enforce one KMS key on S3 → default SSE-KMS with that key + bucket policy denying other key IDs.",
+   "h": "27dd24ce",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ]
+  },
+  "q-0692": {
+   "simple": "10.0.128.0/17 sta **dentro** 10.0.0.0/16: due reti con indirizzi sovrapposti non si possono collegare con il peering, perché il traffico non saprebbe da che parte andare.",
+   "kw": [
+    {
+     "t": "10.0.0.0/16",
+     "m": "VPC A: 10.0.0.0–10.0.255.255"
+    },
+    {
+     "t": "10.0.128.0/17",
+     "m": "VPC B: dentro VPC A"
+    },
+    {
+     "t": "VPC peering connection",
+     "m": "richiede CIDR non sovrapposti"
+    }
+   ],
+   "req": "Capire perché il peering tra le due VPC non si può creare.",
+   "why": "I CIDR si sovrappongono e il peering richiede intervalli IPv4 distinti.",
+   "no": {
+    "1": "Le dimensioni possono essere diverse: confonde **uguali** con **distinti**.",
+    "2": "Il peering funziona anche nello stesso account: confonde **cross-account** con **obbligatorio**.",
+    "3": "Il peering non usa internet gateway: confonde **pubblico** con **privato**."
+   },
+   "rule": "VPC peering → no overlapping CIDR blocks (use PrivateLink or re-addressing otherwise).",
+   "h": "c47bb747",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ]
+  },
+  "q-0693": {
+   "simple": "Con il routing **weighted** ogni record riceve peso/somma dei pesi: 70 e 30 su 100. Il record con peso **0** resta a riposo, come riserva, finché gli altri sono sani.",
+   "kw": [
+    {
+     "t": "weight 70",
+     "m": "70%"
+    },
+    {
+     "t": "weight 0",
+     "m": "nessun traffico in condizioni normali"
+    },
+    {
+     "t": "all endpoints are healthy",
+     "m": "nessun failover"
+    }
+   ],
+   "req": "Leggere i pesi e prevedere come Route 53 distribuisce le risposte.",
+   "why": "La quota è peso/somma dei pesi; un record a peso 0 non riceve traffico finché gli altri sono sani.",
+   "no": {
+    "2": "I pesi non sono uguali: confonde **sani** con **equamente divisi**.",
+    "3": "Peso 0 non significa primario: confonde **peso** con **failover**.",
+    "4": "Quello è il latency routing: confonde **weighted** con **latency**."
+   },
+   "rule": "Route 53 weighted: share = weight / sum of weights; weight 0 gets traffic only as a fallback.",
+   "h": "db9367ce",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ]
+  },
+  "q-0694": {
+   "simple": "Il TTL di DynamoDB legge solo un **numero**: i secondi dall'epoca Unix. Una data scritta come testo viene ignorata. E la cancellazione è un servizio di pulizia in background, non un timer al secondo.",
+   "kw": [
+    {
+     "t": "Time to Live",
+     "m": "TTL"
+    },
+    {
+     "t": "ISO 8601 string",
+     "m": "tipo sbagliato"
+    },
+    {
+     "t": "never deleted",
+     "m": "attributo ignorato"
+    }
+   ],
+   "req": "Far funzionare la scadenza automatica delle sessioni con il TTL.",
+   "why": "L'attributo TTL deve essere un Number in epoch seconds; la cancellazione è asincrona, di solito entro pochi giorni.",
+   "no": {
+    "2": "Il TTL funziona con qualsiasi modalità di capacità: confonde **capacità** con **scadenza**.",
+    "3": "Un indice non attiva le cancellazioni: confonde **query** con **pulizia**.",
+    "4": "Gli Streams non servono al TTL: confonde **eventi** con **requisito**."
+   },
+   "rule": "DynamoDB TTL → Number attribute in epoch seconds; deletion is asynchronous.",
+   "h": "980c3b3d",
+   "updated": "2026-12-11",
+   "gl": [
+    "dynamodb"
+   ]
+  },
+  "q-0695": {
+   "simple": "Ogni shard accetta in scrittura **1 MB/s oppure 1.000 record/s**, e vale il limite raggiunto prima. Fai i due conti e tieni il più grande: 5 MB/s → 5 shard, 4.000 record/s → 4 shard, quindi 5.",
+   "kw": [
+    {
+     "t": "provisioned mode",
+     "m": "shard gestiti da te"
+    },
+    {
+     "t": "5 MB per second",
+     "m": "limite in MB"
+    },
+    {
+     "t": "4,000 records per second",
+     "m": "limite in record"
+    }
+   ],
+   "req": "Calcolare il numero minimo di shard senza throttling in scrittura.",
+   "why": "Per shard: 1 MB/s o 1.000 record/s; servono max(5, 4) = 5 shard.",
+   "no": {
+    "1": "Conta anche il limite in MB: confonde **record** con **byte**.",
+    "2": "2 MB/s è il limite di lettura: confonde **lettura** con **scrittura**.",
+    "3": "In provisioned non scala da solo: confonde **provisioned** con **on-demand**."
+   },
+   "rule": "Kinesis shard writes: 1 MB/s or 1,000 records/s; shards = max of the two counts.",
+   "h": "71dcd2ef",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "kinesis-data-streams"
+   ]
+  },
+  "q-0696": {
+   "simple": "Tre difese: **IMDSv2** chiede un gettone ottenuto con una PUT (le SSRF di solito fanno solo GET), l'**hop limit 1** non lascia uscire il gettone dall'istanza, e un ruolo con **pochi permessi** limita i danni se le credenziali vengono rubate.",
+   "kw": [
+    {
+     "t": "server-side request forgery (SSRF)",
+     "m": "richieste forgiate dal server"
+    },
+    {
+     "t": "instance metadata service",
+     "m": "IMDS"
+    },
+    {
+     "t": "Choose three",
+     "m": "tre livelli di difesa"
+    }
+   ],
+   "req": "Difesa in profondità contro il furto delle credenziali del ruolo via SSRF.",
+   "why": "IMDSv2 obbligatorio, hop limit 1 e ruolo con privilegi minimi riducono il rischio.",
+   "no": {
+    "3": "Le chiavi nello user data si leggono dai metadati e sono a lungo termine: confonde **nascondere** con **proteggere**.",
+    "4": "Senza IMDS l'app perde le credenziali del ruolo: confonde **spegnere** con **proteggere**.",
+    "5": "I security group non filtrano l'indirizzo dei metadati: confonde **firewall** con **IMDS**."
+   },
+   "rule": "Protect EC2 role credentials from SSRF → IMDSv2 required + hop limit 1 + least-privilege role.",
+   "h": "90e5de73",
+   "updated": "2026-12-11",
+   "gl": [
+    "ec2",
+    "iam"
+   ]
+  },
+  "q-0697": {
+   "simple": "Tre sprechi da togliere: istanze accese di notte e nel weekend, dischi gp2 che con gp3 costano meno a parità di prestazioni, e volumi orfani che si pagano anche se nessuno li usa.",
+   "kw": [
+    {
+     "t": "only during working hours",
+     "m": "spegnere fuori orario"
+    },
+    {
+     "t": "gp2 volumes",
+     "m": "passare a gp3"
+    },
+    {
+     "t": "no longer attached",
+     "m": "volumi da cancellare"
+    }
+   ],
+   "req": "Le azioni che **reduce costs the MOST** senza disturbare gli sviluppatori.",
+   "why": "Spegnimento programmato, gp3 al posto di gp2 e cancellazione dei volumi non collegati.",
+   "no": {
+    "3": "RI triennali per istanze accese un quarto del tempo sprecano l'impegno: confonde **sconto** con **risparmio reale**.",
+    "4": "io2 costa di più: confonde **prestazioni** con **costo**.",
+    "5": "Il monitoring dettagliato aggiunge costo: confonde **misurare** con **risparmiare**."
+   },
+   "rule": "Dev/test cost → schedule stop/start, gp2→gp3, delete unattached EBS volumes.",
+   "h": "535a996d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ebs",
+    "ec2"
+   ]
+  },
+  "q-0698": {
+   "simple": "Metti una **coda** tra chi chiede e chi lavora: i lavori aspettano al sicuro in SQS, e un gruppo di worker in più AZ li prende quando può, crescendo nei picchi.",
+   "kw": [
+    {
+     "t": "jobs are lost",
+     "m": "manca un buffer durevole"
+    },
+    {
+     "t": "highly available",
+     "m": "worker in più AZ"
+    },
+    {
+     "t": "absorb peaks",
+     "m": "coda + scaling"
+    }
+   ],
+   "req": "Servizio **highly available** che assorbe i picchi senza perdere lavori.",
+   "why": "SQS conserva i lavori in modo ridondante; un Auto Scaling group su più AZ li elabora e sostituisce i worker guasti.",
+   "no": {
+    "2": "Un'istanza più grande resta un single point of failure: confonde **potenza** con **ridondanza**.",
+    "3": "L'instance store si perde con l'istanza: confonde **veloce** con **durevole**.",
+    "4": "Il cluster placement group sta in una AZ: confonde **latenza** con **disponibilità**."
+   },
+   "rule": "Lost jobs + peaks → SQS buffer + Auto Scaling workers across AZs.",
+   "h": "b3748aca",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "ec2-auto-scaling"
+   ]
+  },
+  "q-0699": {
+   "simple": "Un data warehouse usato poche ore a settimana non deve restare acceso tutto il mese: **Redshift Serverless** fa pagare la capacità solo mentre le query girano, con lo stesso SQL.",
+   "kw": [
+    {
+     "t": "a few times a week",
+     "m": "uso sporadico"
+    },
+    {
+     "t": "runs all month",
+     "m": "spreco da eliminare"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "pagamento a consumo"
+    }
+   ],
+   "req": "Data warehouse usato raramente: l'opzione **MOST** cost-effective con lo stesso SQL di Redshift.",
+   "why": "Redshift Serverless addebita le RPU-ora solo durante l'uso e mantiene SQL e integrazioni BI.",
+   "no": {
+    "1": "Un cluster più grande costa di più: confonde **prestazioni** con **risparmio**.",
+    "2": "RDS PostgreSQL non è un warehouse colonnare: confonde **database** con **analytics**.",
+    "3": "Un cluster EMR sempre acceso paga anche quando è inattivo: confonde **big data** con **a consumo**."
+   },
+   "rule": "Sporadic data warehouse queries → Amazon Redshift Serverless.",
+   "h": "7bde21f6",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-016"
+   ],
+   "gl": [
+    "redshift"
+   ]
+  },
+  "q-0700": {
+   "simple": "Intelligent-Tiering scende da solo fino all'archivio \"istantaneo\". I due piani più economici (**Archive Access** e **Deep Archive Access**) sono opzionali: vanno attivati, poi i dati non letti ci finiscono da soli.",
+   "kw": [
+    {
+     "t": "S3 Intelligent-Tiering",
+     "m": "spostamenti automatici"
+    },
+    {
+     "t": "wait several hours",
+     "m": "accesso asincrono accettato"
+    },
+    {
+     "t": "lowest-cost tiers",
+     "m": "piani d'archivio opzionali"
+    }
+   ],
+   "req": "Far arrivare in automatico i dati freddi ai piani più economici di Intelligent-Tiering.",
+   "why": "I piani Archive Access e Deep Archive Access si attivano nella configurazione di Intelligent-Tiering.",
+   "no": {
+    "1": "I piani d'archivio non sono attivi di default: confonde **automatico** con **attivato**.",
+    "2": "Standard-IA non è un piano d'archivio di Intelligent-Tiering: confonde **classe** con **piano**.",
+    "3": "One Zone-IA non archivia da sola: confonde **più economico** con **archivio**."
+   },
+   "rule": "Intelligent-Tiering archive tiers (Archive / Deep Archive Access) → opt in via configuration.",
+   "h": "a11f105a",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ]
+  },
+  "q-0701": {
+   "simple": "In RDS non si tocca il file di configurazione del server: si usa un **parameter group**. Quello di default è in sola lettura, quindi se ne crea uno proprio; i parametri **statici** valgono solo dopo un riavvio.",
+   "kw": [
+    {
+     "t": "default DB parameter group",
+     "m": "non modificabile"
+    },
+    {
+     "t": "static parameter",
+     "m": "serve un reboot"
+    },
+    {
+     "t": "survive future restarts",
+     "m": "parameter group personalizzato"
+    }
+   ],
+   "req": "Cambiare parametri di RDS MySQL in modo persistente: due affermazioni vere.",
+   "why": "Serve un parameter group personalizzato; i parametri statici si applicano dopo il riavvio.",
+   "no": {
+    "2": "RDS non dà accesso SSH all'host: confonde **self-managed** con **gestito**.",
+    "3": "I parametri statici richiedono reboot: confonde **statici** con **dinamici**.",
+    "4": "Il parameter group si può cambiare anche dopo: confonde **creazione** con **modifica**."
+   },
+   "rule": "RDS settings → custom DB parameter group; static parameters need a reboot.",
+   "h": "c7420046",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ]
+  },
+  "q-0702": {
+   "simple": "Il **healthy threshold** è un numero di controlli riusciti di fila, non un tempo. 5 controlli ogni 30 secondi fanno circa 150 secondi prima che l'istanza riceva traffico.",
+   "kw": [
+    {
+     "t": "health check interval of 30 seconds",
+     "m": "intervallo"
+    },
+    {
+     "t": "healthy threshold of 5",
+     "m": "5 controlli di fila"
+    },
+    {
+     "t": "newly registered instance",
+     "m": "stato initial"
+    }
+   ],
+   "req": "Calcolare dopo quanto una nuova istanza riceve traffico dall'ALB.",
+   "why": "Servono 5 controlli consecutivi a 30 secondi: circa 150 secondi.",
+   "no": {
+    "1": "Un controllo non basta con soglia 5: confonde **primo** con **consecutivi**.",
+    "2": "La soglia è un conteggio: confonde **numero** con **secondi**.",
+    "3": "I nuovi target partono in stato initial: confonde **registrato** con **sano**."
+   },
+   "rule": "Time to healthy ≈ healthy threshold × interval.",
+   "h": "cf6d2348",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ]
+  },
+  "q-0703": {
+   "simple": "Due cose diverse: **dimostrare** che un log non è stato toccato (file di digest firmati della validazione di integrità) e **impedire** che venga toccato (Object Lock in compliance, nemmeno l'amministratore può cancellare).",
+   "kw": [
+    {
+     "t": "have not been modified or deleted",
+     "m": "prova di integrità"
+    },
+    {
+     "t": "even by administrators",
+     "m": "Object Lock compliance"
+    },
+    {
+     "t": "central logging bucket",
+     "m": "bucket dei log"
+    }
+   ],
+   "req": "Provare e garantire che i log di CloudTrail non siano modificati o cancellati, anche dagli amministratori.",
+   "why": "La validazione di integrità dà la prova; Object Lock in compliance impedisce modifiche e cancellazioni.",
+   "no": {
+    "2": "Insights rileva attività insolite, non protegge i file: confonde **anomalie** con **integrità**.",
+    "3": "La cifratura non impedisce la cancellazione: confonde **riservatezza** con **immutabilità**.",
+    "4": "Gli allarmi non proteggono gli oggetti in S3: confonde **avviso** con **protezione**."
+   },
+   "rule": "Tamper-proof CloudTrail logs → log file integrity validation + S3 Object Lock (compliance).",
+   "h": "752d99b8",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "cloudtrail",
+    "s3"
+   ]
+  },
+  "q-0704": {
+   "simple": "In una coda FIFO l'ordine vale **dentro un message group**: usa un gruppo per cliente e i clienti diversi avanzano in parallelo. La **high throughput mode** alza i limiti quando i gruppi sono tanti.",
+   "kw": [
+    {
+     "t": "in order per customer",
+     "m": "message group per cliente"
+    },
+    {
+     "t": "exactly-once processing",
+     "m": "resta FIFO"
+    },
+    {
+     "t": "limits throughput",
+     "m": "high throughput mode"
+    }
+   ],
+   "req": "Più throughput mantenendo ordine ed exactly-once per cliente.",
+   "why": "Message group ID = cliente per il parallelismo e high throughput mode per alzare i limiti della FIFO.",
+   "no": {
+    "2": "La coda standard perde ordine ed exactly-once: confonde **veloce** con **ordinato**.",
+    "3": "Un solo gruppo serializza tutto: confonde **ordine globale** con **ordine per cliente**.",
+    "4": "La visibility timeout non aumenta il throughput: confonde **ritentare** con **parallelizzare**."
+   },
+   "rule": "SQS FIFO throughput → many message group IDs + high throughput mode.",
+   "h": "8a6f8e3d",
+   "updated": "2026-12-11",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ]
+  },
+  "q-0705": {
+   "simple": "Due tavoli, due rimedi: traffico costante → **provisioned con auto scaling** costa meno di on-demand; tabella che si legge poco ma pesa tanto → classe **Standard-IA**, che fa pagare meno lo storage.",
+   "kw": [
+    {
+     "t": "steady, predictable traffic",
+     "m": "provisioned + auto scaling"
+    },
+    {
+     "t": "rarely read",
+     "m": "Standard-IA table class"
+    },
+    {
+     "t": "storage is most of its cost",
+     "m": "risparmiare sullo storage"
+    }
+   ],
+   "req": "La combinazione **MOST** cost-effective per due tabelle con profili diversi.",
+   "why": "Provisioned con auto scaling per il traffico stabile e classe Standard-IA per la tabella d'archivio.",
+   "no": {
+    "2": "DAX aggiunge costo e non riduce lo storage: confonde **cache** con **risparmio**.",
+    "3": "Le global tables replicano e costano di più: confonde **distribuire** con **risparmiare**.",
+    "4": "Riservare letture per una tabella poco letta spreca capacità: confonde **provisioned** con **adatto**."
+   },
+   "rule": "DynamoDB cost: steady traffic → provisioned + auto scaling; cold big tables → Standard-IA table class.",
+   "h": "44b4d6f7",
+   "updated": "2026-12-11",
+   "gl": [
+    "dynamodb"
+   ]
   }
  },
  "glossary": {
