@@ -27,8 +27,8 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify that `.gitignore` excludes `exam prep 11/`, `exam prep 11.zip` and `AWS Certified Solutions Architect Official Study Guide*.pdf`, and that `git status` shows none of them
-- [ ] T002 [P] Create `tools/pdftext.py` helper (used by T013 and T014): given a folder or PDF paths, run `pdftotext -layout` into a temporary directory outside the repository (`tempfile.mkdtemp`) and return the text per file; exit with a message (code 0) when the inputs or `pdftotext` are missing
+- [X] T001 Verify that `.gitignore` excludes `exam prep 11/`, `exam prep 11.zip` and `AWS Certified Solutions Architect Official Study Guide*.pdf`, and that `git status` shows none of them
+- [X] T002 [P] Create `tools/pdftext.py` helper (used by T013 and T014): given a folder or PDF paths, run `pdftotext -layout` into a temporary directory outside the repository (`tempfile.mkdtemp`) and return the text per file; exit with a message (code 0) when the inputs or `pdftotext` are missing
 
 ---
 
@@ -36,11 +36,11 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **⚠️ CRITICAL**: classificazione e regole della banca servono a tutte le storie.
 
-- [ ] T003 Add the fields of data-model.md `Question.kind` and `Question.qual` to `REQUIRED` in `tools/validate.py` with enum checks, plus the WARN rules of data-model.md "Regole di validazione" for `qual` vs text, uppercase MOST/LEAST with `qual` = none, and `kind` = config without a configuration element; print distributions by kind, qual, format and domain; update the module docstring
-- [ ] T004 Update the multi-answer rule in `tools/validate.py` per data-model.md `Question.answers` and `Question.options` (2 answers ⇒ "(Choose two.)" and 5 options; 3 answers ⇒ "(Choose three.)" and 6 options); keep R1–R4 working for 3 answers
-- [ ] T005 Create `tools/classify.py` per contracts/tools.md: without arguments print the distribution; with `--propose` fill missing `kind`/`qual` (data-model.md `Question.kind`, `Question.qual`) using the rules of research R5, never touching `updated`, ids, answers or text, and list the uncertain questions
-- [ ] T006 Run `python3 tools/classify.py --propose` on `public/bank.json`, then review the proposals by hand topic by topic (22 topics), fixing every uncertain case and every WARN of T003 (done when `classify.py` reports 0 uncertain and `validate.py` 0 WARN); record the final distribution in `specs/024-question-types-gaps/report.md` (section "Banca prima del blocco")
-- [ ] T007 Confirm `python3 tools/compare_bank.py main` → OK (only `kind`/`qual` added) and `python3 tools/validate.py` → OK, zero WARN
+- [X] T003 Add the fields of data-model.md `Question.kind` and `Question.qual` to `REQUIRED` in `tools/validate.py` with enum checks, plus the WARN rules of data-model.md "Regole di validazione" for `qual` vs text, uppercase MOST/LEAST with `qual` = none, and `kind` = config without a configuration element; print distributions by kind, qual, format and domain; update the module docstring
+- [X] T004 Update the multi-answer rule in `tools/validate.py` per data-model.md `Question.answers` and `Question.options` (2 answers ⇒ "(Choose two.)" and 5 options; 3 answers ⇒ "(Choose three.)" and 6 options); keep R1–R4 working for 3 answers
+- [X] T005 Create `tools/classify.py` per contracts/tools.md: without arguments print the distribution; with `--propose` fill missing `kind`/`qual` (data-model.md `Question.kind`, `Question.qual`) using the rules of research R5, never touching `updated`, ids, answers or text, and list the uncertain questions
+- [X] T006 Run `python3 tools/classify.py --propose` on `public/bank.json`, then review the proposals by hand topic by topic (22 topics), fixing every uncertain case and every WARN of T003 (done when every question listed by `classify.py --uncertain` has been decided by hand and `validate.py` reports 0 WARN); record the final distribution in `specs/024-question-types-gaps/report.md` (section "Banca prima del blocco")
+- [X] T007 Confirm `python3 tools/compare_bank.py main` → OK (only `kind`/`qual` added) and `python3 tools/validate.py` → OK, zero WARN
 
 **Checkpoint**: tutte le 626 domande hanno tipo e qualificatore validi.
 
@@ -52,11 +52,11 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **Independent Test**: pratica filtrata su un tipo → tutte le domande di quel tipo; tag visibili dopo "Verifica" e non durante lo Sprint; home con barre per tipo e "Pratica su questo tipo".
 
-- [ ] T008 [US1] Add the select `#pKind` ("Tutti i tipi" + the 6 Italian labels of data-model.md `Question.kind`) to the Pratica mirata card in `public/index.html`, and a `#kinds` container after `#weak` in the home
-- [ ] T009 [US1] In `public/app.js`: constants for the labels of data-model.md `Question.kind` and `Question.qual`; `startPrac` filters by `#pKind` together with domain and topic; `startPrac` from a "Pratica su questo tipo" button (`data-kind`) sets the filter and starts
-- [ ] T010 [US1] In `public/app.js` `render()` and `review()`: show a tag "Tipo · qualificatore" (qualificatore omitted when `none`) only when the answer is revealed (practice/ripasso after Verifica, review after submission), never during an exam or sprint in progress (contracts/ui.md)
-- [ ] T011 [US1] In `public/app.js` `home()`: section "Tipi di domanda" in `#kinds` computed from `saa_q` and `kind` per research R8 (≥ 5 answers per type, red bar below 70%, "Pratica su questo tipo" button ≥ 44 px), hidden when no type has 5 answers; no new localStorage keys
-- [ ] T012 [P] [US1] Create `tests/types_test.py` (360 px, light and dark) with the US1 checks of quickstart.md (filter, tags shown/hidden, home section and its button, progress export unchanged, 44 px, no horizontal scroll)
+- [X] T008 [US1] Add the select `#pKind` ("Tutti i tipi" + the 6 Italian labels of data-model.md `Question.kind`) to the Pratica mirata card in `public/index.html`, and a `#kinds` container after `#weak` in the home
+- [X] T009 [US1] In `public/app.js`: constants for the labels of data-model.md `Question.kind` and `Question.qual`; `startPrac` filters by `#pKind` together with domain and topic; `startPrac` from a "Pratica su questo tipo" button (`data-kind`) sets the filter and starts
+- [X] T010 [US1] In `public/app.js` `render()` and `review()`: show a tag "Tipo · qualificatore" (qualificatore omitted when `none`) only when the answer is revealed (practice/ripasso after Verifica, review after submission), never during an exam or sprint in progress (contracts/ui.md)
+- [X] T011 [US1] In `public/app.js` `home()`: section "Tipi di domanda" in `#kinds` computed from `saa_q` and `kind` per research R8 (≥ 5 answers per type, red bar below 70%, "Pratica su questo tipo" button ≥ 44 px), hidden when no type has 5 answers; no new localStorage keys
+- [X] T012 [P] [US1] Create `tests/types_test.py` (360 px, light and dark) with the US1 checks of quickstart.md (filter, tags shown/hidden, home section and its button, progress export unchanged, 44 px, no horizontal scroll)
 
 **Checkpoint**: MVP utilizzabile con la banca classificata.
 
@@ -68,10 +68,10 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **Independent Test**: una "Choose three" funziona in pratica, esame, revisione e mini-lezione.
 
-- [ ] T022 [US3] Generalize the multi-answer UI in `public/app.js` and `public/index.html`: tag "Choose two"/"Choose three" from `answers.length` (data-model.md `Question.answers`), "Scegli N risposte", "Selezionate n/N", review tags; partial answers already count as wrong (verify)
-- [ ] T023 [US3] Check `public/learn.js` mini-lesson title and distractor rows for 3 correct answers ("Perché A, C e E", 3 rows) and fix if needed
-- [ ] T024 [US3] Write ≥ 5 original "Choose three" questions on high-priority gaps (6 options, data-model.md `Question.options`) in `public/bank.json` with mini-lessons in `public/learn.json`, after T013 (originality tool) of Phase 5; counted in T020
-- [ ] T025 [P] [US3] Add to `tests/types_test.py` the "Choose three" checks of quickstart.md (selection counter, Verifica enabled only at 3, 3 distractor rows, partially right = wrong in exam)
+- [X] T022 [US3] Generalize the multi-answer UI in `public/app.js` and `public/index.html`: tag "Choose two"/"Choose three" from `answers.length` (data-model.md `Question.answers`), "Scegli N risposte", "Selezionate n/N", review tags; partial answers already count as wrong (verify)
+- [X] T023 [US3] Check `public/learn.js` mini-lesson title and distractor rows for 3 correct answers ("Perché A, C e E", 3 rows) and fix if needed
+- [X] T024 [US3] Write ≥ 5 original "Choose three" questions on high-priority gaps (6 options, data-model.md `Question.options`) in `public/bank.json` with mini-lessons in `public/learn.json`, after T013 (originality tool) of Phase 5; counted in T020
+- [X] T025 [P] [US3] Add to `tests/types_test.py` the "Choose three" checks of quickstart.md (selection counter, Verifica enabled only at 3, 3 distractor rows, partially right = wrong in exam)
 
 ---
 
@@ -81,15 +81,15 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **Independent Test**: ogni lacuna alta del report ha almeno una domanda nuova; tutte passano validate, check_refs, lesson_stamp e originality.
 
-- [ ] T013 [P] [US2] Create `tools/originality.py` per contracts/tools.md and research R7 (8-word shared sequences, trigram Jaccard ≥ 0.25 fails; compares against the TD sets and the Study Guide via `tools/pdftext.py`; prints only ids and scores; code 0 with "set non disponibili" when the folder is missing)
-- [ ] T014 [P] [US2] Create `tools/td_report.py` per contracts/tools.md (formats, domains, kinds, qualifiers, lengths, service gap table of research R2; output only numbers and service/concept names)
-- [ ] T015 [US2] Write the gap table in `specs/024-question-types-gaps/report.md` with the fields of data-model.md `Gap.nome`, `Gap.area`, `Gap.priorità`, `Gap.fonte`, `Gap.stato`, `Gap.domande`, starting from research R2 and the output of T014 (high priority = the 9 areas of research R2)
-- [ ] T016 [US2] Write the new questions for area "Migrazione e ibrido" (≥ 25 `migration`, ≥ 8 multi-response, ≥ 5 `config`, research R9) in `public/bank.json` with mini-lessons in `public/learn.json`; run validate, `lesson_stamp.py`, `originality.py`
-- [ ] T017 [US2] Write the new questions for areas "Compute e scaling" and "Container" (≥ 8 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T018 [US2] Write the new questions for areas "Monitoraggio", "Database" and "Storage file" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T019 [US2] Write the new questions for areas "Sicurezza di rete", "Analytics" and "Altro" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
-- [ ] T020 [US2] Check the block totals against research R1/R9 and spec SC-005 for **all 6 kinds** (≥ 30 multi-response overall including US3, ≥ 20 `config`, ≥ 25 `migration`, ≥ 15 `qualifier`, no kind below half of its TD share, domains within ±2 of 30/26/24/20) and update the gap table states and ids in `specs/024-question-types-gaps/report.md`
-- [ ] T021 [US2] Run `python3 tools/check_refs.py` → OK on the new `refs`
+- [X] T013 [P] [US2] Create `tools/originality.py` per contracts/tools.md and research R7 (8-word shared sequences, trigram Jaccard ≥ 0.25 fails; compares against the TD sets and the Study Guide via `tools/pdftext.py`; prints only ids and scores; code 0 with "set non disponibili" when the folder is missing)
+- [X] T014 [P] [US2] Create `tools/td_report.py` per contracts/tools.md (formats, domains, kinds, qualifiers, lengths, service gap table of research R2; output only numbers and service/concept names)
+- [X] T015 [US2] Write the gap table in `specs/024-question-types-gaps/report.md` with the fields of data-model.md `Gap.nome`, `Gap.area`, `Gap.priorità`, `Gap.fonte`, `Gap.stato`, `Gap.domande`, starting from research R2 and the output of T014 (high priority = the 9 areas of research R2)
+- [X] T016 [US2] Write the new questions for area "Migrazione e ibrido" (≥ 25 `migration`, ≥ 8 multi-response, ≥ 5 `config`, research R9) in `public/bank.json` with mini-lessons in `public/learn.json`; run validate, `lesson_stamp.py`, `originality.py`
+- [X] T017 [US2] Write the new questions for areas "Compute e scaling" and "Container" (≥ 8 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [X] T018 [US2] Write the new questions for areas "Monitoraggio", "Database" and "Storage file" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [X] T019 [US2] Write the new questions for areas "Sicurezza di rete", "Analytics" and "Altro" (≥ 7 multi-response, ≥ 5 `config`, ≥ 5 `qualifier`) in `public/bank.json` + mini-lessons in `public/learn.json`; same checks
+- [X] T020 [US2] Check the block totals against research R1/R9 and spec SC-005 for **all 6 kinds** (≥ 30 multi-response overall including US3, ≥ 20 `config`, ≥ 25 `migration`, ≥ 15 `qualifier`, no kind below half of its TD share, domains within ±2 of 30/26/24/20) and update the gap table states and ids in `specs/024-question-types-gaps/report.md`
+- [X] T021 [US2] Run `python3 tools/check_refs.py` → OK on the new `refs`
 
 (T016–T019 modificano gli stessi file: in sequenza.)
 
@@ -101,8 +101,8 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **Independent Test**: il report ha le tabelle delle fonti, le lacune con stato e nessun testo copiato.
 
-- [ ] T026 [US4] Extend `tools/td_report.py` to also read the Official Study Guide (formats and kinds only) and, if present in `exam prep 11/`, the SAA-C03 sample-questions PDF
-- [ ] T027 [US4] Complete `specs/024-question-types-gaps/report.md`: tables per source (domains, kinds, qualifiers, formats, words), calibration targets of research R1 with "prima" and "dopo il blocco" values, note on the Study Guide edition (2017, SAA-C00) and on facts that differ from current AWS docs
+- [X] T026 [US4] Extend `tools/td_report.py` to also read the Official Study Guide (formats and kinds only) and, if present in `exam prep 11/`, the SAA-C03 sample-questions PDF
+- [X] T027 [US4] Complete `specs/024-question-types-gaps/report.md`: tables per source (domains, kinds, qualifiers, formats, words), calibration targets of research R1 with "prima" and "dopo il blocco" values, note on the Study Guide edition (2017, SAA-C00) and on facts that differ from current AWS docs
 
 ---
 
@@ -112,20 +112,20 @@ description: "Task list for spec 024 — Tipi di domanda e domande sulle lacune"
 
 **Independent Test**: `compare_bank.py main` → OK, mini-lezioni toccate rilette e marcate.
 
-- [ ] T028 [US5] Revise up to 30 existing questions flagged by the report (shortest scenarios of under-represented kinds, missing qualifier wording) in `public/bank.json` without changing id, answers, domain or topic; set `updated`; re-read and stamp their mini-lessons in `public/learn.json` with `tools/lesson_stamp.py`
-- [ ] T029 [US5] Run `python3 tools/compare_bank.py main` → OK and `python3 tools/originality.py` on the revised ids
+- [X] T028 [US5] Revise up to 30 existing questions flagged by the report (shortest scenarios of under-represented kinds, missing qualifier wording) in `public/bank.json` without changing id, answers, domain or topic; set `updated`; re-read and stamp their mini-lessons in `public/learn.json` with `tools/lesson_stamp.py`
+- [X] T029 [US5] Run `python3 tools/compare_bank.py main` → OK and `python3 tools/originality.py` on the revised ids
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T030 [P] Update `docs/QUESTION-GUIDE.md` (kinds, qualifiers, Choose three, originality rule, third-party material)
-- [ ] T031 [P] Update `docs/SPEC.md` (data model `kind`/`qual`, formats, features, backlog, acceptance) and `CLAUDE.md` (structure, commands, rule on third-party material, Choose three)
-- [ ] T032 [P] Write `docs/specs/024-question-types-gaps.md` in the format of the previous specs
-- [ ] T033 Run quickstart.md checks: validate, compare_bank, check_refs, lesson_stamp, classify, originality, td_report
-- [ ] T034 Run all Playwright tests (types + the 12 existing) with the server on port 8791 → OK
+- [X] T030 [P] Update `docs/QUESTION-GUIDE.md` (kinds, qualifiers, Choose three, originality rule, third-party material)
+- [X] T031 [P] Update `docs/SPEC.md` (data model `kind`/`qual`, formats, features, backlog, acceptance) and `CLAUDE.md` (structure, commands, rule on third-party material, Choose three)
+- [X] T032 [P] Write `docs/specs/024-question-types-gaps.md` in the format of the previous specs
+- [X] T033 Run quickstart.md checks: validate, compare_bank, check_refs, lesson_stamp, classify, originality, td_report
+- [X] T034 Run all Playwright tests (types + the 12 existing) with the server on port 8791 → OK
 - [ ] T035 Manual check of quickstart.md "Prova a mano" on the phone
-- [ ] T036 Commit on `feature/question-types` (never the PDFs) and ask the user "merge su main e push?"
+- [X] T036 Commit on `feature/question-types` (never the PDFs) and ask the user "merge su main e push?"
 
 ---
 

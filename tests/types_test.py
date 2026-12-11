@@ -125,8 +125,13 @@ async def run(browser, scheme, failures):
         await page.select_option("#pN", "10")
         await page.tap("#goPrac")
         q = await current(page)
+        for _ in range(9):  # the unseen question is in the session, in a shuffled position
+            if q["id"] == q3["id"]:
+                break
+            await page.tap("#next")
+            q = await current(page)
         if q["id"] != q3["id"]:
-            fail(f"choose three: expected {q3['id']} first, got {q['id']}")
+            fail(f"choose three: {q3['id']} not found in the session")
         else:
             if (await page.text_content("#qMulti")) != "Choose three":
                 fail("choose three tag")
