@@ -22,6 +22,9 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, i link "Fonte" alla documentazione AWS della domanda (spec 004; anche nella revisione dell'esame e nel ripasso), argomento, pagine della dispensa e il riquadro "Diagram and review notes".
 - **Sprint** (spec 022): 10 domande in 20 minuti con le regole dell'esame, per allenare il ritmo.
 - **Flashcard** (spec 021): tolte il 12/12/2026 su richiesta dell'utente (non le usava); i file di progressi con `saa_cards` si importano ancora e il campo viene ignorato.
+- **Laboratori** (spec 025): 9 calcolatori nell'atlante e nelle schede degli argomenti (valutazione IAM, SG/NACL, CIDR, strategia DR, allarme M su N, mix d'acquisto EC2, rete o trasferimento fisico, costo Athena, shard Kinesis), con passaggi numerati, regola d'esame, fonti e provenienza; nel piano del giorno.
+- **Pattern d'esame** (spec 025): 49 coppie requisito → architettura con servizi, trappola e fonti, quarta sotto-scheda del glossario e sezione dell'export Markdown.
+- **Metodo di studio** (spec 025): percorso dai giorni rimasti, piano del giorno in mattina/pomeriggio/sera, checklist pre-esame (`saa_check`), obiettivo 85% nelle ultime 3 simulazioni; crediti MIT in `credits.txt`.
 - **Ripassa errori:** domande sbagliate e quelle giuste ma "non sicure"; una domanda esce dopo 2 risposte giuste e sicure in giorni diversi (spec 018).
 - **Copertura della banca:** domande viste e percentuale di giuste al primo tentativo (spec 018).
 - **Argomenti da ripassare:** i 5 argomenti con la percentuale più bassa (minimo 3 risposte).
@@ -125,6 +128,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 **Fase 2 — app**
 - [x] Lezioni Feynman, confronti e glossario con FAQ (blocco 1: 22 lezioni, 18 confronti, 122 mini-lezioni, 78 schede, 23 FAQ). → `docs/specs/023-feynman-lessons.md`
 - [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
+- [x] Integrazione del repository open SAA-C03 (MIT): metodo di studio, 19 domande, 9 laboratori, 6 schemi, 49 pattern, crediti. → `docs/specs/025-mit-repo-import.md`
 - [x] Copertura della exam guide ufficiale (versione inglese): task statement su ogni domanda, report di copertura, 40 domande sui concetti e servizi scoperti, pratica e prontezza per task, 20 schede e 20 flashcard (764 domande). → `specs/026-exam-guide-coverage/`
 - [x] Tipi di domanda, qualificatori, Choose three e 79 domande sulle lacune emerse dall'analisi dei set di pratica (705 domande). → `docs/specs/024-question-types-gaps.md`
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`

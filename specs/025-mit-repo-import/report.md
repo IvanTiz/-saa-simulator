@@ -80,3 +80,19 @@ Pesi dei domini dopo il blocco: 30,1 / 25,4 / 25,0 / 19,5 (obiettivo 30/26/24/20
 
 | Tipo | Esaminati | Importati | Scartati (motivo) |
 |---|---|---|---|
+| Flashcard (`FLASHCARDS.md`) | ~146 sezioni di riepilogo, 11 trucchi mnemonici (R4) | 0 | tutte: il 12/12/2026 l'utente ha chiesto di togliere la funzione Flashcard dall'app (T026 annullato) |
+| Diagrammi Mermaid | 13 aree (R5) | 6 schemi ridisegnati: `files`, `mon`, `iac`, `cont`, `cost` e un secondo schema `ebs` (snapshot e copia) | le altre aree avevano già uno schema nell'atlante; i dettagli dei Mermaid non verificati sulla doc non sono stati ripresi |
+| Master sheet dei pattern | ~200 righe in 22 gruppi (R6) | 49 pattern (`p-001`–`p-049`) in 6 gruppi, con fonti dalle schede del glossario | righe duplicate di confronti o schede già presenti, o troppo di dettaglio per un pattern d'esame |
+| Playbook interattivi | 14 (R8) | 9 laboratori (`iam`, `sgnacl`, `cidr`, `dr`, `alarm`, `buy`, `transfer`, `athena`, `kinesis`), 41 casi di prova con fonte AWS | gli altri playbook non sono stati rifatti: R8 ha scelto i 9 con le regole d'esame più frequenti |
+| STUDY-ROADMAP | percorsi, routine, checklist, prontezza 85% (R7) | percorso dai giorni rimasti, piano in 3 fasce, checklist pre-esame `saa_check`, obiettivo 85% | gli hands-on lab (l'utente non ha un account AWS); le note "fast learn" (ridondanti con lezioni e glossario) |
+| `exam-reviews/`, PDF della exam guide nel repository | — | 0 | log personali senza valore di studio; si usa la guida ufficiale online |
+
+## Verifiche dei fatti
+
+- Laboratori: regole confermate il 12/12/2026 sulle pagine inglesi (IAM evaluation logic anche cross-account, NACL e porte effimere 1024-65535, CIDR /16–/28 e 5 indirizzi riservati, allarmi M su N e dati mancanti, Savings Plans "up to 72%", Spot "up to 90%", Athena 10 MB minimo per query, shard Kinesis 1 MB/s o 1.000 record/s in scrittura e 2 MB/s in lettura, AWS Data Transfer Terminal solo per clienti Enterprise Support).
+- La pagina del whitepaper DR non dà soglie numeriche di RPO/RTO per strategia: il laboratorio DR usa le descrizioni qualitative (ore, decine di minuti, minuti, quasi zero) e non numeri inventati.
+- Il prezzo di Athena (5 USD per TB) è l'esempio della pagina prezzi, senza Region: nel laboratorio è un parametro modificabile.
+
+## Copertura del report (SC-005)
+
+Tutti i tipi di contenuto esaminati hanno una riga con esito e motivo: domande (298), concetti scoperti (30), flashcard, diagrammi, pattern, playbook, roadmap, log ed esclusioni.

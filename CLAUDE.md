@@ -12,8 +12,10 @@ public/index.html    app: solo HTML (nessuna dipendenza, nessun build; divisione
 public/styles.css    stile, a sezioni per schermata (base, home, esame, risultato, atlante)
 public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
+public/labs.js       9 laboratori interattivi: funzioni pure run(input) → {result, steps} + rendering nel pannello (spec 025)
+public/credits.txt   crediti e licenza MIT del repository open SAA-C03 (copia pubblica di CREDITS.md, spec 025)
 public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
-public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ (spec 023, 026)
+public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ, 49 pattern d'esame (spec 023, 025, 026)
 public/bank.json     banca domande (764; crescita a blocchi, spec 005 … 019, 024, 025, 026), formato in docs/SPEC.md
 public/guide.json    exam guide SAA-C03 in inglese: 14 task statement, concetti con soglia, servizi in scope con stato (spec 026)
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
@@ -43,6 +45,8 @@ tests/timing_test.py    test Playwright del tempo per domanda e della modalità 
 tests/lesson_test.py    test Playwright delle mini-lezioni, del pannello dei collegamenti e dell'atlante (spec 023)
 tests/glossary_test.py  test Playwright del glossario, delle FAQ, dell'export Markdown e della stampa (spec 023)
 tests/types_test.py     test Playwright della pratica per tipo, dei tag tipo/qualificatore e delle Choose three (spec 024)
+tests/labs_test.py      test Playwright dei laboratori nell'atlante e nel pannello (spec 025)
+tests/labs_unit.mjs     test Node delle funzioni dei laboratori su tests/lab_cases.json (41 casi con fonte AWS)
 tests/tasks_test.py     test Playwright della pratica per task e della sezione "Task della guida d'esame" (spec 026)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
@@ -70,6 +74,8 @@ python3 tests/lesson_test.py                       # con il server avviato
 python3 tests/glossary_test.py                     # con il server avviato
 python3 tests/types_test.py                        # con il server avviato
 python3 tests/tasks_test.py                        # con il server avviato
+python3 tests/labs_test.py                         # con il server avviato
+node tests/labs_unit.mjs                           # casi di prova dei laboratori (Node)
 python3 tools/originality.py "exam prep 11/exam prep 11"   # domande nuove vs materiale di terzi (solo in locale)
 python3 tools/lesson_stamp.py                      # se hai modificato domande che hanno una mini-lezione
 ```
@@ -83,6 +89,8 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Materiale di terzi protetto** (set di pratica commerciali come Tutorials Dojo, libri come la Official Study Guide, cartella `exam prep 11/` e PDF esclusi da git): solo **analisi** (numeri e nomi di concetti). Mai testo, scenari o opzioni nel repository; ogni domanda nuova supera `tools/originality.py`.
 - **Tipo e qualificatore:** ogni domanda ha `kind` (service, qualifier, config, troubleshoot, migration, concept) e `qual` (cost, overhead, secure, available, performance, fastest, none), coerenti con il testo (regole in `tools/kinds.py`, controllate da `validate.py`). Risposte multiple: 2 risposte = "(Choose two.)" e 5 opzioni, 3 risposte = "(Choose three.)" e 6 opzioni.
 - **Task statement e guida d'esame (spec 026):** ogni domanda ha `task` (es. "2.2", stesso dominio), proposto con `tools/classify.py --tasks` e rivisto. La fonte è **sempre la versione inglese** della exam guide (mai `/it_it/`, le liste non sono allineate); `public/guide.json` ne è la copia di lavoro con la data di lettura. `validate.py` avvisa se un task ha meno di 15 domande, un concetto della guida meno del suo minimo o un servizio in scope attivo nessuna risposta giusta.
+- **Contenuti open (MIT, spec 025):** dal repository `ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03` (commit `85e7e15`) si prende solo ciò che manca, **riscritto e riverificato** sulla doc AWS; ogni elemento derivato porta `origin: "mit-saa-c03"` (domande, pattern) o la riga di provenienza (laboratori, schemi) con link a `credits.txt`. L'avviso MIT sta in `CREDITS.md` e `public/credits.txt`. Gli id `q-0901`–`q-0924` sono il blocco della spec 025.
+- **Laboratori:** le regole stanno in funzioni pure di `labs.js`; ogni modifica va coperta da un caso in `tests/lab_cases.json` con la sua fonte (`check_refs.py` controlla anche quelle); prezzi e sconti sono parametri modificabili, mai verità fisse.
 - **Fonti:** ogni fatto (limiti, valori, comportamento dei servizi) va verificato sulla documentazione ufficiale AWS (docs.aws.amazon.com, aws.amazon.com). Mai inventare servizi, funzionalità o opzioni.
 - **Regola dei 3 mesi:** le FAQ di AWS Certification dicono che una novità entra negli esami solo dopo 3 mesi di disponibilità generale. La risposta corretta usa i valori in vigore da almeno 3 mesi prima della data d'esame; le novità più recenti vanno solo nella spiegazione, come nota (esempio: timeout Lambda di 30 minuti dal 19/11/2026 → la risposta d'esame resta 15 minuti).
 - **Servizi dismessi o chiusi ai nuovi clienti** (OpsWorks, QLDB, Data Pipeline, Snowball Edge, App Runner, Spot blocks, Proton…; elenco `RETIRED` in `tools/validate.py`): mai come risposta corretta; ammessi come distrattori solo se ancora plausibili.
@@ -95,5 +103,5 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py` e `python3 tests/tasks_test.py` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py`, `python3 tests/tasks_test.py`, `python3 tests/labs_test.py` e `node tests/labs_unit.mjs` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.

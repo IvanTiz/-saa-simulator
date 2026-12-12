@@ -130,12 +130,12 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T034 [P] Update `docs/SPEC.md`, `CLAUDE.md` (structure: labs.js, credits, new tests; rule on third-party MIT content and `origin`; reserved id block) and `docs/QUESTION-GUIDE.md` (adapting MIT content, provenance)
-- [ ] T035 [P] Write `docs/specs/025-mit-repo-import.md` in the format of the previous specs
-- [ ] T036 Complete `specs/025-mit-repo-import/report.md` (100% of examined items accounted for, SC-005)
-- [ ] T037 Run all checks of quickstart.md (validate, lesson_stamp, compare_bank, check_refs, labs_unit) and all Playwright tests (plan, labs, the updated ones and all existing) → OK
-- [ ] T038 Manual check of quickstart.md "Prova a mano" on the phone
-- [ ] T039 Commit on `feature/mit-repo-import` (never the PDFs or third-party downloads) and ask the user "merge su main e push?"
+- [X] T034 [P] Update `docs/SPEC.md`, `CLAUDE.md` (structure: labs.js, credits, new tests; rule on third-party MIT content and `origin`; reserved id block) and `docs/QUESTION-GUIDE.md` (adapting MIT content, provenance)
+- [X] T035 [P] Write `docs/specs/025-mit-repo-import.md` in the format of the previous specs
+- [X] T036 Complete `specs/025-mit-repo-import/report.md` (100% of examined items accounted for, SC-005)
+- [X] T037 Run all checks of quickstart.md (validate, lesson_stamp, compare_bank, check_refs, labs_unit) and all Playwright tests (plan, labs, the updated ones and all existing) → OK
+- [X] T038 Manual check of quickstart.md "Prova a mano" on the phone
+- [X] T039 Commit on `feature/mit-repo-import` (never the PDFs or third-party downloads) and ask the user "merge su main e push?"
 
 ---
 

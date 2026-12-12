@@ -93,5 +93,10 @@ Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/02
 - **Copertura:** `validate.py` stampa le domande per task e avvisa se un task scende sotto 15 domande, se un concetto di `guide.json` ha meno domande del suo minimo o se un servizio in scope attivo non è mai risposta giusta. Un nuovo blocco di domande parte da questi avvisi; un servizio che non va consigliato (dismesso, chiuso ai nuovi clienti, non più venduto da AWS) diventa `status: "exception"` con il motivo in `why`.
 - Quando AWS aggiorna la guida: rileggi le pagine inglesi, aggiorna `guide.json` (`read` con la nuova data) e lascia che `validate.py` mostri cosa manca.
 
+## Contenuti open con licenza MIT (spec 025)
+- Dal repository open SAA-C03 (MIT) si prende solo il **concetto** che manca: la domanda si riscrive in stile d'esame, con scenario, opzioni bilanciate e fatti riverificati sulla doc AWS; se il repository e la doc non concordano, vale la doc.
+- La domanda derivata porta `"origin": "mit-saa-c03"`: sotto le fonti compare "Adattata da: repository open SAA-C03 (MIT)" con link a `credits.txt`.
+- Le domande del repository non sono materiale protetto come i set commerciali, ma la regola resta: niente copie, solo contenuti riscritti.
+
 ## Materiale di terzi e originalità
 I set di pratica commerciali e i libri servono solo a capire **quali concetti e quali tipi** mancano: mai riprendere testo, scenario o opzioni. Prima del commit: `python3 tools/originality.py "exam prep 11/exam prep 11" <id nuovi>` → 0 casi (sequenze di 10 parole condivise > 2 o Jaccard ≥ 0,25 = da riscrivere).
