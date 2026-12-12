@@ -85,11 +85,11 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: tutti i casi di `tests/lab_cases.json` passano in Node; ogni laboratorio si apre e calcola a 360 px.
 
-- [ ] T021 [P] [US6] Create `tests/lab_cases.json` with ≥ 3 cases per lab (input, expected result, AWS doc URL) per research R8 and data-model.md "Lab", including edge cases (explicit deny vs SCP, missing ephemeral ports, /28 subnet, M-of-N with missing data)
-- [ ] T022 [US6] Create `public/labs.js` exporting the 9 labs with the fields of data-model.md "Lab" (`Lab.id`, `Lab.topic`, `Lab.title`, `Lab.rule`, `Lab.refs`, `Lab.run`, `Lab.origin`) as pure functions plus a `labHTML(id)` renderer (inputs ≥ 44 px, result with numbered steps, rule, sources, provenance, "Pratica su questo argomento"); prices as editable parameters with Region and date
-- [ ] T023 [P] [US6] Create `tests/labs_unit.mjs` that imports `public/labs.js` in Node and runs every case of `tests/lab_cases.json`
-- [ ] T024 [US6] In `public/app.js` add the "Laboratori" jump entry and section `#t-labs` in `atlas()`, "Laboratorio: …" buttons in the linked topic cards, opening in the links sheet; never reachable during an exam/sprint in progress; enable `lab:<id>` actions in the plan of US5
-- [ ] T025 [P] [US6] Create `tests/labs_test.py` (360 px, light and dark) with the checks of quickstart.md for `labs_test.py`
+- [X] T021 [P] [US6] Create `tests/lab_cases.json` with ≥ 3 cases per lab (input, expected result, AWS doc URL) per research R8 and data-model.md "Lab", including edge cases (explicit deny vs SCP, missing ephemeral ports, /28 subnet, M-of-N with missing data)
+- [X] T022 [US6] Create `public/labs.js` exporting the 9 labs with the fields of data-model.md "Lab" (`Lab.id`, `Lab.topic`, `Lab.title`, `Lab.rule`, `Lab.refs`, `Lab.run`, `Lab.origin`) as pure functions plus a `labHTML(id)` renderer (inputs ≥ 44 px, result with numbered steps, rule, sources, provenance, "Pratica su questo argomento"); prices as editable parameters with Region and date
+- [X] T023 [P] [US6] Create `tests/labs_unit.mjs` that imports `public/labs.js` in Node and runs every case of `tests/lab_cases.json`
+- [X] T024 [US6] In `public/app.js` add the "Laboratori" jump entry and section `#t-labs` in `atlas()`, "Laboratorio: …" buttons in the linked topic cards, opening in the links sheet; never reachable during an exam/sprint in progress; enable `lab:<id>` actions in the plan of US5
+- [X] T025 [P] [US6] Create `tests/labs_test.py` (360 px, light and dark) with the checks of quickstart.md for `labs_test.py`
 
 ---
 
@@ -99,7 +99,7 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: nessun fronte duplicato; ogni carta con fonte e provenienza.
 
-- [ ] T026 [US2] Write the new cards in `public/cards.json` per data-model.md "Card — carte nuove" (ids from the next free `c-NNN`, `origin`; mnemonic cards with the "How to remember:" front) per research R4; validate; update the report
+- [X] ~~T026~~ [US2] **Annullato (12/12/2026)**: l'utente non usa le flashcard; la funzione è stata tolta dall'app (cards.json, modalità Flashcard, saa_cards, flashcard_test.py; service worker saa-v7). Originale: Write the new cards in `public/cards.json` per data-model.md "Card — carte nuove" (ids from the next free `c-NNN`, `origin`; mnemonic cards with the "How to remember:" front) per research R4; validate; update the report
 
 ---
 
@@ -109,9 +109,9 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: i 6 schemi nuovi a 360 px in entrambi i temi; lezioni con "Come leggere lo schema".
 
-- [ ] T027 [US3] Draw the 6 SVG diagrams of research R5 (`ebs`, `files`, `mon`, `iac`, `cont`, `cost`) in `DG` of `public/diagrams.js` with the existing helpers and classes, English labels, a caption with the provenance
-- [ ] T028 [US3] Add `how` to the 6 topic lessons in `public/learn.json` (required by `tools/learn_check.py` once the diagrams exist); validate
-- [ ] T029 [P] [US3] Extend `tests/lesson_test.py` (or `tests/smoke_test.py`) to assert that all 22 atlas cards contain a diagram and that the page has no horizontal scroll at 360 px
+- [X] T027 [US3] Draw the 6 SVG diagrams of research R5 (`ebs`, `files`, `mon`, `iac`, `cont`, `cost`) in `DG` of `public/diagrams.js` with the existing helpers and classes, English labels, a caption with the provenance
+- [X] T028 [US3] Add `how` to the 6 topic lessons in `public/learn.json` (required by `tools/learn_check.py` once the diagrams exist); validate
+- [X] T029 [P] [US3] Extend `tests/lesson_test.py` (or `tests/smoke_test.py`) to assert that all 22 atlas cards contain a diagram and that the page has no horizontal scroll at 360 px
 
 ---
 
@@ -121,21 +121,21 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: ogni pattern ha i campi richiesti e almeno un collegamento; export con la sezione dei pattern.
 
-- [ ] T030 [US4] Add the `patterns` section checks to `tools/learn_check.py` per data-model.md "Pattern" (`Pattern.group`, `Pattern.req`, `Pattern.svc`, `Pattern.arch`, `Pattern.trap`, `Pattern.cmp`, `Pattern.refs`, `Pattern.origin`; id `p-NNN`), print the count and next id
-- [ ] T031 [US4] Write ≥ 40 patterns in `public/learn.json` per research R6 (one per distinct requirement, verified, linked to glossary keys and comparisons)
-- [ ] T032 [US4] Render the "Pattern" sub-tab, search/filter support and the "## Pattern d'esame" export section in `public/learn.js` and `public/app.js` (`#glTabs`, `renderGl`, `exportMd`) per contracts/ui.md
-- [ ] T033 [P] [US4] Extend `tests/glossary_test.py` with the Pattern sub-tab and the export section
+- [X] T030 [US4] Add the `patterns` section checks to `tools/learn_check.py` per data-model.md "Pattern" (`Pattern.group`, `Pattern.req`, `Pattern.svc`, `Pattern.arch`, `Pattern.trap`, `Pattern.cmp`, `Pattern.refs`, `Pattern.origin`; id `p-NNN`), print the count and next id
+- [X] T031 [US4] Write ≥ 40 patterns in `public/learn.json` per research R6 (one per distinct requirement, verified, linked to glossary keys and comparisons)
+- [X] T032 [US4] Render the "Pattern" sub-tab, search/filter support and the "## Pattern d'esame" export section in `public/learn.js` and `public/app.js` (`#glTabs`, `renderGl`, `exportMd`) per contracts/ui.md
+- [X] T033 [P] [US4] Extend `tests/glossary_test.py` with the Pattern sub-tab and the export section
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T034 [P] Update `docs/SPEC.md`, `CLAUDE.md` (structure: labs.js, credits, new tests; rule on third-party MIT content and `origin`; reserved id block) and `docs/QUESTION-GUIDE.md` (adapting MIT content, provenance)
-- [ ] T035 [P] Write `docs/specs/025-mit-repo-import.md` in the format of the previous specs
-- [ ] T036 Complete `specs/025-mit-repo-import/report.md` (100% of examined items accounted for, SC-005)
-- [ ] T037 Run all checks of quickstart.md (validate, lesson_stamp, compare_bank, check_refs, labs_unit) and all Playwright tests (plan, labs, the updated ones and all existing) → OK
-- [ ] T038 Manual check of quickstart.md "Prova a mano" on the phone
-- [ ] T039 Commit on `feature/mit-repo-import` (never the PDFs or third-party downloads) and ask the user "merge su main e push?"
+- [X] T034 [P] Update `docs/SPEC.md`, `CLAUDE.md` (structure: labs.js, credits, new tests; rule on third-party MIT content and `origin`; reserved id block) and `docs/QUESTION-GUIDE.md` (adapting MIT content, provenance)
+- [X] T035 [P] Write `docs/specs/025-mit-repo-import.md` in the format of the previous specs
+- [X] T036 Complete `specs/025-mit-repo-import/report.md` (100% of examined items accounted for, SC-005)
+- [X] T037 Run all checks of quickstart.md (validate, lesson_stamp, compare_bank, check_refs, labs_unit) and all Playwright tests (plan, labs, the updated ones and all existing) → OK
+- [X] T038 Manual check of quickstart.md "Prova a mano" on the phone
+- [X] T039 Commit on `feature/mit-repo-import` (never the PDFs or third-party downloads) and ask the user "merge su main e push?"
 
 ---
 

@@ -101,9 +101,11 @@ async def run(browser, scheme, failures):
     if not await js(page, "document.querySelector('#sheet') && !document.querySelector('#sheet').classList.contains('hide')"):
         fail("plan: lesson sheet did not open")
     await page.tap("#shX")
-    await page.tap("#rdPlan [data-act='fc']")
-    if await js(page, "document.querySelector('#fc').classList.contains('hide')"):
-        fail("plan: flashcards did not open")
+    if await js(page, "!!document.querySelector(\"#rdPlan [data-act='fc']\")"):
+        fail("plan: flashcards still offered")
+    await page.tap("#rdPlan [data-act='gl']")
+    if await js(page, "document.querySelector('#gl').classList.contains('hide')"):
+        fail("plan: glossary did not open")
     failures.extend(f"[{scheme}] page error {e}" for e in errors)
     await ctx.close()
 

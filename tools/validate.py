@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate public/bank.json, public/topics.json, public/cards.json and public/learn.json.
+"""Validate public/bank.json, public/topics.json, public/learn.json and public/guide.json.
 
 Usage: python3 tools/validate.py
 Exit code 0 = OK, 1 = errors found.
@@ -22,9 +22,6 @@ bank.json is a list of question objects (see docs/specs/001-stable-ids.md):
                proposals with tools/classify.py --tasks (rules in tools/tasks.py)
   Multi-response: 2 answers need "(Choose two.)" and 5 options, 3 answers "(Choose three.)" and 6 options.
 
-cards.json is a list of flashcards (docs/specs/021-flashcards.md):
-  id "c-NNN" (unique, never reused), topic, front, back (English), refs (as for questions)
-
 learn.json (optional) holds lessons, comparisons, glossary and FAQ (docs/specs/023-feynman-lessons.md);
 its checks are in tools/learn_check.py.
 """
@@ -43,7 +40,6 @@ import guide_check  # noqa: E402  (spec 026: exam guide tasks and coverage)
 ROOT = Path(__file__).resolve().parent.parent
 bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
 topics = json.loads((ROOT / "public" / "topics.json").read_text(encoding="utf-8"))
-cards = json.loads((ROOT / "public" / "cards.json").read_text(encoding="utf-8"))
 
 # Services that are retired or closed to new customers: they must never be the correct answer.
 RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow Family", "App Runner", "CodeCommit", "Cloud9",
@@ -205,34 +201,6 @@ if not LONGEST_MIN <= share <= LONGEST_SHARE:
     warnings.append(f"R3 a correct option is the longest in {share:.0%} of questions "
                     f"(expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%})")
 
-# Flashcards (docs/specs/021-flashcards.md): ids are stored in saa_cards, so they follow the same rule as question ids.
-CARD_ID = re.compile(r"^c-\d{3}$")
-card_ids, card_fronts = set(), set()
-for k, card in enumerate(cards if isinstance(cards, list) else []):
-    where = f"card #{k} ({card.get('id', '?') if isinstance(card, dict) else '?'})"
-    if not isinstance(card, dict) or not {"id", "topic", "front", "back", "refs"} <= set(card) <= {"id", "topic", "front", "back", "refs", "origin"}:
-        errors.append(f"{where}: fields must be id, topic, front, back, refs (+ optional origin)")
-        continue
-    if "origin" in card and card["origin"] not in ORIGINS:
-        errors.append(f"{where}: origin must be one of {ORIGINS}")
-        continue
-    if not CARD_ID.match(str(card["id"])) or card["id"] in card_ids:
-        errors.append(f"{where}: id must look like 'c-001' and be unique")
-    card_ids.add(card["id"])
-    if card["topic"] not in topics:
-        errors.append(f"{where}: unknown topic {card['topic']!r}")
-    for f in ("front", "back"):
-        if not isinstance(card[f], str) or len(card[f].strip()) < 3:
-            errors.append(f"{where}: {f} missing or too short")
-    if card["front"] in card_fronts:
-        errors.append(f"{where}: duplicate front")
-    card_fronts.add(card["front"])
-    if not isinstance(card["refs"], list) or not card["refs"] or not all(valid_ref(u) for u in card["refs"]):
-        errors.append(f"{where}: refs must be a non-empty list of https URLs on {' or '.join(REF_HOSTS)}")
-if not isinstance(cards, list):
-    errors.append("cards.json must be a list")
-card_next = f"c-{max((int(x[2:]) for x in card_ids if CARD_ID.match(str(x))), default=0) + 1:03d}"
-print(f"{len(card_ids)} flashcards · next id {card_next}")
 
 # Feynman lessons, comparisons, glossary and FAQ (docs/specs/023-feynman-lessons.md): optional file, rules in learn_check.py.
 LEARN = ROOT / "public" / "learn.json"
@@ -243,8 +211,9 @@ if LEARN.exists():
     dg_src = (ROOT / "public" / "diagrams.js").read_text(encoding="utf-8")
     dg_block = dg_src.split("const DG={", 1)[1].split("\n};", 1)[0] if "const DG={" in dg_src else ""
     diagram_topics = set(re.findall(r"^\s*([a-z0-9]+):\(\)", dg_block, re.M))
+    diagram_topics |= set(re.findall(r"^DG\.([a-z0-9]+)=", dg_src, re.M))  # diagrams added after the literal (spec 017, 025)
     le, lw, learn_info = learn_check.check(
-        json.loads(LEARN.read_text(encoding="utf-8")), {q["id"]: q for q in valid}, topics, card_ids,
+        json.loads(LEARN.read_text(encoding="utf-8")), {q["id"]: q for q in valid}, topics,
         diagram_topics, RETIRED, valid_ref, valid_date)
     errors += le
     warnings += lw

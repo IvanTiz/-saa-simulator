@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every `refs` URL in public/bank.json, public/cards.json and public/learn.json points to a real page.
+"""Check that every `refs` URL in public/bank.json, public/learn.json and tests/lab_cases.json (labs) points to a real page.
 
 Usage: python3 tools/check_refs.py
 Exit code 0 = OK, 1 = broken URLs found. Needs network access (uses curl).
@@ -16,17 +16,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
-cards = json.loads((ROOT / "public" / "cards.json").read_text(encoding="utf-8"))  # flashcards (spec 021)
 
 used_by = defaultdict(list)
-for q in bank + cards:
+for q in bank:
     for url in q.get("refs", []):
         used_by[url].append(q["id"])
+# Interactive labs (spec 025): every source of public/labs.js appears in a case of tests/lab_cases.json.
+LABCASES = ROOT / "tests" / "lab_cases.json"
+if LABCASES.exists():
+    for c in json.loads(LABCASES.read_text(encoding="utf-8")):
+        used_by[c["ref"]].append(f"lab {c['lab']}")
 # learn.json (spec 023, optional): refs of comparisons, topic lessons and glossary entries.
 LEARN = ROOT / "public" / "learn.json"
 if LEARN.exists():
     learn = json.loads(LEARN.read_text(encoding="utf-8"))
-    for section in ("compare", "topics", "glossary"):
+    for section in ("compare", "topics", "glossary", "patterns"):
         for key, item in learn.get(section, {}).items():
             for url in item.get("refs", []) if isinstance(item, dict) else []:
                 used_by[url].append(f"{section}:{key}")

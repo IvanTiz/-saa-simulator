@@ -6,7 +6,6 @@ commit `85e7e15bc387468a1c77376dbf6541007c214603` (2026-12-07), distribuito con 
 
 ## Cosa è derivato (spec 025)
 - **Domande**: nuove domande d'esame (id `q-09xx`, campo `origin: "mit-saa-c03"`) sui concetti che le domande del repository coprivano e la banca no; riscritte in stile d'esame e verificate sulla documentazione AWS.
-- **Flashcard**: carte con `origin: "mit-saa-c03"` (concetti nuovi e trucchi mnemonici verificati).
 - **Schemi**: gli schemi dell'atlante per EBS, file system, monitoraggio, IaC, container e costi, ispirati ai diagrammi Mermaid del repository e ridisegnati.
 - **Pattern d'esame**: la sotto-scheda "Pattern" del glossario, ricavata dal master sheet dei pattern architetturali.
 - **Laboratori** e **metodo di studio**: i laboratori interattivi (ispirati ai playbook) e il percorso, la routine e la checklist pre-esame del pannello "Pronto all'esame?" (ispirati allo STUDY-ROADMAP).

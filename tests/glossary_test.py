@@ -21,7 +21,7 @@ URL = "http://localhost:8791/index.html"
 ROOT = Path(__file__).resolve().parent.parent
 LEARN = json.loads((ROOT / "public" / "learn.json").read_text(encoding="utf-8"))
 BANK = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
-GL, FAQ = LEARN["glossary"], LEARN["faq"]
+GL, FAQ, PAT = LEARN["glossary"], LEARN["faq"], LEARN.get("patterns", {})
 ORDER = ["In una riga", "Cosa ha", "Cosa non ha / non fa", "Funzionalità chiave", "Correlazioni",
          "Trucchi per l'esame", "Requisito → Servizio → Funzionalità", "Note", "Confronti"]
 
@@ -111,6 +111,30 @@ async def run(browser, scheme, failures):
     if await js(page, "document.querySelector('#sheet').classList.contains('hide')"):
         fail("FAQ link does not open the sheet")
     await page.tap("#shX")
+    # Exam patterns (spec 025): grouped list, search, service link to its card.
+    await page.tap("#glTabs [data-gt='p']")
+    npat = await js(page, "document.querySelectorAll('#glList details.pat').length")
+    if npat != len(PAT) or npat < 40:
+        fail(f"patterns: {npat} shown, expected {len(PAT)} (>= 40)")
+    groups = await js(page, "[...document.querySelectorAll('#glList h3.glsh')].map(h=>h.textContent)")
+    if len(groups) != len({p['group'] for p in PAT.values()}):
+        fail(f"patterns: groups {groups}")
+    await page.fill("#glQ", "NAT gateway")
+    nn = await js(page, "document.querySelectorAll('#glList details.pat').length")
+    want = sum(1 for p in PAT.values() if "nat gateway" in (p["req"] + " " + p["arch"] + " " + p["trap"]).lower())
+    if nn < 1 or nn > want + 2:
+        fail(f"patterns search 'NAT gateway': {nn}")
+    await page.fill("#glQ", "")
+    await js(page, "document.querySelector('#glQ').dispatchEvent(new Event('input'))")
+    await page.tap("#glList details.pat >> nth=0 >> summary")
+    if not await js(page, "!!document.querySelector('#glList details.pat[open] a[href=\"credits.txt\"]')"):
+        fail("pattern without provenance link")
+    await page.tap("#glList details.pat[open] [data-sh^='gl:'] >> nth=0")
+    if await js(page, "document.querySelector('#sheet').classList.contains('hide')"):
+        fail("pattern service link does not open the glossary card")
+    await page.tap("#shX")
+    if await js(page, "document.documentElement.scrollWidth > 360"):
+        fail("horizontal scroll in the patterns")
     await page.tap("#glTabs [data-gt='c']")
     # Touch targets and width.
     hs = await js(page, "[...document.querySelectorAll('#glTabs button, #glMd, #glPr, #glQ, #glList summary')].map(b=>b.getBoundingClientRect().height)")
@@ -128,7 +152,7 @@ async def run(browser, scheme, failures):
     if not d.suggested_filename.startswith("saa-glossario-") or not d.suggested_filename.endswith(".md"):
         fail(f"export file name {d.suggested_filename!r}")
     for must in ("# Glossario SAA-C03", "## 🎯 Sintesi da memorizzare", "```text", "└── ", "## Schede", "### Amazon VPC",
-                 "**Cosa non ha / non fa**", "## FAQ", "## Confronti", "| Service | What it does | Question it answers | Keywords |"):
+                 "**Cosa non ha / non fa**", "## Pattern d'esame", "## FAQ", "## Confronti", "| Service | What it does | Question it answers | Keywords |"):
         if must not in text:
             fail(f"export: missing {must!r}")
     if "saa_hist" in text or "550" in text.split("## Schede")[0]:
