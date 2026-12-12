@@ -112,3 +112,19 @@ Con i criteri di `public/guide.json` (domanda + risposta giusta, rivisti rispett
 - servizi in scope attivi usati da una risposta giusta: **106/112**; mai: Amazon EKS Distro, Amazon Polly, Amazon Translate, AWS CLI, AWS Health Dashboard, Amazon Managed Grafana;
 - eccezioni (6): Data Pipeline, Snow Family, Application Discovery Service, VMware Cloud on AWS, Proton, AWS Auto Scaling (scaling plans);
 - domande con task: 0/724.
+
+## 8. Dopo la User Story 1 (12/12/2026)
+
+40 domande nuove (`q-0925`–`q-0964`), invece delle ~46 previste: diversi concetti dell'elenco (fan-out SNS→SQS, filtri SNS, Step Functions, RDS Proxy, DDoS, AWS Artifact, formati colonnari) erano già coperti da 3–6 domande e altre domande sarebbero state doppioni. Ogni domanda nuova è stata confrontata con quelle esistenti sullo stesso concetto (stesso servizio giusto e scenario simile → scartata).
+
+| Dominio | Prima | Nuove | Dopo | % |
+|---|---|---|---|---|
+| 1 | 218 | 10 | 228 | 29,8 |
+| 2 | 184 | 12 | 196 | 25,7 |
+| 3 | 181 | 6 | 187 | 24,5 |
+| 4 | 141 | 12 | 153 | 20,0 |
+
+- concetti alla soglia: **29/29** (erano 9/29);
+- servizi in scope attivi usati da una risposta giusta: **112/112** (erano 106/112); Amazon EKS Distro scritto (q-0964), non serve l'eccezione;
+- originalità: 0 casi su 40; `check_refs.py` OK (692 URL); giusta più lunga nel 28% delle domande;
+- criteri rivisti in `guide.json`: `storage-auto-scaling` (anche "grows automatically"); servizio CUR (anche "Data Exports").

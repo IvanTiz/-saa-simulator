@@ -17169,5 +17169,147 @@
   "kind": "service",
   "qual": "secure",
   "task": "1.1"
+ },
+ {
+  "id": "q-0959",
+  "domain": 3,
+  "topic": "msg",
+  "question": "An AWS Lambda function with 256 MB of memory compresses uploaded images. It takes about 9 seconds per image, and the logs show that it uses only 120 MB. Profiling shows the code is CPU-bound while it encodes each image. Users want the processed images faster, and the team does not want to change the code. Which change will MOST improve the processing time?",
+  "options": [
+   "Increase the memory setting, which also allocates proportionally more CPU",
+   "Turn on provisioned concurrency so that the function avoids cold starts",
+   "Increase the function timeout from 15 seconds to the maximum of 15 minutes",
+   "Increase the ephemeral storage in /tmp from 512 MB to 10,240 MB"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Lambda allocates CPU power in proportion to the memory you configure, so a CPU-bound function runs faster with more memory even if it does not need the extra RAM; the shorter duration can also offset the higher price per millisecond. Provisioned concurrency only removes initialization time, which is not the 9 seconds of encoding. A longer timeout does not make the code faster. More ephemeral storage helps with large temporary files, not CPU work.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "performance",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0960",
+  "domain": 3,
+  "topic": "ec2",
+  "question": "A research team runs thousands of containerized simulation jobs every night. Each job runs for 10 to 50 minutes, can be retried if it is interrupted, and needs 4 to 64 vCPUs. Today a scientist starts EC2 instances by hand and copies the jobs to them with scripts. The team wants AWS to queue the jobs, choose the instances and scale to zero when the queue is empty. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "AWS Batch with a managed compute environment that uses Spot Instances",
+   "An Amazon EKS cluster with a custom job scheduler written by the team",
+   "An EC2 Auto Scaling group that scales on the number of files in an S3 folder",
+   "Amazon EMR with a long-running cluster sized for the biggest night of jobs"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Batch queues the jobs, chooses instance types that fit each job's vCPU and memory needs in a managed compute environment, retries failed or interrupted jobs according to the job definition, and scales the environment down to zero when no jobs remain; Spot Instances fit interruptible jobs. A custom scheduler on EKS is code to build and maintain. Scaling an Auto Scaling group on file counts still needs custom job distribution. A long-running EMR cluster is built for big data frameworks and runs even when there are no jobs.",
+  "refs": [
+   "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+   "https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0961",
+  "domain": 3,
+  "topic": "ec2",
+  "question": "A company already uses AWS Batch. It must now process 8,000 satellite images with the same container image and the same parameters, and each job should pick its image from an S3 prefix by number. Today a script submits 8,000 separate jobs, which takes a long time and is hard to monitor. Which AWS Batch feature needs the LEAST effort?",
+  "options": [
+   "An array job of size 8,000 that uses the array index of each child job",
+   "A multi-node parallel job that spreads one single job across 8,000 instances",
+   "A job dependency chain in which every job waits for the previous one",
+   "A separate job queue for each image with its own compute environment"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An AWS Batch array job submits many child jobs (up to 10,000) that share the same job definition and parameters with one request; each child receives its index in the AWS_BATCH_JOB_ARRAY_INDEX environment variable, which it can use to pick its image. Multi-node parallel jobs run one tightly coupled job across several instances. A dependency chain makes the jobs run one after another. One queue per image multiplies the resources to manage.",
+  "refs": [
+   "https://docs.aws.amazon.com/batch/latest/userguide/array_jobs.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "fastest",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0962",
+  "domain": 3,
+  "topic": "db",
+  "question": "A company plans two database migrations to AWS. The first moves an on-premises MySQL 8.0 database to Amazon RDS for MySQL. The second moves a Microsoft SQL Server database with many stored procedures to Amazon Aurora PostgreSQL. The architect must explain which migration is heterogeneous and which extra step it needs. Which plan is correct?",
+  "options": [
+   "Use DMS Schema Conversion for the SQL Server schema and code, then AWS DMS for both data loads",
+   "Use DMS Schema Conversion for the MySQL migration, because the two engine versions are different",
+   "Use AWS DMS alone for both migrations, because DMS converts stored procedures automatically",
+   "Use AWS DataSync for both migrations, because it copies database files between engines"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Moving SQL Server to Aurora PostgreSQL changes the database engine, so it is a heterogeneous migration: the schema, stored procedures and other code objects must first be converted with DMS Schema Conversion or AWS SCT, and then AWS DMS migrates the data. MySQL to RDS for MySQL is homogeneous and needs no schema conversion. AWS DMS moves data but does not convert code objects such as stored procedures. DataSync copies files, not database contents between engines.",
+  "refs": [
+   "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none",
+  "task": "3.3"
+ },
+ {
+  "id": "q-0963",
+  "domain": 3,
+  "topic": "ddb",
+  "question": "A team added a DynamoDB Accelerator (DAX) cluster in front of an Amazon DynamoDB table to reduce read latency for a product catalog. The application was changed to use the DAX client, but read latency and consumed read capacity on the table did not change. The code sets ConsistentRead to true on every GetItem call. What is the MOST likely reason?",
+  "options": [
+   "DAX passes strongly consistent reads through to DynamoDB without caching them",
+   "DAX caches only the results of Scan operations and never caches GetItem calls",
+   "The DAX cluster needs a read replica in every AZ before it starts to cache items",
+   "The table must use on-demand capacity mode before DAX can cache its items"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "DAX serves eventually consistent reads from its item cache. Strongly consistent reads (ConsistentRead set to true) are passed through to DynamoDB, and the results are not cached, so latency and consumed capacity stay the same. DAX caches GetItem and BatchGetItem results in the item cache and Query and Scan results in the query cache. Cluster nodes and the table's capacity mode are not the cause.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "3.3"
+ },
+ {
+  "id": "q-0964",
+  "domain": 3,
+  "topic": "cont",
+  "question": "A company runs Kubernetes on its own servers in a data center and on Amazon EKS in AWS. Its platform team already has its own tools to create, upgrade and operate clusters, and it does not want an AWS-provided cluster manager on premises. It wants the on-premises clusters to run the same Kubernetes distribution and versions that Amazon EKS uses. Which option meets these requirements?",
+  "options": [
+   "Amazon EKS Distro installed and operated with the team's own tools",
+   "Amazon EKS Anywhere with its lifecycle tooling on the on-premises servers",
+   "Amazon ECS Anywhere with the on-premises servers registered as instances",
+   "Amazon EKS clusters on AWS Outposts racks installed in the data center"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EKS Distro is the Kubernetes distribution that Amazon EKS uses, with the same components and versions, and customers can install and run it on their own infrastructure with their own tooling. EKS Anywhere is built on EKS Distro but adds AWS-provided cluster lifecycle management, which the team does not want. ECS Anywhere runs Amazon ECS tasks, not Kubernetes. Outposts adds AWS-managed hardware instead of using the company's servers.",
+  "refs": [
+   "https://aws.amazon.com/eks/eks-distro/",
+   "https://aws.amazon.com/eks/eks-anywhere/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "3.2"
  }
 ]

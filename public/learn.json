@@ -10106,6 +10106,199 @@
    ],
    "updated": "2026-12-12",
    "h": "0e44777b"
+  },
+  "q-0959": {
+   "simple": "In Lambda non si sceglie la CPU: si sceglie la **memoria**, e la CPU cresce **in proporzione**. Una funzione lenta perché calcola molto (CPU-bound) va più veloce con più memoria, anche se la RAM in più non le serve.",
+   "kw": [
+    {
+     "t": "CPU-bound",
+     "m": "serve più CPU"
+    },
+    {
+     "t": "uses only 120 MB",
+     "m": "la RAM non è il limite"
+    },
+    {
+     "t": "does not want to change the code",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Accelerare una funzione Lambda limitata dalla CPU senza toccare il codice (MOST improve).",
+   "why": "Più memoria = più CPU proporzionale = durata più breve.",
+   "no": {
+    "1": "Provisioned concurrency toglie l'avvio a freddo, non i 9 secondi di calcolo.",
+    "2": "Un timeout più lungo non rende il codice più veloce.",
+    "3": "Lo storage effimero serve per file temporanei grandi, non per la CPU."
+   },
+   "rule": "CPU-bound Lambda function → increase memory (CPU scales with memory).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "updated": "2026-12-12",
+   "h": "67f52c39"
+  },
+  "q-0960": {
+   "simple": "**AWS Batch** è un ufficio smistamento per lavori batch: metti i job in coda, Batch sceglie e avvia le istanze adatte (anche Spot), riprova quelli interrotti e spegne tutto quando la coda è vuota.",
+   "kw": [
+    {
+     "t": "thousands of containerized simulation jobs",
+     "m": "lavori batch"
+    },
+    {
+     "t": "can be retried if it is interrupted",
+     "m": "adatto a Spot"
+    },
+    {
+     "t": "scale to zero when the queue is empty",
+     "m": "ambiente gestito"
+    }
+   ],
+   "req": "Coda, scelta delle istanze e scalabilità a zero per job batch, con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "AWS Batch gestisce coda, compute environment, retry e scala a zero; le Spot riducono i costi.",
+   "no": {
+    "1": "Uno scheduler custom su EKS è codice da scrivere e mantenere.",
+    "2": "Scalare un ASG sul numero di file non distribuisce i job: serve altro codice.",
+    "3": "EMR è per framework big data e un cluster sempre acceso costa anche senza job."
+   },
+   "rule": "Queued batch jobs, managed instance selection, scale to zero → AWS Batch (Spot for interruptible jobs).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "872afae4"
+  },
+  "q-0961": {
+   "simple": "Un **array job** di AWS Batch è \"lo stesso lavoro, N volte\": una sola richiesta crea fino a 10.000 job figli identici, e ognuno riceve un numero (**array index**) per sapere quale pezzo di dati elaborare.",
+   "kw": [
+    {
+     "t": "same container image and the same parameters",
+     "m": "job identici"
+    },
+    {
+     "t": "by number",
+     "m": "indice dell'array"
+    },
+    {
+     "t": "8,000 separate jobs",
+     "m": "troppi invii singoli"
+    }
+   ],
+   "req": "Lanciare 8.000 job uguali con una sola richiesta (LEAST effort).",
+   "why": "Un array job crea i job figli in un colpo e ognuno usa il proprio indice.",
+   "no": {
+    "1": "I multi-node parallel job servono a un solo job distribuito su più nodi (stile MPI).",
+    "2": "Una catena di dipendenze esegue i job uno dopo l'altro: più lento.",
+    "3": "Una coda per immagine moltiplica le risorse da gestire."
+   },
+   "rule": "Same job over many inputs → AWS Batch array job (child jobs read AWS_BATCH_JOB_ARRAY_INDEX).",
+   "updated": "2026-12-12",
+   "h": "81ce0a72"
+  },
+  "q-0962": {
+   "simple": "**Omogenea** = stesso motore (MySQL → RDS for MySQL): basta spostare i dati. **Eterogenea** = motore diverso (SQL Server → PostgreSQL): prima si traducono schema e codice (stored procedure) con **DMS Schema Conversion** o **SCT**, poi **DMS** sposta i dati.",
+   "kw": [
+    {
+     "t": "heterogeneous",
+     "m": "motori diversi"
+    },
+    {
+     "t": "many stored procedures",
+     "m": "codice da convertire"
+    },
+    {
+     "t": "Microsoft SQL Server database",
+     "m": "SQL Server → PostgreSQL"
+    }
+   ],
+   "req": "Riconoscere la migrazione eterogenea e il passo in più che richiede.",
+   "why": "SQL Server → Aurora PostgreSQL richiede la conversione di schema e codice prima del caricamento con DMS.",
+   "no": {
+    "1": "MySQL → RDS for MySQL è omogenea: niente conversione di schema.",
+    "2": "DMS sposta i dati, ma non converte stored procedure e codice.",
+    "3": "DataSync copia file, non contenuti di database tra motori diversi."
+   },
+   "rule": "Heterogeneous migration (different engine) → DMS Schema Conversion or AWS SCT for schema and code, then AWS DMS for data.",
+   "cmp": [
+    "k-015",
+    "k-010"
+   ],
+   "gl": [
+    "dms"
+   ],
+   "updated": "2026-12-12",
+   "h": "af3d7b1b"
+  },
+  "q-0963": {
+   "simple": "**DAX** è una cache davanti a DynamoDB, ma serve dalla cache solo le letture **eventually consistent**. Una lettura **strongly consistent** deve vedere l'ultimo dato scritto, quindi DAX la gira a DynamoDB e non la mette in cache.",
+   "kw": [
+    {
+     "t": "DynamoDB Accelerator (DAX)",
+     "m": "cache per DynamoDB"
+    },
+    {
+     "t": "ConsistentRead to true",
+     "m": "letture fortemente consistenti"
+    },
+    {
+     "t": "did not change",
+     "m": "la cache non viene usata"
+    }
+   ],
+   "req": "Capire perché DAX non riduce latenza e consumo (MOST likely reason).",
+   "why": "Le letture strongly consistent passano a DynamoDB e non vengono messe in cache.",
+   "no": {
+    "1": "DAX mette in cache anche i risultati di GetItem (item cache).",
+    "2": "Le repliche dei nodi DAX servono alla disponibilità, non ad attivare la cache.",
+    "3": "La modalità di capacità della tabella non influisce sulla cache di DAX."
+   },
+   "rule": "DAX caches eventually consistent reads only; strongly consistent reads go to DynamoDB.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "updated": "2026-12-12",
+   "h": "6416adc6"
+  },
+  "q-0964": {
+   "simple": "**EKS Distro** = solo i \"mattoni\" di Kubernetes che usa Amazon EKS, stesse versioni, da montare e gestire con i propri strumenti. **EKS Anywhere** = quei mattoni più gli strumenti AWS per creare e aggiornare i cluster sui tuoi server.",
+   "kw": [
+    {
+     "t": "its own tools to create, upgrade and operate clusters",
+     "m": "niente cluster manager AWS"
+    },
+    {
+     "t": "same Kubernetes distribution and versions",
+     "m": "EKS Distro"
+    },
+    {
+     "t": "its own servers in a data center",
+     "m": "infrastruttura del cliente"
+    }
+   ],
+   "req": "Stessa distribuzione Kubernetes di EKS on-premises, gestita con strumenti propri.",
+   "why": "EKS Distro fornisce i componenti di EKS da gestire in proprio.",
+   "no": {
+    "1": "EKS Anywhere aggiunge proprio il cluster manager AWS che il team non vuole.",
+    "2": "ECS Anywhere esegue task ECS, non Kubernetes.",
+    "3": "Outposts porta hardware gestito da AWS invece dei server dell'azienda."
+   },
+   "rule": "Same Kubernetes as EKS, self-managed with your own tooling → Amazon EKS Distro; with AWS lifecycle tooling → EKS Anywhere.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks"
+   ],
+   "updated": "2026-12-12",
+   "h": "1725face"
   }
  },
  "glossary": {
