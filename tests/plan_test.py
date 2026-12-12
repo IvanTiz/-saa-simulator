@@ -37,6 +37,11 @@ async def open_app(browser, scheme, seed):
     await ctx.add_init_script(
         "if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');"
         + "".join(f"localStorage.setItem({json.dumps(k)},{json.dumps(json.dumps(v))});" for k, v in seed.items()) + "}")
+    # learn.json arrives after the bank, as on the published site over a phone connection.
+    async def slow_learn(route):
+        await asyncio.sleep(1.0)
+        await route.continue_()
+    await page.route("**/learn.json", slow_learn)
     await page.goto(URL)
     await page.wait_for_function("!document.querySelector('#goPrac').disabled")
     return ctx, page, errors
@@ -58,6 +63,11 @@ async def run(browser, scheme, failures):
         slots = await js(page, "[...document.querySelectorAll('#rdPlan h4')].map(h=>h.textContent)")
         if days > 2 and slots != ["Mattina", "Pomeriggio", "Sera"]:
             fail(f"{days} days: slots {slots}")
+        if days > 1:  # the glossary item appears once learn.json arrives, with no navigation (published-site timing)
+            try:
+                await page.wait_for_selector("#rdPlan [data-act='gl']", timeout=5000)
+            except Exception:
+                fail(f"{days} days: glossary item missing on first load")
         acts = await js(page, "[...document.querySelectorAll('#rdPlan [data-act]')].map(b=>b.dataset.act)")
         if days <= 2 and any(a.startswith(("lesson:", "prac:", "lab:")) for a in acts):
             fail(f"{days} days: new topics in the last 48 hours {acts}")
