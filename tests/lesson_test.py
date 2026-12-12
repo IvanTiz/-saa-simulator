@@ -104,7 +104,9 @@ async def practice(browser, scheme, failures):
     await page.select_option("#pTop", "msg")
     await page.select_option("#pN", "999")
     await page.tap("#goPrac")
-    done = {"single": False, "multi": False, "plain": False, "sheet": False}
+    # With every question covered, the "plain" case (no mini-lesson) is tested by without_learn.
+    plain = any(q["id"] not in LESSONS for q in BANK if q["topic"] == "msg")
+    done = {"single": False, "multi": False, "plain": not plain, "sheet": False}
     total = await js(page, "document.querySelectorAll('#grid button').length")
     for _ in range(total):
         q = await current(page)

@@ -499,7 +499,7 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
   $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
-  learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();
+  learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
 /* ---------- links sheet and glossary (docs/specs/023-feynman-lessons.md) ---------- */
