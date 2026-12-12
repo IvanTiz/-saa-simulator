@@ -97,8 +97,8 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: per ognuno dei servizi della tabella 4 attivi esiste la scheda (`learn.json` glossary) e una carta in `cards.json`; validazione senza avvisi.
 
-- [ ] T021 [US4] Add glossary cards in `public/learn.json` (same schema as spec 023) for the `active` services of audit.md table 4 that have none (Polly, Translate, Comprehend, Lex, Textract, Transcribe, Rekognition, SageMaker AI, Managed Grafana, Managed Service for Prometheus, Health Dashboard, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Detective, Artifact, Cost and Usage Report, Batch, EKS Distro if active); add a "confused" glossary entry for AWS Auto Scaling scaling plans only as a note in the EC2 Auto Scaling card; validate, check_refs
-- [ ] T022 [US4] Add at least one requirement → service flashcard per service of T021 in `public/cards.json` (next free `c-NNN`); validate; run `tests/flashcard_test.py` and `tests/glossary_test.py`
+- [X] T021 [US4] Add glossary cards in `public/learn.json` (same schema as spec 023) for the `active` services of audit.md table 4 that have none (Polly, Translate, Comprehend, Lex, Textract, Transcribe, Rekognition, SageMaker AI, Managed Grafana, Managed Service for Prometheus, Health Dashboard, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Detective, Artifact, Cost and Usage Report, Batch, EKS Distro if active); add a "confused" glossary entry for AWS Auto Scaling scaling plans only as a note in the EC2 Auto Scaling card; validate, check_refs
+- [X] T022 [US4] Add at least one requirement → service flashcard per service of T021 in `public/cards.json` (next free `c-NNN`); validate; run `tests/flashcard_test.py` and `tests/glossary_test.py`
 
 ---
 
