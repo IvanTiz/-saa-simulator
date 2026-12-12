@@ -4447,7 +4447,7 @@
   "answers": [
    0
   ],
-  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 guide still calls it QuickSight. Note: QuickSight now continues as AWS Quick Sight, a feature of AWS Quick; existing QuickSight APIs keep working.",
+  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 exam guide now lists it as Amazon Quick. Note: QuickSight now continues as AWS Quick Sight, a feature of AWS Quick; existing QuickSight APIs keep working.",
   "refs": [
    "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html",
    "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
@@ -16352,5 +16352,964 @@
   "kind": "qualifier",
   "qual": "cost",
   "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0925",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company protects a critical order system with a pilot light strategy in a second AWS Region. The production Region runs an Auto Scaling group of 20 EC2 instances behind an ALB and an Amazon RDS for PostgreSQL database. An auditor asks which resources must already exist in the recovery Region before any disaster happens. Which resources match a pilot light design? (Choose two.)",
+  "options": [
+   "A cross-Region read replica that continuously receives the production data",
+   "A CloudFormation template and current AMIs for the app tier, with no instances running",
+   "A scaled-down Auto Scaling group that already serves a small share of live traffic",
+   "A full-size copy of the app tier that receives half of the traffic through Amazon Route 53",
+   "Only daily database snapshots copied to the Region, with no database running there"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "In a pilot light design the data layer is always on in the recovery Region (here a cross-Region read replica kept up to date), while the application servers are defined and ready (templates, current AMIs) but switched off until failover. A scaled-down copy that already serves traffic is warm standby. A full copy that serves half of the traffic is multi-site active/active. Snapshots alone with no running database are backup and restore.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0926",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company uses a pilot light strategy for its web application in a second AWS Region. In the last failover test, launching and scaling the application tier took almost 3 hours. The business now requires an RTO of 15 minutes and an RPO of seconds. Running two full production copies at all times is too expensive. Which disaster recovery strategy meets the new targets MOST cost-effectively?",
+  "options": [
+   "Warm standby with a scaled-down copy that scales out when failover starts",
+   "Keep the pilot light and pre-bake larger AMIs so that new instances boot faster",
+   "Multi-site active/active with full capacity running in both Regions",
+   "Backup and restore with AWS Backup copies sent to the second Region"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Warm standby keeps a scaled-down but fully functional copy running in the recovery Region, so failover only needs a scale-out and a DNS change, which fits a 15-minute RTO; continuous data replication keeps the RPO in seconds. Faster AMIs do not remove the time to provision and scale a whole tier. Active/active meets the targets but doubles the running cost, which the company rejected. Backup and restore has the longest RTO and an RPO equal to the backup interval.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0927",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A trading platform serves customers in the United States and Europe from two AWS Regions. The business cannot accept even a few minutes of downtime if a Region fails, and almost no data loss. During normal operation both Regions must serve their local users to keep latency low. Cost is a lower priority than these targets. Which disaster recovery strategy meets these requirements?",
+  "options": [
+   "Multi-site active/active with the workload serving users in both Regions",
+   "Warm standby with a scaled-down copy of the platform in the European Region",
+   "Pilot light with a replicated database and the application tier switched off",
+   "Backup and restore with hourly cross-Region copies of every database"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Multi-site active/active runs the full workload in both Regions at the same time, so each Region serves its local users and a Regional failure only shifts traffic, with an RTO near zero and an RPO close to zero. Warm standby and pilot light keep the second Region passive, so it does not serve local users and failover takes minutes or longer. Backup and restore has an RPO of up to an hour and an RTO of hours.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0928",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A company runs the same web application in an active-active configuration in two AWS Regions. Each Region has an Application Load Balancer, and Amazon Route 53 sends each user to the Region with the lowest latency. When the application in one Region fails, Route 53 must stop sending users there automatically. Which Route 53 configuration keeps the application highly available?",
+  "options": [
+   "Latency alias records to both ALBs with Evaluate Target Health set to Yes",
+   "A failover routing policy with one ALB as primary and one as secondary",
+   "A simple routing policy that returns both ALB DNS names in one record",
+   "Latency alias records to both ALBs with a TTL of 0 seconds and no health checks"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For an active-active failover configuration, Route 53 uses a routing policy other than failover with health checking; for alias records to an ALB, Evaluate Target Health makes Route 53 check the health of the load balancer and stop returning the unhealthy Region. A failover routing policy is active-passive: only the primary serves traffic. A simple routing policy cannot use health checks. A low TTL without health checks still returns the failed Region.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html",
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0929",
+  "domain": 2,
+  "topic": "mon",
+  "question": "An e-commerce checkout runs as eight microservices on Amazon ECS behind an Application Load Balancer. About 2% of checkout requests fail with HTTP 500 errors, but every service reports only a few errors of its own. The team must find which downstream call fails first and see how the services depend on each other. What should a solutions architect recommend?",
+  "options": [
+   "Instrument the services to send traces to AWS X-Ray and use the trace map",
+   "Turn on CloudWatch Container Insights and compare CPU use of each service",
+   "Enable VPC Flow Logs on the task subnets and search for rejected traffic",
+   "Create CloudTrail data events and look for failed API calls in the account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS X-Ray follows each request across services and shows a trace map in which every node reports its own errors and faults, so the team sees which downstream call fails first and the dependencies between services. Container Insights gives resource metrics per container, not the path of a request. Flow Logs show accepted or rejected IP traffic, not HTTP errors between services. CloudTrail records AWS API calls, not calls between the team's own microservices.",
+  "refs": [
+   "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+   "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0930",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A serverless API uses Amazon API Gateway and AWS Lambda functions that call Amazon DynamoDB. Users report that some requests are slow, but nobody can tell whether the time is spent in API Gateway, in the function code, or in DynamoDB. The team wants per-request timings for each component without writing a logging framework. Which approach meets this need with the LEAST operational overhead?",
+  "options": [
+   "Enable X-Ray tracing on the API stage and active tracing on the functions",
+   "Log a request ID and timestamps in every function and query them in Logs Insights",
+   "Create CloudWatch Synthetics canaries that call the API every minute",
+   "Turn on CloudWatch Lambda Insights to collect duration metrics per function"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "API Gateway can send traces to AWS X-Ray when tracing is enabled on the stage, and Lambda records a trace segment for each invocation when active tracing is on, with subsegments for AWS SDK calls such as DynamoDB. Together they show the time spent in each component for every request with two settings. Custom request-ID logging works but is the logging framework the team wants to avoid. Canaries detect slowness from outside but do not split the time. Lambda Insights shows function metrics, not the path of a request.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0931",
+  "domain": 2,
+  "topic": "data",
+  "question": "A news website publishes about 400 articles each day. The company wants an audio version of every article so that readers can listen on their phones. The audio must sound natural, be stored in Amazon S3, and be created automatically when an article is published. The team has no machine learning experience. Which service should produce the audio with the LEAST operational overhead?",
+  "options": [
+   "Amazon Polly, called from a Lambda function when an article is published",
+   "Amazon Transcribe, called from a Lambda function when an article is published",
+   "A text-to-speech model trained and hosted on Amazon SageMaker AI endpoints",
+   "Amazon Lex, with one bot intent that reads each new article aloud"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Polly is a managed text-to-speech service with natural voices; an asynchronous synthesis task can write the audio file directly to an S3 bucket, so a Lambda function can call it on each new article without any ML work. Amazon Transcribe does the opposite (speech to text). Training and hosting a model in SageMaker AI needs ML skills and ongoing management. Amazon Lex builds conversational bots, not audio files of long texts.",
+  "refs": [
+   "https://docs.aws.amazon.com/polly/latest/dg/what-is.html",
+   "https://docs.aws.amazon.com/polly/latest/dg/asynchronous.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.1"
+ },
+ {
+  "id": "q-0932",
+  "domain": 2,
+  "topic": "data",
+  "question": "A software company receives support tickets in 12 languages. Its support agents read only English. Every ticket must be shown to the agents in English, and tickets with a negative tone must move to the top of the queue. The company wants managed services and no custom machine learning models. Which combination of services meets these requirements with the LEAST operational overhead? (Choose two.)",
+  "options": [
+   "Amazon Translate to turn each ticket into English text",
+   "Amazon Comprehend to detect the sentiment of each ticket",
+   "Amazon Textract to read the text of each ticket",
+   "Amazon Transcribe to convert each ticket into English",
+   "Amazon Rekognition to classify the tone and mood of each ticket"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Amazon Translate is a managed machine translation service, so every ticket can be shown in English. Amazon Comprehend detects sentiment (positive, negative, neutral, mixed) in text, which lets the system move negative tickets up. Textract extracts text from scanned documents and images, but the tickets are already text. Transcribe converts speech to text, not one language to another. Rekognition analyzes images and videos, not the tone of text.",
+  "refs": [
+   "https://docs.aws.amazon.com/translate/latest/dg/what-is.html",
+   "https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.1"
+ },
+ {
+  "id": "q-0933",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A company runs hundreds of EC2 instances and several RDS DB instances. Last month AWS scheduled an instance retirement, and the team noticed it only after the instance stopped. The team must be told automatically about AWS scheduled changes and service events that affect its own resources, and must start a runbook that moves the affected workload. Which solution meets these requirements?",
+  "options": [
+   "An EventBridge rule on AWS Health events that starts the runbook automation",
+   "A CloudWatch alarm on StatusCheckFailed for each instance that notifies the team",
+   "An AWS Config rule that checks the instance state and notifies through SNS",
+   "A weekly AWS Trusted Advisor report that is emailed to the operations team"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Health reports account-specific events, including scheduled changes such as instance retirement, and delivers them to Amazon EventBridge, where a rule can start an automation such as a Systems Manager runbook or a Lambda function. A status check alarm fires only after the instance is already impaired. AWS Config records configuration changes, not AWS scheduled events. A weekly Trusted Advisor report is not real-time and does not cover scheduled maintenance events.",
+  "refs": [
+   "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html",
+   "https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0934",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A platform team runs 30 Amazon EKS clusters. Container metrics are stored in Amazon Managed Service for Prometheus, and the load balancer and database metrics are in Amazon CloudWatch. Operators want shared dashboards and alerts that combine both sources, with sign-in through AWS IAM Identity Center. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "An Amazon Managed Grafana workspace with both data sources added",
+   "Open source Grafana on EC2 instances in an Auto Scaling group",
+   "Amazon Quick dashboards built on Athena queries of exported metrics",
+   "OpenSearch Dashboards on an OpenSearch domain loaded with the metrics"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Managed Grafana is a fully managed Grafana service: AWS runs and scales the workspace, it can query Amazon Managed Service for Prometheus and CloudWatch as data sources, and users can sign in with IAM Identity Center. Self-managed Grafana on EC2 works but the team must patch, scale and secure it. Amazon Quick is a BI tool that would need metric exports and is not an operational alerting dashboard. Loading metrics into OpenSearch adds a pipeline and a cluster to run.",
+  "refs": [
+   "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html",
+   "https://docs.aws.amazon.com/grafana/latest/userguide/AMP-adding-AWS-config.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0935",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company keeps a warm standby of its application in us-west-2, with an Auto Scaling group of 4 instances. Production in us-east-1 runs 120 large instances. During a failover test, the standby group could not grow past 30 instances, and the activity history shows launch failures for exceeding the vCPU limit. What should a solutions architect do before the next test?",
+  "options": [
+   "Request an increase of the EC2 vCPU quota in us-west-2 to cover production size",
+   "Raise the maximum capacity of the Auto Scaling group in us-west-2 to 120",
+   "Copy the latest AMI to us-west-2 again and update the launch template",
+   "Switch the standby group to Spot Instances so that the vCPU limit no longer applies"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Service quotas are set per AWS Region, so a recovery Region often has lower limits than production. The launch failures name the vCPU limit, which is a Service Quotas value; requesting the increase in us-west-2 in advance lets the group scale to full size during failover. A larger maximum capacity still hits the quota. The AMI is not the cause of the failures. Spot Instances have their own vCPU quotas and can also be interrupted, so they do not remove the limit.",
+  "refs": [
+   "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html",
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0936",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A web application runs in an Auto Scaling group across three Availability Zones behind an Application Load Balancer, with an RDS Multi-AZ database. A single EC2 instance in one AZ runs a stateless worker that reads jobs from an SQS queue. If that AZ fails, no jobs are processed. Which change removes this single point of failure and keeps the worker highly available at the lowest cost?",
+  "options": [
+   "Put the worker in an Auto Scaling group across three AZs with a minimum and maximum of 1",
+   "Move the worker to a larger instance type with more vCPUs in the same AZ",
+   "Run a second worker in another AZ only after a CloudWatch alarm reports that the AZ is down",
+   "Take hourly EBS snapshots of the worker so it can be restored in another AZ"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Auto Scaling group that spans three AZs with a minimum and maximum of 1 always keeps one worker running: if the instance or its AZ fails, the group launches a replacement in a healthy AZ, and the SQS queue keeps the jobs until it starts. A larger instance is vertical scaling and still lives in one AZ. Waiting for an alarm and launching by hand adds delay and manual steps. Snapshots of a stateless worker do not provide automatic recovery.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0937",
+  "domain": 4,
+  "topic": "db",
+  "question": "A company runs an order database on Amazon RDS for MySQL with 500 GiB of General Purpose SSD storage. Data growth is hard to predict: some months add 5 GiB, others add 120 GiB after a marketing campaign. Today the team provisions 2 TiB in advance to avoid running out of space, and most of it stays empty. Which approach is the MOST cost-effective?",
+  "options": [
+   "Enable RDS Storage Auto Scaling with a maximum storage threshold",
+   "Keep 2 TiB provisioned and switch the volume to Provisioned IOPS SSD",
+   "Create a read replica and move half of the tables to the new replica",
+   "Schedule a Lambda function that adds 100 GiB of storage every month"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Storage Auto Scaling, Amazon RDS increases the allocated storage automatically when free space runs low, up to the maximum storage threshold, so the company can start with less storage and pay for what it grows into. Provisioned IOPS storage costs more and does not reduce unused space. A read replica copies all the data, it does not split tables or reduce storage. A fixed monthly increase still overprovisions in quiet months and may be too small after a campaign.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0938",
+  "domain": 4,
+  "topic": "db",
+  "question": "A startup is choosing a relational database for a new MySQL-compatible application. The data size may stay under 50 GiB or reach several TiB within a year, and nobody can predict it. The team does not want to resize or provision storage, and it wants to pay only for the storage the data actually uses. Which option meets these requirements MOST cost-effectively?",
+  "options": [
+   "Amazon Aurora MySQL, whose cluster volume grows automatically with the data",
+   "Amazon RDS for MySQL with 4 TiB of gp3 storage allocated on the very first day",
+   "MySQL on an EC2 instance with an EBS volume resized by the team each month",
+   "Amazon RDS for MySQL with a Multi-AZ standby to hold the extra data"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Aurora cluster volume grows automatically as data is added, and you are billed for the storage used, so no storage has to be provisioned in advance. Allocating 4 TiB on day one pays for unused space. MySQL on EC2 with manual EBS resizing is exactly the storage management the team wants to avoid. A Multi-AZ standby is a synchronous copy for availability; it does not add capacity.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "cost",
+  "task": "4.3"
+ },
+ {
+  "id": "q-0939",
+  "domain": 4,
+  "topic": "files",
+  "question": "Twelve Linux EC2 instances in two Availability Zones share a folder of design files over NFS. Today a self-managed NFS server on EC2 uses a 10 TiB EBS volume, but only 3 TiB is in use and the amount changes every week. The company wants to stop managing the server and pay only for the data it stores. Which storage service is the MOST cost-effective fit?",
+  "options": [
+   "Amazon EFS, which grows and shrinks automatically as files change",
+   "A larger EBS volume with Multi-Attach shared by all twelve instances",
+   "Amazon S3 mounted on each instance through a custom FUSE file system",
+   "An instance store volume on each instance, synchronized every hour"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EFS is a managed NFS file system that grows and shrinks automatically as files are added and removed, can be mounted from instances in several AZs, and is billed for the storage used. EBS Multi-Attach works only for io1/io2 volumes in one AZ and needs a cluster-aware file system, and it is still provisioned storage. A custom FUSE mount on S3 is not a supported NFS file system and adds work. Instance store is lost when an instance stops and needs custom sync.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "cost",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0940",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A weather institute keeps 40 TB of historical forecasts in an Amazon S3 bucket and lets partner organizations download them with their own AWS accounts. Downloads have become expensive for the institute, so it enables Requester Pays on the bucket. The finance team asks which charges the institute will still pay after the change. Which statement is correct?",
+  "options": [
+   "The institute still pays for storage; partners pay for their requests and downloads",
+   "The institute pays nothing; partners pay for storage, requests and all data downloads",
+   "The institute pays for downloads; partners pay only for the requests they send",
+   "The institute pays for requests; partners pay for storage of what they download"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Requester Pays, the bucket owner always pays for storing the data, and the requester pays for the requests and the data downloaded from the bucket. Requesters must be authenticated AWS accounts, so anonymous access is not allowed. Partners never pay for the institute's storage, and the institute does not keep paying for downloads or requests.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0941",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A company enabled Requester Pays on an S3 bucket that partners use to download large datasets. The bucket policy grants the partner accounts s3:GetObject. Since the change, every download by the partners fails with HTTP 403 Forbidden, while the company's own users can still read the objects. What must the partners do to download the data again?",
+  "options": [
+   "Add the request-payer parameter to each request to accept the charges",
+   "Ask the company to make the bucket public so downloads are anonymous",
+   "Ask the company to turn off S3 Block Public Access on the whole account",
+   "Download through an S3 access point owned by the company account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For a Requester Pays bucket, requesters must confirm that they will be charged by including the x-amz-request-payer header (or --request-payer requester in the AWS CLI); without it, Amazon S3 returns 403 Forbidden. The bucket owner does not need it for its own requests. Anonymous requests are not allowed on Requester Pays buckets, so making the bucket public does not help, and Block Public Access is not the cause. An access point does not remove the need to accept the charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ObjectsinRequesterPaysBuckets.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0942",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company has 15 AWS accounts, each billed separately. Account A bought Reserved Instances for m6i instances, but its workload shrank and the reservations are only 40% used. Accounts B and C run the same instance type in the same Region at On-Demand prices. The company wants to use the unused discount with the fewest changes. Which solution is MOST cost-effective?",
+  "options": [
+   "Join all accounts to AWS Organizations with consolidated billing",
+   "Sell the Reserved Instances in the RI Marketplace and buy new ones in B and C",
+   "Move the workloads of accounts B and C into account A with new deployments",
+   "Buy Compute Savings Plans in accounts B and C for their On-Demand usage"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With consolidated billing in AWS Organizations, Reserved Instance and Savings Plans discounts are shared across the accounts of the organization by default, so the unused reservations of account A apply to matching usage in accounts B and C. Selling and buying reservations is slower and loses value. Moving workloads between accounts is a migration. New Savings Plans add commitments while the old reservations stay unused.",
+  "refs": [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0943",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company with 25 accounts in AWS Organizations receives one consolidated bill. Every resource has a CostCenter tag, but in the billing reports the costs still cannot be split by cost center. A member account administrator says the tag does not appear in the list of cost allocation tags of that account. What should the company do so that costs can be grouped by the CostCenter tag?",
+  "options": [
+   "Activate the CostCenter cost allocation tag in the management account and group the bill by tag",
+   "Activate the CostCenter tag in each member account through an SCP that allows the activation",
+   "Create one AWS Budget per member account with a filter on the CostCenter tag",
+   "Add the CostCenter tag again to every resource with Tag Editor in all accounts"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "In an organization, user-defined cost allocation tags are activated by the management account, and after activation they appear as columns or groupings in Cost Explorer and cost reports for the consolidated bill. Member accounts cannot activate them, and an SCP does not change that. A budget with a tag filter tracks a limit but does not split the bill. Tagging the resources again does nothing while the tag key is not activated.",
+  "refs": [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html",
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0944",
+  "domain": 4,
+  "topic": "ec2",
+  "question": "A team of 30 analysts uses EC2 instances as remote workstations during office hours. Each analyst keeps large datasets and open notebooks in memory, and rebuilding that state after a restart takes 40 minutes. The instances run all night only to keep the state. The root volumes are encrypted EBS volumes and each instance has 32 GiB of memory. Which approach reduces cost the MOST while keeping the in-memory state?",
+  "options": [
+   "Hibernate the instances every evening and start them each morning",
+   "Stop the instances every evening and reload the state with a script",
+   "Move the instances to Spot Instances and keep them running at night",
+   "Reboot the instances every evening to free memory and save power"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Hibernation saves the contents of RAM to the encrypted EBS root volume and stops the instance; while it is stopped there is no instance usage charge, only EBS storage, and at start the memory state is restored. The instances meet the prerequisites (encrypted root volume, memory well below the limit). A normal stop loses the memory state and the reload takes 40 minutes. Spot Instances lower the price but still run all night and can be interrupted. A reboot keeps the instance running and billed.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0945",
+  "domain": 4,
+  "topic": "conn",
+  "question": "A company has 40 VPCs connected through a transit gateway. Each VPC runs its own pair of third-party firewall appliances on EC2 to inspect traffic between VPCs and to the internet. The appliances are poorly used, and licenses for 80 instances are expensive. Which design reduces cost the MOST while still inspecting all traffic?",
+  "options": [
+   "A central inspection VPC with the appliances behind a Gateway Load Balancer",
+   "One Network Load Balancer in each VPC in front of a single appliance",
+   "Security groups and network ACLs in each VPC instead of the firewall appliances",
+   "VPC peering between all VPCs so that traffic bypasses the appliances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A Gateway Load Balancer distributes traffic to a fleet of virtual appliances and scales them as one group; placed in a central inspection VPC attached to the transit gateway, a small shared fleet inspects traffic for all VPCs, so fewer instances and licenses are needed. An NLB per VPC keeps 40 separate appliance sets. Security groups and network ACLs do not provide the inspection of the third-party firewalls. Peering bypasses inspection, which breaks the requirement.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0946",
+  "domain": 4,
+  "topic": "elb",
+  "question": "A company is moving two workloads to AWS. The first is a web application whose requests must be routed by URL path to different groups of containers. The second requires all traffic that enters the VPC to pass through a fleet of third-party intrusion prevention appliances that must stay transparent to the traffic. Which load balancers should the company use? (Choose two.)",
+  "options": [
+   "An Application Load Balancer for the web application",
+   "A Gateway Load Balancer for the intrusion prevention fleet",
+   "A Network Load Balancer for path-based routing of the web requests",
+   "An Application Load Balancer for the intrusion prevention fleet",
+   "A Classic Load Balancer for both workloads to reduce cost"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "An Application Load Balancer works at layer 7 and routes HTTP requests by path to different target groups. A Gateway Load Balancer works at layer 3 and sends traffic transparently, encapsulated with GENEVE, to a fleet of virtual appliances such as firewalls and intrusion prevention systems. A Network Load Balancer works at layer 4 and cannot route by URL path. An ALB terminates HTTP connections, so it is not transparent for inline appliances. The Classic Load Balancer is a previous-generation load balancer without these features.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0947",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "A small development VPC has four EC2 instances in a private subnet. They download operating system updates from the internet about once a week, a few hundred MB in total. The environment is used only by developers, and an outage of a few hours is acceptable. The team can manage one more instance. Which option gives the instances outbound internet access MOST cost-effectively?",
+  "options": [
+   "A NAT instance on a small EC2 instance in a public subnet",
+   "A NAT gateway in each Availability Zone of the VPC",
+   "An internet gateway route in the private subnet's route table",
+   "A gateway VPC endpoint for the operating system update sites"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A NAT gateway is highly available and managed but is billed per hour plus per GB processed, which dominates the cost for a tiny, rarely used workload. A NAT instance is a small EC2 instance that the team manages; its cost is the instance itself, which fits a development environment that accepts outages and has a team to manage it. NAT gateways in every AZ multiply the hourly charge. A route to the internet gateway from a private subnet does not work for instances without public IP addresses. Gateway endpoints exist only for Amazon S3 and DynamoDB.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.4"
+ },
+ {
+  "id": "q-0948",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "To cut costs in a test VPC, a team replaced its NAT gateway with a NAT instance launched from an Amazon Linux AMI in a public subnet. The team configured IP forwarding and masquerading on the instance and pointed the private route table to it. Instances in the private subnet still cannot reach the internet. The NAT instance has a public IP and its security group allows the traffic. What is the MOST likely cause?",
+  "options": [
+   "The source/destination check is still enabled on the NAT instance",
+   "The private subnet needs its own route to the internet gateway",
+   "A NAT instance must run in the same subnet as the private instances",
+   "The private instances need public IP addresses to use a NAT instance"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "By default every EC2 instance checks that it is the source or destination of the traffic it sends or receives. A NAT instance forwards traffic for other instances, so the source/destination check must be disabled; otherwise the traffic is dropped. The private route table must point to the NAT instance, not to the internet gateway. The NAT instance must be in a public subnet, and the private instances do not need public IP addresses.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "4.4"
+ },
+ {
+  "id": "q-0949",
+  "domain": 1,
+  "topic": "wa",
+  "question": "A company is moving a customer portal from its data center to Amazon EC2 instances running Linux. During a security review, the auditors ask how the work is split under the AWS shared responsibility model. The company wants to update its own security checklist with only the tasks that remain its job. Which task is the company's responsibility?",
+  "options": [
+   "Applying security patches to the guest operating system of the instances",
+   "Patching the hypervisor that runs the instances on the physical hosts",
+   "Replacing failed disks in the hosts that store the EBS volume data",
+   "Controlling physical access to the data centers in each Availability Zone"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Amazon EC2 the customer manages the guest operating system, including updates and security patches, the application, and the security group configuration. AWS is responsible for the security of the cloud: the hypervisor and host infrastructure, the hardware behind the EBS volumes, and the physical security of the data centers.",
+  "refs": [
+   "https://aws.amazon.com/compliance/shared-responsibility-model/",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0950",
+  "domain": 1,
+  "topic": "db",
+  "question": "A company runs MySQL on self-managed EC2 instances and plans to move to Amazon RDS for MySQL. The security officer wants to know which tasks AWS will take over under the shared responsibility model after the move. Everything that stays with the company will be added to its internal controls. Which tasks become the responsibility of AWS? (Choose two.)",
+  "options": [
+   "Patching the operating system of the database hosts",
+   "Installing minor version updates of the MySQL engine",
+   "Managing the database users and their privileges",
+   "Choosing which security groups can reach the database",
+   "Deciding whether the data at rest is encrypted with KMS"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Amazon RDS is a managed service: AWS manages the operating system of the database hosts and applies database engine patches and minor version upgrades during the maintenance window the customer chooses. The customer still manages database users and privileges, network access through security groups, and whether and how the data is encrypted.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html",
+   "https://aws.amazon.com/compliance/shared-responsibility-model/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0951",
+  "domain": 1,
+  "topic": "msg",
+  "question": "A company is rewriting a batch application that runs on EC2 instances as AWS Lambda functions that use a managed runtime. Its compliance team must list the security tasks that the company will still own under the shared responsibility model. Which task remains the company's responsibility after the move to Lambda?",
+  "options": [
+   "Securing the function code, its dependencies and the execution role's permissions",
+   "Applying security patches to the operating system of the hosts that run the functions",
+   "Updating the managed language runtime when a security fix is released",
+   "Adding servers when many functions must run at the same time"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Lambda, AWS manages the underlying infrastructure, the operating system, and for managed runtimes it applies runtime security updates; it also scales the capacity. The customer remains responsible for the function code and its libraries, the IAM permissions of the execution role, and the data the function processes.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/lambda-security.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/runtimes-update.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0952",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company shares reports with a partner through cross-account access to an Amazon S3 bucket. The objects are encrypted with SSE-KMS using a customer managed key in the company's account. The bucket policy allows the partner's IAM role to call s3:GetObject, and the role's own policy allows the same action. Downloads by the partner still fail with AccessDenied. What should be changed?",
+  "options": [
+   "Allow kms:Decrypt for the partner in the key policy and in the partner role's policy",
+   "Add the partner's role ARN to the bucket ACL with the READ permission",
+   "Change the bucket's default encryption to SSE-S3 so that the partner can read the reports",
+   "Turn on S3 Object Ownership so that the bucket owner owns all the objects"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "To read an object encrypted with SSE-KMS, the caller also needs permission to use the KMS key. For another account, the key policy must allow that account (or role) to use the key, and the partner's IAM policy must allow kms:Decrypt on the key ARN. ACLs do not grant KMS permissions. Changing the default encryption affects only new objects. Object Ownership changes who owns new objects, not access to the key.",
+  "refs": [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "1.3"
+ },
+ {
+  "id": "q-0953",
+  "domain": 1,
+  "topic": "iam",
+  "question": "An administrator creates an IAM role for a reporting job and attaches only a permissions boundary that allows s3:GetObject on the reports bucket. No identity-based policy is attached to the role, and the bucket policy does not name the role. The job assumes the role and tries to read a report from the bucket in the same account. What is the result?",
+  "options": [
+   "The request is denied, because a boundary does not grant permissions on its own",
+   "The request is allowed, because the permissions boundary allows s3:GetObject",
+   "The request is allowed, because a role in the same account can read the account's buckets",
+   "The request is denied only if an SCP also limits the s3:GetObject action"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A permissions boundary sets the maximum permissions that identity-based policies can grant to a user or role, but it does not grant any permission by itself. With no identity-based policy and no resource-based policy that names the role, the request is denied by default. Being in the same account does not give access, and an SCP can only restrict, not grant.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0954",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company uses AWS IAM Identity Center with an external identity provider that stores each employee's department. Engineers must access only the EC2 instances and S3 objects tagged with their own department. New departments are created every month, and the security team does not want to edit policies or permission sets each time. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "Pass department as an attribute for access control and compare aws:PrincipalTag to aws:ResourceTag",
+   "Create one permission set per department, each with the resource ARNs of that department",
+   "Create one IAM group per department in every account and attach a policy per group",
+   "Create a Lambda function that rewrites all of the permission sets whenever a new department is added"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IAM Identity Center can pass user attributes from the identity provider as session tags (attributes for access control). A single policy can then allow actions only when the principal's department tag matches the resource's department tag, which is attribute-based access control: new departments need only tags, not new policies. One permission set or group per department grows with every new department. A Lambda function that rewrites permission sets adds custom code to maintain.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/abac.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0955",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company uses ABAC: developers can start and stop EC2 instances only when the instance's project tag matches their own project tag. An audit found that a developer launched an instance without a project tag and later added the tag of another project to it. Which policy change closes this gap in the MOST secure way?",
+  "options": [
+   "Require aws:RequestTag/project at launch and deny tag changes with aws:TagKeys",
+   "Run a nightly AWS Config rule that reports instances without a project tag",
+   "Allow ec2:CreateTags on every instance so that tags can be fixed after an audit",
+   "Replace the project tag with a separate IAM role for every project in the account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ABAC only works if principals cannot choose or change the tags that grant access. Conditions on aws:RequestTag force the correct tag when the resource is created, and denying ec2:CreateTags and ec2:DeleteTags for the project key (aws:TagKeys) stops developers from retagging resources. A nightly Config rule only reports after the fact. Allowing CreateTags everywhere widens the gap. One role per project abandons ABAC and grows with every project.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "secure",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0956",
+  "domain": 1,
+  "topic": "sec",
+  "question": "An online store wants to add the AWS managed SQL database rule group to the AWS WAF web ACL on its Application Load Balancer, because the logs show SQL injection attempts. The store's search page sends unusual query strings, and the team fears that legitimate requests could be blocked on a busy sales day. How should the team introduce the rule group?",
+  "options": [
+   "Add the rule group with its rule actions overridden to Count and review the logs first",
+   "Add the rule group with the Block action and create an exception after each customer complaint",
+   "Put the rule group in a separate web ACL attached only to the CloudFront distribution",
+   "Wait for AWS Shield Advanced to learn the traffic and create SQL injection rules"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS WAF lets you test rules by setting their action to Count: matching requests are counted and logged but not blocked. After reviewing the logs and adding scope-down statements or exclusions for the search page, the team switches the rules to Block. Blocking first risks rejecting real customers. A separate web ACL on CloudFront does not protect an ALB that is reached directly, and the store wants the protection on the ALB. Shield Advanced focuses on DDoS and does not write SQL injection rules for the application.",
+  "refs": [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html",
+   "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.2"
+ },
+ {
+  "id": "q-0957",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company uses an extended validation certificate from a third-party certificate authority on its Application Load Balancers. The certificate is imported into AWS Certificate Manager in three Regions. Last year it expired unnoticed and the site was down for hours. The team must be alerted weeks before expiry so that it can renew and reimport the certificate. Which solution meets this need with the LEAST operational overhead?",
+  "options": [
+   "An EventBridge rule on the ACM certificate approaching expiration events",
+   "Switch the listener to an ACM public certificate with email validation only",
+   "A scheduled script on EC2 that checks the expiry date of every certificate",
+   "AWS Config recording of the ALB listeners with a weekly manual review"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ACM does not renew imported certificates, but it emits daily Certificate Approaching Expiration events to Amazon EventBridge, by default starting 45 days before expiry, so a rule can notify the team through SNS. Replacing an extended validation certificate with an ACM public certificate is not possible, because ACM does not issue extended validation certificates. A custom script on EC2 must be built and maintained. Config records configuration, not certificate expiry, and a manual review is error-prone.",
+  "refs": [
+   "https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html",
+   "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "1.3"
+ },
+ {
+  "id": "q-0958",
+  "domain": 1,
+  "topic": "iam",
+  "question": "Developers at a company use the AWS CLI from their laptops with IAM user access keys that never expire. Two keys were recently found in a public code repository. The company already uses AWS IAM Identity Center for console sign-in with its corporate identity provider. Which approach gives the developers command-line access in the MOST secure way?",
+  "options": [
+   "Configure the AWS CLI to sign in through IAM Identity Center for short-term credentials",
+   "Rotate the IAM user access keys every 30 days with a scheduled Lambda function",
+   "Store the IAM user access keys in AWS Secrets Manager and read them before running each command",
+   "Create one shared IAM user per team and require MFA when the access keys are created"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The AWS CLI can be configured with IAM Identity Center (aws configure sso): developers sign in through the corporate identity provider and the CLI receives temporary credentials that expire, so there are no long-term access keys to leak. Rotating or storing long-term keys still leaves keys on laptops. Shared IAM users remove individual accountability and still use long-term keys.",
+  "refs": [
+   "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "secure",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0959",
+  "domain": 3,
+  "topic": "msg",
+  "question": "An AWS Lambda function with 256 MB of memory compresses uploaded images. It takes about 9 seconds per image, and the logs show that it uses only 120 MB. Profiling shows the code is CPU-bound while it encodes each image. Users want the processed images faster, and the team does not want to change the code. Which change will MOST improve the processing time?",
+  "options": [
+   "Increase the memory setting, which also allocates proportionally more CPU",
+   "Turn on provisioned concurrency so that the function avoids cold starts",
+   "Increase the function timeout from 15 seconds to the maximum of 15 minutes",
+   "Increase the ephemeral storage in /tmp from 512 MB to 10,240 MB"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Lambda allocates CPU power in proportion to the memory you configure, so a CPU-bound function runs faster with more memory even if it does not need the extra RAM; the shorter duration can also offset the higher price per millisecond. Provisioned concurrency only removes initialization time, which is not the 9 seconds of encoding. A longer timeout does not make the code faster. More ephemeral storage helps with large temporary files, not CPU work.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "performance",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0960",
+  "domain": 3,
+  "topic": "ec2",
+  "question": "A research team runs thousands of containerized simulation jobs every night. Each job runs for 10 to 50 minutes, can be retried if it is interrupted, and needs 4 to 64 vCPUs. Today a scientist starts EC2 instances by hand and copies the jobs to them with scripts. The team wants AWS to queue the jobs, choose the instances and scale to zero when the queue is empty. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "AWS Batch with a managed compute environment that uses Spot Instances",
+   "An Amazon EKS cluster with a custom job scheduler written by the team",
+   "An EC2 Auto Scaling group that scales on the number of files in an S3 folder",
+   "Amazon EMR with a long-running cluster sized for the biggest night of jobs"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Batch queues the jobs, chooses instance types that fit each job's vCPU and memory needs in a managed compute environment, retries failed or interrupted jobs according to the job definition, and scales the environment down to zero when no jobs remain; Spot Instances fit interruptible jobs. A custom scheduler on EKS is code to build and maintain. Scaling an Auto Scaling group on file counts still needs custom job distribution. A long-running EMR cluster is built for big data frameworks and runs even when there are no jobs.",
+  "refs": [
+   "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+   "https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0961",
+  "domain": 3,
+  "topic": "ec2",
+  "question": "A company already uses AWS Batch. It must now process 8,000 satellite images with the same container image and the same parameters, and each job should pick its image from an S3 prefix by number. Today a script submits 8,000 separate jobs, which takes a long time and is hard to monitor. Which AWS Batch feature needs the LEAST effort?",
+  "options": [
+   "An array job of size 8,000 that uses the array index of each child job",
+   "A multi-node parallel job that spreads one single job across 8,000 instances",
+   "A job dependency chain in which every job waits for the previous one",
+   "A separate job queue for each image with its own compute environment"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An AWS Batch array job submits many child jobs (up to 10,000) that share the same job definition and parameters with one request; each child receives its index in the AWS_BATCH_JOB_ARRAY_INDEX environment variable, which it can use to pick its image. Multi-node parallel jobs run one tightly coupled job across several instances. A dependency chain makes the jobs run one after another. One queue per image multiplies the resources to manage.",
+  "refs": [
+   "https://docs.aws.amazon.com/batch/latest/userguide/array_jobs.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "fastest",
+  "task": "3.2"
+ },
+ {
+  "id": "q-0962",
+  "domain": 3,
+  "topic": "db",
+  "question": "A company plans two database migrations to AWS. The first moves an on-premises MySQL 8.0 database to Amazon RDS for MySQL. The second moves a Microsoft SQL Server database with many stored procedures to Amazon Aurora PostgreSQL. The architect must explain which migration is heterogeneous and which extra step it needs. Which plan is correct?",
+  "options": [
+   "Use DMS Schema Conversion for the SQL Server schema and code, then AWS DMS for both data loads",
+   "Use DMS Schema Conversion for the MySQL migration, because the two engine versions are different",
+   "Use AWS DMS alone for both migrations, because DMS converts stored procedures automatically",
+   "Use AWS DataSync for both migrations, because it copies database files between engines"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Moving SQL Server to Aurora PostgreSQL changes the database engine, so it is a heterogeneous migration: the schema, stored procedures and other code objects must first be converted with DMS Schema Conversion or AWS SCT, and then AWS DMS migrates the data. MySQL to RDS for MySQL is homogeneous and needs no schema conversion. AWS DMS moves data but does not convert code objects such as stored procedures. DataSync copies files, not database contents between engines.",
+  "refs": [
+   "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "migration",
+  "qual": "none",
+  "task": "3.3"
+ },
+ {
+  "id": "q-0963",
+  "domain": 3,
+  "topic": "ddb",
+  "question": "A team added a DynamoDB Accelerator (DAX) cluster in front of an Amazon DynamoDB table to reduce read latency for a product catalog. The application was changed to use the DAX client, but read latency and consumed read capacity on the table did not change. The code sets ConsistentRead to true on every GetItem call. What is the MOST likely reason?",
+  "options": [
+   "DAX passes strongly consistent reads through to DynamoDB without caching them",
+   "DAX caches only the results of Scan operations and never caches GetItem calls",
+   "The DAX cluster needs a read replica in every AZ before it starts to cache items",
+   "The table must use on-demand capacity mode before DAX can cache its items"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "DAX serves eventually consistent reads from its item cache. Strongly consistent reads (ConsistentRead set to true) are passed through to DynamoDB, and the results are not cached, so latency and consumed capacity stay the same. DAX caches GetItem and BatchGetItem results in the item cache and Query and Scan results in the query cache. Cluster nodes and the table's capacity mode are not the cause.",
+  "refs": [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html",
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "3.3"
+ },
+ {
+  "id": "q-0964",
+  "domain": 3,
+  "topic": "cont",
+  "question": "A company runs Kubernetes on its own servers in a data center and on Amazon EKS in AWS. Its platform team already has its own tools to create, upgrade and operate clusters, and it does not want an AWS-provided cluster manager on premises. It wants the on-premises clusters to run the same Kubernetes distribution and versions that Amazon EKS uses. Which option meets these requirements?",
+  "options": [
+   "Amazon EKS Distro installed and operated with the team's own tools",
+   "Amazon EKS Anywhere with its lifecycle tooling on the on-premises servers",
+   "Amazon ECS Anywhere with the on-premises servers registered as instances",
+   "Amazon EKS clusters on AWS Outposts racks installed in the data center"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EKS Distro is the Kubernetes distribution that Amazon EKS uses, with the same components and versions, and customers can install and run it on their own infrastructure with their own tooling. EKS Anywhere is built on EKS Distro but adds AWS-provided cluster lifecycle management, which the team does not want. ECS Anywhere runs Amazon ECS tasks, not Kubernetes. Outposts adds AWS-managed hardware instead of using the company's servers.",
+  "refs": [
+   "https://aws.amazon.com/eks/eks-distro/",
+   "https://aws.amazon.com/eks/eks-anywhere/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "3.2"
  }
 ]

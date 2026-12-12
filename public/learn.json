@@ -8989,6 +8989,1316 @@
     "ram",
     "transit-gateway"
    ]
+  },
+  "q-0925": {
+   "simple": "Il **pilot light** è come la fiammella della caldaia: resta accesa solo la parte che non si può riaccendere in fretta, cioè i **dati** replicati di continuo. Il resto (server applicativi) è pronto sulla carta, con template e AMI aggiornate, ma spento fino al disastro.",
+   "kw": [
+    {
+     "t": "pilot light",
+     "m": "dati sempre accesi, app spenta"
+    },
+    {
+     "t": "must already exist in the recovery Region",
+     "m": "cosa c'è prima del disastro"
+    },
+    {
+     "t": "Auto Scaling group of 20 EC2 instances",
+     "m": "app tier da ricreare al failover"
+    }
+   ],
+   "req": "Riconoscere quali risorse esistono già nella Region di ripristino in un pilot light.",
+   "why": "Replica del database sempre attiva + app tier pronto (template e AMI) ma spento: è la definizione di pilot light.",
+   "no": {
+    "2": "Un gruppo ridotto che serve già traffico è **warm standby**: confonde la fiammella con un motore al minimo.",
+    "3": "Una copia completa con metà del traffico è **multi-site active/active**, la strategia più costosa.",
+    "4": "Solo snapshot senza database acceso è **backup and restore**: RPO e RTO più lunghi."
+   },
+   "rule": "Pilot light = data replicated and always on, application tier ready but switched off until failover.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "rds",
+    "cloudformation"
+   ],
+   "updated": "2026-12-12",
+   "h": "87916636"
+  },
+  "q-0926": {
+   "simple": "Dal **pilot light** al **warm standby**: invece di accendere da zero il motore al momento del guasto, lo si tiene già acceso **al minimo**. Al disastro basta dare gas (scale out) e spostare il DNS: minuti invece di ore.",
+   "kw": [
+    {
+     "t": "RTO of 15 minutes",
+     "m": "serve qualcosa di già acceso"
+    },
+    {
+     "t": "almost 3 hours",
+     "m": "il pilot light è troppo lento"
+    },
+    {
+     "t": "two full production copies",
+     "m": "active/active escluso per costo"
+    }
+   ],
+   "req": "Scendere a un RTO di 15 minuti spendendo il meno possibile (MOST cost-effectively).",
+   "why": "Il warm standby ha già una copia funzionante ridotta: al failover si scala, non si costruisce.",
+   "no": {
+    "1": "AMI più grandi non eliminano il tempo per creare e scalare tutto il tier: confonde **avvio dell'istanza** con **ripristino del servizio**.",
+    "2": "Active/active rispetta i tempi ma costa due produzioni complete: il testo lo esclude.",
+    "3": "Backup and restore è la strategia più lenta: RTO di ore, RPO pari all'intervallo dei backup."
+   },
+   "rule": "RTO of minutes at lower cost than active/active → warm standby (scaled-down copy, scale out on failover).",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup"
+   ],
+   "updated": "2026-12-12",
+   "h": "0c2f60f5"
+  },
+  "q-0927": {
+   "simple": "**Multi-site active/active** = due negozi aperti contemporaneamente in due città: se uno chiude, i clienti vanno nell'altro che è già aperto e già pieno di merce. È la strategia più cara, ma l'unica con RTO e RPO vicini a zero e traffico servito da entrambe le Region.",
+   "kw": [
+    {
+     "t": "even a few minutes of downtime",
+     "m": "RTO vicino a zero"
+    },
+    {
+     "t": "both Regions must serve their local users",
+     "m": "attivo in entrambe"
+    },
+    {
+     "t": "Cost is a lower priority",
+     "m": "si accetta la strategia più cara"
+    }
+   ],
+   "req": "Zero minuti di fermo, quasi zero perdita di dati, entrambe le Region attive.",
+   "why": "Solo active/active serve utenti da entrambe le Region e non deve attivare nulla al guasto.",
+   "no": {
+    "1": "Il warm standby è passivo e il failover richiede minuti: confonde **pronto** con **attivo**.",
+    "2": "Il pilot light deve ancora avviare il tier applicativo: ore, non secondi.",
+    "3": "Backup orari significano fino a un'ora di dati persi e ore di ripristino."
+   },
+   "rule": "Near-zero RTO/RPO and both Regions serving users → multi-site active/active.",
+   "cmp": [
+    "k-004"
+   ],
+   "updated": "2026-12-12",
+   "h": "3478c6a1"
+  },
+  "q-0928": {
+   "simple": "In **active-active** entrambe le Region lavorano sempre; Route 53 deve solo smettere di indicare quella rotta. Lo fa se sa che è rotta: per un alias verso un ALB basta attivare **Evaluate Target Health**, che usa la salute dell'ALB come health check.",
+   "kw": [
+    {
+     "t": "active-active configuration",
+     "m": "non usare la failover policy"
+    },
+    {
+     "t": "lowest latency",
+     "m": "latency routing"
+    },
+    {
+     "t": "stop sending users there automatically",
+     "m": "serve un controllo di salute"
+    }
+   ],
+   "req": "Togliere automaticamente dalla risposta DNS la Region guasta mantenendo il latency routing.",
+   "why": "Latency alias records con Evaluate Target Health: Route 53 risponde solo con gli ALB sani.",
+   "no": {
+    "1": "La failover policy è **active-passive**: confonde i due modelli di failover di Route 53.",
+    "2": "Il simple routing non supporta health check: restituisce anche la Region guasta.",
+    "3": "Il TTL basso accelera il cambio ma senza health check Route 53 non sa che la Region è guasta."
+   },
+   "rule": "Route 53 active-active failover → any non-failover policy + health checks (Evaluate Target Health for alias records).",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "updated": "2026-12-12",
+   "h": "b637ba72"
+  },
+  "q-0929": {
+   "simple": "Quando un errore attraversa 8 servizi, i log di ognuno vedono solo un pezzo. **X-Ray** mette un'etichetta alla richiesta e la segue ovunque: la **trace map** colora in rosso il nodo che fallisce per primo e mostra chi chiama chi.",
+   "kw": [
+    {
+     "t": "eight microservices",
+     "m": "sistema distribuito"
+    },
+    {
+     "t": "which downstream call fails first",
+     "m": "serve la traccia della richiesta"
+    },
+    {
+     "t": "how the services depend on each other",
+     "m": "mappa delle dipendenze"
+    }
+   ],
+   "req": "Trovare il primo servizio che fallisce e vedere le dipendenze tra servizi.",
+   "why": "X-Ray traccia la richiesta tra i servizi e la trace map mostra errori e fault per nodo.",
+   "no": {
+    "1": "Container Insights misura CPU e memoria: confonde **risorse** con **percorso della richiesta**.",
+    "2": "I Flow Logs registrano il traffico IP, non gli errori HTTP tra servizi.",
+    "3": "CloudTrail registra le API di AWS, non le chiamate tra i propri microservizi."
+   },
+   "rule": "Errors or latency across microservices, need the request path and dependencies → AWS X-Ray traces and trace map.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "x-ray",
+    "ecs"
+   ],
+   "updated": "2026-12-12",
+   "h": "f9c86ea4"
+  },
+  "q-0930": {
+   "simple": "Per sapere dove si perde tempo in una catena API Gateway → Lambda → DynamoDB basta accendere due interruttori: **X-Ray tracing** sullo stage dell'API e **active tracing** sulle funzioni. X-Ray mostra poi, richiesta per richiesta, quanto dura ogni pezzo.",
+   "kw": [
+    {
+     "t": "per-request timings for each component",
+     "m": "tracing distribuito"
+    },
+    {
+     "t": "without writing a logging framework",
+     "m": "niente codice custom"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "basta una configurazione"
+    }
+   ],
+   "req": "Tempi per componente di ogni richiesta con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Due impostazioni (tracing sullo stage e active tracing su Lambda) danno le tracce X-Ray end to end.",
+   "no": {
+    "1": "Funziona ma è proprio il framework di log che il team non vuole scrivere: più lavoro.",
+    "2": "I canary misurano dall'esterno: dicono **che** è lento, non **dove**.",
+    "3": "Lambda Insights dà metriche della funzione: confonde **metrica** con **traccia della richiesta**."
+   },
+   "rule": "Per-request latency breakdown in API Gateway + Lambda → enable X-Ray tracing on the stage and active tracing on Lambda.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "x-ray",
+    "lambda",
+    "api-gateway"
+   ],
+   "updated": "2026-12-12",
+   "h": "c381a0dc"
+  },
+  "q-0931": {
+   "simple": "**Polly** legge ad alta voce: testo dentro, audio fuori. **Transcribe** fa il contrario: ascolta e scrive. Per articoli lunghi Polly ha i task asincroni che salvano direttamente il file audio in S3.",
+   "kw": [
+    {
+     "t": "audio version of every article",
+     "m": "testo → voce"
+    },
+    {
+     "t": "sound natural",
+     "m": "voci neurali di Polly"
+    },
+    {
+     "t": "no machine learning experience",
+     "m": "servizio AI gestito"
+    }
+   ],
+   "req": "Trasformare testo in audio automaticamente con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Amazon Polly è text-to-speech gestito e può scrivere l'audio in S3 con un task asincrono.",
+   "no": {
+    "1": "Transcribe è **speech-to-text**: la direzione opposta.",
+    "2": "Un modello su SageMaker AI richiede competenze ML e gestione: tanto lavoro.",
+    "3": "Lex costruisce chatbot conversazionali, non file audio di articoli."
+   },
+   "rule": "Text to lifelike speech → Amazon Polly; speech to text → Amazon Transcribe.",
+   "gl": [
+    "lambda",
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "e97ee691"
+  },
+  "q-0932": {
+   "simple": "Due servizi AI gestiti, ognuno con un mestiere: **Translate** traduce testo da una lingua all'altra, **Comprehend** legge il testo e capisce il tono (sentiment). Nessun modello da addestrare.",
+   "kw": [
+    {
+     "t": "12 languages",
+     "m": "serve traduzione"
+    },
+    {
+     "t": "negative tone",
+     "m": "sentiment analysis"
+    },
+    {
+     "t": "no custom machine learning models",
+     "m": "servizi AI gestiti"
+    }
+   ],
+   "req": "Tradurre in inglese e riconoscere il tono negativo con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Translate per la lingua, Comprehend per il sentiment: entrambi gestiti, via API.",
+   "no": {
+    "2": "Textract estrae testo da scansioni e immagini, ma i ticket sono già testo.",
+    "3": "Transcribe converte **voce** in testo, non una lingua in un'altra.",
+    "4": "Rekognition analizza immagini e video, non il tono di un testo."
+   },
+   "rule": "Translate text → Amazon Translate; sentiment, entities, key phrases in text → Amazon Comprehend.",
+   "updated": "2026-12-12",
+   "h": "9193e479"
+  },
+  "q-0933": {
+   "simple": "**AWS Health** è il bollettino di AWS su di **te**: manutenzioni programmate, ritiro di istanze, problemi di servizio che toccano le tue risorse. Si vede nell'**AWS Health Dashboard** e ogni evento arriva anche in **EventBridge**, dove può avviare un runbook.",
+   "kw": [
+    {
+     "t": "instance retirement",
+     "m": "evento programmato di AWS Health"
+    },
+    {
+     "t": "scheduled changes and service events",
+     "m": "AWS Health"
+    },
+    {
+     "t": "start a runbook",
+     "m": "regola EventBridge"
+    }
+   ],
+   "req": "Sapere in anticipo degli eventi AWS sulle proprie risorse e reagire in automatico.",
+   "why": "AWS Health invia gli eventi a EventBridge, che avvia il runbook.",
+   "no": {
+    "1": "L'allarme sullo status check scatta **dopo** il guasto: confonde **preavviso** con **sintomo**.",
+    "2": "AWS Config registra la configurazione, non gli eventi programmati da AWS.",
+    "3": "Un report settimanale non è tempestivo e non copre le manutenzioni programmate."
+   },
+   "rule": "Scheduled AWS maintenance or service events on your resources → AWS Health events + EventBridge rule.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "eventbridge",
+    "systems-manager"
+   ],
+   "updated": "2026-12-12",
+   "h": "2c1c6824"
+  },
+  "q-0934": {
+   "simple": "**Managed Grafana** è Grafana senza server da gestire: AWS lo fa girare, tu colleghi le fonti (Prometheus gestito, CloudWatch) e gli utenti entrano con IAM Identity Center. Grafana per metriche operative; Amazon Quick per BI e report di business.",
+   "kw": [
+    {
+     "t": "Amazon Managed Service for Prometheus",
+     "m": "fonte Prometheus"
+    },
+    {
+     "t": "combine both sources",
+     "m": "dashboard multi-fonte: Grafana"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Dashboard e allarmi su Prometheus e CloudWatch insieme, con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Managed Grafana legge entrambe le fonti, supporta IAM Identity Center e non ha server da gestire.",
+   "no": {
+    "1": "Grafana su EC2 funziona ma va aggiornato, scalato e protetto: più lavoro.",
+    "2": "Amazon Quick è BI: confonde **report di business** con **monitoraggio operativo**.",
+    "3": "Caricare metriche in OpenSearch aggiunge una pipeline e un cluster da gestire."
+   },
+   "rule": "Managed dashboards over Prometheus, CloudWatch and other sources → Amazon Managed Grafana.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "eks",
+    "cloudwatch"
+   ],
+   "updated": "2026-12-12",
+   "h": "b46e5c79"
+  },
+  "q-0935": {
+   "simple": "Le **service quotas** valgono **per Region**: in us-east-1 puoi avere un limite alto e in us-west-2 quello di default. Una Region di DR che deve diventare produzione ha bisogno degli stessi limiti, da chiedere **prima** del disastro.",
+   "kw": [
+    {
+     "t": "warm standby",
+     "m": "Region di DR che deve scalare"
+    },
+    {
+     "t": "exceeding the vCPU limit",
+     "m": "quota di servizio"
+    },
+    {
+     "t": "before the next test",
+     "m": "preparazione, non reazione"
+    }
+   ],
+   "req": "Capire perché il gruppo di standby non scala e correggerlo prima del prossimo test.",
+   "why": "Il limite di vCPU è una quota per Region: va aumentato in us-west-2 alla taglia di produzione.",
+   "no": {
+    "1": "Il massimo del gruppo è solo un tetto interno: confonde **limite dell'ASG** con **quota dell'account**.",
+    "2": "L'AMI non c'entra: gli errori citano il limite di vCPU.",
+    "3": "Anche le Spot hanno quote di vCPU e in più possono essere interrotte."
+   },
+   "rule": "DR Region cannot scale to production size → raise Service Quotas in the recovery Region in advance.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "updated": "2026-12-12",
+   "h": "5def81c3"
+  },
+  "q-0936": {
+   "simple": "Un **single point of failure** è un pezzo unico che, se cade, ferma tutto. Per un worker **stateless** basta un Auto Scaling group su più AZ con **min = max = 1**: c'è sempre un'istanza sola (costo minimo), ma se muore o cade la sua AZ ne nasce un'altra altrove.",
+   "kw": [
+    {
+     "t": "single EC2 instance in one AZ",
+     "m": "single point of failure"
+    },
+    {
+     "t": "stateless worker",
+     "m": "si può ricreare ovunque"
+    },
+    {
+     "t": "highly available at the lowest cost",
+     "m": "una sola istanza, ma autoriparante"
+    }
+   ],
+   "req": "Togliere il single point of failure restando a costo minimo (highly available, lowest cost).",
+   "why": "ASG su tre AZ con min e max 1: sostituzione automatica in un'AZ sana, la coda SQS conserva i job.",
+   "no": {
+    "1": "Un'istanza più grande è **scaling verticale**: resta in una sola AZ.",
+    "2": "Aspettare l'allarme e lanciare a mano aggiunge ritardo e passaggi manuali.",
+    "3": "Gli snapshot di un worker stateless non danno ripristino automatico."
+   },
+   "rule": "Single stateless instance must survive an AZ failure cheaply → Auto Scaling group across AZs, min = max = 1.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "sqs"
+   ],
+   "updated": "2026-12-12",
+   "h": "29b9d2ac"
+  },
+  "q-0937": {
+   "simple": "Con **Storage Auto Scaling** il disco del database RDS si allarga da solo quando lo spazio libero scende troppo, fino a un **tetto** che scegli tu. Così non paghi oggi 2 TiB vuoti per paura di finire lo spazio domani. Attenzione: cresce, ma non si riduce da solo.",
+   "kw": [
+    {
+     "t": "hard to predict",
+     "m": "crescita imprevedibile"
+    },
+    {
+     "t": "provisions 2 TiB in advance",
+     "m": "sovradimensionamento"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "pagare solo lo spazio che serve"
+    }
+   ],
+   "req": "Smettere di pagare spazio vuoto con una crescita imprevedibile (MOST cost-effective).",
+   "why": "Storage Auto Scaling aumenta lo spazio solo quando serve, fino alla soglia massima.",
+   "no": {
+    "1": "Provisioned IOPS costa di più e lascia vuoti gli stessi 2 TiB.",
+    "2": "Una read replica copia tutti i dati: confonde **scalare le letture** con **dividere i dati**.",
+    "3": "Un aumento fisso non segue la crescita reale: troppo nei mesi calmi, poco dopo una campagna."
+   },
+   "rule": "Unpredictable RDS storage growth, avoid overprovisioning → RDS Storage Auto Scaling with a maximum storage threshold.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "updated": "2026-12-12",
+   "h": "2a38e026"
+  },
+  "q-0938": {
+   "simple": "In **Aurora** non si sceglie la dimensione del disco: il **cluster volume** è condiviso e cresce da solo mentre aggiungi dati, e paghi lo spazio usato. È la differenza con RDS classico, dove lo storage si alloca (anche se Storage Auto Scaling lo può far crescere).",
+   "kw": [
+    {
+     "t": "nobody can predict it",
+     "m": "dimensione ignota"
+    },
+    {
+     "t": "does not want to resize or provision storage",
+     "m": "storage gestito"
+    },
+    {
+     "t": "pay only for the storage the data actually uses",
+     "m": "Aurora cluster volume"
+    }
+   ],
+   "req": "Database MySQL senza gestire lo storage, pagando solo quello usato (MOST cost-effectively).",
+   "why": "Il volume di Aurora cresce automaticamente e si paga lo spazio usato.",
+   "no": {
+    "1": "Allocare 4 TiB subito significa pagare spazio vuoto per mesi.",
+    "2": "Ridimensionare EBS a mano è proprio la gestione che il team non vuole.",
+    "3": "Lo standby Multi-AZ è una copia per la disponibilità: confonde **disponibilità** con **capacità**."
+   },
+   "rule": "Relational storage that grows automatically, pay for what is used → Amazon Aurora cluster volume.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora",
+    "rds"
+   ],
+   "updated": "2026-12-12",
+   "h": "b3772315"
+  },
+  "q-0939": {
+   "simple": "**EFS** è una cartella NFS gestita da AWS che si allarga e si restringe da sola mentre aggiungi o togli file: non c'è una dimensione da scegliere e paghi lo spazio usato. EBS invece è un disco di dimensione fissa, da allocare in anticipo.",
+   "kw": [
+    {
+     "t": "share a folder of design files over NFS",
+     "m": "file system condiviso"
+    },
+    {
+     "t": "two Availability Zones",
+     "m": "accesso da più AZ"
+    },
+    {
+     "t": "pay only for the data it stores",
+     "m": "storage elastico"
+    }
+   ],
+   "req": "File system condiviso su più AZ, senza server, pagando lo spazio usato (MOST cost-effective).",
+   "why": "EFS è NFS gestito, multi-AZ, cresce e si riduce automaticamente.",
+   "no": {
+    "1": "Multi-Attach vale per io1/io2 in una sola AZ ed è storage allocato: confonde **disco condiviso** con **file system di rete**.",
+    "2": "Un montaggio FUSE su S3 non è un file system NFS supportato: lavoro e rischi in più.",
+    "3": "L'instance store si perde allo stop e la sincronizzazione è codice da mantenere."
+   },
+   "rule": "Shared NFS storage across AZs with changing size, pay per use → Amazon EFS.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs",
+    "ebs"
+   ],
+   "updated": "2026-12-12",
+   "h": "9a3297fe"
+  },
+  "q-0940": {
+   "simple": "**Requester Pays** divide il conto: chi possiede il bucket paga il **magazzino** (storage), chi scarica paga il **ritiro** (richieste e trasferimento dei dati). Per questo chi scarica deve essere un account AWS identificato: niente accesso anonimo.",
+   "kw": [
+    {
+     "t": "Requester Pays",
+     "m": "costi divisi"
+    },
+    {
+     "t": "with their own AWS accounts",
+     "m": "richiedenti autenticati"
+    },
+    {
+     "t": "which charges the institute will still pay",
+     "m": "storage resta al proprietario"
+    }
+   ],
+   "req": "Sapere quali costi restano al proprietario del bucket con Requester Pays.",
+   "why": "Il proprietario paga sempre lo storage; chi richiede paga richieste e download.",
+   "no": {
+    "1": "Lo storage resta sempre al proprietario del bucket.",
+    "2": "I download sono proprio la parte che passa al richiedente.",
+    "3": "Le richieste le paga chi le fa, e lo storage resta al proprietario."
+   },
+   "rule": "S3 Requester Pays → owner pays storage, requester pays requests and data transfer; no anonymous access.",
+   "gl": [
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "77e183e0"
+  },
+  "q-0941": {
+   "simple": "Su un bucket **Requester Pays** chi scarica deve dire esplicitamente \"pago io\": l'header **x-amz-request-payer** (nella CLI `--request-payer requester`). Senza, S3 risponde **403**. Il proprietario invece non deve dirlo, perché paga comunque lui.",
+   "kw": [
+    {
+     "t": "Requester Pays",
+     "m": "il richiedente deve accettare i costi"
+    },
+    {
+     "t": "HTTP 403 Forbidden",
+     "m": "manca la conferma del pagamento"
+    },
+    {
+     "t": "company's own users can still read",
+     "m": "il proprietario non serve l'header"
+    }
+   ],
+   "req": "Capire perché i partner ricevono 403 dopo l'attivazione di Requester Pays.",
+   "why": "Le richieste dei partner devono includere il parametro request-payer.",
+   "no": {
+    "1": "Requester Pays non accetta richieste anonime: rendere pubblico il bucket non serve.",
+    "2": "Block Public Access non c'entra: i partner sono autenticati.",
+    "3": "Un access point non toglie l'obbligo di accettare i costi."
+   },
+   "rule": "403 on a Requester Pays bucket for other accounts → requests must include x-amz-request-payer (--request-payer requester).",
+   "gl": [
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "aea78dfa"
+  },
+  "q-0942": {
+   "simple": "Con il **consolidated billing** di AWS Organizations, tutti gli account finiscono su una fattura e gli sconti di **Reserved Instances** e **Savings Plans** si condividono: una prenotazione non usata in un account copre l'uso uguale in un altro.",
+   "kw": [
+    {
+     "t": "each billed separately",
+     "m": "nessuna condivisione degli sconti"
+    },
+    {
+     "t": "only 40% used",
+     "m": "sconto sprecato"
+    },
+    {
+     "t": "fewest changes",
+     "m": "basta unire la fatturazione"
+    }
+   ],
+   "req": "Usare le RI inutilizzate negli altri account con il minimo di modifiche (MOST cost-effective).",
+   "why": "Il consolidated billing condivide gli sconti RI tra gli account dell'organizzazione.",
+   "no": {
+    "1": "Vendere e ricomprare RI è lento e perde valore: confonde **spostare lo sconto** con **rifare l'acquisto**.",
+    "2": "Spostare i workload tra account è una migrazione, non poche modifiche.",
+    "3": "Nuovi Savings Plans aggiungono impegni mentre le RI restano sprecate."
+   },
+   "rule": "Unused RIs or Savings Plans in one account, matching usage in others → AWS Organizations consolidated billing (discount sharing).",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "organizations"
+   ],
+   "updated": "2026-12-12",
+   "h": "a8eba835"
+  },
+  "q-0943": {
+   "simple": "Un tag sulle risorse non basta per vedere i costi divisi: va **attivato come cost allocation tag**, e in AWS Organizations lo fa solo il **management account**. Dopo l'attivazione il tag compare in Cost Explorer e nei report della fattura consolidata.",
+   "kw": [
+    {
+     "t": "one consolidated bill",
+     "m": "AWS Organizations"
+    },
+    {
+     "t": "list of cost allocation tags",
+     "m": "il tag va attivato"
+    },
+    {
+     "t": "grouped by the CostCenter tag",
+     "m": "ripartizione dei costi"
+    }
+   ],
+   "req": "Vedere i costi divisi per CostCenter nella fattura consolidata.",
+   "why": "Solo il management account attiva i cost allocation tag; poi si raggruppa per tag.",
+   "no": {
+    "1": "I member account non attivano i cost allocation tag e una SCP non lo cambia.",
+    "2": "Un budget avvisa su una soglia, non divide la fattura.",
+    "3": "Il tag c'è già: manca l'attivazione, non il tagging."
+   },
+   "rule": "Split an organization's bill by tag → activate the cost allocation tag in the management account.",
+   "gl": [
+    "organizations",
+    "cost-explorer"
+   ],
+   "updated": "2026-12-12",
+   "h": "1b7f367e"
+  },
+  "q-0944": {
+   "simple": "**Hibernation** è il \"sospendi\" del portatile per EC2: la RAM viene salvata sul volume EBS di root (che deve essere cifrato), l'istanza si ferma e non paghi più le ore dell'istanza, solo lo storage. Alla ripartenza ritrovi programmi e dati in memoria.",
+   "kw": [
+    {
+     "t": "in memory",
+     "m": "stato da conservare"
+    },
+    {
+     "t": "run all night only to keep the state",
+     "m": "costo inutile"
+    },
+    {
+     "t": "encrypted EBS volumes",
+     "m": "prerequisito della hibernation"
+    }
+   ],
+   "req": "Non pagare le istanze di notte senza perdere lo stato in memoria (reduces cost the MOST).",
+   "why": "La hibernation salva la RAM su EBS e ferma l'istanza: si paga solo lo storage.",
+   "no": {
+    "1": "Lo stop normale perde la memoria: 40 minuti di ricaricamento ogni mattina.",
+    "2": "Le Spot costano meno ma restano accese tutta la notte e possono essere interrotte.",
+    "3": "Il reboot lascia l'istanza accesa e fatturata."
+   },
+   "rule": "Pause EC2 without paying instance hours but keep RAM state → EC2 hibernation (encrypted EBS root).",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2",
+    "ebs"
+   ],
+   "updated": "2026-12-12",
+   "h": "9d5c990e"
+  },
+  "q-0945": {
+   "simple": "Il **Gateway Load Balancer** distribuisce il traffico a un gruppo di appliance di sicurezza (firewall, IDS) in modo trasparente. Con un **VPC di ispezione centrale** collegato al transit gateway, un solo gruppo condiviso controlla il traffico di tutti i VPC: meno istanze e meno licenze.",
+   "kw": [
+    {
+     "t": "third-party firewall appliances",
+     "m": "appliance virtuali: GWLB"
+    },
+    {
+     "t": "40 VPCs connected through a transit gateway",
+     "m": "ispezione centralizzata"
+    },
+    {
+     "t": "licenses for 80 instances",
+     "m": "costo da ridurre"
+    }
+   ],
+   "req": "Ispezionare tutto il traffico con meno appliance e licenze (reduces cost the MOST).",
+   "why": "GWLB in un VPC di ispezione centrale: un gruppo di appliance condiviso da tutti i VPC.",
+   "no": {
+    "1": "Un NLB per VPC lascia 40 gruppi separati: nessun risparmio sulle licenze.",
+    "2": "Security group e NACL filtrano, ma non sostituiscono l'ispezione dei firewall di terze parti.",
+    "3": "Il peering salta l'ispezione: viola il requisito."
+   },
+   "rule": "Shared fleet of third-party appliances for many VPCs → central inspection VPC with Gateway Load Balancer + Transit Gateway.",
+   "cmp": [
+    "k-013",
+    "k-006"
+   ],
+   "gl": [
+    "transit-gateway"
+   ],
+   "updated": "2026-12-12",
+   "h": "e133c6fc"
+  },
+  "q-0946": {
+   "simple": "Tre load balancer, tre livelli: **ALB** (layer 7) legge l'HTTP e instrada per percorso; **NLB** (layer 4) smista connessioni TCP/UDP velocissime; **GWLB** (layer 3) fa passare il traffico, così com'è, attraverso appliance di sicurezza.",
+   "kw": [
+    {
+     "t": "routed by URL path",
+     "m": "layer 7: ALB"
+    },
+    {
+     "t": "third-party intrusion prevention appliances",
+     "m": "appliance inline: GWLB"
+    },
+    {
+     "t": "transparent to the traffic",
+     "m": "layer 3, GENEVE"
+    }
+   ],
+   "req": "Scegliere il load balancer giusto per ciascuno dei due workload.",
+   "why": "ALB per il routing per percorso, GWLB per le appliance inline trasparenti.",
+   "no": {
+    "2": "L'NLB è layer 4: non vede il percorso URL.",
+    "3": "L'ALB termina le connessioni HTTP: non è trasparente per le appliance.",
+    "4": "Il Classic Load Balancer è di generazione precedente e non fa nessuna delle due cose."
+   },
+   "rule": "Path-based HTTP routing → ALB; inline third-party appliances → Gateway Load Balancer; TCP/UDP at extreme scale → NLB.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "updated": "2026-12-12",
+   "h": "299d804c"
+  },
+  "q-0947": {
+   "simple": "**NAT gateway**: gestito e ad alta disponibilità, ma si paga ogni ora più ogni GB. **NAT instance**: un'istanza EC2 tua che fa da NAT; costa solo l'istanza, ma la gestisci tu ed è un single point of failure. Per un ambiente di sviluppo quasi fermo può costare meno.",
+   "kw": [
+    {
+     "t": "about once a week",
+     "m": "traffico minimo"
+    },
+    {
+     "t": "an outage of a few hours is acceptable",
+     "m": "non serve alta disponibilità"
+    },
+    {
+     "t": "The team can manage one more instance",
+     "m": "gestione accettata"
+    }
+   ],
+   "req": "Accesso a internet in uscita per pochi download, al costo minimo (MOST cost-effectively).",
+   "why": "La NAT instance costa solo l'istanza; disponibilità e gestione non sono un problema qui.",
+   "no": {
+    "1": "Un NAT gateway per AZ moltiplica il costo orario per un traffico minimo.",
+    "2": "Da una subnet privata l'internet gateway non basta: le istanze non hanno IP pubblico.",
+    "3": "I gateway endpoint esistono solo per S3 e DynamoDB."
+   },
+   "rule": "Low-traffic, outage-tolerant environment and a team that can manage it → NAT instance can be cheaper than a NAT gateway.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "updated": "2026-12-12",
+   "h": "ad2579b4"
+  },
+  "q-0948": {
+   "simple": "Ogni istanza EC2 scarta il traffico che non è **suo** (source/destination check). Una **NAT instance** inoltra traffico di altri, quindi questo controllo va **disattivato**: è l'errore più classico quando si sostituisce un NAT gateway con una NAT instance.",
+   "kw": [
+    {
+     "t": "NAT instance",
+     "m": "inoltra traffico di altri"
+    },
+    {
+     "t": "still cannot reach the internet",
+     "m": "traffico scartato"
+    },
+    {
+     "t": "security group allows the traffic",
+     "m": "non è un problema di filtri"
+    }
+   ],
+   "req": "Trovare perché la NAT instance non inoltra il traffico (MOST likely cause).",
+   "why": "Con il source/destination check attivo l'istanza scarta il traffico che inoltra per altri.",
+   "no": {
+    "1": "La route privata deve puntare alla NAT instance, non all'internet gateway.",
+    "2": "La NAT instance sta in una subnet pubblica, non in quella privata.",
+    "3": "Le istanze private non hanno bisogno di IP pubblici: è proprio lo scopo del NAT."
+   },
+   "rule": "NAT instance does not forward traffic → disable the source/destination check.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "0810af6f"
+  },
+  "q-0949": {
+   "simple": "**Shared responsibility model**: AWS protegge il cloud (edifici, hardware, hypervisor, rete fisica), il cliente protegge ciò che mette **nel** cloud. Con EC2 il sistema operativo dell'istanza è tuo: le patch le applichi tu.",
+   "kw": [
+    {
+     "t": "shared responsibility model",
+     "m": "chi fa cosa"
+    },
+    {
+     "t": "Amazon EC2 instances running Linux",
+     "m": "IaaS: il guest OS è del cliente"
+    },
+    {
+     "t": "remain its job",
+     "m": "responsabilità del cliente"
+    }
+   ],
+   "req": "Riconoscere quale attività resta al cliente con EC2.",
+   "why": "Con EC2 il cliente gestisce il guest OS e le sue patch.",
+   "no": {
+    "1": "L'hypervisor è infrastruttura di AWS: \"security of the cloud\".",
+    "2": "L'hardware che conserva i dati EBS è gestito da AWS.",
+    "3": "La sicurezza fisica dei data center è sempre di AWS."
+   },
+   "rule": "Shared responsibility: AWS = security OF the cloud; customer = security IN the cloud (on EC2, the guest OS and its patches).",
+   "gl": [
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "2a481b5e"
+  },
+  "q-0950": {
+   "simple": "Passando da MySQL su EC2 a **RDS**, AWS si prende il lavoro \"sotto\" il database: sistema operativo e **patch del motore** (nella finestra di manutenzione scelta dal cliente). Restano al cliente gli utenti del database, chi può raggiungerlo in rete e la scelta di cifrare i dati.",
+   "kw": [
+    {
+     "t": "shared responsibility model",
+     "m": "divisione dei compiti"
+    },
+    {
+     "t": "Amazon RDS for MySQL",
+     "m": "servizio gestito"
+    },
+    {
+     "t": "which tasks AWS will take over",
+     "m": "cosa passa ad AWS"
+    }
+   ],
+   "req": "Scegliere le due attività che passano ad AWS con RDS.",
+   "why": "Con RDS AWS gestisce l'OS degli host e le patch del motore del database.",
+   "no": {
+    "2": "Utenti e privilegi del database sono dati del cliente.",
+    "3": "I security group sono configurazione del cliente: \"security in the cloud\".",
+    "4": "La scelta di cifrare (e con quale chiave) resta al cliente."
+   },
+   "rule": "Managed database (RDS): AWS patches the OS and the engine; the customer manages users, network access and encryption choices.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "updated": "2026-12-12",
+   "h": "8ad0941f"
+  },
+  "q-0951": {
+   "simple": "Più il servizio è gestito, più lavoro passa ad AWS. Con **Lambda** e un runtime gestito AWS si occupa di server, sistema operativo, aggiornamenti del runtime e scalabilità. Al cliente restano il **codice**, le **librerie** e i **permessi** del ruolo di esecuzione.",
+   "kw": [
+    {
+     "t": "managed runtime",
+     "m": "il runtime lo aggiorna AWS"
+    },
+    {
+     "t": "shared responsibility model",
+     "m": "divisione dei compiti"
+    },
+    {
+     "t": "still own",
+     "m": "cosa resta al cliente"
+    }
+   ],
+   "req": "Capire cosa resta al cliente con Lambda.",
+   "why": "Codice, dipendenze e permessi IAM restano sempre del cliente.",
+   "no": {
+    "1": "Il sistema operativo sotto Lambda è gestito da AWS.",
+    "2": "Con i runtime gestiti gli aggiornamenti di sicurezza li applica AWS.",
+    "3": "Lambda scala da solo: non ci sono server da aggiungere."
+   },
+   "rule": "Serverless (Lambda, managed runtime): AWS owns OS, runtime patches and scaling; the customer owns code, dependencies, IAM and data.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "6a60e99f"
+  },
+  "q-0952": {
+   "simple": "Un oggetto cifrato con **SSE-KMS** ha due serrature: il bucket e la **chiave KMS**. Per un altro account servono due permessi sulla chiave: la **key policy** deve fidarsi dell'account partner e la policy IAM del partner deve consentire **kms:Decrypt**.",
+   "kw": [
+    {
+     "t": "cross-account access",
+     "m": "due account: servono permessi da entrambi i lati"
+    },
+    {
+     "t": "SSE-KMS using a customer managed key",
+     "m": "serve anche la chiave"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "manca un permesso"
+    }
+   ],
+   "req": "Capire perché il partner riceve AccessDenied anche con s3:GetObject consentito.",
+   "why": "Serve kms:Decrypt nella key policy e nella policy IAM del partner.",
+   "no": {
+    "1": "Le ACL del bucket non danno permessi sulla chiave KMS.",
+    "2": "Cambiare la cifratura predefinita vale solo per i nuovi oggetti.",
+    "3": "Object Ownership decide chi possiede gli oggetti, non l'uso della chiave."
+   },
+   "rule": "Cross-account read of SSE-KMS objects → allow the account in the key policy and kms:Decrypt in its IAM policy.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "a7b96744"
+  },
+  "q-0953": {
+   "simple": "Un **permissions boundary** è un recinto, non una chiave: dice **fin dove** possono arrivare i permessi, ma non ne dà nessuno. Senza una policy che conceda davvero l'azione, la richiesta è negata per default.",
+   "kw": [
+    {
+     "t": "only a permissions boundary",
+     "m": "nessun permesso concesso"
+    },
+    {
+     "t": "No identity-based policy",
+     "m": "niente allow"
+    },
+    {
+     "t": "does not name the role",
+     "m": "nemmeno dalla resource policy"
+    }
+   ],
+   "req": "Valutare una richiesta con solo un permissions boundary.",
+   "why": "Il boundary limita ma non concede: senza allow la richiesta è negata.",
+   "no": {
+    "1": "Confonde **limite massimo** con **permesso concesso**.",
+    "2": "Stare nello stesso account non dà accesso: serve un allow esplicito.",
+    "3": "Le SCP restringono soltanto: qui manca proprio un allow."
+   },
+   "rule": "Permissions boundary = maximum permissions, never a grant; effective access needs an allow in an identity or resource policy.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "6f32abb1"
+  },
+  "q-0954": {
+   "simple": "Con **ABAC** l'accesso dipende da **etichette** uguali: \"il tuo reparto\" deve essere uguale a \"il reparto della risorsa\". IAM Identity Center porta il reparto dall'identity provider come tag di sessione (**attributes for access control**), e una sola policy confronta `aws:PrincipalTag` con `aws:ResourceTag`.",
+   "kw": [
+    {
+     "t": "tagged with their own department",
+     "m": "accesso per attributo: ABAC"
+    },
+    {
+     "t": "New departments are created every month",
+     "m": "le policy non devono cambiare"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "una policy per tutti"
+    }
+   ],
+   "req": "Accesso per reparto che non richieda nuove policy a ogni reparto (LEAST operational overhead).",
+   "why": "Attributi di Identity Center come session tag + una policy ABAC che confronta i tag.",
+   "no": {
+    "1": "Un permission set per reparto cresce a ogni nuovo reparto: è RBAC, non ABAC.",
+    "2": "Gruppi per reparto in ogni account moltiplicano il lavoro.",
+    "3": "Codice custom da mantenere per un problema che ABAC risolve con i tag."
+   },
+   "rule": "Access that follows a changing attribute (department, project) → ABAC: session tags from IAM Identity Center + aws:PrincipalTag = aws:ResourceTag.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center",
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "e404d469"
+  },
+  "q-0955": {
+   "simple": "In **ABAC** i tag sono le chiavi di casa: se chiunque può cambiarli, chiunque entra ovunque. Quindi si obbliga il tag giusto alla creazione (`aws:RequestTag`) e si vieta di modificarlo dopo (`aws:TagKeys` sulle azioni di tagging).",
+   "kw": [
+    {
+     "t": "ABAC",
+     "m": "accesso basato sui tag"
+    },
+    {
+     "t": "launched an instance without a project tag",
+     "m": "tag non obbligatorio alla creazione"
+    },
+    {
+     "t": "added the tag of another project",
+     "m": "tag modificabile: falla"
+    }
+   ],
+   "req": "Impedire di creare risorse senza tag e di cambiarne il tag (MOST secure).",
+   "why": "aws:RequestTag alla creazione + deny delle modifiche al tag project chiude entrambe le falle.",
+   "no": {
+    "1": "Una regola Config notturna segnala dopo: non previene.",
+    "2": "Permettere a tutti di modificare i tag allarga proprio la falla.",
+    "3": "Un ruolo per progetto abbandona ABAC e cresce con i progetti."
+   },
+   "rule": "Protect ABAC → require tags on create (aws:RequestTag) and deny changing access tags (aws:TagKeys on tag actions).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "25ac7dcf"
+  },
+  "q-0956": {
+   "simple": "Una regola nuova di **AWS WAF** si prova prima in **Count**: conta e registra le richieste che bloccherebbe, senza bloccarle. Guardi i log, escludi i falsi positivi (qui la pagina di ricerca) e solo dopo passi a **Block**.",
+   "kw": [
+    {
+     "t": "SQL injection attempts",
+     "m": "managed rule group SQL database"
+    },
+    {
+     "t": "legitimate requests could be blocked",
+     "m": "rischio di falsi positivi"
+    },
+    {
+     "t": "How should the team introduce",
+     "m": "rollout sicuro: Count"
+    }
+   ],
+   "req": "Introdurre la protezione SQL injection senza bloccare clienti veri.",
+   "why": "Azione Count per misurare i falsi positivi, poi Block.",
+   "no": {
+    "1": "Bloccare subito rischia di respingere clienti nel giorno di vendite.",
+    "2": "Un web ACL solo su CloudFront non protegge l'ALB raggiunto direttamente.",
+    "3": "Shield Advanced protegge dai DDoS, non scrive regole SQL injection per l'applicazione."
+   },
+   "rule": "Roll out new AWS WAF rules safely → override the action to Count, review logs, then switch to Block.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf"
+   ],
+   "updated": "2026-12-12",
+   "h": "606aa7f0"
+  },
+  "q-0957": {
+   "simple": "**ACM** rinnova da solo i certificati che emette lui, ma **non** quelli importati. Per quelli manda ogni giorno un evento **Certificate Approaching Expiration** a EventBridge (di default da 45 giorni prima): basta una regola che avvisi il team.",
+   "kw": [
+    {
+     "t": "third-party certificate authority",
+     "m": "certificato importato"
+    },
+    {
+     "t": "expired unnoticed",
+     "m": "nessun rinnovo automatico"
+    },
+    {
+     "t": "alerted weeks before expiry",
+     "m": "eventi di scadenza ACM"
+    }
+   ],
+   "req": "Essere avvisati in anticipo della scadenza di un certificato importato (LEAST operational overhead).",
+   "why": "ACM invia eventi di scadenza a EventBridge: una regola manda l'avviso.",
+   "no": {
+    "1": "ACM non emette certificati extended validation: il requisito non si può soddisfare così.",
+    "2": "Uno script su EC2 è codice e server da mantenere.",
+    "3": "Config registra configurazioni, non le date di scadenza; la revisione manuale sbaglia."
+   },
+   "rule": "Imported certificates in ACM are not auto-renewed → alert on ACM approaching-expiration events in EventBridge.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm",
+    "eventbridge"
+   ],
+   "updated": "2026-12-12",
+   "h": "25b5ec45"
+  },
+  "q-0958": {
+   "simple": "Le **access key** di un utente IAM sono password che non scadono mai: se finiscono in un repository, chiunque le usa. La **AWS CLI** può invece fare login con **IAM Identity Center** e ricevere credenziali **temporanee**: niente chiavi a lungo termine da perdere.",
+   "kw": [
+    {
+     "t": "access keys that never expire",
+     "m": "credenziali a lungo termine"
+    },
+    {
+     "t": "found in a public code repository",
+     "m": "chiavi trapelate"
+    },
+    {
+     "t": "MOST secure",
+     "m": "credenziali temporanee"
+    }
+   ],
+   "req": "Accesso da riga di comando senza chiavi a lungo termine (MOST secure).",
+   "why": "La CLI con IAM Identity Center usa credenziali temporanee legate all'identità aziendale.",
+   "no": {
+    "1": "Ruotare le chiavi riduce il rischio ma le lascia sui portatili.",
+    "2": "Secrets Manager custodisce le chiavi, ma restano chiavi a lungo termine sul portatile quando si usano.",
+    "3": "Utenti condivisi tolgono la tracciabilità individuale e usano ancora chiavi a lungo termine."
+   },
+   "rule": "Human CLI access → AWS CLI with IAM Identity Center (short-term credentials), not IAM user access keys.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center"
+   ],
+   "updated": "2026-12-12",
+   "h": "0e44777b"
+  },
+  "q-0959": {
+   "simple": "In Lambda non si sceglie la CPU: si sceglie la **memoria**, e la CPU cresce **in proporzione**. Una funzione lenta perché calcola molto (CPU-bound) va più veloce con più memoria, anche se la RAM in più non le serve.",
+   "kw": [
+    {
+     "t": "CPU-bound",
+     "m": "serve più CPU"
+    },
+    {
+     "t": "uses only 120 MB",
+     "m": "la RAM non è il limite"
+    },
+    {
+     "t": "does not want to change the code",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Accelerare una funzione Lambda limitata dalla CPU senza toccare il codice (MOST improve).",
+   "why": "Più memoria = più CPU proporzionale = durata più breve.",
+   "no": {
+    "1": "Provisioned concurrency toglie l'avvio a freddo, non i 9 secondi di calcolo.",
+    "2": "Un timeout più lungo non rende il codice più veloce.",
+    "3": "Lo storage effimero serve per file temporanei grandi, non per la CPU."
+   },
+   "rule": "CPU-bound Lambda function → increase memory (CPU scales with memory).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "updated": "2026-12-12",
+   "h": "67f52c39"
+  },
+  "q-0960": {
+   "simple": "**AWS Batch** è un ufficio smistamento per lavori batch: metti i job in coda, Batch sceglie e avvia le istanze adatte (anche Spot), riprova quelli interrotti e spegne tutto quando la coda è vuota.",
+   "kw": [
+    {
+     "t": "thousands of containerized simulation jobs",
+     "m": "lavori batch"
+    },
+    {
+     "t": "can be retried if it is interrupted",
+     "m": "adatto a Spot"
+    },
+    {
+     "t": "scale to zero when the queue is empty",
+     "m": "ambiente gestito"
+    }
+   ],
+   "req": "Coda, scelta delle istanze e scalabilità a zero per job batch, con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "AWS Batch gestisce coda, compute environment, retry e scala a zero; le Spot riducono i costi.",
+   "no": {
+    "1": "Uno scheduler custom su EKS è codice da scrivere e mantenere.",
+    "2": "Scalare un ASG sul numero di file non distribuisce i job: serve altro codice.",
+    "3": "EMR è per framework big data e un cluster sempre acceso costa anche senza job."
+   },
+   "rule": "Queued batch jobs, managed instance selection, scale to zero → AWS Batch (Spot for interruptible jobs).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "872afae4"
+  },
+  "q-0961": {
+   "simple": "Un **array job** di AWS Batch è \"lo stesso lavoro, N volte\": una sola richiesta crea fino a 10.000 job figli identici, e ognuno riceve un numero (**array index**) per sapere quale pezzo di dati elaborare.",
+   "kw": [
+    {
+     "t": "same container image and the same parameters",
+     "m": "job identici"
+    },
+    {
+     "t": "by number",
+     "m": "indice dell'array"
+    },
+    {
+     "t": "8,000 separate jobs",
+     "m": "troppi invii singoli"
+    }
+   ],
+   "req": "Lanciare 8.000 job uguali con una sola richiesta (LEAST effort).",
+   "why": "Un array job crea i job figli in un colpo e ognuno usa il proprio indice.",
+   "no": {
+    "1": "I multi-node parallel job servono a un solo job distribuito su più nodi (stile MPI).",
+    "2": "Una catena di dipendenze esegue i job uno dopo l'altro: più lento.",
+    "3": "Una coda per immagine moltiplica le risorse da gestire."
+   },
+   "rule": "Same job over many inputs → AWS Batch array job (child jobs read AWS_BATCH_JOB_ARRAY_INDEX).",
+   "updated": "2026-12-12",
+   "h": "81ce0a72"
+  },
+  "q-0962": {
+   "simple": "**Omogenea** = stesso motore (MySQL → RDS for MySQL): basta spostare i dati. **Eterogenea** = motore diverso (SQL Server → PostgreSQL): prima si traducono schema e codice (stored procedure) con **DMS Schema Conversion** o **SCT**, poi **DMS** sposta i dati.",
+   "kw": [
+    {
+     "t": "heterogeneous",
+     "m": "motori diversi"
+    },
+    {
+     "t": "many stored procedures",
+     "m": "codice da convertire"
+    },
+    {
+     "t": "Microsoft SQL Server database",
+     "m": "SQL Server → PostgreSQL"
+    }
+   ],
+   "req": "Riconoscere la migrazione eterogenea e il passo in più che richiede.",
+   "why": "SQL Server → Aurora PostgreSQL richiede la conversione di schema e codice prima del caricamento con DMS.",
+   "no": {
+    "1": "MySQL → RDS for MySQL è omogenea: niente conversione di schema.",
+    "2": "DMS sposta i dati, ma non converte stored procedure e codice.",
+    "3": "DataSync copia file, non contenuti di database tra motori diversi."
+   },
+   "rule": "Heterogeneous migration (different engine) → DMS Schema Conversion or AWS SCT for schema and code, then AWS DMS for data.",
+   "cmp": [
+    "k-015",
+    "k-010"
+   ],
+   "gl": [
+    "dms"
+   ],
+   "updated": "2026-12-12",
+   "h": "af3d7b1b"
+  },
+  "q-0963": {
+   "simple": "**DAX** è una cache davanti a DynamoDB, ma serve dalla cache solo le letture **eventually consistent**. Una lettura **strongly consistent** deve vedere l'ultimo dato scritto, quindi DAX la gira a DynamoDB e non la mette in cache.",
+   "kw": [
+    {
+     "t": "DynamoDB Accelerator (DAX)",
+     "m": "cache per DynamoDB"
+    },
+    {
+     "t": "ConsistentRead to true",
+     "m": "letture fortemente consistenti"
+    },
+    {
+     "t": "did not change",
+     "m": "la cache non viene usata"
+    }
+   ],
+   "req": "Capire perché DAX non riduce latenza e consumo (MOST likely reason).",
+   "why": "Le letture strongly consistent passano a DynamoDB e non vengono messe in cache.",
+   "no": {
+    "1": "DAX mette in cache anche i risultati di GetItem (item cache).",
+    "2": "Le repliche dei nodi DAX servono alla disponibilità, non ad attivare la cache.",
+    "3": "La modalità di capacità della tabella non influisce sulla cache di DAX."
+   },
+   "rule": "DAX caches eventually consistent reads only; strongly consistent reads go to DynamoDB.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "updated": "2026-12-12",
+   "h": "6416adc6"
+  },
+  "q-0964": {
+   "simple": "**EKS Distro** = solo i \"mattoni\" di Kubernetes che usa Amazon EKS, stesse versioni, da montare e gestire con i propri strumenti. **EKS Anywhere** = quei mattoni più gli strumenti AWS per creare e aggiornare i cluster sui tuoi server.",
+   "kw": [
+    {
+     "t": "its own tools to create, upgrade and operate clusters",
+     "m": "niente cluster manager AWS"
+    },
+    {
+     "t": "same Kubernetes distribution and versions",
+     "m": "EKS Distro"
+    },
+    {
+     "t": "its own servers in a data center",
+     "m": "infrastruttura del cliente"
+    }
+   ],
+   "req": "Stessa distribuzione Kubernetes di EKS on-premises, gestita con strumenti propri.",
+   "why": "EKS Distro fornisce i componenti di EKS da gestire in proprio.",
+   "no": {
+    "1": "EKS Anywhere aggiunge proprio il cluster manager AWS che il team non vuole.",
+    "2": "ECS Anywhere esegue task ECS, non Kubernetes.",
+    "3": "Outposts porta hardware gestito da AWS invece dei server dell'azienda."
+   },
+   "rule": "Same Kubernetes as EKS, self-managed with your own tooling → Amazon EKS Distro; with AWS lifecycle tooling → EKS Anywhere.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks"
+   ],
+   "updated": "2026-12-12",
+   "h": "1725face"
   }
  },
  "glossary": {
@@ -15212,6 +16522,59 @@
    ],
    "refs": [
     "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
+   ]
+  },
+  "vmware-cloud-on-aws": {
+   "name": "VMware Cloud on AWS",
+   "cat": "compute",
+   "model": "managed",
+   "scope": "regional",
+   "one": "VMware SDDC software as a managed service on AWS",
+   "has": [
+    "Managed service that combines AWS infrastructure with VMware SDDC software",
+    "Keeps the VMware tooling: no conversion of the VMs to EC2",
+    "Listed as in scope in the SAA-C03 exam guide"
+   ],
+   "hasnt": [
+    "Since April 30, 2024 it is no longer resold by AWS: it is sold by Broadcom",
+    "Not the same as Amazon EVS (VCF self-managed in your own VPC)"
+   ],
+   "rel": [
+    {
+     "r": "alt",
+     "to": "application-migration-service"
+    },
+    {
+     "r": "alt",
+     "to": "text:Amazon Elastic VMware Service (EVS)"
+    },
+    {
+     "r": "confused",
+     "to": "outposts"
+    }
+   ],
+   "tips": [
+    "Se all'esame un'opzione dice \"spostare i workload vSphere senza cambiare strumenti né convertire le VM\", è **VMware Cloud on AWS**: riconoscilo, è ancora nella exam guide.",
+    "Nel simulatore non è mai la risposta giusta: dal 30/04/2024 AWS non lo rivende più (lo vende Broadcom). Per portare le VM su EC2 → **Application Migration Service**.",
+    "VMware in un VPC proprio, gestito da te con licenze VCF di Broadcom → **Amazon EVS** (novità, solo come nota)."
+   ],
+   "map": [
+    {
+     "req": "Spostare un data center vSphere su AWS mantenendo gli strumenti VMware",
+     "path": [
+      "VMware Cloud on AWS (Broadcom)",
+      "VMware SDDC",
+      "AWS infrastructure"
+     ]
+    }
+   ],
+   "topics": [
+    "files",
+    "data"
+   ],
+   "refs": [
+    "https://aws.amazon.com/vmware/faqs/",
+    "https://docs.aws.amazon.com/evs/latest/userguide/what-is-evs.html"
    ]
   }
  },

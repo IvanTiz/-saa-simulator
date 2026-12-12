@@ -68,7 +68,7 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: ogni concetto scelto ha ≥ 1 domanda `q-09xx` con `origin`, mini-lezione e fonti; nessun duplicato.
 
-- [ ] T015 [US1] Confirm each concept of research R3 against the SAA-C03 in-scope services list (exam guide) and the retired list in `tools/validate.py`; record kept/discarded concepts with reasons in `specs/025-mit-repo-import/report.md`
+- [X] T015 [US1] Confirm each concept of research R3 against the SAA-C03 in-scope services list (exam guide) and the retired list in `tools/validate.py`; record kept/discarded concepts with reasons in `specs/025-mit-repo-import/report.md`
 - [X] T016 [US1] Write the questions for areas Governance, Compute ibrido and Front-end e mobile in `public/bank.json` (ids from the reserved block of data-model.md "Question — domande nuove", `origin` per data-model.md "Provenienza", `kind`/`qual` per spec 024, `originality.py` → OK) with mini-lessons in `public/learn.json`; validate and stamp
 - [X] T017 [US1] Write the questions for areas Monitoraggio and Systems Manager in `public/bank.json` (with `kind`/`qual`) + mini-lessons in `public/learn.json`; validate, stamp, originality
 - [X] T018 [US1] Write the questions for areas Migrazione ("7 Rs"), Dati and Edge e ibrido in `public/bank.json` (with `kind`/`qual`) + mini-lessons in `public/learn.json`; validate, stamp, originality
