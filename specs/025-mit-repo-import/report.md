@@ -48,6 +48,32 @@ Fonte: `ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03`, com
 | Wavelength | Edge e ibrido | doppione di q-0263, tolta | (q-0923) |
 | Elastic Beanstalk | Edge e ibrido | già coperto (q-0213 e la domanda sulle deployment policy); aggiunta la scheda | — |
 
+## Verifica dell'ambito (T015)
+
+Fonti: exam guide SAA-C03, [In-scope AWS services](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-in-scope-services.html) e [Out-of-scope AWS services](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/saa-03-out-of-scope-services.html), lette il 12/12/2026 (entrambe le liste sono "non-exhaustive"); lista `RETIRED` di `tools/validate.py`.
+
+| Concetto | Exam guide | `RETIRED` | Esito |
+|---|---|---|---|
+| AWS RAM (q-0901, q-0924) | in scope (Security, Identity, and Compliance) | no | tenuto |
+| AWS Service Catalog (q-0902) | in scope (Management and Governance) | no | tenuto |
+| STS AssumeRole (q-0903) | non elencato a parte: è parte di IAM, in scope | no | tenuto |
+| ECS Anywhere (q-0904), EKS Anywhere (q-0905) | in scope (Containers) | no | tenuti |
+| Serverless Application Repository (q-0906) | in scope (Compute) | no | tenuto |
+| Amplify (q-0907), Device Farm (q-0908) | in scope (Front-End Web and Mobile) | no | tenuti |
+| AppSync | non elencato | no | nessuna domanda nuova (già coperto); solo scheda del glossario |
+| CloudTrail Insights e Lake, CloudWatch Logs (q-0909, q-0910) | in scope (CloudTrail, CloudWatch) | no | tenuti |
+| X-Ray (q-0911) | in scope (Developer Tools) | no | tenuto |
+| Systems Manager: State Manager, Run Command, Inventory (q-0912–q-0914) | in scope (Management and Governance) | no | tenuti |
+| Strategie "7 Rs" (q-0915–q-0917) | concetto di migrazione (Application Migration Service in scope) | no | tenuti |
+| AWS Data Exchange (q-0918) | in scope (Analytics) | no | tenuto |
+| AppFlow, Keyspaces, Neptune, Outposts, Wavelength, Elastic Beanstalk | in scope | no | già coperti dalla banca, nessuna domanda nuova |
+| Timestream | non elencato | `Timestream for LiveAnalytics` | nessuna domanda nuova; solo scheda (InfluxDB) |
+| Lightsail | **out of scope** (Compute) | no | scartato come risposta; resta solo come distrattore |
+| VMware Cloud on AWS | in scope (Compute) | no | scartato come risposta corretta: dal 2024 lo vende Broadcom, non AWS. La exam guide non è aggiornata: elenca ancora anche Data Pipeline e Snow Family, che sono in `RETIRED` |
+| Migration Hub, Application Discovery Service | Migration Hub non elencato; Discovery in scope | sì | esclusi (chiusi ai nuovi clienti) |
+
+Nessuna risposta corretta del blocco q-0901–q-0924 usa un servizio out of scope. CodeArtifact (q-0906) e CodeDeploy (q-0907) compaiono solo come distrattori: sono out of scope, ma qui servono solo da alternativa sbagliata e restano plausibili.
+
 Pesi dei domini dopo il blocco: 30,1 / 25,4 / 25,0 / 19,5 (obiettivo 30/26/24/20 ± 2). Schede del glossario aggiunte: amplify, appflow, data-exchange, device-farm, keyspaces, ram, service-catalog, wavelength, x-ray, appsync, elastic-beanstalk, serverless-application-repository, timestream (91 in totale).
 
 ## Flashcard, schemi, pattern, laboratori
