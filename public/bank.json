@@ -16641,5 +16641,291 @@
   "kind": "qualifier",
   "qual": "available",
   "task": "2.2"
+ },
+ {
+  "id": "q-0937",
+  "domain": 4,
+  "topic": "db",
+  "question": "A company runs an order database on Amazon RDS for MySQL with 500 GiB of General Purpose SSD storage. Data growth is hard to predict: some months add 5 GiB, others add 120 GiB after a marketing campaign. Today the team provisions 2 TiB in advance to avoid running out of space, and most of it stays empty. Which approach is the MOST cost-effective?",
+  "options": [
+   "Enable RDS Storage Auto Scaling with a maximum storage threshold",
+   "Keep 2 TiB provisioned and switch the volume to Provisioned IOPS SSD",
+   "Create a read replica and move half of the tables to the new replica",
+   "Schedule a Lambda function that adds 100 GiB of storage every month"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Storage Auto Scaling, Amazon RDS increases the allocated storage automatically when free space runs low, up to the maximum storage threshold, so the company can start with less storage and pay for what it grows into. Provisioned IOPS storage costs more and does not reduce unused space. A read replica copies all the data, it does not split tables or reduce storage. A fixed monthly increase still overprovisions in quiet months and may be too small after a campaign.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0938",
+  "domain": 4,
+  "topic": "db",
+  "question": "A startup is choosing a relational database for a new MySQL-compatible application. The data size may stay under 50 GiB or reach several TiB within a year, and nobody can predict it. The team does not want to resize or provision storage, and it wants to pay only for the storage the data actually uses. Which option meets these requirements MOST cost-effectively?",
+  "options": [
+   "Amazon Aurora MySQL, whose cluster volume grows automatically with the data",
+   "Amazon RDS for MySQL with 4 TiB of gp3 storage allocated on the very first day",
+   "MySQL on an EC2 instance with an EBS volume resized by the team each month",
+   "Amazon RDS for MySQL with a Multi-AZ standby to hold the extra data"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Aurora cluster volume grows automatically as data is added, and you are billed for the storage used, so no storage has to be provisioned in advance. Allocating 4 TiB on day one pays for unused space. MySQL on EC2 with manual EBS resizing is exactly the storage management the team wants to avoid. A Multi-AZ standby is a synchronous copy for availability; it does not add capacity.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "cost",
+  "task": "4.3"
+ },
+ {
+  "id": "q-0939",
+  "domain": 4,
+  "topic": "files",
+  "question": "Twelve Linux EC2 instances in two Availability Zones share a folder of design files over NFS. Today a self-managed NFS server on EC2 uses a 10 TiB EBS volume, but only 3 TiB is in use and the amount changes every week. The company wants to stop managing the server and pay only for the data it stores. Which storage service is the MOST cost-effective fit?",
+  "options": [
+   "Amazon EFS, which grows and shrinks automatically as files change",
+   "A larger EBS volume with Multi-Attach shared by all twelve instances",
+   "Amazon S3 mounted on each instance through a custom FUSE file system",
+   "An instance store volume on each instance, synchronized every hour"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon EFS is a managed NFS file system that grows and shrinks automatically as files are added and removed, can be mounted from instances in several AZs, and is billed for the storage used. EBS Multi-Attach works only for io1/io2 volumes in one AZ and needs a cluster-aware file system, and it is still provisioned storage. A custom FUSE mount on S3 is not a supported NFS file system and adds work. Instance store is lost when an instance stops and needs custom sync.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "cost",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0940",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A weather institute keeps 40 TB of historical forecasts in an Amazon S3 bucket and lets partner organizations download them with their own AWS accounts. Downloads have become expensive for the institute, so it enables Requester Pays on the bucket. The finance team asks which charges the institute will still pay after the change. Which statement is correct?",
+  "options": [
+   "The institute still pays for storage; partners pay for their requests and downloads",
+   "The institute pays nothing; partners pay for storage, requests and all data downloads",
+   "The institute pays for downloads; partners pay only for the requests they send",
+   "The institute pays for requests; partners pay for storage of what they download"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Requester Pays, the bucket owner always pays for storing the data, and the requester pays for the requests and the data downloaded from the bucket. Requesters must be authenticated AWS accounts, so anonymous access is not allowed. Partners never pay for the institute's storage, and the institute does not keep paying for downloads or requests.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0941",
+  "domain": 4,
+  "topic": "s3",
+  "question": "A company enabled Requester Pays on an S3 bucket that partners use to download large datasets. The bucket policy grants the partner accounts s3:GetObject. Since the change, every download by the partners fails with HTTP 403 Forbidden, while the company's own users can still read the objects. What must the partners do to download the data again?",
+  "options": [
+   "Add the request-payer parameter to each request to accept the charges",
+   "Ask the company to make the bucket public so downloads are anonymous",
+   "Ask the company to turn off S3 Block Public Access on the whole account",
+   "Download through an S3 access point owned by the company account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For a Requester Pays bucket, requesters must confirm that they will be charged by including the x-amz-request-payer header (or --request-payer requester in the AWS CLI); without it, Amazon S3 returns 403 Forbidden. The bucket owner does not need it for its own requests. Anonymous requests are not allowed on Requester Pays buckets, so making the bucket public does not help, and Block Public Access is not the cause. An access point does not remove the need to accept the charges.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ObjectsinRequesterPaysBuckets.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "4.1"
+ },
+ {
+  "id": "q-0942",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company has 15 AWS accounts, each billed separately. Account A bought Reserved Instances for m6i instances, but its workload shrank and the reservations are only 40% used. Accounts B and C run the same instance type in the same Region at On-Demand prices. The company wants to use the unused discount with the fewest changes. Which solution is MOST cost-effective?",
+  "options": [
+   "Join all accounts to AWS Organizations with consolidated billing",
+   "Sell the Reserved Instances in the RI Marketplace and buy new ones in B and C",
+   "Move the workloads of accounts B and C into account A with new deployments",
+   "Buy Compute Savings Plans in accounts B and C for their On-Demand usage"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With consolidated billing in AWS Organizations, Reserved Instance and Savings Plans discounts are shared across the accounts of the organization by default, so the unused reservations of account A apply to matching usage in accounts B and C. Selling and buying reservations is slower and loses value. Moving workloads between accounts is a migration. New Savings Plans add commitments while the old reservations stay unused.",
+  "refs": [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0943",
+  "domain": 4,
+  "topic": "cost",
+  "question": "A company with 25 accounts in AWS Organizations receives one consolidated bill. Every resource has a CostCenter tag, but in the billing reports the costs still cannot be split by cost center. A member account administrator says the tag does not appear in the list of cost allocation tags of that account. What should the company do so that costs can be grouped by the CostCenter tag?",
+  "options": [
+   "Activate the CostCenter cost allocation tag in the management account and group the bill by tag",
+   "Activate the CostCenter tag in each member account through an SCP that allows the activation",
+   "Create one AWS Budget per member account with a filter on the CostCenter tag",
+   "Add the CostCenter tag again to every resource with Tag Editor in all accounts"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "In an organization, user-defined cost allocation tags are activated by the management account, and after activation they appear as columns or groupings in Cost Explorer and cost reports for the consolidated bill. Member accounts cannot activate them, and an SCP does not change that. A budget with a tag filter tracks a limit but does not split the bill. Tagging the resources again does nothing while the tag key is not activated.",
+  "refs": [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html",
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0944",
+  "domain": 4,
+  "topic": "ec2",
+  "question": "A team of 30 analysts uses EC2 instances as remote workstations during office hours. Each analyst keeps large datasets and open notebooks in memory, and rebuilding that state after a restart takes 40 minutes. The instances run all night only to keep the state. The root volumes are encrypted EBS volumes and each instance has 32 GiB of memory. Which approach reduces cost the MOST while keeping the in-memory state?",
+  "options": [
+   "Hibernate the instances every evening and start them each morning",
+   "Stop the instances every evening and reload the state with a script",
+   "Move the instances to Spot Instances and keep them running at night",
+   "Reboot the instances every evening to free memory and save power"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Hibernation saves the contents of RAM to the encrypted EBS root volume and stops the instance; while it is stopped there is no instance usage charge, only EBS storage, and at start the memory state is restored. The instances meet the prerequisites (encrypted root volume, memory well below the limit). A normal stop loses the memory state and the reload takes 40 minutes. Spot Instances lower the price but still run all night and can be interrupted. A reboot keeps the instance running and billed.",
+  "refs": [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0945",
+  "domain": 4,
+  "topic": "conn",
+  "question": "A company has 40 VPCs connected through a transit gateway. Each VPC runs its own pair of third-party firewall appliances on EC2 to inspect traffic between VPCs and to the internet. The appliances are poorly used, and licenses for 80 instances are expensive. Which design reduces cost the MOST while still inspecting all traffic?",
+  "options": [
+   "A central inspection VPC with the appliances behind a Gateway Load Balancer",
+   "One Network Load Balancer in each VPC in front of a single appliance",
+   "Security groups and network ACLs in each VPC instead of the firewall appliances",
+   "VPC peering between all VPCs so that traffic bypasses the appliances"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A Gateway Load Balancer distributes traffic to a fleet of virtual appliances and scales them as one group; placed in a central inspection VPC attached to the transit gateway, a small shared fleet inspects traffic for all VPCs, so fewer instances and licenses are needed. An NLB per VPC keeps 40 separate appliance sets. Security groups and network ACLs do not provide the inspection of the third-party firewalls. Peering bypasses inspection, which breaks the requirement.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0946",
+  "domain": 4,
+  "topic": "elb",
+  "question": "A company is moving two workloads to AWS. The first is a web application whose requests must be routed by URL path to different groups of containers. The second requires all traffic that enters the VPC to pass through a fleet of third-party intrusion prevention appliances that must stay transparent to the traffic. Which load balancers should the company use? (Choose two.)",
+  "options": [
+   "An Application Load Balancer for the web application",
+   "A Gateway Load Balancer for the intrusion prevention fleet",
+   "A Network Load Balancer for path-based routing of the web requests",
+   "An Application Load Balancer for the intrusion prevention fleet",
+   "A Classic Load Balancer for both workloads to reduce cost"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "An Application Load Balancer works at layer 7 and routes HTTP requests by path to different target groups. A Gateway Load Balancer works at layer 3 and sends traffic transparently, encapsulated with GENEVE, to a fleet of virtual appliances such as firewalls and intrusion prevention systems. A Network Load Balancer works at layer 4 and cannot route by URL path. An ALB terminates HTTP connections, so it is not transparent for inline appliances. The Classic Load Balancer is a previous-generation load balancer without these features.",
+  "refs": [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "4.2"
+ },
+ {
+  "id": "q-0947",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "A small development VPC has four EC2 instances in a private subnet. They download operating system updates from the internet about once a week, a few hundred MB in total. The environment is used only by developers, and an outage of a few hours is acceptable. The team can manage one more instance. Which option gives the instances outbound internet access MOST cost-effectively?",
+  "options": [
+   "A NAT instance on a small EC2 instance in a public subnet",
+   "A NAT gateway in each Availability Zone of the VPC",
+   "An internet gateway route in the private subnet's route table",
+   "A gateway VPC endpoint for the operating system update sites"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A NAT gateway is highly available and managed but is billed per hour plus per GB processed, which dominates the cost for a tiny, rarely used workload. A NAT instance is a small EC2 instance that the team manages; its cost is the instance itself, which fits a development environment that accepts outages and has a team to manage it. NAT gateways in every AZ multiply the hourly charge. A route to the internet gateway from a private subnet does not work for instances without public IP addresses. Gateway endpoints exist only for Amazon S3 and DynamoDB.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "4.4"
+ },
+ {
+  "id": "q-0948",
+  "domain": 4,
+  "topic": "vpc",
+  "question": "To cut costs in a test VPC, a team replaced its NAT gateway with a NAT instance launched from an Amazon Linux AMI in a public subnet. The team configured IP forwarding and masquerading on the instance and pointed the private route table to it. Instances in the private subnet still cannot reach the internet. The NAT instance has a public IP and its security group allows the traffic. What is the MOST likely cause?",
+  "options": [
+   "The source/destination check is still enabled on the NAT instance",
+   "The private subnet needs its own route to the internet gateway",
+   "A NAT instance must run in the same subnet as the private instances",
+   "The private instances need public IP addresses to use a NAT instance"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "By default every EC2 instance checks that it is the source or destination of the traffic it sends or receives. A NAT instance forwards traffic for other instances, so the source/destination check must be disabled; otherwise the traffic is dropped. The private route table must point to the NAT instance, not to the internet gateway. The NAT instance must be in a public subnet, and the private instances do not need public IP addresses.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "4.4"
  }
 ]
