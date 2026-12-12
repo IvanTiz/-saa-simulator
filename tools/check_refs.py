@@ -30,7 +30,7 @@ if LABCASES.exists():
 LEARN = ROOT / "public" / "learn.json"
 if LEARN.exists():
     learn = json.loads(LEARN.read_text(encoding="utf-8"))
-    for section in ("compare", "topics", "glossary"):
+    for section in ("compare", "topics", "glossary", "patterns"):
         for key, item in learn.get(section, {}).items():
             for url in item.get("refs", []) if isinstance(item, dict) else []:
                 used_by[url].append(f"{section}:{key}")

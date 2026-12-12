@@ -56,6 +56,10 @@ GLOSSARY_CANDIDATES = [
 ]
 
 
+PAT_ID = re.compile(r"^p-\d{3}$")
+PAT_GROUPS = ("security", "resilience", "performance", "cost", "networking", "data")
+
+
 def fingerprint(q) -> str:
     """Stamp of the question a mini-lesson was written for (data-model.md MiniLesson.h)."""
     raw = q["question"] + "\n" + "\n".join(q["options"]) + "\n" + ",".join(str(a) for a in q["answers"])
@@ -74,7 +78,7 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
     if not isinstance(learn, dict) or learn.get("format") != 1:
         return ["learn.json: must be an object with \"format\": 1"], [], []
     sections = ("topics", "compare", "questions", "glossary", "faq")
-    extra = set(learn) - set(sections) - {"format"}
+    extra = set(learn) - set(sections) - {"format", "patterns"}
     if extra:
         E.append(f"learn.json: unknown section(s) {sorted(extra)}")
     for s in sections:
@@ -315,6 +319,42 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
             for n in closed:
                 if isinstance(s, str) and n in s and not any(w in s.lower() for w in CLOSED_WORDS):
                     W.append(f"glossary {k}: tips cite {n!r} (st: closed) without saying it is retired/closed")
+
+    # ---------- Pattern (specs/025-mit-repo-import/data-model.md "Pattern") ----------
+    PT = learn.get("patterns", {})
+    if not isinstance(PT, dict):
+        E.append("learn.json: patterns must be an object")
+        PT = {}
+    reqs = Counter()
+    for k, pt in PT.items():
+        where = f"pattern {k}"
+        if not PAT_ID.match(k):
+            E.append(f"{where}: id must look like 'p-001'")
+        if not fields(where, pt, ("group", "req", "arch", "svc", "trap", "refs", "origin"), ("cmp",)):
+            continue
+        if pt["group"] not in PAT_GROUPS:
+            E.append(f"{where}: group must be one of {PAT_GROUPS}")
+        text(where, "req", pt["req"], 120)
+        text(where, "arch", pt["arch"], 200)
+        text(where, "trap", pt["trap"], 200)
+        reqs[pt["req"]] += 1
+        svc = pt["svc"]
+        if not strs(svc, 1) or any(not (x in gl_keys or (x.startswith("text:") and len(x) > 5)) for x in svc):
+            E.append(f"{where}: svc must be >= 1 glossary key or 'text:<name>'")
+        elif not any(x in gl_keys for x in svc):
+            W.append(f"{where}: no svc links to a glossary card")
+        ids_in(where, "cmp", pt.get("cmp"), CM, "comparison")
+        refs_ok(where, pt["refs"], True)
+        if pt["origin"] != "mit-saa-c03":
+            E.append(f"{where}: origin must be 'mit-saa-c03'")
+        for name in ("req", "arch", "trap"):
+            if isinstance(pt.get(name), str) and HTML.search(pt[name]):
+                E.append(f"{where}: {name} contains HTML")
+    for r, c in reqs.items():
+        if c > 1:
+            E.append(f"patterns: requirement {r!r} used by {c} patterns")
+    pn = [int(k[2:]) for k in PT if PAT_ID.match(k)]
+    info.append(f"patterns: {len(PT)} · next id p-{max(pn, default=0) + 1:03d}")
 
     # ---------- FaqItem (data-model.md FaqItem) ----------
     for k, f in FQ.items():

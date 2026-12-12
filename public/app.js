@@ -1,7 +1,7 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
 import {LABS,labHTML,labBind} from "./labs.js";
-import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL} from "./learn.js";
+import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL,patFilter,patListHTML} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
 const DS=["","Secure","Resilient","High-Performing","Cost-Optimized"];
@@ -532,6 +532,8 @@ function glReturn(){if(G.prev==="exam"&&S){show("exam");render();window.scrollTo
 function renderGl(){
   for(const b of $("glTabs").children){const on=b.dataset.gt===G.t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
   const list=glFilter(G);
+  if(G.t==="p"){const ps=patFilter(G);$("glN").textContent=`${ps.length} pattern`;
+    $("glList").innerHTML=ps.length?patListHTML(ps):`<p class="note">Nessun pattern in questo filtro.</p>`;return}
   if(G.t==="f"){const fs=faqFilter(G);$("glN").textContent=`${fs.length} ${fs.length===1?"voce":"voci"} FAQ`;
     $("glList").innerHTML=fs.length?fs.map(faqHTML).join(""):`<p class="note">Nessuna voce in questo filtro.</p>`;return}
   $("glN").textContent=`${list.length} ${list.length===1?"scheda":"schede"}`;
@@ -543,7 +545,7 @@ $("glQ").oninput=e=>{G.q=e.target.value;renderGl()};
 $("glQ").onkeydown=e=>{if(e.key==="Escape"){e.target.value="";G.q="";renderGl()}};
 $("glCat").onchange=e=>{G.cat=e.target.value;renderGl()};$("glTop").onchange=e=>{G.top=e.target.value;renderGl()};
 $("glMd").onclick=()=>{const list=glFilter(G),day=ymd(),lab=[G.cat&&CATL[G.cat],G.top&&T[G.top]?.n,G.q&&`"${G.q}"`].filter(Boolean).join(", ")||"tutte le schede";
-  const blob=new Blob([exportMd(list,faqFilter(G),lab,day)],{type:"text/markdown;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+  const blob=new Blob([exportMd(list,faqFilter(G),lab,day,patFilter(G))],{type:"text/markdown;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=u;a.download=`saa-glossario-${day}.md`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 // Print / PDF: every card open while printing, then back as it was.
 $("glPr").onclick=()=>{const ds=[...$("glList").querySelectorAll("details")],was=ds.map(d=>d.open);ds.forEach(d=>d.open=true);

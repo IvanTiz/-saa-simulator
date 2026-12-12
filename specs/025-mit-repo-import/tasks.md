@@ -121,10 +121,10 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: ogni pattern ha i campi richiesti e almeno un collegamento; export con la sezione dei pattern.
 
-- [ ] T030 [US4] Add the `patterns` section checks to `tools/learn_check.py` per data-model.md "Pattern" (`Pattern.group`, `Pattern.req`, `Pattern.svc`, `Pattern.arch`, `Pattern.trap`, `Pattern.cmp`, `Pattern.refs`, `Pattern.origin`; id `p-NNN`), print the count and next id
-- [ ] T031 [US4] Write ≥ 40 patterns in `public/learn.json` per research R6 (one per distinct requirement, verified, linked to glossary keys and comparisons)
-- [ ] T032 [US4] Render the "Pattern" sub-tab, search/filter support and the "## Pattern d'esame" export section in `public/learn.js` and `public/app.js` (`#glTabs`, `renderGl`, `exportMd`) per contracts/ui.md
-- [ ] T033 [P] [US4] Extend `tests/glossary_test.py` with the Pattern sub-tab and the export section
+- [X] T030 [US4] Add the `patterns` section checks to `tools/learn_check.py` per data-model.md "Pattern" (`Pattern.group`, `Pattern.req`, `Pattern.svc`, `Pattern.arch`, `Pattern.trap`, `Pattern.cmp`, `Pattern.refs`, `Pattern.origin`; id `p-NNN`), print the count and next id
+- [X] T031 [US4] Write ≥ 40 patterns in `public/learn.json` per research R6 (one per distinct requirement, verified, linked to glossary keys and comparisons)
+- [X] T032 [US4] Render the "Pattern" sub-tab, search/filter support and the "## Pattern d'esame" export section in `public/learn.js` and `public/app.js` (`#glTabs`, `renderGl`, `exportMd`) per contracts/ui.md
+- [X] T033 [P] [US4] Extend `tests/glossary_test.py` with the Pattern sub-tab and the export section
 
 ---
 

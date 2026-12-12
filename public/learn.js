@@ -3,7 +3,7 @@
 // Texts: Italian explanations, English keywords, rules and glossary facts; markup only **bold** and `code`.
 import {diag} from "./diagrams.js";
 
-export const LN={topics:{},compare:{},questions:{},glossary:{},faq:{}};
+export const LN={topics:{},compare:{},questions:{},glossary:{},faq:{},patterns:{}};
 let GLN={};  // glossary name → key, to link service names in comparison tables
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const isStr=x=>typeof x==="string";
@@ -25,6 +25,7 @@ const OK={
   questions:m=>isStr(m.simple)&&Array.isArray(m.kw)&&m.kw.every(k=>isObj(k)&&isStr(k.t)&&isStr(k.m))&&isStr(m.req)&&isStr(m.why)&&isObj(m.no)&&isStr(m.rule),
   glossary:g=>isStr(g.name)&&isStr(g.cat)&&isStr(g.one)&&strs(g.has)&&strs(g.hasnt)&&Array.isArray(g.rel)&&strs(g.tips)&&Array.isArray(g.map)&&g.map.every(x=>isObj(x)&&isStr(x.req)&&strs(x.path)),
   faq:f=>isStr(f.q)&&isStr(f.a)&&strs(f.see),
+  patterns:p=>isStr(p.group)&&isStr(p.req)&&isStr(p.arch)&&strs(p.svc)&&isStr(p.trap)&&strs(p.refs),
 };
 export function setLearn(x){
   if(!isObj(x)||x.format!==1)return false;
@@ -118,13 +119,27 @@ export function summaryBlocks(list){const out=[];
     const lines=[];for(const k of ks){const g=LN.glossary[k];lines.push([g.name,g.one]);for(const f of g.feat||[])lines.push(["  "+f.n,f.one])}
     const w=Math.max(...lines.map(l=>l[0].length));out.push([c,lines.map(([a,b])=>a.padEnd(w)+" → "+b).join("\n")])}
   return out}
+/* ---------- exam patterns (spec 025, research R6) ---------- */
+export const PATG={security:"Security",resilience:"Resilience",performance:"Performance",cost:"Cost",networking:"Networking",data:"Data"};
+const patText=p=>(p.req+" "+p.arch+" "+p.trap+" "+p.svc.map(relName).join(" ")).toLowerCase();
+// Search on requirement, architecture, trap and service names; the topic filter follows the linked glossary cards.
+export function patFilter(f){const q=(f.q||"").trim().toLowerCase();
+  return Object.keys(LN.patterns).sort().filter(k=>{const p=LN.patterns[k];
+    return(!q||patText(p).includes(q))&&(!f.top||p.svc.some(x=>(LN.glossary[x]?.topics||[]).includes(f.top)))})}
+export function patHTML(k){const p=LN.patterns[k];
+  const svc=p.svc.map(x=>!x.startsWith("text:")&&LN.glossary[x]?`<button class="lnkt" data-sh="gl:${esc(x)}">${esc(relName(x))}</button>`:`<span>${esc(relName(x))}</span>`).join(" · ");
+  return `<details class="glc pat" id="${esc(k)}"><summary><span class="gn">${esc(p.req)}</span><span class="go">→ ${esc(p.arch)}</span></summary><div class="glb">`
+    +`<div class="rel"><span>Servizi:</span> ${svc}</div><p><b>Trappola:</b> ${md(p.trap)}</p><div class="row">${cmpBtns(p.cmp)}</div>${src(p.refs)}`
+    +(p.origin==="mit-saa-c03"?`<div class="src"><a href="credits.txt" target="_blank" rel="noopener">Adattato da: repository open SAA-C03 (MIT) ↗</a></div>`:"")+`</div></details>`}
+export function patListHTML(keys){const out=[];for(const g of Object.keys(PATG)){const ks=keys.filter(k=>LN.patterns[k].group===g);
+  if(ks.length)out.push(`<h3 class="glsh">${PATG[g]}</h3>`+ks.map(patHTML).join(""))}return out.join("")}
 export function faqHTML(k){const f=LN.faq[k];
   const see=f.see.map(x=>LN.glossary[x]?btn("gl:"+x,"Glossario: "+esc(LN.glossary[x].name)):LN.compare[x]?btn("cmp:"+x,"Confronta: "+esc(LN.compare[x].t)):"").join("");
   return `<details class="glc faq" id="f-${esc(k)}"><summary><span class="gn">${esc(f.q)}</span></summary><div class="glb"><p>${md(f.a)}</p><div class="row">${see}</div></div></details>`}
 
 /* ---------- Markdown export (contracts/export-md.md) ---------- */
 const mdCell=s=>String(s).replace(/\|/g,"\\|").replace(/\n/g," ");
-export function exportMd(list,faqs,filterLabel,day){
+export function exportMd(list,faqs,filterLabel,day,pats=[]){
   const L=[],cited=new Set();
   L.push("# Glossario SAA-C03","",`Esportato il ${day} · ${list.length} schede · filtro: ${filterLabel}`,"","## 🎯 Sintesi da memorizzare","");
   for(const[c,txt]of summaryBlocks(list))L.push(`### ${CATL[c]}`,"","```text",txt,"```","");
@@ -142,6 +157,10 @@ export function exportMd(list,faqs,filterLabel,day){
     const cs=(g.cmp||[]).filter(c=>LN.compare[c]);if(cs.length){cs.forEach(c=>cited.add(c));L.push(`**Confronti:** ${cs.map(c=>LN.compare[c].t).join(" · ")}`,"")}
     if((g.refs||[]).length)L.push(`**Fonti:** ${g.refs.map(u=>`[${srcLabel(u)}](${u})`).join(" · ")}`,"");
     L.push("---","")}
+  if(pats.length){L.push("## Pattern d'esame","");for(const g of Object.keys(PATG)){const ks=pats.filter(k=>LN.patterns[k].group===g);if(!ks.length)continue;
+    L.push(`### ${PATG[g]}`,"");for(const k of ks){const p=LN.patterns[k];
+      L.push(`- **${p.req}** → ${p.arch}`,`  - Servizi: ${p.svc.map(relName).join(", ")}`,`  - Trappola: ${p.trap}`);
+      const cs=(p.cmp||[]).filter(c=>LN.compare[c]);cs.forEach(c=>cited.add(c))}L.push("")}}
   if(faqs.length){L.push("## FAQ","");for(const k of faqs){const f=LN.faq[k];
     L.push(`### ${f.q}`,"",f.a,"",`Vedi: ${f.see.map(x=>LN.glossary[x]?.name||LN.compare[x]?.t||x).join(" · ")}`,"")}}
   if(cited.size){L.push("## Confronti","");for(const c of[...cited].sort()){const x=LN.compare[c];
