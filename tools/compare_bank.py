@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+TODAY = __import__("datetime").date.today().isoformat()  # a question first written today can change again today
 ref = sys.argv[1] if len(sys.argv) > 1 else "main"
 
 old_text = subprocess.run(
@@ -26,9 +27,18 @@ old_text = subprocess.run(
 old = {q["id"]: q for q in json.loads(old_text)}
 new = {q["id"]: q for q in json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))}
 
+# Deliberate deletions are listed in validate.py DELETED_IDS (spec 027); any other removal is an error.
+import re  # noqa: E402
+_v = (ROOT / "tools" / "validate.py").read_text(encoding="utf-8")
+_m = re.search(r"^DELETED_IDS = \{([^}]*)\}", _v, re.M)
+DELETED = set(re.findall(r'"(q-\d{4})"', _m.group(1))) if _m else set()
+
 errors, warnings, changed = [], [], []
 for qid in sorted(old.keys() - new.keys()):
-    errors.append(f"{qid}: removed")
+    if qid in DELETED:
+        print(f"{qid}: deleted on purpose (validate.py DELETED_IDS)")
+    else:
+        errors.append(f"{qid}: removed")
 # New questions are fine if they take ids above the old maximum (ids are never reused).
 old_max = max((int(q[2:]) for q in old), default=0)
 added = sorted(new.keys() - old.keys())
@@ -49,7 +59,7 @@ for qid in sorted(old.keys() & new.keys()):
         changed.append(qid)
         if not b.get("refs"):
             warnings.append(f"{qid}: modified without refs")
-    if content_changed and a.get("updated") == b.get("updated"):
+    if content_changed and a.get("updated") == b.get("updated") and b.get("updated") != TODAY:
         warnings.append(f"{qid}: modified but 'updated' not changed")
 
 print(f"compared with {ref}: {len(changed)} question(s) modified, {len(added)} added")
