@@ -1,6 +1,6 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
-import {LABS} from "./labs.js";
+import {LABS,labHTML,labBind} from "./labs.js";
 import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
@@ -274,8 +274,8 @@ $("ready").addEventListener("click",e=>{
   else if(kind==="sprint")startSprint();
   else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
 // Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.
-function openLab(id,opener){const l=LABS[id];if(l&&!locked())openSheet(l.title,labHTML(id),opener)}
-let labHTML=()=>"";
+// Interactive labs (spec 025, research R8): open in the links sheet, never during an exam or sprint in progress.
+function openLab(id,opener){const l=LABS[id];if(!l||locked())return;openSheet(l.title,labHTML(id),opener);labBind($("shB"))}
 // saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
 // kind: "exam" (65 questions, 130 min) or "sprint" (docs/specs/022-question-timing.md); both use mode "exam".
 function build(ids,mode,saved,kind="exam"){
@@ -453,9 +453,10 @@ function atlas(){
   const keys=Object.keys(T);
   const lc={};for(const id in LN.questions){const q=BY_ID[id];if(q)lc[q.topic]=(lc[q.topic]||0)+1}
   const cmps=cmpList(),anyL=Object.keys(LN.questions).length+Object.keys(LN.topics).length>0;
-  $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+(cmps.length?`<button data-j="cmp">Confronti</button>`:"")+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
-  $("tcards").innerHTML=(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
-  +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button></div></section>`}).join("");
+  $("jump").innerHTML=`<button data-j="tips">Tips &amp; tricks</button>`+`<button data-j="labs">Laboratori</button>`+(cmps.length?`<button data-j="cmp">Confronti</button>`:"")+keys.map(k=>`<button data-j="${k}">${esc(T[k].n)}</button>`).join("");
+  const labs=Object.values(LABS),labSec=`<section class="tcard" id="t-labs"><h2>Laboratori</h2><div class="src">Calcoli e regole d'esame da provare con i tuoi numeri (spec 025)</div><div class="labl">${labs.map(l=>`<button class="btn lnk" data-lab="${l.id}">${esc(l.title)} <span class="note">· ${esc(T[l.topic]?.n||l.topic)}</span></button>`).join("")}</div></section>`;
+  $("tcards").innerHTML=labSec+(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
+  +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${labs.filter(l=>l.topic===k).map(l=>`<button class="btn" data-lab="${l.id}">Laboratorio: ${esc(l.title)}</button>`).join("")}</div></section>`}).join("");
 }
 $("goExam").onclick=startExam;$("goSprint").onclick=startSprint;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
@@ -475,7 +476,7 @@ $("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
   c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
   c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else if(b.dataset.v==="gl")openGl();else show("atlas")};
-document.addEventListener("click",e=>{const dk=e.target.closest("[data-kind]");if(dk){$("pDom").value="0";$("pTop").value="";$("pTask").value="";$("pKind").value=dk.dataset.kind;startPrac(undefined,dk.dataset.kind);return}const t=e.target.closest("[data-top]");if(t){$("pDom").value="0";$("pKind").value="";$("pTask").value="";startPrac(t.dataset.top)}const tk=e.target.closest("[data-task]");if(tk){startTask(tk.dataset.task);return}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("click",e=>{const dk=e.target.closest("[data-kind]");if(dk){$("pDom").value="0";$("pTop").value="";$("pTask").value="";$("pKind").value=dk.dataset.kind;startPrac(undefined,dk.dataset.kind);return}const lb=e.target.closest("[data-lab]");if(lb){openLab(lb.dataset.lab,lb);return}const t=e.target.closest("[data-top]");if(t){if(locked())return;if(sheetOpen())closeSheet();$("pDom").value="0";$("pKind").value="";$("pTask").value="";startPrac(t.dataset.top)}const tk=e.target.closest("[data-task]");if(tk){startTask(tk.dataset.task);return}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("keydown",e=>{if(sheetOpen()){if(e.key==="Escape")closeSheet();return}if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A","INPUT"].includes(e.target.tagName))return;
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});

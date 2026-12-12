@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every `refs` URL in public/bank.json and public/learn.json points to a real page.
+"""Check that every `refs` URL in public/bank.json, public/learn.json and tests/lab_cases.json (labs) points to a real page.
 
 Usage: python3 tools/check_refs.py
 Exit code 0 = OK, 1 = broken URLs found. Needs network access (uses curl).
@@ -21,6 +21,11 @@ used_by = defaultdict(list)
 for q in bank:
     for url in q.get("refs", []):
         used_by[url].append(q["id"])
+# Interactive labs (spec 025): every source of public/labs.js appears in a case of tests/lab_cases.json.
+LABCASES = ROOT / "tests" / "lab_cases.json"
+if LABCASES.exists():
+    for c in json.loads(LABCASES.read_text(encoding="utf-8")):
+        used_by[c["ref"]].append(f"lab {c['lab']}")
 # learn.json (spec 023, optional): refs of comparisons, topic lessons and glossary entries.
 LEARN = ROOT / "public" / "learn.json"
 if LEARN.exists():

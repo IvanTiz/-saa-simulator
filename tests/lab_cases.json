@@ -1,0 +1,610 @@
+[
+ {
+  "lab": "iam",
+  "name": "identity allow only",
+  "input": {
+   "account": "same",
+   "deny": "no",
+   "scp": "none",
+   "identity": "yes",
+   "resource": "no",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Allow"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "explicit deny beats every allow, even with SCP allow",
+  "input": {
+   "account": "same",
+   "deny": "yes",
+   "scp": "allow",
+   "identity": "yes",
+   "resource": "yes",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Deny"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "SCP does not allow, identity allows",
+  "input": {
+   "account": "same",
+   "deny": "no",
+   "scp": "deny",
+   "identity": "yes",
+   "resource": "no",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Deny"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "boundary without identity allow grants nothing",
+  "input": {
+   "account": "same",
+   "deny": "no",
+   "scp": "none",
+   "identity": "no",
+   "resource": "no",
+   "boundary": "allow",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Deny"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "boundary excludes the action",
+  "input": {
+   "account": "same",
+   "deny": "no",
+   "scp": "none",
+   "identity": "yes",
+   "resource": "no",
+   "boundary": "deny",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Deny"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "same account resource policy alone",
+  "input": {
+   "account": "same",
+   "deny": "no",
+   "scp": "none",
+   "identity": "no",
+   "resource": "yes",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Allow"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html"
+ },
+ {
+  "lab": "iam",
+  "name": "cross-account needs both sides",
+  "input": {
+   "account": "cross",
+   "deny": "no",
+   "scp": "none",
+   "identity": "no",
+   "resource": "yes",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Deny"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html"
+ },
+ {
+  "lab": "iam",
+  "name": "cross-account both allow",
+  "input": {
+   "account": "cross",
+   "deny": "no",
+   "scp": "none",
+   "identity": "yes",
+   "resource": "yes",
+   "boundary": "none",
+   "session": "none"
+  },
+  "expect": {
+   "result": "Allow"
+  },
+  "ref": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html"
+ },
+ {
+  "lab": "sgnacl",
+  "name": "all allowed",
+  "input": {
+   "port": "443",
+   "naclIn": "allow",
+   "sgIn": "yes",
+   "naclOut": "allow"
+  },
+  "expect": {
+   "result": "Connection works in both directions"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+ },
+ {
+  "lab": "sgnacl",
+  "name": "missing ephemeral ports outbound",
+  "input": {
+   "port": "443",
+   "naclIn": "allow",
+   "sgIn": "yes",
+   "naclOut": "deny"
+  },
+  "expect": {
+   "result": "Response blocked at the network ACL (outbound)"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"
+ },
+ {
+  "lab": "sgnacl",
+  "name": "NACL inbound deny first",
+  "input": {
+   "port": "22",
+   "naclIn": "deny",
+   "sgIn": "yes",
+   "naclOut": "allow"
+  },
+  "expect": {
+   "result": "Blocked at the network ACL (inbound)"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+ },
+ {
+  "lab": "sgnacl",
+  "name": "SG without rule",
+  "input": {
+   "port": "3306",
+   "naclIn": "allow",
+   "sgIn": "no",
+   "naclOut": "allow"
+  },
+  "expect": {
+   "result": "Blocked at the security group"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "/24 in a /16",
+  "input": {
+   "vpc": "10.0.0.0/16",
+   "subnet": "24",
+   "peer": ""
+  },
+  "expect": {
+   "result": "251 usable addresses per subnet · up to 256 subnets"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "/28 smallest subnet",
+  "input": {
+   "vpc": "10.0.0.0/24",
+   "subnet": "28",
+   "peer": ""
+  },
+  "expect": {
+   "result": "11 usable addresses per subnet · up to 16 subnets"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "overlap blocks peering",
+  "input": {
+   "vpc": "10.0.0.0/16",
+   "subnet": "24",
+   "peer": "10.0.128.0/17"
+  },
+  "expect": {
+   "result": "251 usable addresses per subnet · up to 256 subnets · overlap with the second CIDR"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "no overlap",
+  "input": {
+   "vpc": "10.0.0.0/16",
+   "subnet": "20",
+   "peer": "10.1.0.0/16"
+  },
+  "expect": {
+   "result": "4091 usable addresses per subnet · up to 16 subnets · no overlap"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "/8 VPC not allowed",
+  "input": {
+   "vpc": "10.0.0.0/8",
+   "subnet": "24",
+   "peer": ""
+  },
+  "expect": {
+   "result": "Invalid VPC size"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+ },
+ {
+  "lab": "cidr",
+  "name": "/29 subnet not allowed",
+  "input": {
+   "vpc": "10.0.0.0/16",
+   "subnet": "29",
+   "peer": ""
+  },
+  "expect": {
+   "result": "Invalid subnet size"
+  },
+  "ref": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+ },
+ {
+  "lab": "dr",
+  "name": "hours and hours",
+  "input": {
+   "rto": "hours",
+   "rpo": "hours",
+   "both": "no"
+  },
+  "expect": {
+   "result": "Backup and restore"
+  },
+  "ref": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+ },
+ {
+  "lab": "dr",
+  "name": "hours RTO but small RPO",
+  "input": {
+   "rto": "hours",
+   "rpo": "minutes",
+   "both": "no"
+  },
+  "expect": {
+   "result": "Pilot light"
+  },
+  "ref": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+ },
+ {
+  "lab": "dr",
+  "name": "tens of minutes",
+  "input": {
+   "rto": "tens",
+   "rpo": "minutes",
+   "both": "no"
+  },
+  "expect": {
+   "result": "Pilot light"
+  },
+  "ref": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+ },
+ {
+  "lab": "dr",
+  "name": "minutes",
+  "input": {
+   "rto": "minutes",
+   "rpo": "minutes",
+   "both": "no"
+  },
+  "expect": {
+   "result": "Warm standby"
+  },
+  "ref": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+ },
+ {
+  "lab": "dr",
+  "name": "both Regions serve users",
+  "input": {
+   "rto": "minutes",
+   "rpo": "zero",
+   "both": "yes"
+  },
+  "expect": {
+   "result": "Multi-site active/active"
+  },
+  "ref": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "3 of 5 breaching (q-0656)",
+  "input": {
+   "threshold": "80",
+   "n": "5",
+   "m": "3",
+   "points": "85, 70, 90, 60, 88",
+   "missing": "missing"
+  },
+  "expect": {
+   "result": "ALARM"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "2 of 5 breaching",
+  "input": {
+   "threshold": "80",
+   "n": "5",
+   "m": "3",
+   "points": "85, 70, 50, 60, 88",
+   "missing": "missing"
+  },
+  "expect": {
+   "result": "OK"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "all missing → insufficient data",
+  "input": {
+   "threshold": "80",
+   "n": "3",
+   "m": "2",
+   "points": "-, -, -",
+   "missing": "missing"
+  },
+  "expect": {
+   "result": "INSUFFICIENT_DATA"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "missing counted as breaching",
+  "input": {
+   "threshold": "80",
+   "n": "3",
+   "m": "2",
+   "points": "90, -, 50",
+   "missing": "breaching"
+  },
+  "expect": {
+   "result": "ALARM"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "missing counted as good",
+  "input": {
+   "threshold": "80",
+   "n": "3",
+   "m": "2",
+   "points": "90, -, 50",
+   "missing": "notBreaching"
+  },
+  "expect": {
+   "result": "OK"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html"
+ },
+ {
+  "lab": "alarm",
+  "name": "ignore keeps state",
+  "input": {
+   "threshold": "80",
+   "n": "3",
+   "m": "2",
+   "points": "90, -, 95",
+   "missing": "ignore"
+  },
+  "expect": {
+   "result": "Current state kept"
+  },
+  "ref": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html"
+ },
+ {
+  "lab": "buy",
+  "name": "baseline SP + Spot peak",
+  "input": {
+   "price": "1",
+   "base": "10",
+   "peak": "0",
+   "peakHours": "0",
+   "interruptible": "yes",
+   "spDiscount": "40",
+   "spotDiscount": "70"
+  },
+  "expect": {
+   "result": "4380 $/month (On-Demand 7300)"
+  },
+  "ref": "https://aws.amazon.com/savingsplans/"
+ },
+ {
+  "lab": "buy",
+  "name": "peak on Spot",
+  "input": {
+   "price": "1",
+   "base": "0",
+   "peak": "10",
+   "peakHours": "10",
+   "interruptible": "yes",
+   "spDiscount": "40",
+   "spotDiscount": "70"
+  },
+  "expect": {
+   "result": "900 $/month (On-Demand 3000)"
+  },
+  "ref": "https://aws.amazon.com/ec2/spot/"
+ },
+ {
+  "lab": "buy",
+  "name": "discount capped at 72%",
+  "input": {
+   "price": "1",
+   "base": "1",
+   "peak": "0",
+   "peakHours": "0",
+   "interruptible": "no",
+   "spDiscount": "95",
+   "spotDiscount": "70"
+  },
+  "expect": {
+   "result": "204.4 $/month (On-Demand 730)"
+  },
+  "ref": "https://aws.amazon.com/savingsplans/"
+ },
+ {
+  "lab": "transfer",
+  "name": "100 TB on 1 Gbps at 80%",
+  "input": {
+   "tb": "100",
+   "mbps": "1000",
+   "util": "80",
+   "days": "14"
+  },
+  "expect": {
+   "result": "Network: 11.57 days"
+  },
+  "ref": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+ },
+ {
+  "lab": "transfer",
+  "name": "500 TB on 1 Gbps too slow",
+  "input": {
+   "tb": "500",
+   "mbps": "1000",
+   "util": "80",
+   "days": "14"
+  },
+  "expect": {
+   "result": "Too slow over the network: 57.87 days"
+  },
+  "ref": "https://docs.aws.amazon.com/datatransferterminal/latest/userguide/what-is-dtt.html"
+ },
+ {
+  "lab": "transfer",
+  "name": "10 TB on 10 Gbps",
+  "input": {
+   "tb": "10",
+   "mbps": "10000",
+   "util": "100",
+   "days": "1"
+  },
+  "expect": {
+   "result": "Network: 0.09 days"
+  },
+  "ref": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+ },
+ {
+  "lab": "athena",
+  "name": "no optimization",
+  "input": {
+   "price": "5",
+   "gb": "1024",
+   "queries": "10",
+   "compression": "1",
+   "columns": "1",
+   "partitions": "1"
+  },
+  "expect": {
+   "result": "1500 $/month instead of 1500"
+  },
+  "ref": "https://aws.amazon.com/athena/pricing/"
+ },
+ {
+  "lab": "athena",
+  "name": "Parquet + partitions",
+  "input": {
+   "price": "5",
+   "gb": "1024",
+   "queries": "10",
+   "compression": "0.5",
+   "columns": "0.2",
+   "partitions": "0.1"
+  },
+  "expect": {
+   "result": "15 $/month instead of 1500"
+  },
+  "ref": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+ },
+ {
+  "lab": "athena",
+  "name": "10 MB minimum per query",
+  "input": {
+   "price": "5",
+   "gb": "0.001",
+   "queries": "1024",
+   "compression": "1",
+   "columns": "1",
+   "partitions": "1"
+  },
+  "expect": {
+   "result": "1.46 $/month instead of 1.46"
+  },
+  "ref": "https://aws.amazon.com/athena/pricing/"
+ },
+ {
+  "lab": "kinesis",
+  "name": "records limit",
+  "input": {
+   "records": "3000",
+   "kb": "0.1",
+   "consumers": "1",
+   "efo": "no"
+  },
+  "expect": {
+   "result": "3 shard(s)"
+  },
+  "ref": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+ },
+ {
+  "lab": "kinesis",
+  "name": "shared read of 3 consumers",
+  "input": {
+   "records": "1000",
+   "kb": "2",
+   "consumers": "3",
+   "efo": "no"
+  },
+  "expect": {
+   "result": "3 shard(s)"
+  },
+  "ref": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+ },
+ {
+  "lab": "kinesis",
+  "name": "enhanced fan-out removes read shards",
+  "input": {
+   "records": "1000",
+   "kb": "2",
+   "consumers": "3",
+   "efo": "yes"
+  },
+  "expect": {
+   "result": "2 shard(s)"
+  },
+  "ref": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+ }
+]

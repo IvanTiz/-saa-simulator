@@ -85,11 +85,11 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: tutti i casi di `tests/lab_cases.json` passano in Node; ogni laboratorio si apre e calcola a 360 px.
 
-- [ ] T021 [P] [US6] Create `tests/lab_cases.json` with ≥ 3 cases per lab (input, expected result, AWS doc URL) per research R8 and data-model.md "Lab", including edge cases (explicit deny vs SCP, missing ephemeral ports, /28 subnet, M-of-N with missing data)
-- [ ] T022 [US6] Create `public/labs.js` exporting the 9 labs with the fields of data-model.md "Lab" (`Lab.id`, `Lab.topic`, `Lab.title`, `Lab.rule`, `Lab.refs`, `Lab.run`, `Lab.origin`) as pure functions plus a `labHTML(id)` renderer (inputs ≥ 44 px, result with numbered steps, rule, sources, provenance, "Pratica su questo argomento"); prices as editable parameters with Region and date
-- [ ] T023 [P] [US6] Create `tests/labs_unit.mjs` that imports `public/labs.js` in Node and runs every case of `tests/lab_cases.json`
-- [ ] T024 [US6] In `public/app.js` add the "Laboratori" jump entry and section `#t-labs` in `atlas()`, "Laboratorio: …" buttons in the linked topic cards, opening in the links sheet; never reachable during an exam/sprint in progress; enable `lab:<id>` actions in the plan of US5
-- [ ] T025 [P] [US6] Create `tests/labs_test.py` (360 px, light and dark) with the checks of quickstart.md for `labs_test.py`
+- [X] T021 [P] [US6] Create `tests/lab_cases.json` with ≥ 3 cases per lab (input, expected result, AWS doc URL) per research R8 and data-model.md "Lab", including edge cases (explicit deny vs SCP, missing ephemeral ports, /28 subnet, M-of-N with missing data)
+- [X] T022 [US6] Create `public/labs.js` exporting the 9 labs with the fields of data-model.md "Lab" (`Lab.id`, `Lab.topic`, `Lab.title`, `Lab.rule`, `Lab.refs`, `Lab.run`, `Lab.origin`) as pure functions plus a `labHTML(id)` renderer (inputs ≥ 44 px, result with numbered steps, rule, sources, provenance, "Pratica su questo argomento"); prices as editable parameters with Region and date
+- [X] T023 [P] [US6] Create `tests/labs_unit.mjs` that imports `public/labs.js` in Node and runs every case of `tests/lab_cases.json`
+- [X] T024 [US6] In `public/app.js` add the "Laboratori" jump entry and section `#t-labs` in `atlas()`, "Laboratorio: …" buttons in the linked topic cards, opening in the links sheet; never reachable during an exam/sprint in progress; enable `lab:<id>` actions in the plan of US5
+- [X] T025 [P] [US6] Create `tests/labs_test.py` (360 px, light and dark) with the checks of quickstart.md for `labs_test.py`
 
 ---
 
