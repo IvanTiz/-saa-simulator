@@ -50,7 +50,11 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
            "Proton"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual", "task")
-OPTIONAL = ("origin",)  # provenance of adapted open content (spec 025); task is required since spec 026
+OPTIONAL = ("origin", "pat")  # origin: adapted open content (spec 025); pat: exam patterns (spec 027); task is required since spec 026
+# Ids of deleted questions (spec 027: out-of-scope answers replaced by new questions). Never reuse them.
+DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519"}
+PAT_WARN = False  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
+PAT_MIN = 0.80
 ORIGINS = ("mit-saa-c03",)
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
@@ -220,6 +224,29 @@ if LEARN.exists():
 else:
     learn_info = ["learn.json: assente (lezioni e glossario disattivati)"]
 
+# Exam patterns linked to questions (spec 027, data-model.md §2 Question.pat).
+pattern_ids = set()
+if LEARN.exists():
+    pattern_ids = set(json.loads(LEARN.read_text(encoding="utf-8")).get("patterns", {}))
+with_pat = 0
+for q in valid:
+    if q["id"] in DELETED_IDS:
+        errors.append(f"{q['id']}: id of a deleted question, never reuse it (spec 027)")
+    if "pat" not in q:
+        continue
+    pat = q["pat"]
+    if not (isinstance(pat, list) and 1 <= len(pat) <= 2 and len(set(pat)) == len(pat)):
+        errors.append(f"{q['id']}: pat must be a list of 1-2 distinct pattern ids")
+        continue
+    bad = [p for p in pat if p not in pattern_ids]
+    if bad:
+        errors.append(f"{q['id']}: unknown pattern(s) {', '.join(map(str, bad))}")
+    else:
+        with_pat += 1
+pat_line = f"pattern: {with_pat}/{len(valid)} questions with an exam pattern"
+if PAT_WARN and with_pat < PAT_MIN * len(valid):
+    warnings.append(pat_line + f" (< {PAT_MIN:.0%})")
+
 GUIDE = ROOT / "public" / "guide.json"
 guide_info = []
 if GUIDE.exists():
@@ -238,6 +265,7 @@ print("qual: " + " · ".join(f"{k} {100 * sum(q['qual'] == k for q in valid) / n
 fm = Counter(len(q["answers"]) for q in valid)
 print(f"format: single {fm[1]} · choose two {fm[2]} · choose three {fm[3]} · multi {100 * (fm[2] + fm[3]) / nq:.1f}%")
 dm = Counter(q["domain"] for q in valid)
+print(pat_line)
 print("domains %: " + " · ".join(f"{d}:{100 * dm[d] / nq:.1f}" for d in (1, 2, 3, 4)))
 words = [len(q["question"].split()) for q in valid]
 if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems average ~64 words

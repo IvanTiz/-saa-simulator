@@ -16,7 +16,7 @@ Regex volutamente strette, per non colpire concetti leciti:
 | Voce | Regex | Perché |
 |---|---|---|
 | AWS CDK | `\bCDK\b\|Cloud Development Kit` | |
-| AWS Tools and SDKs | `AWS Tools and SDKs\|AWS SDK for` | La credential chain dell'SDK in q-0591 è un concetto IAM, non il prodotto. |
+| AWS Tools and SDKs | `AWS Tools and SDKs` | La credential chain dell'SDK in q-0591 ("uses the AWS SDK for Java") è un concetto IAM, non il prodotto. |
 | IoT | `AWS IoT\|IoT Core\|IoT Greengrass\|IoT SiteWise\|IoT Analytics` | Nelle storie "IoT devices" è uno scenario, non un servizio. |
 | Elemental | `Elemental\|MediaConvert\|MediaLive\|MediaPackage\|MediaTailor\|MediaConnect` | |
 | Deep Learning | `Deep Learning AMI\|Deep Learning Containers\|DLAMI` | |

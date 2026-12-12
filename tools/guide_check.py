@@ -5,11 +5,14 @@ number of questions, and the English in-scope services with their status. Used b
 
 TASK_REQUIRED: every question must have a task (spec 026 T014).
 COVERAGE_WARN: coverage gaps are warnings instead of information lines (spec 026 T014).
+OUTSCOPE_STRICT: out-of-scope services in a correct answer are errors, in a distractor or in the question
+text warnings; when False they are information lines (spec 027, research R1).
 """
 import re
 
 TASK_REQUIRED = True
 COVERAGE_WARN = True
+OUTSCOPE_STRICT = False
 TASK_MIN = 15
 TASK_RE = re.compile(r"^[1-4]\.[1-5]$")
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -127,4 +130,49 @@ def check(guide, questions, valid_ref, valid_date):
         gap.append("coverage: concepts below minimum: " + ", ".join(low))
     if missing:
         gap.append("coverage: active services never a correct answer: " + ", ".join(missing))
+    # Out-of-scope services (spec 027, data-model.md §1): never in a question, above all never as the answer.
+    out = guide.get("outscope")
+    if out is None:
+        E.append("guide.json: missing 'outscope'")
+        return E, W, info, task_by_id
+    if not valid_ref(out.get("url", "")) or "/it_it/" in out.get("url", ""):
+        E.append("guide.json: outscope.url must be the English docs.aws.amazon.com URL")
+    if not valid_date(out.get("read", "")):
+        E.append("guide.json: outscope.read must be YYYY-MM-DD")
+    orx, onames = [], set()
+    for o in out.get("items", []):
+        n = o.get("name")
+        if not (isinstance(n, str) and n.strip()) or n in onames:
+            E.append(f"guide.json: bad or duplicate out-of-scope item {n!r}")
+            continue
+        onames.add(n)
+        if n in names:
+            E.append(f"guide.json: {n} is both in scope and out of scope")
+        if not (isinstance(o.get("cat"), str) and o["cat"].strip()):
+            E.append(f"guide.json: out-of-scope item {n} needs a cat")
+        rx = _rx(o.get("re"))
+        if rx is None:
+            E.append(f"guide.json: out-of-scope item {n} regex does not compile")
+        else:
+            orx.append((n, rx))
+    hits = 0
+    for q in questions:
+        for n, rx in orx:
+            where = []
+            if any(rx.search(q["options"][a]) for a in q["answers"]):
+                where.append("correct answer")
+            if any(rx.search(o) for i, o in enumerate(q["options"]) if i not in q["answers"]):
+                where.append("distractor")
+            if rx.search(q["question"]):
+                where.append("question text")
+            for w in where:
+                hits += 1
+                msg = f"{q['id']}: out-of-scope service {n} in the {w}"
+                if not OUTSCOPE_STRICT:
+                    info.append(msg)
+                elif w == "correct answer":
+                    E.append(msg)
+                else:
+                    W.append(msg)
+    info.append(f"outscope: {len(orx)} services · {hits} mentions in the bank")
     return E, W, info, task_by_id
