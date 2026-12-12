@@ -3,8 +3,8 @@
 
 Checks: in practice, after "Verifica" the mini-lesson shows its 7 sections in order, one row per wrong
 option with the letter shown in this session (also for "Choose two"); a question without a mini-lesson
-keeps the old explanation; the links sheet (topic, comparison, flashcards) opens and closes with one tap
-and leaves the question unchanged, without touching saa_cards; "Avanti" stays reachable; nothing of the
+keeps the old explanation; the links sheet (topic, comparison, glossary) opens and closes with one tap
+and leaves the question unchanged, "Avanti" stays reachable; nothing of the
 lesson before an exam/sprint is handed in, mini-lesson in its review; mini-lesson in "Ripassa errori";
 atlas with a lesson in all 22 topics, coverage lines and the comparisons list; learn.json missing →
 app as before; learn.json slow → the home is usable before it arrives; 44 px targets; no horizontal scroll.
@@ -144,7 +144,7 @@ async def practice(browser, scheme, failures):
 async def sheet_checks(page, q, fail):
     before = await js(page, "[document.querySelector('#qText').textContent,document.querySelector('#opts').innerHTML,document.querySelector('#qpos').textContent]")
     m = LESSONS[q["id"]]
-    kinds = ["top:"] + (["cmp:"] if m.get("cmp") else []) + (["cards:"] if m.get("cards") else []) + (["gl:"] if m.get("gl") else [])
+    kinds = ["top:"] + (["cmp:"] if m.get("cmp") else []) + (["gl:"] if m.get("gl") else [])
     for kind in kinds:
         await page.tap(f"#exp [data-sh^='{kind}']")
         if await js(page, "document.querySelector('#sheet').classList.contains('hide')"):
@@ -154,8 +154,6 @@ async def sheet_checks(page, q, fail):
             fail("comparison sheet without table")
         if kind == "top:" and not await js(page, "!!document.querySelector('#shB .ln-topic')"):
             fail("topic sheet without lesson")
-        if kind == "cards:" and await js(page, "!!document.querySelector('#shB #fcYes, #shB [id^=fc]')"):
-            fail("flashcard sheet shows answer buttons")
         h = await js(page, "document.querySelector('#shX').getBoundingClientRect().height")
         if h < 44:
             fail(f"Chiudi button {h:.0f}px high")
@@ -168,8 +166,6 @@ async def sheet_checks(page, q, fail):
     after = await js(page, "[document.querySelector('#qText').textContent,document.querySelector('#opts').innerHTML,document.querySelector('#qpos').textContent]")
     if before != after:
         fail("question state changed after using the sheet")
-    if await js(page, "localStorage.getItem('saa_cards')") not in (None, "{}"):
-        fail("the flashcard sheet changed saa_cards")
 
 
 async def exam_and_review(browser, scheme, failures):

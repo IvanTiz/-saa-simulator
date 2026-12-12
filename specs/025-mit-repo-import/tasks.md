@@ -99,7 +99,7 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: nessun fronte duplicato; ogni carta con fonte e provenienza.
 
-- [ ] T026 [US2] Write the new cards in `public/cards.json` per data-model.md "Card — carte nuove" (ids from the next free `c-NNN`, `origin`; mnemonic cards with the "How to remember:" front) per research R4; validate; update the report
+- [X] ~~T026~~ [US2] **Annullato (12/12/2026)**: l'utente non usa le flashcard; la funzione è stata tolta dall'app (cards.json, modalità Flashcard, saa_cards, flashcard_test.py; service worker saa-v7). Originale: Write the new cards in `public/cards.json` per data-model.md "Card — carte nuove" (ids from the next free `c-NNN`, `origin`; mnemonic cards with the "How to remember:" front) per research R4; validate; update the report
 
 ---
 

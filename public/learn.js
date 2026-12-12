@@ -38,13 +38,12 @@ const glBtns=ids=>(ids||[]).filter(g=>LN.glossary[g]).map(g=>btn("gl:"+g,"Glossa
 
 /* ---------- mini-lesson after the answer (contracts/ui.md §1) ---------- */
 // it.o = shown order of the option indexes; the distractor rows use the letter shown in this session.
-export function lessonHTML(q,it,T,CARDS,L){
+export function lessonHTML(q,it,T,L){
   const m=LN.questions[q.id];if(!m)return"";
   const lt=k=>L[it.o.indexOf(k)],ls=q.answers.map(lt).sort(),right=ls.length>1?ls.slice(0,-1).join(", ")+" e "+ls[ls.length-1]:ls[0];
   const wrong=it.o.filter(k=>!q.answers.includes(k)).map(k=>{const o=q.options[k],s=o.length>56?o.slice(0,52).trimEnd()+"…":o;
     return `<li class="${it.sel.includes(k)?"mine":""}"><b>${lt(k)}</b> · <i>${esc(s)}</i>${it.sel.includes(k)?' <span class="you">la tua risposta</span>':""}<br>${md(m.no[k]||"")}</li>`}).join("");
-  const cs=(m.cards||[]).filter(c=>CARDS.some(x=>x.id===c));
-  const links=[btn("top:"+q.topic,"Argomento: "+esc(T[q.topic]?.n||q.topic))].concat(cmpBtns(m.cmp),glBtns(m.gl),cs.length?[btn("cards:"+q.id,`Flashcard · ${cs.length}`)]:[]);
+  const links=[btn("top:"+q.topic,"Argomento: "+esc(T[q.topic]?.n||q.topic))].concat(cmpBtns(m.cmp),glBtns(m.gl));
   return `<div class="ln">`
     +`<section class="ln-simple"><h3>In parole semplici</h3><p>${md(m.simple)}</p></section>`
     +`<section class="ln-kw"><h3>Keyword</h3><ul>${m.kw.map(k=>`<li><span class="kwc">${esc(k.t)}</span> ${md(k.m)}</li>`).join("")}</ul></section>`
@@ -76,8 +75,6 @@ export function cmpHTML(id){const c=LN.compare[id];if(!c)return"";
     +`</tbody></table></div><div class="ln-rule"><h3>Regola d'esame</h3><p>${md(c.rule)}</p></div>${src(c.refs)}`}
 export const cmpList=()=>Object.keys(LN.compare).sort();
 
-export function cardsHTML(qid,CARDS){const m=LN.questions[qid];const cs=(m?.cards||[]).map(c=>CARDS.find(x=>x.id===c)).filter(Boolean);
-  return cs.map(c=>`<div class="fcmini"><p class="fcf">${esc(c.front)}</p><p>${esc(c.back)}</p>${src(c.refs)}</div>`).join("")}
 
 /* ---------- glossary (contracts/ui.md §4, data-model.md GlossaryEntry) ---------- */
 export const CATS=["compute","storage","database","networking","security","monitoring","integration","analytics","migration","management","cost"];

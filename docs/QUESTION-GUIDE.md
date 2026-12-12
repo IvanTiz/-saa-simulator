@@ -72,7 +72,7 @@ Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/02
 4. `why` – perché la risposta giusta (per "Choose two" entrambe).
 5. `no` – una riga per **ogni** opzione sbagliata, chiave = indice in `options` (mai la lettera): di' quale confusione sfrutta il distrattore ("confonde **API auditing** con **network logging**").
 6. `rule` – una regola riusabile in inglese, "requisito → servizio".
-7. Collegamenti: `cmp` (confronti), `gl` (schede del glossario), `cards` (flashcard dello stesso concetto, quando esistono). La scheda dell'argomento è sempre collegata.
+7. Collegamenti: `cmp` (confronti), `gl` (schede del glossario). La scheda dell'argomento è sempre collegata.
 
 **Dopo aver modificato una domanda** che ha una mini-lezione, `validate.py` dà errore "da rileggere": rileggi e correggi la mini-lezione, poi `python3 tools/lesson_stamp.py q-NNNN`. Le domande nuove (da `q-0627`) nascono con la mini-lezione.
 

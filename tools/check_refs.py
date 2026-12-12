@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every `refs` URL in public/bank.json, public/cards.json and public/learn.json points to a real page.
+"""Check that every `refs` URL in public/bank.json and public/learn.json points to a real page.
 
 Usage: python3 tools/check_refs.py
 Exit code 0 = OK, 1 = broken URLs found. Needs network access (uses curl).
@@ -16,10 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
-cards = json.loads((ROOT / "public" / "cards.json").read_text(encoding="utf-8"))  # flashcards (spec 021)
 
 used_by = defaultdict(list)
-for q in bank + cards:
+for q in bank:
     for url in q.get("refs", []):
         used_by[url].append(q["id"])
 # learn.json (spec 023, optional): refs of comparisons, topic lessons and glossary entries.

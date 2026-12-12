@@ -68,7 +68,7 @@ def strs(v, lo=0, hi=99, maxlen=None):
             and (maxlen is None or all(len(x) <= maxlen for x in v)))
 
 
-def check(learn, bank_by_id, topics, card_ids, diagram_topics, retired, valid_ref, valid_date):
+def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_date):
     """Return (errors, warnings, info lines)."""
     E, W, info = [], [], []
     if not isinstance(learn, dict) or learn.get("format") != 1:
@@ -196,7 +196,7 @@ def check(learn, bank_by_id, topics, card_ids, diagram_topics, retired, valid_re
         if q is None:
             E.append(f"{where}: unknown question id")
             continue
-        if not fields(where, m, ("simple", "kw", "req", "why", "no", "rule", "h", "updated"), ("cmp", "cards", "gl")):
+        if not fields(where, m, ("simple", "kw", "req", "why", "no", "rule", "h", "updated"), ("cmp", "gl")):
             continue
         total = 0
         for name, hi in (("simple", 420), ("req", 260), ("why", 320), ("rule", 160)):
@@ -228,7 +228,6 @@ def check(learn, bank_by_id, topics, card_ids, diagram_topics, retired, valid_re
         if isinstance(m["rule"], str):
             retired_in(where, "rule", m["rule"])
         ids_in(where, "cmp", m.get("cmp"), CM, "comparison")
-        ids_in(where, "cards", m.get("cards"), card_ids, "flashcard")
         ids_in(where, "gl", m.get("gl"), gl_keys, "glossary entry")
         if m["h"] != fingerprint(q):
             E.append(f"{where}: mini-lezione da rileggere: la domanda è cambiata (then: python3 tools/lesson_stamp.py {qid})")

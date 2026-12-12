@@ -4,7 +4,7 @@ Istruzioni per Claude Code su questo repository. Leggi anche `docs/SPEC.md` (cos
 
 ## Cos'è
 Simulatore d'esame per **AWS Certified Solutions Architect – Associate (SAA-C03)**, usato per lo studio personale e del team (esame previsto a fine dicembre 2026).
-Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js` e `learn.js`) e quattro file JSON (domande, argomenti, flashcard, lezioni e glossario).
+Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js` e `learn.js`) e quattro file JSON (domande, argomenti, lezioni e glossario, guida d'esame). Le flashcard (spec 021) sono state tolte il 12/12/2026 su richiesta dell'utente.
 
 ## Struttura
 ```
@@ -15,12 +15,11 @@ public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento),
 public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
 public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ (spec 023, 026)
 public/bank.json     banca domande (764; crescita a blocchi, spec 005 … 019, 024, 025, 026), formato in docs/SPEC.md
-public/cards.json    148 flashcard requisito → servizio (spec 021, 026), id `c-NNN` come per le domande
 public/guide.json    exam guide SAA-C03 in inglese: 14 task statement, concetti con soglia, servizi in scope con stato (spec 026)
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline
 public/manifest.json, public/icons/   installazione come app (PWA)
-tools/validate.py    validazione di bank.json, topics.json, cards.json e learn.json (va eseguito dopo ogni modifica ai dati)
+tools/validate.py    validazione di bank.json, topics.json, learn.json e guide.json (va eseguito dopo ogni modifica ai dati)
 tools/learn_check.py controlli di learn.json, usati da validate.py (spec 023)
 tools/kinds.py       regole di tipo di ragionamento (kind) e qualificatore (qual) delle domande (spec 024)
 tools/tasks.py       regole che propongono il task statement (task) di una domanda (spec 026)
@@ -29,7 +28,7 @@ tools/classify.py    distribuzione di kind/qual; --propose per kind/qual, --task
 tools/pdftext.py, tools/originality.py, tools/td_report.py   analisi locale del materiale di terzi (solo numeri) e controllo di originalità
 tools/lesson_stamp.py impronta delle mini-lezioni: senza argomenti elenca quelle da rileggere, con gli id le marca come rilette
 tools/compare_bank.py  confronto di bank.json con un ref git: id, risposte, dominio e argomento invariati
-tools/check_refs.py  verifica online che gli URL in `refs` (domande, flashcard e learn.json) siano pagine reali
+tools/check_refs.py  verifica online che gli URL in `refs` (domande e learn.json) siano pagine reali
 tools/migrate_ids.py migrazione una tantum di bank.json da array a oggetti con id (già eseguita)
 tests/smoke_test.py  test Playwright su viewport mobile, tema chiaro e scuro
 tests/migration_test.py  test Playwright della migrazione di localStorage (indici → id)
@@ -39,7 +38,7 @@ tests/exam_test.py      test Playwright della modalità esame (revisione, ripres
 tests/sync_test.py      test Playwright della sincronizzazione con un gist GitHub (API simulata)
 tests/study_test.py     test Playwright di domande viste, ripasso spaziato e "Non sono sicuro" (spec 018)
 tests/ready_test.py     test Playwright del pannello "Pronto all'esame?" (spec 020)
-tests/flashcard_test.py test Playwright delle flashcard (spec 021)
+tests/plan_test.py      test Playwright di percorso, piano del giorno, checklist e obiettivo 85% (spec 025)
 tests/timing_test.py    test Playwright del tempo per domanda e della modalità Sprint (spec 022)
 tests/lesson_test.py    test Playwright delle mini-lezioni, del pannello dei collegamenti e dell'atlante (spec 023)
 tests/glossary_test.py  test Playwright del glossario, delle FAQ, dell'export Markdown e della stampa (spec 023)
@@ -65,7 +64,7 @@ python3 tests/exam_test.py                         # con il server avviato
 python3 tests/sync_test.py                         # con il server avviato
 python3 tests/study_test.py                        # con il server avviato
 python3 tests/ready_test.py                        # con il server avviato
-python3 tests/flashcard_test.py                    # con il server avviato
+python3 tests/plan_test.py                         # con il server avviato
 python3 tests/timing_test.py                       # con il server avviato
 python3 tests/lesson_test.py                       # con il server avviato
 python3 tests/glossary_test.py                     # con il server avviato
@@ -90,11 +89,11 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dispensa del corso** (Architecting on AWS 7.12.9): è materiale protetto da copyright, non va mai copiata nel repository. Si citano solo modulo e pagine (`"m"` in topics.json).
 - **Mobile first:** l'utente studia dal telefono (app Claude). Ogni modifica alla UI va provata con `tests/smoke_test.py` (tocco, temi chiaro e scuro). Target touch ≥ 44 px, nessuno scroll orizzontale a 360 px.
 - **Colori:** le variabili CSS usano `light-dark()` con un blocco `@supports not` di fallback per i browser più vecchi (iOS non aggiornati). Non rimuovere il fallback: senza, la selezione delle risposte diventa invisibile.
-- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`, `saa_date`, `saa_cards`), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
+- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`, `saa_date`, `saa_check`; `saa_cards` delle vecchie flashcard viene cancellata all'avvio e ignorata negli import), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
 - **PWA (service worker):** le modifiche a domande e app arrivano da sole agli utenti, perché `sw.js` usa network-first; non serve cambiare versione. Cambia `VERSION` in `sw.js` solo se cambi la logica del service worker. Un file nuovo che deve funzionare offline va aggiunto a `SHELL` in `sw.js` (e cambiato `VERSION`, come per `styles.css`, `app.js` e `diagrams.js` nella spec 015).
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/flashcard_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py` e `python3 tests/tasks_test.py` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py` e `python3 tests/tasks_test.py` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.
