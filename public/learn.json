@@ -19100,6 +19100,808 @@
    ],
    "h": "36dc751f",
    "updated": "2026-12-12"
+  },
+  "q-0059": {
+   "simple": "Un **cluster placement group** mette le istanze vicinissime nella stessa AZ: latenza minima e throughput massimo tra i nodi. Spread e partition servono invece a isolare i guasti.",
+   "kw": [
+    {
+     "t": "tightly coupled high performance computing (HPC)",
+     "m": "HPC"
+    },
+    {
+     "t": "limited by network latency between instances",
+     "m": "latenza tra nodi"
+    },
+    {
+     "t": "single Availability Zone",
+     "m": "cluster"
+    }
+   ],
+   "req": "Ridurre la latenza tra i nodi di un HPC.",
+   "why": "Cluster placement group.",
+   "no": {
+    "0": "Lo spread isola le istanze, non le avvicina.",
+    "1": "Il partition isola gruppi su rack diversi.",
+    "3": "Più AZ aumentano la latenza."
+   },
+   "rule": "Lowest inter-instance latency (HPC) → cluster placement group.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "c8308325",
+   "updated": "2026-12-12"
+  },
+  "q-0071": {
+   "simple": "Le **Spot Instances** usano capacità inutilizzata con sconti fino al 90%, ma possono essere interrotte. Per un lavoro che salva i progressi e si riprende, sono la scelta più economica.",
+   "kw": [
+    {
+     "t": "can be interrupted at any time and resumed later",
+     "m": "tollerante alle interruzioni"
+    },
+    {
+     "t": "minimize compute cost",
+     "m": "Spot"
+    }
+   ],
+   "req": "Il calcolo più economico per un batch interrompibile (MOST cost-effective).",
+   "why": "Spot Instances.",
+   "no": {
+    "0": "On-Demand costa di più.",
+    "2": "I Dedicated Host sono i più cari.",
+    "3": "Una RI triennale costa di più per un lavoro notturno."
+   },
+   "rule": "Fault-tolerant, interruptible batch → EC2 Spot Instances.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "4aa5dcf2",
+   "updated": "2026-12-12"
+  },
+  "q-0072": {
+   "simple": "I **Compute Savings Plans** danno lo sconto in cambio di un impegno di spesa oraria, ma valgono su famiglie, taglie, Region, sistema operativo, **Fargate e Lambda**. I piani legati all'istanza e le RI standard no.",
+   "kw": [
+    {
+     "t": "change EC2 instance families",
+     "m": "flessibilità di famiglia"
+    },
+    {
+     "t": "move some workloads between Regions",
+     "m": "flessibilità di Region"
+    },
+    {
+     "t": "migrate others to AWS Fargate and AWS Lambda",
+     "m": "anche Fargate e Lambda"
+    }
+   ],
+   "req": "Uno sconto che resta valido cambiando famiglia, Region e servizio.",
+   "why": "Compute Savings Plans.",
+   "no": {
+    "0": "Le RI standard sono legate a famiglia e Region.",
+    "2": "Gli EC2 Instance Savings Plans sono legati a famiglia e Region.",
+    "3": "Le Spot non sono un impegno con sconto stabile."
+   },
+   "rule": "Commitment discount across families, Regions, Fargate, Lambda → Compute Savings Plans.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2",
+    "fargate",
+    "lambda"
+   ],
+   "h": "2a1683d0",
+   "updated": "2026-12-12"
+  },
+  "q-0162": {
+   "simple": "Il nome di un'istanza si legge così: **famiglia** (m) + **generazione** (8) + **attributi** (g = Graviton, d = NVMe locale, n = rete) + **taglia** (2xlarge).",
+   "kw": [
+    {
+     "t": "m8g.2xlarge",
+     "m": "nome da leggere"
+    },
+    {
+     "t": "what the '8' and the 'g' in this name mean",
+     "m": "generazione e attributo"
+    }
+   ],
+   "req": "Interpretare il '8' e la 'g' del nome dell'istanza.",
+   "why": "Generazione 8 e processore AWS Graviton.",
+   "no": {
+    "0": "Il numero non indica le vCPU né la g una GPU.",
+    "2": "Il numero non indica la memoria.",
+    "3": "Il nome non contiene la Region."
+   },
+   "rule": "EC2 type name = family + generation + attributes (g = Graviton) + size.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "f0764a80",
+   "updated": "2026-12-12"
+  },
+  "q-0163": {
+   "simple": "Le istanze **Graviton** (Arm, come m7g, m8g, c7g) danno in genere il miglior rapporto prezzo/prestazioni. Il codice Java compilato per più architetture gira senza modifiche.",
+   "kw": [
+    {
+     "t": "best price-performance",
+     "m": "Graviton"
+    },
+    {
+     "t": "already compiled for multiple CPU architectures",
+     "m": "compatibile con Arm"
+    },
+    {
+     "t": "without changing the application code",
+     "m": "solo cambio d'istanza"
+    }
+   ],
+   "req": "Il miglior rapporto prezzo/prestazioni senza toccare il codice.",
+   "why": "Istanze basate su AWS Graviton.",
+   "no": {
+    "0": "Le generazioni precedenti sono meno efficienti.",
+    "2": "I Dedicated Host costano di più.",
+    "3": "Le t2 unlimited possono costare di più sotto carico."
+   },
+   "rule": "Best EC2 price-performance with portable code → AWS Graviton instances.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "9f6b9698",
+   "updated": "2026-12-12"
+  },
+  "q-0164": {
+   "simple": "Le famiglie **R** e **X** sono **memory optimized**: tanta RAM per vCPU, ideali per database in memoria e cache. C è per calcolo, I per storage locale, T per carichi a picchi.",
+   "kw": [
+    {
+     "t": "keeps its whole working set in RAM",
+     "m": "memoria"
+    },
+    {
+     "t": "very high ratio of memory to vCPU",
+     "m": "memory optimized"
+    }
+   ],
+   "req": "Scegliere la famiglia per un database in memoria.",
+   "why": "Famiglia R o X (memory optimized).",
+   "no": {
+    "0": "C è per carichi di calcolo.",
+    "2": "I è per I/O su storage locale.",
+    "3": "T è per carichi con picchi brevi."
+   },
+   "rule": "In-memory databases and caches → memory optimized (R, X) instances.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "a73dda46",
+   "updated": "2026-12-12"
+  },
+  "q-0165": {
+   "simple": "Le istanze di **accelerated computing** (P, G, Trn, Inf) hanno GPU o chip dedicati: servono per addestrare modelli di deep learning, inferenza e grafica.",
+   "kw": [
+    {
+     "t": "depend on GPU acceleration",
+     "m": "GPU"
+    },
+    {
+     "t": "deep learning model training",
+     "m": "accelerated computing"
+    }
+   ],
+   "req": "Scegliere le istanze per addestrare modelli con GPU.",
+   "why": "Accelerated computing.",
+   "no": {
+    "0": "Le general purpose non hanno GPU.",
+    "2": "Le storage optimized servono per I/O locale.",
+    "3": "Le burstable sono per carichi leggeri."
+   },
+   "rule": "GPU training or inference → accelerated computing instances (P, G, Trn, Inf).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "9b2fec1e",
+   "updated": "2026-12-12"
+  },
+  "q-0166": {
+   "simple": "Il **partition placement group** divide le istanze in partizioni su **rack separati**: un guasto di rack colpisce una sola partizione. Ideale per Cassandra, Kafka, HDFS.",
+   "kw": [
+    {
+     "t": "failure of a single hardware rack affects only a subset of the nodes",
+     "m": "partizioni su rack"
+    },
+    {
+     "t": "hundreds of Amazon EC2 instances",
+     "m": "grande cluster"
+    }
+   ],
+   "req": "Limitare a un sottoinsieme di nodi l'effetto di un guasto di rack.",
+   "why": "Partition placement group.",
+   "no": {
+    "0": "Il cluster mette tutto vicino: un rack può colpire molti nodi.",
+    "1": "Lo spread arriva a 7 istanze per AZ: troppo poche.",
+    "3": "Senza placement group non c'è controllo sui rack."
+   },
+   "rule": "Large distributed system with rack-aware replicas → partition placement group.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "e0bc2824",
+   "updated": "2026-12-12"
+  },
+  "q-0167": {
+   "simple": "Lo **spread placement group** mette ogni istanza su hardware **distinto** (massimo 7 per AZ per gruppo): un guasto colpisce al massimo un'istanza.",
+   "kw": [
+    {
+     "t": "three critical instances",
+     "m": "poche istanze"
+    },
+    {
+     "t": "distinct underlying hardware",
+     "m": "spread"
+    }
+   ],
+   "req": "Separare su hardware diverso poche istanze critiche.",
+   "why": "Spread placement group.",
+   "no": {
+    "0": "Il cluster le mette vicine.",
+    "2": "Il partition è per grandi gruppi di istanze.",
+    "3": "Senza gruppo l'hardware può coincidere."
+   },
+   "rule": "Few critical instances on separate hardware → spread placement group.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "eb6a11a3",
+   "updated": "2026-12-12"
+  },
+  "q-0169": {
+   "simple": "Lo **user data** è uno script che l'istanza esegue **al primo avvio** (come root, con cloud-init): installa agenti e pacchetti senza che nessuno entri sul server.",
+   "kw": [
+    {
+     "t": "the first time the instance boots",
+     "m": "primo avvio"
+    },
+    {
+     "t": "does not want to maintain a custom AMI yet",
+     "m": "niente golden AMI"
+    }
+   ],
+   "req": "Eseguire uno script di configurazione al primo avvio.",
+   "why": "User data.",
+   "no": {
+    "0": "I metadati si leggono, non eseguono script.",
+    "2": "I tag sono etichette.",
+    "3": "La key pair serve per l'accesso SSH."
+   },
+   "rule": "Configure an instance at first boot → user data script.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "8ef7afc4",
+   "updated": "2026-12-12"
+  },
+  "q-0170": {
+   "simple": "Se l'installazione all'avvio richiede 8 minuti, la si fa **prima**: una **AMI personalizzata** (golden image) con l'applicazione già installata parte pronta.",
+   "kw": [
+    {
+     "t": "takes about 8 minutes before it can serve traffic",
+     "m": "avvio lento"
+    },
+    {
+     "t": "downloads and installs a large application at boot",
+     "m": "lavoro spostabile"
+    },
+    {
+     "t": "reduced the MOST",
+     "m": "golden AMI"
+    }
+   ],
+   "req": "Ridurre il più possibile (MOST) il tempo d'avvio delle istanze.",
+   "why": "Inserire l'applicazione in un'AMI personalizzata.",
+   "no": {
+    "0": "Il grace period non accelera l'avvio.",
+    "2": "Un'istanza più grande accelera poco l'installazione.",
+    "3": "Più retry non riducono il tempo."
+   },
+   "rule": "Slow instance boot because of installs → bake a custom (golden) AMI.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2",
+    "ec2-auto-scaling"
+   ],
+   "h": "bbe62c8f",
+   "updated": "2026-12-12"
+  },
+  "q-0215": {
+   "simple": "I **Dedicated Host** danno un server fisico intero con **visibilità di socket e core**: serve per le licenze legate all'hardware (BYOL). Le Dedicated Instance non danno questa visibilità.",
+   "kw": [
+    {
+     "t": "licensed per physical CPU socket and core",
+     "m": "licenza hardware"
+    },
+    {
+     "t": "visibility of the underlying physical server",
+     "m": "Dedicated Host"
+    },
+    {
+     "t": "bring its existing licenses",
+     "m": "BYOL"
+    }
+   ],
+   "req": "Usare licenze legate a socket e core fisici.",
+   "why": "Dedicated Hosts.",
+   "no": {
+    "0": "Le Dedicated Instance non mostrano socket e core.",
+    "2": "Le Spot non danno visibilità sull'hardware.",
+    "3": "La tenancy di default è condivisa."
+   },
+   "rule": "BYOL tied to sockets/cores → EC2 Dedicated Hosts.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "c743d56a",
+   "updated": "2026-12-12"
+  },
+  "q-0216": {
+   "simple": "Una **mixed instances policy** combina in un solo gruppo una **base On-Demand** fissa e la capacità extra su **Spot**, distribuita su più tipi di istanza per ridurre le interruzioni.",
+   "kw": [
+    {
+     "t": "4 instances must always be On-Demand",
+     "m": "base"
+    },
+    {
+     "t": "additional capacity during peaks should use Spot Instances",
+     "m": "Spot sopra la base"
+    },
+    {
+     "t": "a single Auto Scaling group",
+     "m": "un gruppo"
+    }
+   ],
+   "req": "Base On-Demand e picchi su Spot in un solo Auto Scaling group.",
+   "why": "Mixed instances policy: base On-Demand di 4, Spot sopra.",
+   "no": {
+    "0": "Due gruppi separati sono più complessi.",
+    "2": "Solo Spot non garantisce la base.",
+    "3": "Lo scaling programmato non sceglie Spot o On-Demand."
+   },
+   "rule": "On-Demand baseline + Spot peaks in one ASG → mixed instances policy.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "18f82333",
+   "updated": "2026-12-12"
+  },
+  "q-0217": {
+   "simple": "Prima di interrompere una Spot, AWS manda un **avviso di 2 minuti** (metadati e EventBridge). A volte arriva prima una rebalance recommendation. I job devono salvare i progressi in quel tempo.",
+   "kw": [
+    {
+     "t": "how much warning to expect",
+     "m": "avviso"
+    },
+    {
+     "t": "save their progress",
+     "m": "checkpoint"
+    }
+   ],
+   "req": "Sapere quanto preavviso dà un'interruzione Spot.",
+   "why": "Un avviso di interruzione di due minuti.",
+   "no": {
+    "0": "C'è sempre un avviso.",
+    "2": "Non c'è un'ora di preavviso.",
+    "3": "Non c'è un preavviso di 24 ore."
+   },
+   "rule": "Spot interruption notice → two minutes (plus possible earlier rebalance recommendation).",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "84ac5b31",
+   "updated": "2026-12-12"
+  },
+  "q-0218": {
+   "simple": "Una **On-Demand Capacity Reservation** riserva capacità di un tipo d'istanza in un'AZ per il tempo che vuoi, senza impegno di lungo periodo. Si paga a tariffa On-Demand.",
+   "kw": [
+    {
+     "t": "enough EC2 capacity of a specific instance type is available in one Availability Zone",
+     "m": "capacità garantita"
+    },
+    {
+     "t": "does not want any long-term commitment",
+     "m": "senza RI"
+    }
+   ],
+   "req": "Garantire capacità per 3 giorni senza impegni lunghi.",
+   "why": "On-Demand Capacity Reservation.",
+   "no": {
+    "0": "Le RI standard richiedono 1 o 3 anni.",
+    "2": "I Savings Plans danno sconti, non capacità garantita.",
+    "3": "Le RI zonali richiedono almeno un anno."
+   },
+   "rule": "Guaranteed capacity in an AZ for a short time → On-Demand Capacity Reservation.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "f300a8cc",
+   "updated": "2026-12-12"
+  },
+  "q-0298": {
+   "simple": "Con **Capacity Rebalancing** l'Auto Scaling reagisce alle rebalance recommendation lanciando una Spot sostitutiva **prima** che quella a rischio venga interrotta.",
+   "kw": [
+    {
+     "t": "launch replacement instances proactively",
+     "m": "sostituzione anticipata"
+    },
+    {
+     "t": "elevated risk of interruption",
+     "m": "rebalance recommendation"
+    }
+   ],
+   "req": "Sostituire le Spot a rischio prima dell'interruzione.",
+   "why": "Capacity Rebalancing.",
+   "no": {
+    "0": "La scale-in protection blocca solo lo scale-in.",
+    "2": "Un lifecycle hook non anticipa le interruzioni.",
+    "3": "Lo scaling programmato non conosce il rischio Spot."
+   },
+   "rule": "Replace Spot instances before interruption → ASG Capacity Rebalancing.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "6dc9ab96",
+   "updated": "2026-12-12"
+  },
+  "q-0330": {
+   "simple": "**IMDSv2** richiede un **token di sessione** ottenuto con una PUT prima di leggere i metadati: un attacco SSRF, che di solito fa solo GET, non riesce a rubare le credenziali del ruolo.",
+   "kw": [
+    {
+     "t": "server-side request forgery (SSRF)",
+     "m": "attacco ai metadati"
+    },
+    {
+     "t": "read the instance role credentials",
+     "m": "credenziali esposte"
+    },
+    {
+     "t": "Fixing the application will take months",
+     "m": "mitigazione subito"
+    }
+   ],
+   "req": "Ridurre subito il rischio SSRF sui metadati dell'istanza.",
+   "why": "Richiedere IMDSv2 sulle istanze.",
+   "no": {
+    "1": "Una subnet privata non blocca SSRF dall'app stessa.",
+    "2": "Togliere il ruolo rompe l'applicazione.",
+    "3": "La porta 443 resta aperta all'attacco."
+   },
+   "rule": "Protect instance metadata against SSRF → require IMDSv2 (session tokens).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "c31fff40",
+   "updated": "2026-12-12"
+  },
+  "q-0346": {
+   "simple": "I Savings Plans si pagano **All Upfront**, **Partial Upfront** o **No Upfront**. Pagando tutto subito si ottiene il **prezzo effettivo più basso**.",
+   "kw": [
+    {
+     "t": "cash available this year",
+     "m": "pagamento anticipato"
+    },
+    {
+     "t": "lowest possible effective price",
+     "m": "All Upfront"
+    }
+   ],
+   "req": "L'opzione di pagamento con il prezzo più basso.",
+   "why": "All Upfront.",
+   "no": {
+    "0": "No Upfront ha il prezzo più alto tra le tre.",
+    "1": "Partial Upfront sta a metà.",
+    "3": "On-Demand non è un'opzione di pagamento dei Savings Plans."
+   },
+   "rule": "Lowest Savings Plan price → All Upfront payment.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "6419e9c0",
+   "updated": "2026-12-12"
+  },
+  "q-0352": {
+   "simple": "Un **EC2 Instance Connect Endpoint** permette SSH verso istanze **senza IP pubblico** e senza bastion: il security group dell'istanza accetta SSH solo dall'endpoint.",
+   "kw": [
+    {
+     "t": "no public IP addresses",
+     "m": "istanze private"
+    },
+    {
+     "t": "does not want to run a bastion host",
+     "m": "niente bastion"
+    },
+    {
+     "t": "AWS-managed entry point in the VPC",
+     "m": "Instance Connect Endpoint"
+    }
+   ],
+   "req": "SSH verso istanze private senza bastion, da un punto gestito.",
+   "why": "Un EC2 Instance Connect Endpoint nel VPC.",
+   "no": {
+    "1": "Un bastion è proprio ciò da evitare.",
+    "2": "Un NAT gateway non accetta connessioni in entrata.",
+    "3": "IP pubblici con SSH aperto a tutti è insicuro."
+   },
+   "rule": "SSH to private instances without a bastion → EC2 Instance Connect Endpoint.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "ec2",
+    "vpc"
+   ],
+   "h": "5281d8c9",
+   "updated": "2026-12-12"
+  },
+  "q-0358": {
+   "simple": "La **hibernation** salva la RAM sul volume EBS di root e ferma l'istanza: al riavvio la memoria torna com'era e i processi riprendono, senza ricaricare la cache per 20 minuti.",
+   "kw": [
+    {
+     "t": "loads a large in-memory cache during startup",
+     "m": "stato in memoria"
+    },
+    {
+     "t": "resume quickly with its memory state intact",
+     "m": "hibernation"
+    }
+   ],
+   "req": "Riprendere rapidamente con la memoria intatta.",
+   "why": "EC2 hibernation al posto dello stop normale.",
+   "no": {
+    "1": "Un'istanza più grande non conserva la memoria.",
+    "2": "L'instance store si perde allo stop.",
+    "3": "Un Dedicated Host non conserva la RAM."
+   },
+   "rule": "Keep RAM state across stops → EC2 hibernation.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "74f7bad2",
+   "updated": "2026-12-12"
+  },
+  "q-0359": {
+   "simple": "L'**Elastic Fabric Adapter (EFA)** offre il bypass del sistema operativo e il protocollo SRD: latenza bassissima tra nodi per MPI e HPC.",
+   "kw": [
+    {
+     "t": "uses MPI",
+     "m": "HPC"
+    },
+    {
+     "t": "inter-node communication latency",
+     "m": "latenza"
+    },
+    {
+     "t": "OS-bypass capabilities",
+     "m": "EFA"
+    }
+   ],
+   "req": "La latenza più bassa per il traffico MPI tra nodi.",
+   "why": "Un Elastic Fabric Adapter (EFA).",
+   "no": {
+    "1": "Una seconda ENI non riduce la latenza.",
+    "2": "Più IOPS non riguardano la rete tra nodi.",
+    "3": "Il monitoraggio non migliora le prestazioni."
+   },
+   "rule": "Lowest latency MPI/HPC networking with OS bypass → Elastic Fabric Adapter.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "8e7d2eaa",
+   "updated": "2026-12-12"
+  },
+  "q-0394": {
+   "simple": "La strategia **price-capacity-optimized**, consigliata da AWS, sceglie i pool Spot con più capacità disponibile e tra questi i più economici: costo basso e meno interruzioni.",
+   "kw": [
+    {
+     "t": "balance a low price with a low chance of interruption",
+     "m": "equilibrio"
+    },
+    {
+     "t": "strategy that AWS recommends",
+     "m": "price-capacity-optimized"
+    }
+   ],
+   "req": "La strategia Spot che bilancia prezzo e interruzioni.",
+   "why": "Price-capacity-optimized.",
+   "no": {
+    "0": "Lowest-price ha il rischio di interruzione più alto.",
+    "1": "Diversified distribuisce ma non favorisce i prezzi bassi.",
+    "3": "Prioritized è una strategia per On-Demand."
+   },
+   "rule": "Spot allocation with low cost and fewer interruptions → price-capacity-optimized.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "452e1028",
+   "updated": "2026-12-12"
+  },
+  "q-0399": {
+   "simple": "Gli **EC2 Instance Savings Plans** danno fino al 72% in cambio di un impegno su **una famiglia in una Region**, e valgono anche cambiando taglia. I Compute Savings Plans sono più flessibili ma scontano meno.",
+   "kw": [
+    {
+     "t": "same instance family in the same Region",
+     "m": "impegno stretto"
+    },
+    {
+     "t": "instance sizes may change",
+     "m": "taglia flessibile"
+    },
+    {
+     "t": "largest possible discount",
+     "m": "sconto massimo"
+    }
+   ],
+   "req": "Lo sconto più grande per una famiglia stabile in una Region.",
+   "why": "EC2 Instance Savings Plans per m7g in eu-west-1.",
+   "no": {
+    "0": "I Compute Savings Plans scontano meno.",
+    "2": "I Database Savings Plans valgono per i database.",
+    "3": "Le Capacity Reservation non danno sconti da sole."
+   },
+   "rule": "Same family and Region for years, max discount → EC2 Instance Savings Plans.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "80aca21c",
+   "updated": "2026-12-12"
+  },
+  "q-0441": {
+   "simple": "Le **Nitro Enclaves** creano dentro un'istanza un ambiente isolato: nemmeno il root dell'istanza vi accede, e non hanno storage persistente, accesso interattivo né rete esterna.",
+   "kw": [
+    {
+     "t": "even administrators with root access to the instance cannot reach",
+     "m": "isolamento"
+    },
+    {
+     "t": "no persistent storage, no interactive access and no external networking",
+     "m": "Nitro Enclaves"
+    }
+   ],
+   "req": "Elaborare dati sensibili in un ambiente isolato anche dal root.",
+   "why": "AWS Nitro Enclaves create dall'istanza padre.",
+   "no": {
+    "0": "Un Dedicated Host isola da altri clienti, non dal root dell'istanza.",
+    "2": "Una subnet privata non ferma il root dell'istanza.",
+    "3": "Un'AMI irrobustita non ferma il root."
+   },
+   "rule": "Process sensitive data isolated even from the instance's root → AWS Nitro Enclaves.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "9d3789e7",
+   "updated": "2026-12-12"
+  },
+  "q-0463": {
+   "simple": "Le **Standard Reserved Instances** non più usate si possono **vendere** nel Reserved Instance Marketplace (se resta almeno un mese). Le Convertible non si vendono e non ci sono rimborsi.",
+   "kw": [
+    {
+     "t": "reservations are now completely unused",
+     "m": "RI inutilizzate"
+    },
+    {
+     "t": "recover part of the remaining commitment",
+     "m": "rivendita"
+    }
+   ],
+   "req": "Recuperare parte del costo di RI inutilizzate.",
+   "why": "Venderle nel Reserved Instance Marketplace.",
+   "no": {
+    "0": "Le RI standard non si scambiano con Convertible.",
+    "2": "Le RI non valgono per Lambda.",
+    "3": "Non esistono rimborsi proporzionali."
+   },
+   "rule": "Unused Standard RIs → sell them in the Reserved Instance Marketplace.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "9935c9fc",
+   "updated": "2026-12-12"
+  },
+  "q-0494": {
+   "simple": "Le istanze **burstable T** hanno una CPU di base e possono **salire oltre** quando serve: perfette per server quasi sempre scarichi con brevi picchi, e costano poco.",
+   "kw": [
+    {
+     "t": "average CPU utilization of 8%",
+     "m": "uso basso"
+    },
+    {
+     "t": "short spikes during a few busy minutes",
+     "m": "picchi brevi"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "T instances"
+    }
+   ],
+   "req": "Ridurre il costo di server poco usati con brevi picchi (MOST cost-effective).",
+   "why": "Istanze burstable T.",
+   "no": {
+    "0": "Le compute optimized sono per carichi costanti di calcolo.",
+    "2": "Le memory optimized costano di più.",
+    "3": "Le GPU sono inutili e care."
+   },
+   "rule": "Low average CPU with short spikes → burstable performance T instances.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "h": "f0909970",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
