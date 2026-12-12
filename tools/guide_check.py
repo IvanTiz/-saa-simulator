@@ -12,7 +12,7 @@ import re
 
 TASK_REQUIRED = True
 COVERAGE_WARN = True
-OUTSCOPE_STRICT = False
+OUTSCOPE_STRICT = True
 TASK_MIN = 15
 TASK_RE = re.compile(r"^[1-4]\.[1-5]$")
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

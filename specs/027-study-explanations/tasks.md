@@ -57,17 +57,17 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ## Phase 1: Setup
 
-- [ ] T001 Aggiungere `outscope` a `public/guide.json` seguendo data-model.md §1 (Outscope.url, Outscope.read, Outscope.items[].name/cat/re/note).
+- [X] T001 Aggiungere `outscope` a `public/guide.json` seguendo data-model.md §1 (Outscope.url, Outscope.read, Outscope.items[].name/cat/re/note).
   - Includere tutte le voci della pagina inglese `saa-03-out-of-scope-services.html` letta il 2026-12-12, più Kendra con `note`.
   - Usare le regex strette di research R1.
-- [ ] T002 [P] Creare `public/study/index.json` vuoto, `{"n": 0, "ids": []}`, secondo data-model.md §4.
-- [ ] T003 [P] Creare `specs/027-study-explanations/verification.md` con l'intestazione e una sezione vuota per ognuno dei 22 argomenti (data-model.md §5).
+- [X] T002 [P] Creare `public/study/index.json` vuoto, `{"n": 0, "ids": []}`, secondo data-model.md §4.
+- [X] T003 [P] Creare `specs/027-study-explanations/verification.md` con l'intestazione e una sezione vuota per ognuno dei 22 argomenti (data-model.md §5).
 
 ---
 
 ## Phase 2: Foundational (blocking)
 
-- [ ] T004 In `tools/guide_check.py` validare `outscope` secondo data-model.md §1:
+- [X] T004 In `tools/guide_check.py` validare `outscope` secondo data-model.md §1:
   - campi obbligatori;
   - nomi unici;
   - regex compilabili;
@@ -78,7 +78,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
   - distrattore o testo della domanda → WARN.
 
   Durante la fase 3 tenere le corrispondenze come righe informative dietro il flag `OUTSCOPE_STRICT = False`. A T011 il flag passa a `True`.
-- [ ] T005 In `tools/validate.py` accettare il campo facoltativo `pat` delle domande (data-model.md §2, Question.pat):
+- [X] T005 In `tools/validate.py` accettare il campo facoltativo `pat` delle domande (data-model.md §2, Question.pat):
   - lista di 1–2 id esistenti in `learn.json.patterns`, senza duplicati;
   - stampare la riga informativa `pattern: N/total` (avviso sotto l'80% dietro `PAT_WARN = False`).
 
@@ -97,29 +97,29 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ### Test per User Story 1
 
-- [ ] T006 [P] [US1] Creare `tests/study_expl_test.py` con lo scenario 9 di quickstart.md:
+- [X] T006 [P] [US1] Creare `tests/study_expl_test.py` con lo scenario 9 di quickstart.md:
   - precaricare `saa_wrong`, `saa_q` e un esame salvato con `q-0518`;
   - controllare che non ci siano errori di pagina, che il ripasso non proponga `q-0518` e che l'esame salvato non venga ripreso.
   - Il test deve fallire finché `q-0518` esiste.
 
 ### Implementazione per User Story 1
 
-- [ ] T007 [US1] Scrivere 3 domande sostitutive in `public/bank.json` dal prossimo id libero (`q-0965`…), secondo research R2:
+- [X] T007 [US1] Scrivere 3 domande sostitutive in `public/bank.json` dal prossimo id libero (`q-0965`…), secondo research R2:
   - q-0155 → ricostruzione dello stack di DR con CloudFormation;
   - q-0212 → Service Catalog con prodotti CloudFormation approvati;
   - q-0363 → comunicazione tra microservizi senza Cloud Map.
 
   Ognuna con stesso dominio, task e argomento della domanda che sostituisce, con `kind`/`qual`/`task` e la mini-lezione in `public/learn.json`. Eseguire originality e check_refs.
-- [ ] T008 [US1] Scrivere altre 3 domande sostitutive in `public/bank.json`, secondo research R2:
+- [X] T008 [US1] Scrivere altre 3 domande sostitutive in `public/bank.json`, secondo research R2:
   - q-0378 → static stability su più AZ;
   - q-0518 → SageMaker AI o Comprehend;
   - q-0519 → OpenSearch Service con Textract.
 
   Stesse regole di T007.
-- [ ] T009 [US1] Cancellare q-0155, q-0212, q-0363, q-0378, q-0518 e q-0519 da `public/bank.json` e le loro mini-lezioni da `public/learn.json`:
+- [X] T009 [US1] Cancellare q-0155, q-0212, q-0363, q-0378, q-0518 e q-0519 da `public/bank.json` e le loro mini-lezioni da `public/learn.json`:
   - verificare che nessun pattern, FAQ, confronto, caso di laboratorio o test li citi per id (aggiornare dove serve);
   - annotarli in `verification.md` come `sostituita` con l'id nuovo.
-- [ ] T010 [US1] Sostituire i distrattori fuori scope con distrattori in scope plausibili, in `public/bank.json`:
+- [X] T010 [US1] Sostituire i distrattori fuori scope con distrattori in scope plausibili, in `public/bank.json`:
 
   | Domanda | Distrattore |
   |---|---|
@@ -131,7 +131,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
   - Aggiornare le voci `no` delle mini-lezioni, poi eseguire `lesson_stamp.py` sugli id.
   - Eseguire `compare_bank.py main`: OK sulle domande rimaste.
-- [ ] T011 [US1] Impostare `OUTSCOPE_STRICT = True` in `tools/guide_check.py`. Poi eseguire `validate.py` (OK senza WARN) e `tests/study_expl_test.py` (scenario 9 verde). → **rilascio possibile** con il sì dell'utente.
+- [X] T011 [US1] Impostare `OUTSCOPE_STRICT = True` in `tools/guide_check.py`. Poi eseguire `validate.py` (OK senza WARN) e `tests/study_expl_test.py` (scenario 9 verde). → **rilascio possibile** con il sì dell'utente.
 - [ ] T012 [US1] Verificare i domini 1, che sono i più pesanti: `sec` (48), `iam` (47), `sgnacl` (16), `conn` (33).
   - Procedura di research R3: dump senza risposte nello scratchpad, mie risposte, confronto con uno script.
   - Ogni disaccordo si risolve sulla doc AWS inglese, con correzione o conferma e fonte.
