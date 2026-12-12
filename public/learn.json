@@ -17359,6 +17359,926 @@
    ],
    "h": "9f48fdf9",
    "updated": "2026-12-12"
+  },
+  "q-0030": {
+   "simple": "**Aurora Global Database** replica i dati a livello di storage in un'altra Region con ritardo tipico sotto il secondo, e permette il failover tra Region in circa un minuto. È gestito, senza strumenti propri.",
+   "kw": [
+    {
+     "t": "full Regional outage",
+     "m": "DR tra Region"
+    },
+    {
+     "t": "RPO of about 1 second",
+     "m": "replica continua"
+    },
+    {
+     "t": "RTO of less than 1 minute",
+     "m": "failover rapido"
+    }
+   ],
+   "req": "DR tra Region con RPO di circa 1 secondo e RTO sotto il minuto.",
+   "why": "Aurora Global Database con una Region secondaria.",
+   "no": {
+    "0": "Le Aurora Replica stanno nella stessa Region.",
+    "1": "Snapshot orari danno un RPO di un'ora.",
+    "3": "DMS verso RDS è più lento e da gestire."
+   },
+   "rule": "Cross-Region DR for Aurora with ~1 s RPO and ~1 min RTO → Aurora Global Database.",
+   "cmp": [
+    "k-010",
+    "k-004"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "cf19194f",
+   "updated": "2026-12-12"
+  },
+  "q-0031": {
+   "simple": "Il **Multi-AZ** di RDS tiene uno **standby sincrono** in un'altra AZ e fa failover automatico mantenendo lo **stesso endpoint**: l'applicazione non cambia nulla.",
+   "kw": [
+    {
+     "t": "fail over automatically if an AZ fails",
+     "m": "Multi-AZ"
+    },
+    {
+     "t": "same connection endpoint",
+     "m": "stesso DNS"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "gestito"
+    }
+   ],
+   "req": "Failover automatico tra AZ con lo stesso endpoint (LEAST operational overhead).",
+   "why": "Convertire l'istanza in un deployment Multi-AZ.",
+   "no": {
+    "0": "Una read replica va promossa e cambia endpoint.",
+    "2": "Un restore dai backup richiede molto più di pochi minuti.",
+    "3": "Una replica cross-Region richiede promozione e cambio di connessione."
+   },
+   "rule": "Automatic AZ failover, same endpoint → RDS Multi-AZ.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "0c498d62",
+   "updated": "2026-12-12"
+  },
+  "q-0046": {
+   "simple": "Le **Aurora Replica** condividono lo storage del cluster e servono le letture; il **reader endpoint** distribuisce le connessioni tra loro. I report vanno lì e il writer resta libero.",
+   "kw": [
+    {
+     "t": "heavy reporting queries",
+     "m": "carico di lettura"
+    },
+    {
+     "t": "isolate the reporting load",
+     "m": "repliche di lettura"
+    },
+    {
+     "t": "LEAST changes",
+     "m": "basta cambiare endpoint ai report"
+    }
+   ],
+   "req": "Isolare i report con le minime modifiche (LEAST changes).",
+   "why": "Aurora Replica + reader endpoint per i report.",
+   "no": {
+    "0": "Un writer più grande non separa i carichi.",
+    "2": "Il Multi-AZ serve alla disponibilità.",
+    "3": "Export notturni danno dati vecchi e lavoro in più."
+   },
+   "rule": "Separate read/report traffic on Aurora → Aurora Replicas + reader endpoint.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "56e86213",
+   "updated": "2026-12-12"
+  },
+  "q-0067": {
+   "simple": "Due modi per togliere letture al primario: le **read replica** (le query vanno su copie asincrone) e una **cache** ElastiCache per le query frequenti.",
+   "kw": [
+    {
+     "t": "Most traffic consists of read queries",
+     "m": "carico di lettura"
+    },
+    {
+     "t": "reduce the read load on the primary instance",
+     "m": "scaricare il primario"
+    }
+   ],
+   "req": "Ridurre il carico di lettura sul database primario.",
+   "why": "Read replica + ElastiCache.",
+   "no": {
+    "2": "Lo standby di un Multi-AZ classico non serve letture.",
+    "3": "Più storage non risolve il carico di lettura.",
+    "4": "Snapshot più frequenti aumentano il carico."
+   },
+   "rule": "Read-heavy RDS → read replicas + caching (ElastiCache).",
+   "cmp": [
+    "k-010",
+    "k-007"
+   ],
+   "gl": [
+    "rds",
+    "elasticache"
+   ],
+   "h": "c8bc629d",
+   "updated": "2026-12-12"
+  },
+  "q-0118": {
+   "simple": "La cifratura di RDS si sceglie **alla creazione**. Per cifrare un'istanza esistente: snapshot → **copia cifrata** con KMS → restore in una nuova istanza → cambio di endpoint.",
+   "kw": [
+    {
+     "t": "created without encryption at rest",
+     "m": "cifratura mancante"
+    },
+    {
+     "t": "switch the application to a new endpoint",
+     "m": "nuova istanza accettata"
+    }
+   ],
+   "req": "Cifrare un database RDS esistente con KMS.",
+   "why": "Snapshot, copia cifrata, restore dalla copia.",
+   "no": {
+    "0": "La cifratura non si attiva su un'istanza esistente.",
+    "2": "Un'istanza non cifrata non può avere repliche cifrate.",
+    "3": "SSE-S3 non riguarda l'istanza RDS."
+   },
+   "rule": "Encrypt an existing unencrypted RDS instance → snapshot, encrypted copy, restore.",
+   "cmp": [
+    "k-010",
+    "k-009"
+   ],
+   "gl": [
+    "rds",
+    "kms"
+   ],
+   "h": "d925bf97",
+   "updated": "2026-12-12"
+  },
+  "q-0130": {
+   "simple": "Nel **Multi-AZ DB instance** lo standby è sincrono e **non serve letture**: esiste solo per il failover. Per i report servono le **read replica**.",
+   "kw": [
+    {
+     "t": "sending the reports to the standby instance",
+     "m": "idea sbagliata"
+    },
+    {
+     "t": "offload the reporting reads",
+     "m": "read replica"
+    }
+   ],
+   "req": "Spostare le letture dei report fuori dal primario.",
+   "why": "Creare read replica per i report.",
+   "no": {
+    "1": "Lo standby di un Multi-AZ DB instance non accetta letture.",
+    "2": "Un secondo standby non serve letture.",
+    "3": "Più storage non sposta il carico."
+   },
+   "rule": "Multi-AZ DB instance standby serves no reads → use read replicas for reporting.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "367e4cba",
+   "updated": "2026-12-12"
+  },
+  "q-0131": {
+   "simple": "Lo storage di **Aurora** è un volume di cluster distribuito: **sei copie su tre AZ**, che si ripara da solo e cresce automaticamente. Le repliche condividono lo stesso volume, quindi il failover è rapido.",
+   "kw": [
+    {
+     "t": "how Aurora stores data",
+     "m": "cluster volume"
+    },
+    {
+     "t": "failure of storage devices or of an Availability Zone",
+     "m": "copie su più AZ"
+    }
+   ],
+   "req": "Capire come Aurora protegge i dati dai guasti.",
+   "why": "Sei copie su tre AZ in un volume di cluster condiviso.",
+   "no": {
+    "0": "Aurora non usa un singolo volume EBS.",
+    "2": "La durabilità non dipende da un'istanza standby.",
+    "3": "Lo storage di Aurora cresce da solo."
+   },
+   "rule": "Aurora storage = 6 copies across 3 AZs, shared, self-healing, auto-growing.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "394e43b0",
+   "updated": "2026-12-12"
+  },
+  "q-0132": {
+   "simple": "I **backup automatici** di RDS (retention da 1 a 35 giorni) più i log delle transazioni permettono il **point-in-time recovery** a qualsiasi secondo della finestra, senza script.",
+   "kw": [
+    {
+     "t": "any second within the last 30 days",
+     "m": "point-in-time recovery"
+    },
+    {
+     "t": "automatic and require no manual snapshot scripts",
+     "m": "backup automatici"
+    }
+   ],
+   "req": "Ripristinare il database a qualsiasi secondo degli ultimi 30 giorni.",
+   "why": "Backup automatici con retention di 30 giorni.",
+   "no": {
+    "0": "Gli snapshot giornalieri ripristinano solo all'ora dello snapshot.",
+    "2": "Una replica copia anche l'errore.",
+    "3": "Il Multi-AZ copia anche l'errore e non torna indietro nel tempo."
+   },
+   "rule": "Restore RDS to any second in the last N days → automated backups (PITR, up to 35 days).",
+   "cmp": [
+    "k-010",
+    "k-004"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "f7a62f2e",
+   "updated": "2026-12-12"
+  },
+  "q-0133": {
+   "simple": "Una read replica cross-Region è in sola lettura. Per usarla come produzione va **promossa**: la replica si interrompe e diventa un'istanza autonoma con il suo endpoint.",
+   "kw": [
+    {
+     "t": "read replica in a second Region",
+     "m": "replica asincrona"
+    },
+    {
+     "t": "make the replica accept writes",
+     "m": "promozione"
+    }
+   ],
+   "req": "Far accettare scritture alla replica nella Region di DR.",
+   "why": "Promuovere la replica e puntarci l'applicazione.",
+   "no": {
+    "0": "La replica non diventa scrivibile da sola.",
+    "2": "Il reboot con failover vale per il Multi-AZ, non tra Region.",
+    "3": "Attivare il Multi-AZ non rende scrivibile una replica."
+   },
+   "rule": "Use an RDS cross-Region read replica for DR → promote it (new endpoint).",
+   "cmp": [
+    "k-010",
+    "k-004"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "c6e60765",
+   "updated": "2026-12-12"
+  },
+  "q-0187": {
+   "simple": "**Neptune** è un database a **grafo**: ottimo per relazioni su molti livelli (clienti, dispositivi, carte) con risposte in millisecondi, come serve per scoprire reti di frodi.",
+   "kw": [
+    {
+     "t": "relationships between customers, devices, cards and merchants",
+     "m": "grafo"
+    },
+    {
+     "t": "traverse many levels of relationships",
+     "m": "attraversamento"
+    }
+   ],
+   "req": "Scegliere il database per relazioni su molti livelli.",
+   "why": "Amazon Neptune.",
+   "no": {
+    "1": "Timestream è per serie temporali.",
+    "2": "DocumentDB è per documenti JSON.",
+    "3": "Keyspaces è wide-column compatibile con Cassandra."
+   },
+   "rule": "Highly connected data, multi-hop relationships → Amazon Neptune (graph).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "neptune"
+   ],
+   "h": "835fa0cb",
+   "updated": "2026-12-12"
+  },
+  "q-0188": {
+   "simple": "**Timestream for InfluxDB** è un database per **serie temporali** gestito: letture dei sensori per finestra di tempo con risposte in pochi millisecondi e API open source.",
+   "kw": [
+    {
+     "t": "readings every second from thousands of sensors",
+     "m": "serie temporali"
+    },
+    {
+     "t": "time window",
+     "m": "query per tempo"
+    },
+    {
+     "t": "open-source APIs",
+     "m": "InfluxDB"
+    }
+   ],
+   "req": "Un database di serie temporali gestito con API open source.",
+   "why": "Amazon Timestream for InfluxDB.",
+   "no": {
+    "0": "RDS è relazionale generico.",
+    "2": "Neptune è a grafo.",
+    "3": "DocumentDB è a documenti."
+   },
+   "rule": "Managed time series with open-source APIs → Amazon Timestream for InfluxDB.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "timestream"
+   ],
+   "h": "73dc6068",
+   "updated": "2026-12-12"
+  },
+  "q-0237": {
+   "simple": "**Aurora I/O-Optimized** toglie i costi per ogni operazione di I/O in cambio di prezzi più alti per istanze e storage. Conviene quando l'I/O supera circa il 25% della spesa.",
+   "kw": [
+    {
+     "t": "per-request I/O charges now exceed 25%",
+     "m": "soglia di convenienza"
+    },
+    {
+     "t": "more predictable",
+     "m": "niente costo per I/O"
+    }
+   ],
+   "req": "Rendere i costi di Aurora prevedibili e possibilmente più bassi.",
+   "why": "Passare alla configurazione Aurora I/O-Optimized.",
+   "no": {
+    "1": "Le repliche non riducono il costo dell'I/O.",
+    "2": "Il Multi-AZ DB cluster non cambia il modello di prezzo.",
+    "3": "Backtrack non riduce l'I/O."
+   },
+   "rule": "Aurora I/O over ~25% of the bill → Aurora I/O-Optimized.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "63defbb1",
+   "updated": "2026-12-12"
+  },
+  "q-0238": {
+   "simple": "Un'istanza RDS **ferma** non paga le ore d'istanza, solo lo storage. Fermarla di notte e nel weekend con una pianificazione riduce il costo senza cambiare nulla (si riavvia da sola dopo 7 giorni).",
+   "kw": [
+    {
+     "t": "used only during business hours",
+     "m": "ore inattive"
+    },
+    {
+     "t": "least effort",
+     "m": "pianificazione"
+    },
+    {
+     "t": "without changing the database engine",
+     "m": "stessa istanza"
+    }
+   ],
+   "req": "Ridurre il costo di un database usato solo in orario d'ufficio.",
+   "why": "Fermare l'istanza fuori orario con una pianificazione.",
+   "no": {
+    "1": "Una RI paga anche le ore inattive.",
+    "2": "Multi-AZ aggiunge costi.",
+    "3": "Le repliche aggiungono istanze."
+   },
+   "rule": "RDS used only in office hours → stop it on a schedule (restarts after 7 days).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "bf24002c",
+   "updated": "2026-12-12"
+  },
+  "q-0239": {
+   "simple": "Le **RDS Reserved Instances** danno lo sconto maggiore per un uso stabile di 1 o 3 anni. Le Spot non esistono per RDS, e un database 24/7 non si ferma.",
+   "kw": [
+    {
+     "t": "24/7 at a stable load",
+     "m": "uso costante"
+    },
+    {
+     "t": "at least the next 3 years",
+     "m": "impegno triennale"
+    },
+    {
+     "t": "largest possible discount",
+     "m": "RI"
+    }
+   ],
+   "req": "Lo sconto più grande per un database stabile per 3 anni (reduced MOST).",
+   "why": "RDS Reserved Instances.",
+   "no": {
+    "1": "RDS non offre Spot.",
+    "2": "Un ERP 24/7 non si può fermare.",
+    "3": "Multi-AZ aumenta il costo."
+   },
+   "rule": "Steady 24/7 RDS for years → RDS Reserved Instances (3-year term for the largest discount).",
+   "cmp": [
+    "k-010",
+    "k-018"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "660ffe64",
+   "updated": "2026-12-12"
+  },
+  "q-0294": {
+   "simple": "Con un solo writer, se l'hardware cede Aurora deve ricreare l'istanza nella stessa AZ: tempo lungo. Con un'**Aurora Replica** in un'altra AZ, Aurora la **promuove** a writer in pochi secondi.",
+   "kw": [
+    {
+     "t": "only a single writer instance",
+     "m": "nessun target di failover"
+    },
+    {
+     "t": "failover time be reduced the MOST",
+     "m": "replica pronta"
+    }
+   ],
+   "req": "Ridurre il tempo di failover di Aurora (reduced the MOST).",
+   "why": "Aggiungere un'Aurora Replica in un'altra AZ.",
+   "no": {
+    "0": "I backup ripristinano dati, non fanno failover.",
+    "2": "Un'istanza più grande non evita il recupero.",
+    "3": "Backtrack riavvolge i dati, non fa failover."
+   },
+   "rule": "Faster Aurora failover → add an Aurora Replica in another AZ.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "65c0e8ae",
+   "updated": "2026-12-12"
+  },
+  "q-0295": {
+   "simple": "Il **Multi-AZ DB cluster** di RDS ha un writer e **due reader leggibili** in tre AZ: alta disponibilità con failover automatico e standby che servono letture.",
+   "kw": [
+    {
+     "t": "standby instances to serve read traffic",
+     "m": "standby leggibili"
+    },
+    {
+     "t": "does not want to migrate to Aurora",
+     "m": "resta RDS"
+    },
+    {
+     "t": "automatic failover",
+     "m": "alta disponibilità"
+    }
+   ],
+   "req": "Failover automatico con standby che servono letture, senza Aurora.",
+   "why": "Multi-AZ DB cluster deployment.",
+   "no": {
+    "0": "Nel Multi-AZ DB instance lo standby non serve letture.",
+    "2": "Le sole read replica non danno failover automatico.",
+    "3": "Una copia dei backup non dà alta disponibilità."
+   },
+   "rule": "RDS HA with readable standbys → Multi-AZ DB cluster (writer + 2 readers).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "0b3fbb8e",
+   "updated": "2026-12-12"
+  },
+  "q-0314": {
+   "simple": "**Aurora Serverless v2** può scendere a **0 ACU** e mettersi in pausa quando nessuno lo usa, poi riprendere alla prima connessione. In pausa si paga solo lo storage.",
+   "kw": [
+    {
+     "t": "only a few hours per week, at unpredictable times",
+     "m": "uso saltuario"
+    },
+    {
+     "t": "stop paying for database compute when nobody is using it",
+     "m": "scala a zero"
+    },
+    {
+     "t": "nobody should have to start or stop",
+     "m": "automatico"
+    }
+   ],
+   "req": "Non pagare il calcolo quando il database non si usa, senza gestirlo.",
+   "why": "Aurora Serverless v2 con capacità minima di 0 ACU.",
+   "no": {
+    "0": "Un'istanza piccola si paga comunque sempre.",
+    "2": "Una replica promossa a mano è lavoro manuale.",
+    "3": "Le RI sono per uso costante."
+   },
+   "rule": "Rarely used Aurora that pauses itself → Aurora Serverless v2 scaling to 0 ACUs.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "44e1dccc",
+   "updated": "2026-12-12"
+  },
+  "q-0339": {
+   "simple": "**Backtrack** di Aurora MySQL **riavvolge** il cluster a un momento preciso senza ripristinare backup: molto più veloce di un point-in-time restore.",
+   "kw": [
+    {
+     "t": "faulty UPDATE statement",
+     "m": "errore logico"
+    },
+    {
+     "t": "without restoring from a backup",
+     "m": "riavvolgere"
+    },
+    {
+     "t": "Backtrack is enabled",
+     "m": "funzione attiva"
+    }
+   ],
+   "req": "Tornare a prima dell'errore nel modo più rapido.",
+   "why": "Backtrack del cluster a prima dell'UPDATE.",
+   "no": {
+    "1": "Un restore da snapshot è più lento e perde dati recenti.",
+    "2": "Le repliche contengono già l'errore.",
+    "3": "Anche la Region secondaria ha già l'errore."
+   },
+   "rule": "Rewind Aurora MySQL quickly after a bad change → Backtrack.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "635ad2f7",
+   "updated": "2026-12-12"
+  },
+  "q-0344": {
+   "simple": "L'**Aurora Auto Scaling** aggiunge o toglie Aurora Replica con una policy (per esempio CPU media dei reader); il reader endpoint distribuisce le connessioni.",
+   "kw": [
+    {
+     "t": "read traffic varies widely",
+     "m": "carico variabile"
+    },
+    {
+     "t": "without paying for idle replicas",
+     "m": "scala in giù"
+    },
+    {
+     "t": "follow demand automatically",
+     "m": "auto scaling"
+    }
+   ],
+   "req": "Capacità di lettura che segue la domanda automaticamente.",
+   "why": "Aurora Auto Scaling delle repliche.",
+   "no": {
+    "1": "Un writer più grande non aggiunge letture elastiche.",
+    "2": "Il Multi-AZ non serve a scalare le letture.",
+    "3": "RDS Proxy gestisce connessioni, non capacità di lettura."
+   },
+   "rule": "Elastic Aurora read capacity → Aurora Auto Scaling of replicas.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "0a9b49b0",
+   "updated": "2026-12-12"
+  },
+  "q-0365": {
+   "simple": "**RDS Custom** (per Oracle e SQL Server) automatizza le attività del database ma lascia accedere e personalizzare **sistema operativo e host**, per esempio per installare un agente.",
+   "kw": [
+    {
+     "t": "third-party monitoring agent installed on the database host",
+     "m": "accesso all'host"
+    },
+    {
+     "t": "custom operating system settings",
+     "m": "personalizzazione"
+    },
+    {
+     "t": "automated backups and other managed database features",
+     "m": "funzioni gestite"
+    }
+   ],
+   "req": "Funzioni gestite di RDS con accesso all'host.",
+   "why": "Amazon RDS Custom for Oracle.",
+   "no": {
+    "1": "RDS standard non dà accesso all'host.",
+    "2": "Aurora PostgreSQL cambia motore.",
+    "3": "DynamoDB non è Oracle."
+   },
+   "rule": "Managed database but OS/host access needed (Oracle, SQL Server) → Amazon RDS Custom.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "b724bd77",
+   "updated": "2026-12-12"
+  },
+  "q-0383": {
+   "simple": "**RDS Proxy** tiene le connessioni e, al failover, le porta sul nuovo primario senza dipendere dalle **cache DNS** dei client: il failover si accorcia molto e l'app cambia solo l'endpoint.",
+   "kw": [
+    {
+     "t": "cached DNS records",
+     "m": "problema dei client"
+    },
+    {
+     "t": "reduce failover time",
+     "m": "RDS Proxy"
+    },
+    {
+     "t": "without changing the database engine or rewriting the application's connection logic",
+     "m": "solo endpoint"
+    }
+   ],
+   "req": "Ridurre il tempo di failover senza riscrivere la logica di connessione.",
+   "why": "Collegare l'applicazione tramite RDS Proxy.",
+   "no": {
+    "1": "Una replica cross-Region richiede promozione manuale.",
+    "2": "Uno standby più grande non cambia come i client trovano il primario.",
+    "3": "I backup non influiscono sul failover."
+   },
+   "rule": "Shorter RDS failover for clients with cached DNS → Amazon RDS Proxy.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "feb34e70",
+   "updated": "2026-12-12"
+  },
+  "q-0387": {
+   "simple": "**DocumentDB** è un database a documenti gestito **compatibile con MongoDB**: codice e driver restano quasi uguali, e patch, backup e scaling li gestisce AWS.",
+   "kw": [
+    {
+     "t": "compatible with MongoDB",
+     "m": "DocumentDB"
+    },
+    {
+     "t": "JSON documents",
+     "m": "database a documenti"
+    },
+    {
+     "t": "Patching, backups and scaling take too much of the team's time",
+     "m": "gestito"
+    }
+   ],
+   "req": "Un database gestito compatibile con MongoDB.",
+   "why": "Amazon DocumentDB.",
+   "no": {
+    "0": "DynamoDB ha un'API sua.",
+    "1": "Keyspaces è compatibile con Cassandra.",
+    "3": "Le global tables sono sempre DynamoDB."
+   },
+   "rule": "Managed MongoDB-compatible database → Amazon DocumentDB.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "documentdb"
+   ],
+   "h": "ed7b74e3",
+   "updated": "2026-12-12"
+  },
+  "q-0388": {
+   "simple": "**Keyspaces** è Cassandra **serverless** e gestito: si continua a usare CQL e i driver esistenti, le tabelle scalano da sole e si paga l'uso.",
+   "kw": [
+    {
+     "t": "Cassandra Query Language (CQL)",
+     "m": "compatibilità Cassandra"
+    },
+    {
+     "t": "without managing any servers",
+     "m": "serverless"
+    },
+    {
+     "t": "pay only for the resources it uses",
+     "m": "a consumo"
+    }
+   ],
+   "req": "Spostare Cassandra in un servizio serverless mantenendo CQL.",
+   "why": "Amazon Keyspaces.",
+   "no": {
+    "0": "DocumentDB è compatibile con MongoDB.",
+    "1": "Timestream ha un altro linguaggio di query.",
+    "3": "Cassandra su EC2 lascia tutta la gestione."
+   },
+   "rule": "Serverless Cassandra-compatible (CQL) → Amazon Keyspaces.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "keyspaces"
+   ],
+   "h": "9dc2b715",
+   "updated": "2026-12-12"
+  },
+  "q-0416": {
+   "simple": "Un **RDS blue/green deployment** crea un ambiente verde sincronizzato con la produzione: lo si aggiorna e prova, poi lo **switchover** dura in genere meno di un minuto, senza perdita di dati.",
+   "kw": [
+    {
+     "t": "test the upgraded database with production data",
+     "m": "ambiente verde"
+    },
+    {
+     "t": "switch over with minimal downtime and no data loss",
+     "m": "switchover"
+    }
+   ],
+   "req": "Aggiornare il motore con test sicuri e passaggio rapido.",
+   "why": "RDS blue/green deployment con switchover.",
+   "no": {
+    "0": "L'upgrade in place ripete il rischio dell'anno scorso.",
+    "2": "Un restore da snapshot perde le modifiche successive.",
+    "3": "Promuovere una replica interrompe la replica e cambia endpoint."
+   },
+   "rule": "Safe RDS major upgrade with quick switchover → RDS blue/green deployment.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "538f18ee",
+   "updated": "2026-12-12"
+  },
+  "q-0491": {
+   "simple": "Un **clone Aurora** usa il copy-on-write: all'inizio condivide i dati con l'originale e occupa pochissimo, crescendo solo con le modifiche. Si crea molto più in fretta di un restore.",
+   "kw": [
+    {
+     "t": "full copy of production data",
+     "m": "copie di test"
+    },
+    {
+     "t": "Restoring snapshots takes hours and triples the storage cost",
+     "m": "costo e tempo"
+    },
+    {
+     "t": "most of the data is never changed",
+     "m": "copy-on-write"
+    }
+   ],
+   "req": "Copie di test veloci e con storage minimo.",
+   "why": "Cloni Aurora del cluster di produzione.",
+   "no": {
+    "0": "Tre restore a settimana sono lenti e costosi.",
+    "2": "Le repliche sono in sola lettura.",
+    "3": "Un export in S3 non è un database di test."
+   },
+   "rule": "Fast, cheap test copies of Aurora → Aurora cloning (copy-on-write).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "aurora"
+   ],
+   "h": "55828798",
+   "updated": "2026-12-12"
+  },
+  "q-0551": {
+   "simple": "Un'istanza RDS ferma si **riavvia da sola dopo 7 giorni**, e lo storage si paga comunque. Per mesi di inattività conviene uno **snapshot**, cancellare l'istanza e ripristinarla quando serve.",
+   "kw": [
+    {
+     "t": "only for a three-day data reconciliation at the end of each quarter",
+     "m": "uso trimestrale"
+    },
+    {
+     "t": "the bill still shows weeks of instance hours",
+     "m": "riavvio automatico"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "snapshot e cancellazione"
+    }
+   ],
+   "req": "Il costo minimo per un database usato tre giorni a trimestre (MOST cost-effective).",
+   "why": "Snapshot manuale, cancellazione e restore prima della prossima esecuzione.",
+   "no": {
+    "1": "Performance Insights non riduce i costi.",
+    "2": "Una RI paga l'istanza tutto il trimestre.",
+    "3": "Il Multi-AZ aggiunge uno standby e costa di più."
+   },
+   "rule": "RDS idle for weeks or months → snapshot, delete, restore when needed (stop lasts max 7 days).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "b72cf905",
+   "updated": "2026-12-12"
+  },
+  "q-0573": {
+   "simple": "Lo stop di RDS dura al massimo **7 giorni**, poi l'istanza riparte e si paga. Per 25 giorni di inattività al mese: **snapshot**, cancellazione e restore prima della chiusura mensile.",
+   "kw": [
+    {
+     "t": "idle for the rest of the month",
+     "m": "inattività lunga"
+    },
+    {
+     "t": "accepts a restore step before each run",
+     "m": "restore accettato"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "nessuna istanza da pagare"
+    }
+   ],
+   "req": "Ridurre al minimo il costo fuori dai 5 giorni di uso (MOST cost-effective).",
+   "why": "Snapshot dopo ogni esecuzione, cancellazione e restore.",
+   "no": {
+    "0": "Lo stop dura al massimo 7 giorni.",
+    "1": "Ridimensionare paga comunque un'istanza tutto il mese.",
+    "2": "Una RI sconta ore che non servono."
+   },
+   "rule": "RDS needed a few days a month → snapshot + delete + restore (stop is limited to 7 days).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "27d8b36b",
+   "updated": "2026-12-12"
+  },
+  "q-0595": {
+   "simple": "La cifratura RDS si sceglie solo alla creazione. Il percorso: **copiare uno snapshot con la cifratura attiva** e **ripristinare** una nuova istanza da quella copia, poi spostare l'app.",
+   "kw": [
+    {
+     "t": "created without encryption",
+     "m": "cifratura mancante"
+    },
+    {
+     "t": "two hours is allowed",
+     "m": "finestra per il passaggio"
+    }
+   ],
+   "req": "I due passi per cifrare un database RDS esistente.",
+   "why": "Copia cifrata dello snapshot + restore di una nuova istanza.",
+   "no": {
+    "0": "Un'istanza esistente non si modifica per aggiungere la cifratura.",
+    "1": "Una replica cifrata di un'istanza non cifrata non è supportata.",
+    "4": "I volumi di RDS non si gestiscono direttamente."
+   },
+   "rule": "Encrypt an existing RDS instance → encrypted snapshot copy, then restore and switch.",
+   "cmp": [
+    "k-010",
+    "k-009"
+   ],
+   "gl": [
+    "rds",
+    "kms"
+   ],
+   "h": "9cee26dc",
+   "updated": "2026-12-12"
+  },
+  "q-0612": {
+   "simple": "Due problemi, due rimedi: **RDS Proxy** mette in comune le connessioni delle tante funzioni Lambda; una **read replica** prende i report pesanti e libera il primario.",
+   "kw": [
+    {
+     "t": "thousands of concurrent function instances open new connections",
+     "m": "tempesta di connessioni"
+    },
+    {
+     "t": "heavy reporting queries on the same database",
+     "m": "letture da spostare"
+    }
+   ],
+   "req": "Evitare l'esaurimento delle connessioni e separare i report.",
+   "why": "Read replica per i report + RDS Proxy tra Lambda e il database.",
+   "no": {
+    "0": "Lo standby di un Multi-AZ DB instance non serve letture.",
+    "2": "Alzare max_connections consuma memoria e non risolve.",
+    "3": "DynamoDB Streams riguarda DynamoDB."
+   },
+   "rule": "Lambda connection storms + reporting load → RDS Proxy + read replica.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds",
+    "lambda"
+   ],
+   "h": "eed8153a",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
