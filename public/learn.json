@@ -11919,6 +11919,1531 @@
    ],
    "h": "eb4b861e",
    "updated": "2026-12-12"
+  },
+  "q-0018": {
+   "simple": "**S3 Object Lock** rende gli oggetti WORM (scrivi una volta, leggi molte). In **compliance mode** nessuno, nemmeno il root user, può cancellarli o accorciare la retention; in governance mode chi ha permessi speciali sì.",
+   "kw": [
+    {
+     "t": "write-once-read-many (WORM)",
+     "m": "Object Lock"
+    },
+    {
+     "t": "including administrators with full S3 permissions and the AWS account root user",
+     "m": "compliance mode"
+    },
+    {
+     "t": "shorten the retention period",
+     "m": "retention immutabile"
+    }
+   ],
+   "req": "WORM per 7 anni che nessuno, root compreso, può aggirare.",
+   "why": "Object Lock in compliance mode con retention predefinita di 7 anni.",
+   "no": {
+    "0": "MFA Delete aggiunge un passaggio ma non rende i dati immutabili.",
+    "1": "Governance mode può essere aggirata con permessi speciali.",
+    "3": "Una transizione di lifecycle non impedisce la cancellazione."
+   },
+   "rule": "WORM that nobody, not even root, can bypass → S3 Object Lock compliance mode.",
+   "gl": [
+    "s3"
+   ],
+   "h": "e5d324ae",
+   "updated": "2026-12-12"
+  },
+  "q-0019": {
+   "simple": "La cifratura **in transito** si impone con una bucket policy che **nega** le richieste dove `aws:SecureTransport` è false: le chiamate HTTP vengono rifiutate, non solo segnalate.",
+   "kw": [
+    {
+     "t": "plain HTTP",
+     "m": "niente TLS"
+    },
+    {
+     "t": "encryption in transit",
+     "m": "HTTPS obbligatorio"
+    },
+    {
+     "t": "must be rejected automatically",
+     "m": "deny nella policy"
+    }
+   ],
+   "req": "Rifiutare automaticamente ogni richiesta non HTTPS al bucket.",
+   "why": "Bucket policy con Deny se aws:SecureTransport è false.",
+   "no": {
+    "0": "La cifratura di default riguarda i dati a riposo.",
+    "2": "Transfer Acceleration velocizza gli upload, non impone HTTPS.",
+    "3": "I log registrano dopo: non rifiutano nulla."
+   },
+   "rule": "Force HTTPS to S3 → bucket policy Deny when aws:SecureTransport is false.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "3e492fc5",
+   "updated": "2026-12-12"
+  },
+  "q-0039": {
+   "simple": "Il **versioning** conserva le versioni precedenti (recupero dagli errori) ed è obbligatorio per la **replica**. La **Cross-Region Replication** copia ogni oggetto in un bucket di un'altra Region.",
+   "kw": [
+    {
+     "t": "recover earlier versions",
+     "m": "versioning"
+    },
+    {
+     "t": "a copy of every file in a bucket in another AWS Region",
+     "m": "CRR"
+    }
+   ],
+   "req": "Recuperare versioni precedenti e avere una copia in un'altra Region.",
+   "why": "Versioning su entrambi i bucket + Cross-Region Replication.",
+   "no": {
+    "2": "Transfer Acceleration velocizza gli upload, non copia né conserva versioni.",
+    "3": "Intelligent-Tiering ottimizza i costi, non protegge dagli errori.",
+    "4": "I log di accesso registrano richieste, non copiano i file."
+   },
+   "rule": "Recover overwrites + copy in another Region → S3 Versioning + Cross-Region Replication.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "8c42cfae",
+   "updated": "2026-12-12"
+  },
+  "q-0056": {
+   "simple": "Il **multipart upload** divide un file grande in parti inviate in parallelo: se la connessione cade, si ritrasmette solo la parte fallita, non tutto il file. Consigliato da 100 MB in su.",
+   "kw": [
+    {
+     "t": "about 5 GB each",
+     "m": "file grandi"
+    },
+    {
+     "t": "restarts from the beginning",
+     "m": "nessuna ripresa"
+    },
+    {
+     "t": "recover efficiently from interruptions",
+     "m": "parti ritentate"
+    }
+   ],
+   "req": "Upload grandi che riprendono dopo le interruzioni e usano meglio la banda.",
+   "why": "Multipart upload: parti in parallelo, retry solo di quelle fallite.",
+   "no": {
+    "1": "Comprimere non rende l'upload riprendibile.",
+    "2": "Batch Operations lavora su oggetti già in S3.",
+    "3": "Un'istanza più grande non risolve una connessione instabile on-premises."
+   },
+   "rule": "Large uploads over unreliable links → S3 multipart upload (retry only failed parts).",
+   "gl": [
+    "s3"
+   ],
+   "h": "4fa2b6de",
+   "updated": "2026-12-12"
+  },
+  "q-0069": {
+   "simple": "**Glacier Deep Archive** è la classe più economica di S3: il recupero standard arriva entro 12 ore. Per log letti quasi mai e attese di 12 ore accettate è la scelta giusta.",
+   "kw": [
+    {
+     "t": "can wait up to 12 hours",
+     "m": "recupero lento accettato"
+    },
+    {
+     "t": "almost never read",
+     "m": "archivio"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "classe più economica"
+    }
+   ],
+   "req": "Il costo minimo (MOST cost-effective) per log quasi mai letti, con attesa di 12 ore accettata.",
+   "why": "Lifecycle verso Glacier Deep Archive dopo il primo mese.",
+   "no": {
+    "0": "Standard-IA costa molto di più per dati quasi mai letti.",
+    "1": "Instant Retrieval dà millisecondi che non servono, a un prezzo più alto.",
+    "3": "One Zone-IA costa di più di Deep Archive e sta in una sola AZ."
+   },
+   "rule": "Archive for years, retrieval within 12 hours OK, lowest cost → S3 Glacier Deep Archive.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "c203a89a",
+   "updated": "2026-12-12"
+  },
+  "q-0070": {
+   "simple": "**S3 Intelligent-Tiering** sposta da solo gli oggetti tra livelli di accesso in base all'uso, senza costi di recupero (solo una piccola tariffa di monitoraggio). Nessuno deve analizzare gli accessi.",
+   "kw": [
+    {
+     "t": "nobody can predict which datasets will be popular",
+     "m": "accesso imprevedibile"
+    },
+    {
+     "t": "without retrieval fees",
+     "m": "niente costi di recupero"
+    },
+    {
+     "t": "maintain Lifecycle rules",
+     "m": "automatico"
+    }
+   ],
+   "req": "Ridurre i costi di storage in automatico con accessi imprevedibili.",
+   "why": "Intelligent-Tiering per tutti gli oggetti.",
+   "no": {
+    "0": "Revisioni trimestrali a mano sono proprio il lavoro da evitare.",
+    "2": "Standard-IA ha costi di recupero e serve una regola fissa.",
+    "3": "Glacier Flexible ha recuperi lenti e a pagamento."
+   },
+   "rule": "Unknown or changing access patterns → S3 Intelligent-Tiering.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "e013f8ad",
+   "updated": "2026-12-12"
+  },
+  "q-0074": {
+   "simple": "**Standard-IA** costa meno di Standard per dati letti raramente, dà accesso in millisecondi ed è su più AZ. **One Zone-IA** costa ancora meno ma sta in una sola AZ.",
+   "kw": [
+    {
+     "t": "read only a few times a year",
+     "m": "accesso raro"
+    },
+    {
+     "t": "within milliseconds",
+     "m": "accesso immediato"
+    },
+    {
+     "t": "even if an Availability Zone is lost",
+     "m": "multi-AZ"
+    }
+   ],
+   "req": "La classe più economica con accesso in millisecondi e resistenza alla perdita di un'AZ (MOST cost-effective).",
+   "why": "Standard-IA: millisecondi, multi-AZ, prezzo più basso di Standard.",
+   "no": {
+    "0": "Standard costa di più per dati letti raramente.",
+    "2": "One Zone-IA perde i dati se cade la sua AZ.",
+    "3": "Deep Archive richiede ore per il recupero."
+   },
+   "rule": "Rare access, milliseconds, must survive an AZ loss → S3 Standard-IA.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "de3b57bb",
+   "updated": "2026-12-12"
+  },
+  "q-0075": {
+   "simple": "Le miniature si possono rigenerare in pochi secondi: perderle insieme a un'AZ non è grave. **One Zone-IA** costa circa il 20% meno di Standard-IA e mantiene l'accesso in millisecondi.",
+   "kw": [
+    {
+     "t": "can be regenerated from the originals",
+     "m": "dati ricreabili"
+    },
+    {
+     "t": "rarely requested",
+     "m": "accesso raro"
+    },
+    {
+     "t": "keeping millisecond access",
+     "m": "niente archivio"
+    }
+   ],
+   "req": "Il costo più basso per dati ricreabili con accesso in millisecondi (MOST cost-effective).",
+   "why": "One Zone-IA: più economica, e la perdita di un'AZ è accettabile.",
+   "no": {
+    "0": "Standard costa di più per dati letti raramente.",
+    "1": "Standard-IA paga una resilienza multi-AZ che qui non serve.",
+    "3": "Glacier Flexible non dà accesso in millisecondi."
+   },
+   "rule": "Infrequent, re-creatable data with millisecond access → S3 One Zone-IA.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "a0a32250",
+   "updated": "2026-12-12"
+  },
+  "q-0114": {
+   "simple": "**S3 Block Public Access** a livello di account scavalca ogni policy o ACL che renderebbe pubblico un bucket. Una **SCP** che nega di modificarlo impedisce agli amministratori di toglierlo.",
+   "kw": [
+    {
+     "t": "no S3 bucket in any account can ever be made public",
+     "m": "Block Public Access"
+    },
+    {
+     "t": "Account administrators must not be able to remove",
+     "m": "SCP"
+    }
+   ],
+   "req": "Impedire bucket pubblici in tutti gli account, senza che si possa disattivare.",
+   "why": "Block Public Access a livello di account, protetto da una SCP.",
+   "no": {
+    "0": "Object Lock protegge dalla cancellazione, non dalla pubblicazione.",
+    "2": "La cifratura non impedisce l'accesso pubblico.",
+    "3": "MFA Delete protegge le cancellazioni, non l'esposizione."
+   },
+   "rule": "No public buckets anywhere, not removable → account-level S3 Block Public Access + SCP.",
+   "gl": [
+    "s3",
+    "organizations"
+   ],
+   "h": "ddf6d867",
+   "updated": "2026-12-12"
+  },
+  "q-0115": {
+   "simple": "Una bucket policy enorme condivisa da 20 team è fragile. Gli **S3 access point** danno a ogni team un endpoint con la sua policy (e, se serve, solo da un VPC): ognuno modifica la propria.",
+   "kw": [
+    {
+     "t": "single bucket policy has become very large",
+     "m": "policy unica ingestibile"
+    },
+    {
+     "t": "different permissions on different prefixes",
+     "m": "accesso per team"
+    },
+    {
+     "t": "only from specific VPCs",
+     "m": "access point per VPC"
+    }
+   ],
+   "req": "Semplificare i permessi di molti team sullo stesso bucket.",
+   "why": "Un access point per team, con la sua policy.",
+   "no": {
+    "0": "Utenti IAM con policy inline sono credenziali a lungo termine e lavoro in più.",
+    "2": "Il versioning non riguarda i permessi.",
+    "3": "Presigned URL per ogni richiesta non sono gestibili."
+   },
+   "rule": "Many teams on one bucket with different rules → one S3 access point per team.",
+   "gl": [
+    "s3"
+   ],
+   "h": "0361b656",
+   "updated": "2026-12-12"
+  },
+  "q-0116": {
+   "simple": "Un **presigned URL** è un biglietto con scadenza: chi lo riceve scarica quell'oggetto per il tempo indicato, senza account AWS. L'oggetto resta privato.",
+   "kw": [
+    {
+     "t": "does not have an AWS account",
+     "m": "nessuna identità AWS"
+    },
+    {
+     "t": "expire automatically after 15 minutes",
+     "m": "scadenza"
+    },
+    {
+     "t": "one specific contract",
+     "m": "un solo oggetto"
+    }
+   ],
+   "req": "Far scaricare un oggetto privato a un esterno per 15 minuti.",
+   "why": "Presigned URL con scadenza di 15 minuti.",
+   "no": {
+    "0": "Rendere pubblico l'oggetto lo espone a chiunque.",
+    "2": "Un IP nella policy non scade e non vale per un solo oggetto.",
+    "3": "Transfer Acceleration velocizza, non autorizza."
+   },
+   "rule": "Temporary access to one private object for someone without AWS credentials → presigned URL.",
+   "gl": [
+    "s3"
+   ],
+   "h": "0b27be7b",
+   "updated": "2026-12-12"
+  },
+  "q-0117": {
+   "simple": "Con **SSE-C** il cliente manda la sua chiave con ogni richiesta HTTPS: S3 cifra o decifra e poi la scarta. La chiave non resta mai in AWS.",
+   "kw": [
+    {
+     "t": "must never be stored by AWS",
+     "m": "chiave del cliente"
+    },
+    {
+     "t": "send the key with each request over HTTPS",
+     "m": "SSE-C"
+    }
+   ],
+   "req": "Cifratura lato server con chiavi che AWS non conserva.",
+   "why": "SSE-C: chiave fornita a ogni richiesta e scartata da S3.",
+   "no": {
+    "0": "SSE-S3 usa chiavi gestite da S3.",
+    "1": "SSE-KMS conserva la chiave in KMS, dentro AWS.",
+    "3": "DSSE-KMS usa chiavi KMS, quindi in AWS."
+   },
+   "rule": "Server-side encryption with keys never stored by AWS → SSE-C (key sent per request).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "0dbba1ef",
+   "updated": "2026-12-12"
+  },
+  "q-0175": {
+   "simple": "**S3 Express One Zone** è la classe ad alte prestazioni in una sola AZ (directory bucket): latenza di pochi millisecondi per letture ripetute, accanto al calcolo. Si rinuncia alla resilienza multi-AZ.",
+   "kw": [
+    {
+     "t": "consistent single-digit millisecond latency",
+     "m": "alte prestazioni"
+    },
+    {
+     "t": "accepts storing it in one AZ next to the compute",
+     "m": "una sola AZ"
+    }
+   ],
+   "req": "Latenza costante di pochi millisecondi per il training, in una sola AZ.",
+   "why": "S3 Express One Zone, pensato per training e analytics sensibili alla latenza.",
+   "no": {
+    "0": "S3 Standard non offre la stessa latenza costante.",
+    "2": "One Zone-IA è per dati letti raramente.",
+    "3": "Instant Retrieval è un archivio, non per letture continue."
+   },
+   "rule": "Single-digit ms latency, one AZ next to compute → S3 Express One Zone.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "8ddacdb4",
+   "updated": "2026-12-12"
+  },
+  "q-0177": {
+   "simple": "S3 scala **per prefisso**: migliaia di richieste al secondo per ogni prefisso. Se tutto sta sotto un prefisso arrivano i 503 Slow Down; distribuire gli oggetti su più prefissi moltiplica il throughput.",
+   "kw": [
+    {
+     "t": "single prefix",
+     "m": "limite per prefisso"
+    },
+    {
+     "t": "HTTP 503 Slow Down errors",
+     "m": "throttling"
+    },
+    {
+     "t": "different object key names",
+     "m": "nuovi prefissi"
+    }
+   ],
+   "req": "Aumentare le letture al secondo eliminando i 503 (MOST improve).",
+   "why": "Più prefissi letti in parallelo.",
+   "no": {
+    "0": "Il versioning non aumenta il throughput.",
+    "2": "One Zone-IA non alza i limiti di richiesta.",
+    "3": "Transfer Acceleration aiuta gli upload a distanza."
+   },
+   "rule": "S3 503 Slow Down under one prefix → spread keys across prefixes and parallelize.",
+   "gl": [
+    "s3"
+   ],
+   "h": "ea841f95",
+   "updated": "2026-12-12"
+  },
+  "q-0220": {
+   "simple": "Una **lifecycle rule** fa il lavoro da sola: sposta gli oggetti a Standard-IA dopo 30 giorni, a Deep Archive dopo 120 e li cancella dopo 7 anni.",
+   "kw": [
+    {
+     "t": "frequently for the first 30 days",
+     "m": "Standard"
+    },
+    {
+     "t": "occasionally for the next 90 days",
+     "m": "Standard-IA"
+    },
+    {
+     "t": "kept for 7 years",
+     "m": "archivio e scadenza"
+    }
+   ],
+   "req": "Automatizzare classi e cancellazione al costo minimo.",
+   "why": "Lifecycle: Standard-IA a 30 giorni, Deep Archive a 120, scadenza a 7 anni.",
+   "no": {
+    "0": "Tutto in Standard costa troppo e la cancellazione manuale è rischiosa.",
+    "2": "Un lavoro manuale trimestrale è proprio ciò da automatizzare.",
+    "3": "Gli snapshot EBS non sono storage per immagini web."
+   },
+   "rule": "Known access pattern over time → S3 Lifecycle transitions + expiration.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "624af30c",
+   "updated": "2026-12-12"
+  },
+  "q-0221": {
+   "simple": "**Glacier Instant Retrieval** ha il prezzo di un archivio ma recupera in millisecondi: perfetto per dati letti circa una volta a trimestre (durata minima 90 giorni).",
+   "kw": [
+    {
+     "t": "about once a quarter",
+     "m": "accesso trimestrale"
+    },
+    {
+     "t": "millisecond retrieval",
+     "m": "accesso immediato"
+    }
+   ],
+   "req": "Ridurre i costi di dati trimestrali senza rallentare l'analisi (MOST cost-effective).",
+   "why": "Glacier Instant Retrieval: prezzo d'archivio, accesso in millisecondi.",
+   "no": {
+    "0": "Standard costa di più per dati letti quattro volte l'anno.",
+    "2": "Flexible Retrieval richiede minuti o ore.",
+    "3": "Deep Archive richiede fino a 12 ore."
+   },
+   "rule": "Data read about once a quarter, needs milliseconds → S3 Glacier Instant Retrieval.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "09c9eb7c",
+   "updated": "2026-12-12"
+  },
+  "q-0222": {
+   "simple": "**Glacier Flexible Retrieval** sta a metà: costa meno di Instant Retrieval, recupera in ore (standard) o minuti (expedited, a pagamento). Deep Archive è più economico ma richiede da 12 a 48 ore.",
+   "kw": [
+    {
+     "t": "can wait 3 to 5 hours",
+     "m": "recupero standard"
+    },
+    {
+     "t": "a few minutes in an emergency for an extra fee",
+     "m": "expedited"
+    },
+    {
+     "t": "does not want the longer retrieval times",
+     "m": "non Deep Archive"
+    }
+   ],
+   "req": "Un archivio più economico di Instant ma più veloce di Deep Archive.",
+   "why": "Glacier Flexible Retrieval: ore, oppure minuti con expedited.",
+   "no": {
+    "1": "Standard-IA costa di più di un archivio.",
+    "2": "One Zone-IA costa di più e non è un archivio.",
+    "3": "Intelligent-Tiering non dà i prezzi di Flexible per archivi noti."
+   },
+   "rule": "Archive with hours (or minutes for a fee) retrieval → S3 Glacier Flexible Retrieval.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "856545c0",
+   "updated": "2026-12-12"
+  },
+  "q-0223": {
+   "simple": "Il conto di S3 si compone di **storage** (GB-mese, per classe), **richieste e recuperi** e **trasferimento dati in uscita**, più eventuali funzioni di gestione. Utenti, numero di bucket e nomi non costano.",
+   "kw": [
+    {
+     "t": "which factors drive S3 charges",
+     "m": "voci di costo"
+    },
+    {
+     "t": "download over the internet",
+     "m": "data transfer out"
+    }
+   ],
+   "req": "Riconoscere le due voci che determinano il costo di S3.",
+   "why": "Storage per classe; richieste, recuperi e trasferimento in uscita.",
+   "no": {
+    "2": "Gli utenti IAM non hanno costo.",
+    "3": "Creare bucket non costa.",
+    "4": "La lunghezza dei nomi non incide sul prezzo."
+   },
+   "rule": "S3 cost = storage by class + requests/retrievals + data transfer out (+ management features).",
+   "gl": [
+    "s3"
+   ],
+   "h": "ae5dc7d3",
+   "updated": "2026-12-12"
+  },
+  "q-0224": {
+   "simple": "Con **Requester Pays** chi scarica (un account AWS autenticato) paga richieste e trasferimento; il proprietario continua a pagare solo lo storage.",
+   "kw": [
+    {
+     "t": "data transfer bill is now higher than its storage bill",
+     "m": "costo dei download"
+    },
+    {
+     "t": "all of which have AWS accounts",
+     "m": "richiedenti autenticati"
+    },
+    {
+     "t": "pay the request and data transfer costs",
+     "m": "Requester Pays"
+    }
+   ],
+   "req": "Far pagare a chi scarica richieste e trasferimento.",
+   "why": "Requester Pays sul bucket.",
+   "no": {
+    "0": "Transfer Acceleration aumenta i costi del proprietario.",
+    "2": "CloudFront può ridurre i costi ma restano a carico del proprietario.",
+    "3": "Object Lock protegge dalla cancellazione, non sposta i costi."
+   },
+   "rule": "Downloaders should pay transfer costs → S3 Requester Pays.",
+   "gl": [
+    "s3"
+   ],
+   "h": "af0c9694",
+   "updated": "2026-12-12"
+  },
+  "q-0225": {
+   "simple": "**S3 Storage Lens** dà una dashboard dell'intera organizzazione: uso dello storage, attività, tendenze e consigli su costi e protezione dei dati. Nessuna configurazione bucket per bucket.",
+   "kw": [
+    {
+     "t": "single view of storage usage and activity trends across the whole organization",
+     "m": "dashboard unica"
+    },
+    {
+     "t": "recommendations to optimize cost",
+     "m": "consigli"
+    },
+    {
+     "t": "LEAST effort",
+     "m": "servizio pronto"
+    }
+   ],
+   "req": "Vista unica e consigli per 400 bucket con il minimo sforzo (LEAST effort).",
+   "why": "Storage Lens con dashboard a livello di organizzazione.",
+   "no": {
+    "1": "Inventory va configurato su ogni bucket e dà elenchi, non tendenze.",
+    "2": "I data event di CloudTrail registrano chiamate, costano e non danno consigli.",
+    "3": "Trusted Advisor per account non dà la vista S3 dell'organizzazione."
+   },
+   "rule": "Organization-wide S3 usage, trends and recommendations → S3 Storage Lens.",
+   "gl": [
+    "s3",
+    "organizations"
+   ],
+   "h": "b4fa114d",
+   "updated": "2026-12-12"
+  },
+  "q-0226": {
+   "simple": "Le parti di un **multipart upload** mai completato restano nel bucket e si pagano come storage. Una **lifecycle rule** AbortIncompleteMultipartUpload le cancella dopo N giorni.",
+   "kw": [
+    {
+     "t": "never complete or abort them",
+     "m": "parti orfane"
+    },
+    {
+     "t": "cleaned up automatically",
+     "m": "lifecycle"
+    }
+   ],
+   "req": "Pulire in automatico le parti di upload incompleti.",
+   "why": "Lifecycle rule che interrompe i multipart upload incompleti.",
+   "no": {
+    "0": "La scadenza delle versioni non tocca le parti degli upload.",
+    "2": "La replica copierebbe dati, non pulirebbe parti.",
+    "3": "Object Lock impedisce cancellazioni: il contrario di ciò che serve."
+   },
+   "rule": "Hidden cost from failed multipart uploads → lifecycle rule AbortIncompleteMultipartUpload.",
+   "gl": [
+    "s3"
+   ],
+   "h": "70ea650c",
+   "updated": "2026-12-12"
+  },
+  "q-0296": {
+   "simple": "In un bucket con **versioning**, un DELETE senza version ID non cancella: aggiunge un **delete marker** che nasconde l'oggetto. Togliendo il marker torna visibile la versione precedente.",
+   "kw": [
+    {
+     "t": "S3 Versioning enabled",
+     "m": "versioni conservate"
+    },
+    {
+     "t": "simple DELETE request without a version ID",
+     "m": "delete marker"
+    },
+    {
+     "t": "within minutes",
+     "m": "soluzione immediata"
+    }
+   ],
+   "req": "Recuperare il file nel modo più veloce (fastest).",
+   "why": "Cancellare il delete marker rende di nuovo corrente la versione precedente.",
+   "no": {
+    "0": "Non c'è un backup, e un restore sarebbe più lento.",
+    "2": "AWS Support non recupera oggetti cancellati.",
+    "3": "I log contengono richieste, non i dati."
+   },
+   "rule": "Deleted object in a versioned bucket → remove the delete marker.",
+   "gl": [
+    "s3"
+   ],
+   "h": "56f22ec7",
+   "updated": "2026-12-12"
+  },
+  "q-0297": {
+   "simple": "Amazon S3 ha **consistenza forte read-after-write**: dopo una PUT o una DELETE riuscita, la lettura successiva vede già il dato nuovo, in tutte le Region e senza costi extra.",
+   "kw": [
+    {
+     "t": "overwriting the same key",
+     "m": "sovrascrittura"
+    },
+    {
+     "t": "must never act on outdated stock levels",
+     "m": "serve il dato nuovo"
+    },
+    {
+     "t": "adding delays",
+     "m": "ritardi inutili"
+    }
+   ],
+   "req": "Sapere quale versione leggono i lettori dopo una sovrascrittura.",
+   "why": "S3 restituisce sempre la nuova versione (strong consistency).",
+   "no": {
+    "0": "La consistenza eventuale di S3 non esiste più dal 2020.",
+    "2": "Non c'è replica da aspettare dentro lo stesso bucket.",
+    "3": "RTC riguarda le copie verso altri bucket."
+   },
+   "rule": "Read after write in S3 → strong read-after-write consistency, no delays needed.",
+   "gl": [
+    "s3"
+   ],
+   "h": "86837f91",
+   "updated": "2026-12-12"
+  },
+  "q-0302": {
+   "simple": "Per accettare solo il traffico da un **gateway VPC endpoint** si mette nella bucket policy un **Deny** quando `aws:SourceVpce` non è l'ID dell'endpoint: console e internet vengono rifiutati.",
+   "kw": [
+    {
+     "t": "through a gateway VPC endpoint",
+     "m": "endpoint"
+    },
+    {
+     "t": "accessible only through that endpoint",
+     "m": "condizione aws:SourceVpce"
+    },
+    {
+     "t": "including the console and the internet",
+     "m": "deny per tutto il resto"
+    }
+   ],
+   "req": "Rendere il bucket accessibile solo dall'endpoint del VPC.",
+   "why": "Bucket policy con Deny se aws:SourceVpce non corrisponde.",
+   "no": {
+    "1": "I gateway endpoint non hanno security group.",
+    "2": "Le ACL non esprimono condizioni sull'endpoint.",
+    "3": "Le NACL filtrano IP, non chi accede al bucket da altrove."
+   },
+   "rule": "Bucket reachable only through a VPC endpoint → bucket policy Deny unless aws:SourceVpce matches.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "s3",
+    "vpc"
+   ],
+   "h": "1f3916f8",
+   "updated": "2026-12-12"
+  },
+  "q-0303": {
+   "simple": "Una **legal hold** di Object Lock blocca l'oggetto **senza scadenza**: resta finché qualcuno con il permesso giusto non la toglie. Perfetta quando non si sa quando finirà la causa.",
+   "kw": [
+    {
+     "t": "Nobody knows when that will happen",
+     "m": "durata sconosciuta"
+    },
+    {
+     "t": "must be able to remove the protection",
+     "m": "rimovibile"
+    },
+    {
+     "t": "Object Lock enabled",
+     "m": "Object Lock"
+    }
+   ],
+   "req": "Proteggere documenti fino a una data ignota, con protezione rimovibile.",
+   "why": "Legal hold: nessuna data di scadenza, si toglie a fine causa.",
+   "no": {
+    "0": "Una retention di 10 anni è arbitraria e in compliance non si accorcia.",
+    "2": "MFA Delete non impedisce le sovrascritture.",
+    "3": "Una lifecycle senza scadenza non protegge dalla cancellazione."
+   },
+   "rule": "Protect objects for an unknown time, removable later → S3 Object Lock legal hold.",
+   "gl": [
+    "s3"
+   ],
+   "h": "88b8ffd4",
+   "updated": "2026-12-12"
+  },
+  "q-0312": {
+   "simple": "Con SSE-KMS ogni oggetto chiede una chiave a KMS, e ogni richiesta si paga. Una **S3 Bucket Key** è una chiave di bucket derivata dalla chiave KMS: S3 chiama KMS molto meno e gli oggetti restano cifrati con la stessa chiave.",
+   "kw": [
+    {
+     "t": "AWS KMS request charges",
+     "m": "costo delle chiamate KMS"
+    },
+    {
+     "t": "same KMS key",
+     "m": "stessa chiave"
+    },
+    {
+     "t": "millions of PUT and GET requests",
+     "m": "molte richieste"
+    }
+   ],
+   "req": "Ridurre i costi di KMS mantenendo SSE-KMS con la stessa chiave.",
+   "why": "Le S3 Bucket Keys riducono le chiamate da S3 a KMS.",
+   "no": {
+    "0": "SSE-C cambia la gestione delle chiavi, violando il requisito.",
+    "2": "Una chiave per oggetto aumenterebbe le chiamate.",
+    "3": "La rotazione non incide sulle richieste a KMS."
+   },
+   "rule": "High KMS request cost with SSE-KMS on S3 → enable S3 Bucket Keys.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "h": "43838df6",
+   "updated": "2026-12-12"
+  },
+  "q-0313": {
+   "simple": "Alcune classi hanno una **durata minima** di fatturazione. **Glacier Deep Archive** ha 180 giorni: un oggetto cancellato dopo 30 giorni si paga comunque per 180.",
+   "kw": [
+    {
+     "t": "deleted after 30 days",
+     "m": "vita breve"
+    },
+    {
+     "t": "transitions them immediately to S3 Glacier Deep Archive",
+     "m": "classe con minimo"
+    },
+    {
+     "t": "much higher than the team's estimate",
+     "m": "costo nascosto"
+    }
+   ],
+   "req": "Spiegare il costo extra di dati brevi in Deep Archive.",
+   "why": "Deep Archive fattura almeno 180 giorni per oggetto.",
+   "no": {
+    "0": "Non è il costo delle PUT a spiegare la differenza.",
+    "2": "Gli oggetti cancellati non restano in fattura fino allo svuotamento.",
+    "3": "Deep Archive non richiede il versioning."
+   },
+   "rule": "Short-lived data in archive classes costs extra → minimum storage duration (Deep Archive 180 days).",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "99ada9b0",
+   "updated": "2026-12-12"
+  },
+  "q-0320": {
+   "simple": "Con **Object Ownership = Bucket owner enforced** le ACL sono disattivate e il proprietario del bucket possiede automaticamente ogni oggetto, chiunque lo carichi: valgono solo le policy.",
+   "kw": [
+    {
+     "t": "owned by the uploading accounts",
+     "m": "proprietà altrui"
+    },
+    {
+     "t": "own every object automatically",
+     "m": "Bucket owner enforced"
+    }
+   ],
+   "req": "Diventare proprietari di tutti gli oggetti caricati dai partner.",
+   "why": "Object Ownership impostato su Bucket owner enforced.",
+   "no": {
+    "1": "Chiedere ACL a ogni uploader è fragile e le ACL sono superate.",
+    "2": "MFA Delete non cambia la proprietà degli oggetti.",
+    "3": "Object Lock blocca la cancellazione, non la proprietà."
+   },
+   "rule": "Objects uploaded by other accounts must belong to the bucket owner → Object Ownership: Bucket owner enforced.",
+   "gl": [
+    "s3"
+   ],
+   "h": "f60c7883",
+   "updated": "2026-12-12"
+  },
+  "q-0343": {
+   "simple": "Le **byte-range fetch** scaricano parti diverse dello stesso oggetto su più connessioni in parallelo (header Range): il throughput totale sale, come il multipart upload per le scritture.",
+   "kw": [
+    {
+     "t": "single connection",
+     "m": "un solo flusso"
+    },
+    {
+     "t": "never reaches the network bandwidth",
+     "m": "banda inutilizzata"
+    },
+    {
+     "t": "several hundred gigabytes",
+     "m": "oggetti enormi"
+    }
+   ],
+   "req": "Scaricare più velocemente oggetti enormi senza cambiare classe o bucket.",
+   "why": "Byte-range fetch in parallelo.",
+   "no": {
+    "1": "Il versioning non accelera i download.",
+    "2": "Standard-IA non è più veloce di Standard.",
+    "3": "I log di accesso non cambiano le prestazioni."
+   },
+   "rule": "Faster downloads of large S3 objects → parallel byte-range fetches.",
+   "gl": [
+    "s3"
+   ],
+   "h": "fb236e73",
+   "updated": "2026-12-12"
+  },
+  "q-0345": {
+   "simple": "Con il versioning ogni sovrascrittura lascia una **versione non corrente**. Una regola di lifecycle **NoncurrentVersionExpiration** le cancella dopo N giorni, senza toccare le versioni correnti.",
+   "kw": [
+    {
+     "t": "every old version is kept forever",
+     "m": "costi crescenti"
+    },
+    {
+     "t": "needed for 30 days",
+     "m": "finestra di recupero"
+    }
+   ],
+   "req": "Tenere le versioni vecchie 30 giorni e poi eliminarle.",
+   "why": "Scadenza delle versioni non correnti dopo 30 giorni.",
+   "no": {
+    "1": "Sospendere il versioning non cancella le versioni esistenti.",
+    "2": "Spostare le versioni correnti non tocca quelle vecchie.",
+    "3": "Intelligent-Tiering non elimina le versioni."
+   },
+   "rule": "Old S3 versions pile up → lifecycle NoncurrentVersionExpiration after N days.",
+   "gl": [
+    "s3"
+   ],
+   "h": "7109daad",
+   "updated": "2026-12-12"
+  },
+  "q-0349": {
+   "simple": "**Storage Class Analysis** osserva gli accessi agli oggetti in S3 Standard e mostra quando i dati diventano poco letti: è la prova per decidere dopo quanti giorni passare a Standard-IA.",
+   "kw": [
+    {
+     "t": "does not know when access drops",
+     "m": "serve un'analisi"
+    },
+    {
+     "t": "data-driven evidence of the access patterns",
+     "m": "Storage Class Analysis"
+    }
+   ],
+   "req": "Avere dati sugli accessi prima di creare la regola di lifecycle.",
+   "why": "S3 Storage Class Analysis.",
+   "no": {
+    "1": "I log d'accesso vanno elaborati a mano.",
+    "2": "Inventory elenca gli oggetti ma non analizza gli accessi.",
+    "3": "Macie cerca dati sensibili."
+   },
+   "rule": "When do objects become infrequently accessed? → S3 Storage Class Analysis.",
+   "gl": [
+    "s3"
+   ],
+   "h": "59e99322",
+   "updated": "2026-12-12"
+  },
+  "q-0354": {
+   "simple": "Il browser blocca le richieste verso un dominio diverso dalla pagina, a meno che il server non lo permetta con **CORS**. Una regola CORS sul bucket che consente l'origine dell'app risolve.",
+   "kw": [
+    {
+     "t": "cross-origin error",
+     "m": "blocco del browser"
+    },
+    {
+     "t": "different domain name",
+     "m": "origine diversa"
+    },
+    {
+     "t": "allow only the application's domain",
+     "m": "CORS per un'origine"
+    }
+   ],
+   "req": "Permettere al JavaScript dell'app di leggere il bucket da un altro dominio.",
+   "why": "Una regola CORS che consente l'origine www.example.com.",
+   "no": {
+    "1": "Rendere pubblici gli oggetti non supera il controllo del browser.",
+    "2": "Transfer Acceleration non riguarda CORS.",
+    "3": "I presigned URL autorizzano, ma il browser blocca comunque senza CORS."
+   },
+   "rule": "Browser cross-origin error on S3 → CORS configuration allowing the app's origin.",
+   "gl": [
+    "s3"
+   ],
+   "h": "8916f7f8",
+   "updated": "2026-12-12"
+  },
+  "q-0374": {
+   "simple": "In **governance mode** l'oggetto è protetto, ma chi ha il permesso `s3:BypassGovernanceRetention` può cancellarlo prima. In compliance mode nessuno può: qui serve l'eccezione per pochi.",
+   "kw": [
+    {
+     "t": "a small group of compliance administrators must be able to delete a report early",
+     "m": "eccezione"
+    },
+    {
+     "t": "protected from deletion or overwrite for 3 years",
+     "m": "Object Lock"
+    }
+   ],
+   "req": "Proteggere per 3 anni, con eccezione per pochi amministratori.",
+   "why": "Object Lock in governance mode, bypass solo per gli admin.",
+   "no": {
+    "0": "In compliance mode non esistono eccezioni.",
+    "1": "Le lifecycle rule non bloccano la cancellazione.",
+    "3": "MFA Delete non definisce un periodo di protezione."
+   },
+   "rule": "Lock objects but let a few admins override → S3 Object Lock governance mode + BypassGovernanceRetention.",
+   "gl": [
+    "s3"
+   ],
+   "h": "0e7ed6cb",
+   "updated": "2026-12-12"
+  },
+  "q-0384": {
+   "simple": "La replica live copia solo gli oggetti **nuovi**. Per quelli già presenti prima della regola (o falliti) serve **S3 Batch Replication**, un job di Batch Operations.",
+   "kw": [
+    {
+     "t": "already in the bucket before the replication rule was created",
+     "m": "oggetti esistenti"
+    },
+    {
+     "t": "least effort",
+     "m": "job gestito"
+    }
+   ],
+   "req": "Replicare gli oggetti esistenti con il minimo sforzo (least effort).",
+   "why": "S3 Batch Replication per gli oggetti preesistenti.",
+   "no": {
+    "0": "RTC fissa un tempo per gli oggetti nuovi.",
+    "1": "Cambiare il versioning non copia nulla.",
+    "3": "Transfer Acceleration non replica dati."
+   },
+   "rule": "Replicate objects that existed before the rule → S3 Batch Replication.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "4df5db55",
+   "updated": "2026-12-12"
+  },
+  "q-0395": {
+   "simple": "Da Glacier Flexible Retrieval si recupera in tre modi: **Expedited** (minuti, caro), **Standard** (3–5 ore), **Bulk** (5–12 ore, il più economico). Con tre giorni di tempo, Bulk.",
+   "kw": [
+    {
+     "t": "several hours is acceptable",
+     "m": "tempo disponibile"
+    },
+    {
+     "t": "lowest possible cost",
+     "m": "Bulk"
+    }
+   ],
+   "req": "Recuperare 20 TB al costo più basso possibile.",
+   "why": "Bulk retrieval: il più economico, entro 5–12 ore.",
+   "no": {
+    "0": "Expedited con capacità acquistata è il più caro.",
+    "1": "Standard costa di più di Bulk.",
+    "3": "Expedited è caro e inutile con tre giorni di margine."
+   },
+   "rule": "Lowest-cost restore from Glacier, hours acceptable → Bulk retrieval.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "d2316244",
+   "updated": "2026-12-12"
+  },
+  "q-0429": {
+   "simple": "Intelligent-Tiering ha due livelli **opzionali** da attivare: **Archive Access** (dopo almeno 90 giorni) e **Deep Archive Access** (dopo almeno 180). Costano meno, ma il recupero richiede ore.",
+   "kw": [
+    {
+     "t": "can wait several hours",
+     "m": "recupero asincrono"
+    },
+    {
+     "t": "lowest-cost tiers automatically",
+     "m": "livelli d'archivio"
+    },
+    {
+     "t": "without managing lifecycle rules",
+     "m": "sempre Intelligent-Tiering"
+    }
+   ],
+   "req": "Portare i dati freddi ai livelli più economici in automatico (LEAST operational overhead).",
+   "why": "Attivare Archive Access e Deep Archive Access in Intelligent-Tiering.",
+   "no": {
+    "0": "Uno script aggiunge lavoro e Instant Retrieval non è il livello più economico.",
+    "2": "La scadenza cancella i dati.",
+    "3": "One Zone-IA costa più degli archivi e riduce la resilienza."
+   },
+   "rule": "Intelligent-Tiering data cold for months, hours OK → activate Archive and Deep Archive Access tiers.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "6c85d7e9",
+   "updated": "2026-12-12"
+  },
+  "q-0433": {
+   "simple": "Per default S3 Lifecycle **non sposta oggetti sotto i 128 KB**: ogni transizione è una richiesta a pagamento e per file piccoli non conviene. Log da 20–60 KB restano in Standard.",
+   "kw": [
+    {
+     "t": "between 20 KB and 60 KB",
+     "m": "oggetti piccoli"
+    },
+    {
+     "t": "almost no savings",
+     "m": "nessuna transizione"
+    }
+   ],
+   "req": "Capire perché la regola non ha spostato quasi nulla.",
+   "why": "Gli oggetti sotto i 128 KB non vengono trasferiti per default.",
+   "no": {
+    "1": "Le transizioni non richiedono il versioning.",
+    "2": "Le regole valgono anche per gli oggetti esistenti.",
+    "3": "Le transizioni sono automatiche, senza Batch Operations."
+   },
+   "rule": "Lifecycle skipped tiny objects → objects under 128 KB are not transitioned by default.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "9e52b1af",
+   "updated": "2026-12-12"
+  },
+  "q-0461": {
+   "simple": "**S3 Inventory** produce ogni giorno o settimana un elenco (CSV, ORC, Parquet) di oggetti e metadati, come cifratura e classe, senza consumare le richieste del bucket. Sostituisce i lunghi List.",
+   "kw": [
+    {
+     "t": "2 billion objects",
+     "m": "elenco enorme"
+    },
+    {
+     "t": "competes with the application's requests",
+     "m": "impatto sul bucket"
+    },
+    {
+     "t": "on a schedule",
+     "m": "report programmato"
+    }
+   ],
+   "req": "Un report programmato su cifratura e classi senza impatto sul bucket.",
+   "why": "S3 Inventory con report giornaliero CSV o Parquet.",
+   "no": {
+    "1": "Storage Class Analysis studia gli accessi.",
+    "2": "Le notifiche coprono solo gli eventi nuovi.",
+    "3": "AWS Config valuta le impostazioni dei bucket, non ogni oggetto."
+   },
+   "rule": "Scheduled list of billions of objects with metadata → Amazon S3 Inventory.",
+   "gl": [
+    "s3"
+   ],
+   "h": "b13cb14b",
+   "updated": "2026-12-12"
+  },
+  "q-0464": {
+   "simple": "Glacier aggiunge circa **40 KB di metadati per oggetto**. Su file da 10 KB i metadati costano più dei dati. Unire i file di un giorno in un unico archivio elimina quasi tutto questo sovraccarico.",
+   "kw": [
+    {
+     "t": "500 million small sensor files",
+     "m": "tantissimi oggetti piccoli"
+    },
+    {
+     "t": "restored a whole day at a time",
+     "m": "unità di recupero"
+    },
+    {
+     "t": "reduce the archive cost the MOST",
+     "m": "taglio maggiore"
+    }
+   ],
+   "req": "Ridurre il costo dell'archivio di file piccolissimi (reduce the archive cost the MOST).",
+   "why": "Un archivio per giorno: un solo oggetto invece di migliaia.",
+   "no": {
+    "0": "Glacier Flexible ha lo stesso sovraccarico e costa di più.",
+    "2": "Intelligent-Tiering non gestisce oggetti sotto i 128 KB.",
+    "3": "Comprimere file singoli lascia il sovraccarico per oggetto."
+   },
+   "rule": "Many tiny files in Glacier → bundle them into large archives (about 40 KB overhead per object).",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "b24a2664",
+   "updated": "2026-12-12"
+  },
+  "q-0476": {
+   "simple": "La condizione **aws:PrincipalOrgID** confronta l'organizzazione di chi chiede con l'ID nella policy: una sola regola vale per tutti gli account, anche quelli futuri, e per nessun altro.",
+   "kw": [
+    {
+     "t": "including accounts created in the future",
+     "m": "nessun aggiornamento"
+    },
+    {
+     "t": "no principal outside the organization",
+     "m": "solo l'organizzazione"
+    },
+    {
+     "t": "single bucket policy that never needs updating",
+     "m": "aws:PrincipalOrgID"
+    }
+   ],
+   "req": "Consentire la lettura a tutta l'organizzazione con una policy che non cambia mai.",
+   "why": "Condizione aws:PrincipalOrgID con l'ID dell'organizzazione.",
+   "no": {
+    "0": "Un elenco di account va aggiornato a ogni nuovo account.",
+    "2": "Gli endpoint VPC andrebbero elencati uno per uno.",
+    "3": "Principal * con Block Public Access blocca, non limita all'organizzazione."
+   },
+   "rule": "Grant access to every account of the organization, now and later → aws:PrincipalOrgID.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "s3",
+    "organizations"
+   ],
+   "h": "6baead97",
+   "updated": "2026-12-12"
+  },
+  "q-0481": {
+   "simple": "Con le impostazioni di default, una cancellazione nel bucket di origine aggiunge un **delete marker solo lì**: la copia di destinazione resta intatta. È una protezione contro cancellazioni accidentali o malevole.",
+   "kw": [
+    {
+     "t": "using the default settings",
+     "m": "delete marker non replicati"
+    },
+    {
+     "t": "without specifying a version ID",
+     "m": "delete marker"
+    }
+   ],
+   "req": "Sapere cosa succede in destinazione dopo una cancellazione.",
+   "why": "Il delete marker compare solo nell'origine.",
+   "no": {
+    "0": "Senza version ID non si cancella nulla in modo permanente.",
+    "2": "La replica non sposta oggetti in Glacier.",
+    "3": "La replica non si ferma."
+   },
+   "rule": "S3 Replication defaults: delete markers are not replicated (unless delete marker replication is on).",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "d1c6776b",
+   "updated": "2026-12-12"
+  },
+  "q-0501": {
+   "simple": "**S3 Batch Operations** esegue la stessa operazione su miliardi di oggetti di un manifest, per esempio una copia con la nuova cifratura SSE-KMS, e produce un report di completamento.",
+   "kw": [
+    {
+     "t": "800 million existing objects",
+     "m": "scala enorme"
+    },
+    {
+     "t": "affects only new objects",
+     "m": "default encryption"
+    },
+    {
+     "t": "get a report of the results",
+     "m": "completion report"
+    }
+   ],
+   "req": "Ricifrare gli oggetti esistenti su larga scala, con report.",
+   "why": "Job di Batch Operations che copia gli oggetti con SSE-KMS.",
+   "no": {
+    "1": "Il versioning non ricifra gli oggetti esistenti.",
+    "2": "Intelligent-Tiering cambia livello, non chiave.",
+    "3": "Le lifecycle rule spostano o fanno scadere, non cambiano la chiave."
+   },
+   "rule": "One operation on billions of existing S3 objects with a report → S3 Batch Operations.",
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "h": "3c9a799e",
+   "updated": "2026-12-12"
+  },
+  "q-0541": {
+   "simple": "Le classi d'archivio hanno una **durata minima**: Glacier Instant e Flexible 90 giorni, Standard-IA e One Zone-IA 30. Un oggetto cancellato dopo 45 giorni in Instant Retrieval si paga per 90.",
+   "kw": [
+    {
+     "t": "deleted by a lifecycle rule after 45 days",
+     "m": "vita breve"
+    },
+    {
+     "t": "transitions every new dataset to S3 Glacier Instant Retrieval on the first day",
+     "m": "minimo di 90 giorni"
+    }
+   ],
+   "req": "Spiegare perché si paga storage oltre la vita dei dati.",
+   "why": "Glacier Instant Retrieval fattura almeno 90 giorni.",
+   "no": {
+    "1": "S3 non ha un cestino dei file cancellati.",
+    "2": "La scadenza funziona anche sulle classi Glacier.",
+    "3": "Instant Retrieval non richiede restore."
+   },
+   "rule": "Minimum storage duration: Glacier Instant/Flexible 90 days, Deep Archive 180, IA classes 30.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "c15e7c8e",
+   "updated": "2026-12-12"
+  },
+  "q-0547": {
+   "simple": "**aws:PrincipalOrgPaths** controlla in quale ramo dell'organizzazione sta l'account di chi chiede: con il percorso dell'OU di produzione valgono quell'OU e tutte le sue OU figlie, anche gli account futuri.",
+   "kw": [
+    {
+     "t": "production OU, or to any of its child OUs",
+     "m": "percorso dell'OU"
+    },
+    {
+     "t": "including accounts added to these OUs in the future",
+     "m": "nessun aggiornamento"
+    }
+   ],
+   "req": "Consentire la lettura solo agli account dell'OU di produzione, presenti e futuri.",
+   "why": "Condizione aws:PrincipalOrgPaths sul percorso dell'OU di produzione.",
+   "no": {
+    "1": "PrincipalOrgID include anche sviluppo e sandbox.",
+    "2": "Un elenco di account va aggiornato a mano.",
+    "3": "Gli endpoint limitano il percorso di rete, non l'OU."
+   },
+   "rule": "Grant access to one OU (and its children) → aws:PrincipalOrgPaths.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "s3",
+    "organizations"
+   ],
+   "h": "198d8a46",
+   "updated": "2026-12-12"
+  },
+  "q-0556": {
+   "simple": "**aws:PrincipalOrgID** in una bucket policy dà accesso a tutti gli account dell'organizzazione: quando ne arrivano di nuovi sono già inclusi, senza toccare la policy.",
+   "kw": [
+    {
+     "t": "creates new accounts every few months",
+     "m": "account che cambiano"
+    },
+    {
+     "t": "no principal outside the organization",
+     "m": "solo l'organizzazione"
+    },
+    {
+     "t": "as little ongoing upkeep as possible",
+     "m": "policy stabile"
+    }
+   ],
+   "req": "Lettura per tutta l'organizzazione con la minima manutenzione.",
+   "why": "Condizione aws:PrincipalOrgID che consente le letture.",
+   "no": {
+    "0": "Un elenco di account va aggiornato a ogni cambiamento.",
+    "2": "Utenti IAM sono credenziali a lungo termine da gestire.",
+    "3": "I presigned URL scadono e vanno ridistribuiti."
+   },
+   "rule": "Organization-wide read access with no upkeep → bucket policy with aws:PrincipalOrgID.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "s3",
+    "organizations"
+   ],
+   "h": "f9952c6d",
+   "updated": "2026-12-12"
+  },
+  "q-0565": {
+   "simple": "**Intelligent-Tiering** sposta da solo gli oggetti in base agli accessi, non ha costi di recupero e conserva i dati su più AZ. Perfetto quando nessuno sa prevedere quali dati serviranno.",
+   "kw": [
+    {
+     "t": "nobody can predict them",
+     "m": "accessi imprevedibili"
+    },
+    {
+     "t": "survive the loss of an Availability Zone",
+     "m": "multi-AZ"
+    },
+    {
+     "t": "without any retrieval fees",
+     "m": "niente costi di recupero"
+    }
+   ],
+   "req": "Costi bassi con accessi imprevedibili, multi-AZ e senza costi di recupero.",
+   "why": "S3 Intelligent-Tiering.",
+   "no": {
+    "0": "One Zone-IA sta in una sola AZ e ha costi di recupero.",
+    "1": "Glacier Flexible richiede restore a pagamento.",
+    "2": "Standard costa di più per dati raramente letti."
+   },
+   "rule": "Unpredictable access, multi-AZ, no retrieval fees → S3 Intelligent-Tiering.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "cdbdf4c4",
+   "updated": "2026-12-12"
+  },
+  "q-0566": {
+   "simple": "Per 10 anni di log letti quasi mai, con attese fino a 48 ore accettate, la classe più economica è **Glacier Deep Archive**: recupero standard in 12 ore, bulk in 48.",
+   "kw": [
+    {
+     "t": "keep application log archives in Amazon S3 for 10 years",
+     "m": "conservazione lunga"
+    },
+    {
+     "t": "up to 48 hours is acceptable",
+     "m": "recupero lento ok"
+    },
+    {
+     "t": "costs the least",
+     "m": "costo minimo"
+    }
+   ],
+   "req": "L'opzione meno costosa per archivi di 10 anni.",
+   "why": "Lifecycle verso Glacier Deep Archive dopo 30 giorni.",
+   "no": {
+    "0": "Standard-IA dà millisecondi inutili a un prezzo più alto.",
+    "2": "Dieci anni in Standard sono l'opzione più cara.",
+    "3": "One Zone-IA costa di più e sta in una sola AZ."
+   },
+   "rule": "Long retention, rare audits, 48 h retrieval OK → lifecycle to S3 Glacier Deep Archive.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "2a09f82d",
+   "updated": "2026-12-12"
+  },
+  "q-0574": {
+   "simple": "Senza i livelli d'archivio opzionali, Intelligent-Tiering usa tre livelli, tutti in **millisecondi**: Frequent, Infrequent (30 giorni) e Archive Instant (90 giorni). Quando un oggetto viene letto torna in Frequent, senza costi di recupero.",
+   "kw": [
+    {
+     "t": "never activated",
+     "m": "niente livelli d'archivio"
+    },
+    {
+     "t": "nobody has read for 100 days",
+     "m": "Archive Instant Access"
+    },
+    {
+     "t": "must open them at once",
+     "m": "millisecondi"
+    }
+   ],
+   "req": "Capire cosa succede leggendo un oggetto fermo da 100 giorni.",
+   "why": "Servito in millisecondi, senza costi di recupero, e torna in Frequent Access.",
+   "no": {
+    "1": "Il restore di ore riguarda solo i livelli d'archivio opzionali.",
+    "2": "Intelligent-Tiering non ha costi di recupero per GB.",
+    "3": "Dopo la lettura l'oggetto torna in Frequent Access."
+   },
+   "rule": "Intelligent-Tiering default tiers are all millisecond access, no retrieval fees; reads move objects back to Frequent.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "43ed3861",
+   "updated": "2026-12-12"
+  },
+  "q-0575": {
+   "simple": "**S3 Standard** salva ogni oggetto su almeno tre AZ, è raggiungibile da tutte e risponde in millisecondi: un archivio documenti condiviso che sopravvive alla perdita di un'AZ.",
+   "kw": [
+    {
+     "t": "across three Availability Zones",
+     "m": "accesso da tutte le AZ"
+    },
+    {
+     "t": "must be returned immediately",
+     "m": "millisecondi"
+    },
+    {
+     "t": "one Amazon EBS volume attached to a single instance",
+     "m": "single point of failure"
+    }
+   ],
+   "req": "Un archivio documenti condiviso e disponibile anche se cade un'AZ (highly available).",
+   "why": "Documenti in un bucket S3 Standard.",
+   "no": {
+    "1": "Glacier Flexible richiede minuti od ore per il restore.",
+    "2": "Snapshot orari danno copie vecchie fino a un'ora e non condivise.",
+    "3": "Multi-Attach funziona solo nella stessa AZ, con io1/io2."
+   },
+   "rule": "Shared, highly available document store with immediate reads → Amazon S3 Standard.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "s3",
+    "ebs"
+   ],
+   "h": "92eca201",
+   "updated": "2026-12-12"
+  },
+  "q-0603": {
+   "simple": "Il **versioning** conserva le versioni sovrascritte o cancellate; una lifecycle che fa **scadere le versioni non correnti dopo 30 giorni** evita di pagarle per sempre. Gli utenti possono comunque cancellare.",
+   "kw": [
+    {
+     "t": "restore any overwritten or deleted file for 30 days",
+     "m": "finestra di recupero"
+    },
+    {
+     "t": "Users must still be able to delete files",
+     "m": "niente Object Lock"
+    },
+    {
+     "t": "does not want to pay for old copies",
+     "m": "scadenza delle versioni"
+    }
+   ],
+   "req": "Recuperare i file per 30 giorni senza pagare copie inutili.",
+   "why": "Versioning + scadenza delle versioni non correnti dopo 30 giorni.",
+   "no": {
+    "0": "La replica aggiunge costi ma non recupera versioni precedenti.",
+    "2": "Object Lock compliance impedirebbe agli utenti di cancellare.",
+    "3": "Requester Pays cambia chi paga, non conserva versioni."
+   },
+   "rule": "Undo overwrites/deletes for N days at low cost → S3 Versioning + expire noncurrent versions after N days.",
+   "gl": [
+    "s3"
+   ],
+   "h": "28a764fe",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
