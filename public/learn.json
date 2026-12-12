@@ -13444,6 +13444,964 @@
    ],
    "h": "28a764fe",
    "updated": "2026-12-12"
+  },
+  "q-0008": {
+   "simple": "Una **SCP** fissa il massimo di ciò che si può fare negli account membri, **root user compreso**. Una SCP che nega StopLogging e DeleteTrail impedisce a chiunque di spegnere CloudTrail.",
+   "kw": [
+    {
+     "t": "including the member account root user",
+     "m": "solo una SCP lo blocca"
+    },
+    {
+     "t": "stop or delete CloudTrail trails",
+     "m": "azioni da negare"
+    },
+    {
+     "t": "30 accounts with AWS Organizations",
+     "m": "controllo centrale"
+    }
+   ],
+   "req": "Impedire a chiunque, root compreso, di fermare CloudTrail negli account membri.",
+   "why": "Una SCP che nega le azioni di stop e delete di CloudTrail.",
+   "no": {
+    "0": "Una policy IAM non limita il root user.",
+    "2": "Config rileva e reagisce dopo, non impedisce.",
+    "3": "La bucket policy protegge i log, non il trail."
+   },
+   "rule": "Prevent any principal in member accounts (even root) from an action → SCP with Deny.",
+   "gl": [
+    "organizations",
+    "cloudtrail"
+   ],
+   "h": "0a63d638",
+   "updated": "2026-12-12"
+  },
+  "q-0009": {
+   "simple": "Un **ruolo IAM** collegato all'istanza (instance profile) dà credenziali **temporanee** che ruotano da sole tramite i metadati dell'istanza. Nessuna chiave salvata sul server.",
+   "kw": [
+    {
+     "t": "access keys in the application's configuration file",
+     "m": "credenziali a lungo termine"
+    },
+    {
+     "t": "no long-term credentials be stored on the instances",
+     "m": "ruolo IAM"
+    },
+    {
+     "t": "MOST secure",
+     "m": "credenziali temporanee"
+    }
+   ],
+   "req": "Togliere le chiavi dalle istanze con il minimo privilegio (MOST secure).",
+   "why": "Ruolo IAM con i permessi DynamoDB tramite instance profile.",
+   "no": {
+    "0": "Ruotare le chiavi lascia comunque chiavi a lungo termine sul server.",
+    "1": "Anche in Secrets Manager restano chiavi a lungo termine.",
+    "3": "Le chiavi del root user non vanno mai usate dalle applicazioni."
+   },
+   "rule": "AWS access from EC2 without stored keys → IAM role via instance profile.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "ec2"
+   ],
+   "h": "e958c01a",
+   "updated": "2026-12-12"
+  },
+  "q-0013": {
+   "simple": "**IAM Identity Center** collega Active Directory e assegna **permission set** per gruppo AD a tutti gli account dell'organizzazione: un solo login per tutti gli account, nessun utente IAM.",
+   "kw": [
+    {
+     "t": "corporate Microsoft Active Directory credentials",
+     "m": "fonte d'identità"
+    },
+    {
+     "t": "single sign-on to the accounts",
+     "m": "SSO multi-account"
+    },
+    {
+     "t": "assigned by AD group",
+     "m": "permission set per gruppo"
+    }
+   ],
+   "req": "SSO a 25 account con permessi per gruppo AD (LEAST operational overhead).",
+   "why": "IAM Identity Center collegato ad AD, con permission set.",
+   "no": {
+    "0": "Utenti IAM in ogni account moltiplicano il lavoro.",
+    "1": "Cognito è per gli utenti delle app, non per i dipendenti.",
+    "3": "Condividere le credenziali root è il rischio peggiore."
+   },
+   "rule": "Workforce SSO across many accounts with AD groups → IAM Identity Center + permission sets.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center",
+    "directory-service"
+   ],
+   "h": "901a84d4",
+   "updated": "2026-12-12"
+  },
+  "q-0015": {
+   "simple": "Per l'accesso tra account si crea un **ruolo** nell'account A che si fida dell'account B: l'app lo assume con **STS** e riceve credenziali temporanee, tracciate come quel ruolo.",
+   "kw": [
+    {
+     "t": "forbids sharing long-term credentials between accounts",
+     "m": "niente chiavi condivise"
+    },
+    {
+     "t": "traceable to the application's identity",
+     "m": "ruolo assunto"
+    },
+    {
+     "t": "Account A",
+     "m": "account della risorsa"
+    }
+   ],
+   "req": "Accesso cross-account senza chiavi condivise e tracciabile (MOST secure).",
+   "why": "Un ruolo in A che si fida di B, assunto con sts:AssumeRole.",
+   "no": {
+    "0": "Chiavi di un utente IAM condivise sono credenziali a lungo termine.",
+    "2": "Un bucket pubblico è esposto a chiunque.",
+    "3": "Copiare i dati ogni notte aggira il problema e duplica i dati."
+   },
+   "rule": "Cross-account access without long-term keys → role with a trust policy + sts:AssumeRole.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "s3"
+   ],
+   "h": "a7c5f70a",
+   "updated": "2026-12-12"
+  },
+  "q-0020": {
+   "simple": "Le **Cognito identity pool** scambiano il token di Google o Apple con **credenziali AWS temporanee** legate a un ruolo IAM. Con una policy si può limitare ogni utente al suo prefisso.",
+   "kw": [
+    {
+     "t": "Google or Apple accounts",
+     "m": "provider social"
+    },
+    {
+     "t": "temporary AWS credentials",
+     "m": "identity pool"
+    },
+    {
+     "t": "does not want to create IAM users",
+     "m": "nessun utente IAM"
+    }
+   ],
+   "req": "Dare agli utenti dell'app credenziali AWS temporanee dopo il login social.",
+   "why": "Cognito identity pools federate con i provider social.",
+   "no": {
+    "0": "Un utente IAM per ogni cliente dell'app non è gestibile.",
+    "2": "IAM Identity Center è per i dipendenti.",
+    "3": "Chiavi nell'app sono credenziali esposte, anche offuscate."
+   },
+   "rule": "App users need temporary AWS credentials → Cognito identity pools.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "cognito"
+   ],
+   "h": "4a62b4e8",
+   "updated": "2026-12-12"
+  },
+  "q-0024": {
+   "simple": "Il **root user** può fare tutto e non si limita con IAM. Buone pratiche: **MFA** attiva, **nessuna access key**, e usarlo solo per i pochi compiti che lo richiedono.",
+   "kw": [
+    {
+     "t": "using the root user for daily administration",
+     "m": "uso improprio"
+    },
+    {
+     "t": "password only",
+     "m": "manca l'MFA"
+    },
+    {
+     "t": "best practices for the account root user",
+     "m": "protezione del root"
+    }
+   ],
+   "req": "Le due azioni consigliate per proteggere il root user.",
+   "why": "MFA sul root user e nessuna access key.",
+   "no": {
+    "2": "Condividere la password del root moltiplica il rischio.",
+    "3": "Il root non va usato per l'amministrazione quotidiana.",
+    "4": "Disattivare CloudTrail toglie la tracciabilità."
+   },
+   "rule": "Root user best practices → MFA, no access keys, use only for root-only tasks.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "c96cb68b",
+   "updated": "2026-12-12"
+  },
+  "q-0088": {
+   "simple": "Nella valutazione IAM un **Deny esplicito** vince sempre, in qualunque policy si trovi: identità, risorsa, SCP o boundary. L'ordine di creazione non conta.",
+   "kw": [
+    {
+     "t": "explicit Deny",
+     "m": "vince sempre"
+    },
+    {
+     "t": "allows s3:* on all resources",
+     "m": "allow più ampio"
+    }
+   ],
+   "req": "Valutare una richiesta con Allow nella policy IAM e Deny nella bucket policy.",
+   "why": "La richiesta è negata: il Deny esplicito batte ogni Allow.",
+   "no": {
+    "0": "Un Allow non supera mai un Deny esplicito.",
+    "2": "Non esiste un ordine che faccia vincere la policy d'identità.",
+    "3": "La data di creazione non conta."
+   },
+   "rule": "IAM evaluation: explicit Deny in any policy always wins over any Allow.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "s3"
+   ],
+   "h": "63fa0663",
+   "updated": "2026-12-12"
+  },
+  "q-0089": {
+   "simple": "Un **permissions boundary** è un tetto: i permessi effettivi sono l'intersezione tra policy e boundary. Se ogni ruolo creato dai developer deve avere quel boundary, non potrà mai superarlo.",
+   "kw": [
+    {
+     "t": "can ever have more permissions than a defined maximum set",
+     "m": "permesso massimo"
+    },
+    {
+     "t": "create IAM roles for their own Lambda functions",
+     "m": "delega"
+    },
+    {
+     "t": "even if the developer attaches broad policies",
+     "m": "tetto fisso"
+    }
+   ],
+   "req": "Lasciare ai developer la creazione di ruoli con un tetto di permessi garantito.",
+   "why": "Permissions boundary obbligatorio alla creazione dei ruoli.",
+   "no": {
+    "0": "Una policy sui developer non limita i ruoli che creano.",
+    "2": "La resource policy di Lambda dice chi può invocarla.",
+    "3": "Config rileva dopo, non impedisce."
+   },
+   "rule": "Delegate role creation with a hard maximum → require a permissions boundary on CreateRole.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "1792d398",
+   "updated": "2026-12-12"
+  },
+  "q-0090": {
+   "simple": "Una **bucket policy** è una resource-based policy e può nominare **un altro account** come Principal: l'accesso si concede sulla risorsa, senza creare ruoli. L'altro account decide quali utenti autorizzare.",
+   "kw": [
+    {
+     "t": "without creating IAM roles in your account",
+     "m": "resource-based policy"
+    },
+    {
+     "t": "from its own AWS account",
+     "m": "cross-account"
+    },
+    {
+     "t": "partner's administrator will decide",
+     "m": "delega all'altro account"
+    }
+   ],
+   "req": "Concedere accesso a un altro account direttamente sul bucket.",
+   "why": "Una bucket policy con l'account partner come Principal.",
+   "no": {
+    "1": "Una policy su un utente del tuo account non riguarda il partner.",
+    "2": "Le SCP limitano, non concedono.",
+    "3": "I boundary limitano, e non li gestisci tu sugli utenti del partner."
+   },
+   "rule": "Cross-account access granted on the resource itself → resource-based (bucket) policy with the account as Principal.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "s3",
+    "iam"
+   ],
+   "h": "f3f566a8",
+   "updated": "2026-12-12"
+  },
+  "q-0091": {
+   "simple": "Una **SCP non concede nulla**: fissa il massimo. I permessi effettivi sono l'intersezione tra SCP e policy IAM. Con una SCP che permette solo EC2 e S3, anche l'amministratore può fare solo quello.",
+   "kw": [
+    {
+     "t": "allows only ec2:* and s3:* actions",
+     "m": "tetto della SCP"
+    },
+    {
+     "t": "AdministratorAccess",
+     "m": "policy IAM ampia"
+    }
+   ],
+   "req": "Capire cosa può fare un amministratore sotto una SCP restrittiva.",
+   "why": "Solo le azioni EC2 e S3: intersezione tra SCP e IAM.",
+   "no": {
+    "0": "AdministratorAccess non supera il tetto della SCP.",
+    "2": "Le SCP non sostituiscono le policy IAM.",
+    "3": "Una resource policy non supera la SCP per i principal dell'account."
+   },
+   "rule": "Effective permissions = SCP ∩ IAM policies; SCPs never grant.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "organizations",
+    "iam"
+   ],
+   "h": "40ce7f60",
+   "updated": "2026-12-12"
+  },
+  "q-0092": {
+   "simple": "**Control Tower** costruisce una landing zone sopra Organizations: account factory, log centralizzati, guardrail preventivi (SCP) e di rilevamento (Config), accesso con IAM Identity Center.",
+   "kw": [
+    {
+     "t": "preventive and detective guardrails",
+     "m": "controlli"
+    },
+    {
+     "t": "set up every new account automatically with a baseline",
+     "m": "account factory"
+    },
+    {
+     "t": "LEAST effort",
+     "m": "servizio pronto"
+    }
+   ],
+   "req": "Governare molti account con baseline automatica (LEAST effort).",
+   "why": "AWS Control Tower.",
+   "no": {
+    "0": "Organizations da solo non crea la baseline automatica.",
+    "2": "Gli aggregatori di Config raccolgono dati, non creano account.",
+    "3": "Service Catalog distribuisce prodotti, non governa gli account."
+   },
+   "rule": "Multi-account landing zone with guardrails and account factory → AWS Control Tower.",
+   "gl": [
+    "control-tower",
+    "organizations"
+   ],
+   "h": "03dc2f76",
+   "updated": "2026-12-12"
+  },
+  "q-0093": {
+   "simple": "Con **EKS Pod Identity** si associa un ruolo IAM al **service account** di un'applicazione: solo i suoi pod ricevono credenziali temporanee di quel ruolo, come l'instance profile per EC2.",
+   "kw": [
+    {
+     "t": "all pods use the IAM role of the worker nodes",
+     "m": "permessi condivisi"
+    },
+    {
+     "t": "each application to receive only its own permissions",
+     "m": "ruolo per applicazione"
+    },
+    {
+     "t": "without distributing access keys",
+     "m": "credenziali temporanee"
+    }
+   ],
+   "req": "Dare a ogni applicazione EKS solo i suoi permessi, senza chiavi.",
+   "why": "Un ruolo IAM per service account con EKS Pod Identity.",
+   "no": {
+    "1": "Tutti i permessi sul ruolo dei nodi li danno a ogni pod.",
+    "2": "Chiavi nei secret sono credenziali a lungo termine.",
+    "3": "Namespace e network policy non cambiano i permessi IAM."
+   },
+   "rule": "Per-application AWS permissions for EKS pods → EKS Pod Identity (IAM role per service account).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "eks",
+    "iam"
+   ],
+   "h": "0c41f31e",
+   "updated": "2026-12-12"
+  },
+  "q-0305": {
+   "simple": "Il **confused deputy**: un fornitore usato da molti clienti potrebbe essere ingannato ad agire sul tuo account. L'**External ID** concordato, richiesto nella trust policy, lega il ruolo a te.",
+   "kw": [
+    {
+     "t": "confused deputy problem",
+     "m": "External ID"
+    },
+    {
+     "t": "third-party monitoring vendor",
+     "m": "terza parte"
+    },
+    {
+     "t": "trust policy",
+     "m": "condizione sull'assunzione"
+    }
+   ],
+   "req": "Impedire che altri clienti del fornitore usino il tuo ruolo.",
+   "why": "Condizione sts:ExternalId univoca nella trust policy.",
+   "no": {
+    "1": "Un servizio automatico non può usare l'MFA.",
+    "2": "Il boundary limita i permessi, non chi assume il ruolo.",
+    "3": "Le resource policy non risolvono chi assume il ruolo."
+   },
+   "rule": "Third party assumes your role (confused deputy) → sts:ExternalId condition in the trust policy.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "3629e369",
+   "updated": "2026-12-12"
+  },
+  "q-0306": {
+   "simple": "La condizione **aws:MultiFactorAuthPresent** vale true quando la richiesta usa credenziali ottenute con MFA. Così si permette di terminare istanze solo dopo l'MFA, lasciando la sola lettura agli altri.",
+   "kw": [
+    {
+     "t": "only if they signed in with multi-factor authentication",
+     "m": "condizione MFA"
+    },
+    {
+     "t": "without MFA, they can still view resources",
+     "m": "lettura sempre permessa"
+    }
+   ],
+   "req": "Consentire TerminateInstances solo con MFA.",
+   "why": "Condizione aws:MultiFactorAuthPresent nella policy.",
+   "no": {
+    "1": "aws:SecureTransport controlla il TLS, non l'MFA.",
+    "2": "Un boundary non elenca dispositivi MFA.",
+    "3": "Una SCP sul root non riguarda gli amministratori."
+   },
+   "rule": "Allow sensitive actions only with MFA → aws:MultiFactorAuthPresent condition.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "ec2"
+   ],
+   "h": "70894adb",
+   "updated": "2026-12-12"
+  },
+  "q-0307": {
+   "simple": "Una **SCP** con la condizione **aws:RequestedRegion** nega tutto fuori dalle Region approvate, con NotAction per i servizi globali come IAM. Vale per tutti, amministratori e root dei membri compresi.",
+   "kw": [
+    {
+     "t": "outside two approved EU Regions",
+     "m": "limite di Region"
+    },
+    {
+     "t": "Global services such as IAM must keep working",
+     "m": "eccezioni con NotAction"
+    },
+    {
+     "t": "including administrators",
+     "m": "controllo non aggirabile"
+    }
+   ],
+   "req": "Bloccare le Region non approvate in tutti gli account, per tutti.",
+   "why": "SCP con condizione aws:RequestedRegion.",
+   "no": {
+    "1": "Policy IAM per utente non coprono tutti e si possono cambiare.",
+    "2": "Config reagisce dopo la creazione.",
+    "3": "Non si disattivano le Region dalla console di billing in questo modo."
+   },
+   "rule": "Restrict Regions for every account → SCP Deny with aws:RequestedRegion (NotAction for global services).",
+   "gl": [
+    "organizations"
+   ],
+   "h": "d2f8b4bb",
+   "updated": "2026-12-12"
+  },
+  "q-0329": {
+   "simple": "Le **SCP non limitano mai il management account**: valgono solo per gli account membri. È uno dei motivi per non far girare carichi nel management account.",
+   "kw": [
+    {
+     "t": "in the management account",
+     "m": "fuori dalle SCP"
+    },
+    {
+     "t": "fails in member accounts",
+     "m": "SCP efficace lì"
+    }
+   ],
+   "req": "Capire perché la SCP non ha bloccato il management account.",
+   "why": "Le SCP non si applicano al management account.",
+   "no": {
+    "0": "Le SCP valgono per utenti e ruoli.",
+    "2": "Le SCP si collegano a root, OU o account, non agli utenti.",
+    "3": "Non ci sono 24 ore di propagazione."
+   },
+   "rule": "SCPs never restrict the management account → keep workloads in member accounts.",
+   "gl": [
+    "organizations"
+   ],
+   "h": "a5a6f047",
+   "updated": "2026-12-12"
+  },
+  "q-0351": {
+   "simple": "Il **credential report** di IAM è un file con tutti gli utenti e lo stato delle credenziali: password, uso e rotazione delle access key, MFA. Si scarica da console, CLI o API.",
+   "kw": [
+    {
+     "t": "single document that lists every IAM user",
+     "m": "report unico"
+    },
+    {
+     "t": "whether MFA is enabled",
+     "m": "stato delle credenziali"
+    }
+   ],
+   "req": "Un documento con lo stato delle credenziali di tutti gli utenti IAM.",
+   "why": "Il credential report di IAM.",
+   "no": {
+    "1": "CloudTrail mostra attività, non lo stato delle credenziali.",
+    "2": "Access Analyzer mostra accessi esterni.",
+    "3": "Una regola Config non produce questo elenco completo."
+   },
+   "rule": "Status of all IAM users' passwords, keys and MFA → IAM credential report.",
+   "gl": [
+    "iam"
+   ],
+   "h": "41243f8e",
+   "updated": "2026-12-12"
+  },
+  "q-0355": {
+   "simple": "**AD Connector** è un ponte: inoltra le richieste di autenticazione all'Active Directory on-premises **senza copiare né mettere in cache** dati nel cloud.",
+   "kw": [
+    {
+     "t": "existing on-premises Microsoft Active Directory accounts",
+     "m": "AD esistente"
+    },
+    {
+     "t": "does not want any directory data to be copied or cached",
+     "m": "nessuna copia"
+    },
+    {
+     "t": "does not want to manage directory synchronization",
+     "m": "niente sync"
+    }
+   ],
+   "req": "Usare l'AD on-premises senza copiare dati nel cloud.",
+   "why": "AD Connector puntato all'AD on-premises.",
+   "no": {
+    "0": "Managed Microsoft AD è una directory separata ospitata in AWS.",
+    "2": "Simple AD è una directory autonoma.",
+    "3": "Cognito user pools sono per utenti delle app."
+   },
+   "rule": "Use on-prem AD without storing directory data in AWS → AD Connector.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "directory-service"
+   ],
+   "h": "77fed73a",
+   "updated": "2026-12-12"
+  },
+  "q-0368": {
+   "simple": "Con **ABAC** l'accesso dipende dai **tag**: il ruolo può gestire la risorsa se `aws:ResourceTag/project` è uguale a `aws:PrincipalTag/project`. Nuovi progetti e risorse non richiedono nuove policy.",
+   "kw": [
+    {
+     "t": "tagged with a project key",
+     "m": "attributi"
+    },
+    {
+     "t": "does not want to update policies",
+     "m": "una sola policy"
+    },
+    {
+     "t": "same project tag",
+     "m": "confronto tra tag"
+    }
+   ],
+   "req": "Ogni ruolo gestisce solo le risorse del suo progetto, senza aggiornare policy.",
+   "why": "Una policy ABAC che confronta aws:ResourceTag con aws:PrincipalTag.",
+   "no": {
+    "0": "Elencare gli ARN richiede aggiornamenti continui.",
+    "1": "Le SCP limitano e non concedono.",
+    "3": "I boundary limitano e gli elenchi di ARN vanno aggiornati."
+   },
+   "rule": "Access that scales with new projects → ABAC (aws:ResourceTag = aws:PrincipalTag).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "ee649ad1",
+   "updated": "2026-12-12"
+  },
+  "q-0371": {
+   "simple": "**IAM Roles Anywhere** dà credenziali temporanee di un ruolo a server **fuori da AWS** che si autenticano con un certificato X.509 della propria CA (registrata come trust anchor).",
+   "kw": [
+    {
+     "t": "on-premises data center",
+     "m": "fuori da AWS"
+    },
+    {
+     "t": "private certificate authority that issues X.509 certificates",
+     "m": "trust anchor"
+    },
+    {
+     "t": "removes the long-term credentials",
+     "m": "credenziali temporanee"
+    }
+   ],
+   "req": "Togliere le access key dai server on-premises (LEAST operational overhead).",
+   "why": "IAM Roles Anywhere con la CA aziendale come trust anchor.",
+   "no": {
+    "1": "Ruotare le chiavi le lascia a lungo termine.",
+    "2": "Cognito federa utenti delle app, non server con certificati.",
+    "3": "Secrets Manager conserverebbe comunque chiavi a lungo termine."
+   },
+   "rule": "On-premises servers need AWS access without keys → IAM Roles Anywhere (X.509 certificates).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "52fa3426",
+   "updated": "2026-12-12"
+  },
+  "q-0373": {
+   "simple": "Una **RCP** (resource control policy) fissa il massimo per le **risorse** dell'organizzazione e vale anche per chi è fuori. Le SCP invece limitano solo i principal dentro l'organizzazione.",
+   "kw": [
+    {
+     "t": "cannot be accessed by principals outside the organization",
+     "m": "limite sulle risorse"
+    },
+    {
+     "t": "even if a developer writes a bucket policy",
+     "m": "controllo centrale"
+    },
+    {
+     "t": "current and future buckets",
+     "m": "applicato alla root"
+    }
+   ],
+   "req": "Impedire l'accesso esterno ai bucket, qualunque sia la bucket policy.",
+   "why": "Una RCP collegata alla root dell'organizzazione.",
+   "no": {
+    "0": "Le SCP non limitano i principal esterni.",
+    "2": "Access Analyzer segnala ma non impedisce.",
+    "3": "Block Public Access non blocca un accesso concesso a un account specifico."
+   },
+   "rule": "Block access to org resources from outside the organization → resource control policy (RCP).",
+   "gl": [
+    "organizations",
+    "s3"
+   ],
+   "h": "e28b2e43",
+   "updated": "2026-12-12"
+  },
+  "q-0406": {
+   "simple": "**IAM Access Analyzer** può **generare una policy** leggendo l'attività del ruolo in CloudTrail: elenca le azioni davvero usate in un periodo. Si rivede e si applica al posto di AdministratorAccess.",
+   "kw": [
+    {
+     "t": "only the actions the pipeline actually used",
+     "m": "minimo privilegio dai dati"
+    },
+    {
+     "t": "without guessing them by hand",
+     "m": "generazione automatica"
+    },
+    {
+     "t": "LEAST effort",
+     "m": "strumento pronto"
+    }
+   ],
+   "req": "Sostituire AdministratorAccess con le sole azioni usate (LEAST effort).",
+   "why": "Generazione della policy con IAM Access Analyzer dall'attività in CloudTrail.",
+   "no": {
+    "0": "Scrivere a mano dai dati di ultimo accesso è più lungo e meno preciso.",
+    "1": "ReadOnlyAccess romperebbe le scritture.",
+    "3": "Un boundary lascia la policy troppo ampia."
+   },
+   "rule": "Least-privilege policy from real usage → IAM Access Analyzer policy generation (CloudTrail).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "cloudtrail"
+   ],
+   "h": "d6bb52e7",
+   "updated": "2026-12-12"
+  },
+  "q-0469": {
+   "simple": "Le **policy variable** come `${aws:username}` sono segnaposto riempiti al momento della richiesta: una sola policy di gruppo su `home/${aws:username}/*` dà a ognuno solo il suo prefisso.",
+   "kw": [
+    {
+     "t": "prefix that matches their own user name",
+     "m": "variabile"
+    },
+    {
+     "t": "one policy for all users",
+     "m": "policy unica"
+    },
+    {
+     "t": "when employees join or leave",
+     "m": "nessun aggiornamento"
+    }
+   ],
+   "req": "Una sola policy che limita ogni utente al suo prefisso.",
+   "why": "Policy di gruppo con ${aws:username}.",
+   "no": {
+    "0": "Una policy per utente va gestita a ogni ingresso.",
+    "2": "Una bucket policy con 500 ARN va aggiornata di continuo.",
+    "3": "500 access point sono 500 risorse da gestire."
+   },
+   "rule": "Per-user prefixes with one policy → IAM policy variable ${aws:username}.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "s3"
+   ],
+   "h": "6cd399c0",
+   "updated": "2026-12-12"
+  },
+  "q-0475": {
+   "simple": "Le **Cognito user pool** supportano l'**MFA** (SMS, email o TOTP da app di autenticazione), opzionale o obbligatoria. Si attiva nella user pool, senza costruire un servizio proprio.",
+   "kw": [
+    {
+     "t": "Amazon Cognito user pool",
+     "m": "utenti dell'app"
+    },
+    {
+     "t": "add a second sign-in factor",
+     "m": "MFA"
+    },
+    {
+     "t": "without building its own authentication service",
+     "m": "funzione gestita"
+    }
+   ],
+   "req": "Aggiungere un secondo fattore agli utenti dell'app.",
+   "why": "Attivare l'MFA nella user pool.",
+   "no": {
+    "1": "L'MFA di IAM vale per utenti IAM, non per gli utenti dell'app.",
+    "2": "Identity Center è per i dipendenti.",
+    "3": "Il rate limiting rallenta gli attacchi ma non aggiunge un fattore."
+   },
+   "rule": "Second factor for app users → enable MFA in the Cognito user pool.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "cognito"
+   ],
+   "h": "93b80377",
+   "updated": "2026-12-12"
+  },
+  "q-0498": {
+   "simple": "Le **declarative policy** di Organizations impongono una configurazione di base di un servizio in tutta l'organizzazione, anche per gli account futuri. Quella dei metadati EC2 rende obbligatorio IMDSv2.",
+   "kw": [
+    {
+     "t": "uses IMDSv2",
+     "m": "baseline EC2"
+    },
+    {
+     "t": "set this baseline once, centrally",
+     "m": "policy dichiarativa"
+    },
+    {
+     "t": "without writing condition keys",
+     "m": "niente SCP complesse"
+    }
+   ],
+   "req": "Imporre IMDSv2 a tutti i nuovi lanci in tutti gli account.",
+   "why": "Una declarative policy EC2 che richiede IMDSv2.",
+   "no": {
+    "1": "Una regola Config segnala, non impone.",
+    "2": "Una tag policy standardizza tag, non cambia IMDS.",
+    "3": "Trusted Advisor consiglia, non impone."
+   },
+   "rule": "Enforce a service configuration baseline across the organization → declarative policy (e.g. IMDSv2).",
+   "gl": [
+    "organizations",
+    "ec2"
+   ],
+   "h": "b54029ce",
+   "updated": "2026-12-12"
+  },
+  "q-0545": {
+   "simple": "**IAM Identity Center** usa l'identity provider esterno come fonte (SAML 2.0) e con **SCIM** sincronizza da solo utenti e gruppi: ingressi, uscite e cambi di gruppo arrivano in AWS automaticamente.",
+   "kw": [
+    {
+     "t": "external cloud identity provider",
+     "m": "SAML"
+    },
+    {
+     "t": "must appear in AWS automatically",
+     "m": "SCIM"
+    },
+    {
+     "t": "without anyone exporting users",
+     "m": "provisioning automatico"
+    }
+   ],
+   "req": "SSO con sincronizzazione automatica di utenti e gruppi.",
+   "why": "Identity Center con SAML 2.0 e provisioning SCIM.",
+   "no": {
+    "1": "Provider e ruoli in 40 account vanno mantenuti uno per uno.",
+    "2": "Import notturni in Simple AD creano un secondo archivio di identità.",
+    "3": "Utenti IAM sono credenziali a lungo termine da gestire."
+   },
+   "rule": "SSO with an external IdP and automatic user sync → IAM Identity Center + SAML + SCIM.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center"
+   ],
+   "h": "28226c31",
+   "updated": "2026-12-12"
+  },
+  "q-0548": {
+   "simple": "Un'azione è permessa solo se **ogni livello** dalla root all'account ha una SCP che la consente. Se la root permette solo EC2 e S3, Athena è negato sotto, qualunque cosa dica l'OU.",
+   "kw": [
+    {
+     "t": "allows only Amazon EC2 and Amazon S3",
+     "m": "SCP alla root"
+    },
+    {
+     "t": "allows Amazon EC2, Amazon S3 and Amazon Athena",
+     "m": "SCP dell'OU"
+    },
+    {
+     "t": "access denied errors when they use Athena",
+     "m": "negato dalla root"
+    }
+   ],
+   "req": "Capire perché Athena è negato nonostante la SCP dell'OU.",
+   "why": "Serve un Allow in una SCP a ogni livello del percorso, e la root non lo dà.",
+   "no": {
+    "1": "Le SCP non si sostituiscono per data.",
+    "2": "Servono anche policy IAM, ma non possono concedere ciò che una SCP nega.",
+    "3": "Athena non è un servizio globale e non c'entra il management account."
+   },
+   "rule": "SCP allow-lists apply at every level: an action needs an Allow from root down to the account.",
+   "gl": [
+    "organizations"
+   ],
+   "h": "07790bbc",
+   "updated": "2026-12-12"
+  },
+  "q-0579": {
+   "simple": "Con un **permissions boundary** i permessi effettivi sono l'**intersezione** tra policy d'identità e boundary. Solo ciò che entrambi consentono funziona: qui solo S3.",
+   "kw": [
+    {
+     "t": "permissions boundary",
+     "m": "intersezione"
+    },
+    {
+     "t": "allows all Amazon S3 and Amazon EC2 actions",
+     "m": "policy d'identità"
+    },
+    {
+     "t": "allows all Amazon S3 and Amazon CloudWatch actions",
+     "m": "boundary"
+    }
+   ],
+   "req": "Capire quali delle tre richieste riescono.",
+   "why": "Solo l'upload S3, consentito da entrambi.",
+   "no": {
+    "1": "CloudWatch è nel boundary ma non nella policy: negato.",
+    "2": "EC2 è nella policy ma fuori dal boundary: negato.",
+    "3": "Il boundary non aggiunge mai permessi."
+   },
+   "rule": "Effective permissions with a boundary = identity policy ∩ boundary.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "h": "f134494b",
+   "updated": "2026-12-12"
+  },
+  "q-0580": {
+   "simple": "Ogni **resource-based policy** deve dire **chi** riceve il permesso con l'elemento **Principal**. Senza, S3 rifiuta la bucket policy. Basta nominare l'account del partner.",
+   "kw": [
+    {
+     "t": "Effect Allow, Action s3:PutObject",
+     "m": "manca il chi"
+    },
+    {
+     "t": "rejects it with a policy error",
+     "m": "policy non valida"
+    },
+    {
+     "t": "limited to uploads by the partner",
+     "m": "solo PutObject"
+    }
+   ],
+   "req": "Correggere la bucket policy mantenendo solo gli upload del partner.",
+   "why": "Aggiungere un Principal con l'account del partner.",
+   "no": {
+    "1": "NotResource darebbe il permesso su tutto tranne questo bucket.",
+    "2": "s3:* è troppo ampio e manca ancora il Principal.",
+    "3": "PutObject vale sugli oggetti: serve il suffisso /*."
+   },
+   "rule": "Resource-based policies must have a Principal element.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "s3",
+    "iam"
+   ],
+   "h": "370b9e1f",
+   "updated": "2026-12-12"
+  },
+  "q-0587": {
+   "simple": "L'accesso tra account usa un **ruolo nell'account di destinazione**: la sua trust policy nomina l'account di sviluppo, e i ruoli dei developer devono poter fare **sts:AssumeRole** su quel ruolo.",
+   "kw": [
+    {
+     "t": "forbids IAM users and long-term access keys in production",
+     "m": "ruolo con credenziali temporanee"
+    },
+    {
+     "t": "read-only access to Amazon CloudWatch logs in the production account",
+     "m": "ruolo in produzione"
+    }
+   ],
+   "req": "Dare ai developer accesso in sola lettura alla produzione senza chiavi.",
+   "why": "Ruolo read-only in produzione che si fida di dev + sts:AssumeRole nella policy dei developer.",
+   "no": {
+    "0": "Utenti IAM con chiavi condivise violano la regola.",
+    "1": "Le identità di un account non hanno resource policy in un altro.",
+    "3": "La condivisione cross-Region non dà accesso a un altro account."
+   },
+   "rule": "Cross-account access → role in the target account (trust policy) + sts:AssumeRole in the caller's policy.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "cloudwatch"
+   ],
+   "h": "68b0c8cb",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
