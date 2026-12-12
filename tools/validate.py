@@ -36,6 +36,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kinds  # noqa: E402  (spec 024: kind/qual rules)
+import guide_check  # noqa: E402  (spec 026: exam guide tasks and coverage)
 
 ROOT = Path(__file__).resolve().parent.parent
 bank = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
@@ -46,10 +47,12 @@ cards = json.loads((ROOT / "public" / "cards.json").read_text(encoding="utf-8"))
 RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow Family", "App Runner", "CodeCommit", "Cloud9",
            # closed to new customers or discontinued (checked on AWS docs, 2026-12-05)
            "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock",
-           "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics"]
+           "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics",
+           # end of support on 2026-10-07 (docs.aws.amazon.com/proton/latest/userguide/proton-end-of-support.html), spec 026
+           "Proton"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual")
-OPTIONAL = ("origin",)  # provenance of adapted open content (spec 025)
+OPTIONAL = ("origin", "task")  # origin: provenance (spec 025); task: exam guide task statement (spec 026)
 ORIGINS = ("mit-saa-c03",)
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
@@ -246,6 +249,15 @@ if LEARN.exists():
 else:
     learn_info = ["learn.json: assente (lezioni e glossario disattivati)"]
 
+GUIDE = ROOT / "public" / "guide.json"
+guide_info = []
+if GUIDE.exists():
+    ge, gw, guide_info, _ = guide_check.check(json.loads(GUIDE.read_text(encoding="utf-8")), valid, valid_ref, valid_date)
+    errors += ge
+    warnings += gw
+else:
+    errors.append("guide.json: missing (spec 026)")
+
 numbers = [int(qid[2:]) for qid in seen_id]
 next_id = f"q-{max(numbers, default=0) + 1:04d}"
 print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in valid).items()))} · next id {next_id}")
@@ -262,7 +274,7 @@ if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems aver
           f"{sum(w >= 50 for w in words)}/{len(words)} with 50+ words")
 print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
       f"{correct_longest}/{len(valid)} ({share:.0%}, expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
-for line in learn_info:
+for line in learn_info + guide_info:
     print(line)
 for w in warnings:
     print("WARN ", w)

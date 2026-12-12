@@ -28,15 +28,15 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `"Proton"` to `RETIRED` in `tools/validate.py` with a comment citing the end of support on 2026-10-07 (research R4; data-model.md "Retired list")
-- [ ] T002 Create `public/guide.json` per data-model.md "Guide catalogue": `source` and `read` (Guide.source, Guide.read), the 14 `tasks` with official English titles from the English domain pages (Guide.tasks), the `concepts` of audit.md table 3 with the regexes of the audit script reviewed (Guide.concepts), and the full English in-scope list as `services` with `status` from research R4 and `why` for every exception: Data Pipeline, Snow Family, Application Discovery Service, VMware Cloud on AWS, Proton, AWS Auto Scaling scaling plans (Guide.services)
+- [X] T001 Add `"Proton"` to `RETIRED` in `tools/validate.py` with a comment citing the end of support on 2026-10-07 (research R4; data-model.md "Retired list")
+- [X] T002 Create `public/guide.json` per data-model.md "Guide catalogue": `source` and `read` (Guide.source, Guide.read), the 14 `tasks` with official English titles from the English domain pages (Guide.tasks), the `concepts` of audit.md table 3 with the regexes of the audit script reviewed (Guide.concepts), and the full English in-scope list as `services` with `status` from research R4 and `why` for every exception: Data Pipeline, Snow Family, Application Discovery Service, VMware Cloud on AWS, Proton, AWS Auto Scaling scaling plans (Guide.services)
 
 ---
 
 ## Phase 2: Foundational (blocking)
 
-- [ ] T003 In `tools/validate.py` load `public/guide.json` and check it against data-model.md "Guide catalogue" (14 tasks, Guide.tasks domain = first digit of id, unique concept ids, Guide.concepts task exists, regexes compile, Guide.services `why` required when `status` is `exception`); accept `task` as an OPTIONAL question field checked against data-model.md Question.task (exists in guide.json, same domain) when present
-- [ ] T004 In `tools/validate.py` print the coverage report of research R3 as information lines only (questions per task, concepts below `min`, `active` services with no correct answer), so it measures the starting point without warnings; record the starting numbers in `specs/026-exam-guide-coverage/audit.md` section "Misura di partenza"
+- [X] T003 In `tools/validate.py` load `public/guide.json` and check it against data-model.md "Guide catalogue" (14 tasks, Guide.tasks domain = first digit of id, unique concept ids, Guide.concepts task exists, regexes compile, Guide.services `why` required when `status` is `exception`); accept `task` as an OPTIONAL question field checked against data-model.md Question.task (exists in guide.json, same domain) when present
+- [X] T004 In `tools/validate.py` print the coverage report of research R3 as information lines only (questions per task, concepts below `min`, `active` services with no correct answer), so it measures the starting point without warnings; record the starting numbers in `specs/026-exam-guide-coverage/audit.md` section "Misura di partenza"
 
 **Checkpoint**: `validate.py` → OK, il report mostra i deficit di audit.md.
 

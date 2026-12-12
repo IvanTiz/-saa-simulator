@@ -16,7 +16,7 @@
 
 | Campo | Regole |
 |---|---|
-| `source`, `read` | URL della guida **inglese** e data di lettura (YYYY-MM-DD) |
+| `source`, `inscope`, `read` | URL della guida e della lista in scope, **inglesi** (mai `/it_it/`), e data di lettura (YYYY-MM-DD) |
 | `tasks[]` | esattamente 14: `id` `^[1-4]\.[1-5]$`, `domain` = prima cifra di `id`, `title` inglese ufficiale |
 | `concepts[]` | `id` slug unico; `task` esistente; `name` (EN); `re` regex valida, cercata senza distinguere maiuscole e minuscole su domanda + risposta giusta; `min` ≥ 1 (default 3) |
 | `services[]` | `name` dalla lista in scope inglese; `re` regex valida (case-sensitive, per sigle come `KMS`); `cat` categoria della guida; `status` `active` o `exception`; `why` obbligatorio se `exception` |

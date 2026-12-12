@@ -103,3 +103,12 @@ La guida ora elenca **Amazon Quick** (ex QuickSight) e **Amazon SageMaker AI**. 
 | Migration and Transfer | – | AWS Application Discovery Service |
 
 Decisione: si usa sempre la versione inglese.
+
+## 7. Misura di partenza (report di `validate.py`, 12/12/2026)
+
+Con i criteri di `public/guide.json` (domanda + risposta giusta, rivisti rispetto allo script dell'audit):
+
+- concetti alla soglia: **9/29**; sotto soglia: shared-responsibility 0/3, sts-cross-account 2/3, permissions-boundary 2/3, abac 1/3, sql-injection 2/3, cert-renewal 2/3, dr-pilot-light 1/3, dr-warm-standby 2/3, dr-multi-site 1/3, x-ray 1/3, lambda-memory 2/3, aws-batch 1/3, heterogeneous-migration 2/3, dax 2/3, requester-pays 1/3, consolidated-billing 1/3, storage-auto-scaling 0/3, hibernation 2/3, gwlb 1/3, nat-instance-vs-gateway 1/3;
+- servizi in scope attivi usati da una risposta giusta: **106/112**; mai: Amazon EKS Distro, Amazon Polly, Amazon Translate, AWS CLI, AWS Health Dashboard, Amazon Managed Grafana;
+- eccezioni (6): Data Pipeline, Snow Family, Application Discovery Service, VMware Cloud on AWS, Proton, AWS Auto Scaling (scaling plans);
+- domande con task: 0/724.
