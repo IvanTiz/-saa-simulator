@@ -128,3 +128,9 @@ Con i criteri di `public/guide.json` (domanda + risposta giusta, rivisti rispett
 - servizi in scope attivi usati da una risposta giusta: **112/112** (erano 106/112); Amazon EKS Distro scritto (q-0964), non serve l'eccezione;
 - originalità: 0 casi su 40; `check_refs.py` OK (692 URL); giusta più lunga nel 28% delle domande;
 - criteri rivisti in `guide.json`: `storage-auto-scaling` (anche "grows automatically"); servizio CUR (anche "Data Exports").
+
+## 9. Task statement su ogni domanda (User Story 2)
+
+Proposta con `tools/classify.py --tasks` (regole di `tools/tasks.py`: task predefinito per dominio × argomento + parole chiave della guida), poi revisione a mano: 88 casi incerti o senza predefinito letti uno per uno (23 corretti), più un controllo delle domande in 2.2 senza parole di disponibilità (20 spostate in 2.1) e in 1.2 senza parole di rete (10 spostate in 1.1/1.3). Sulle 40 domande nuove, assegnate a mano, le regole concordano in 34 casi su 40.
+
+Distribuzione: 1.1 55 · 1.2 89 · 1.3 84 · 2.1 75 · 2.2 121 · 3.1 36 · 3.2 49 · 3.3 27 · 3.4 44 · 3.5 31 · 4.1 52 · 4.2 59 · 4.3 24 · 4.4 18. Ogni task ≥ 15 domande. Da ora `task` è obbligatorio e le soglie di copertura sono avvisi di `validate.py`.

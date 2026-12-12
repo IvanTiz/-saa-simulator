@@ -65,10 +65,10 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: una domanda senza `task` o con un task di un altro dominio fa fallire `validate.py`; il report elenca i 14 task con il loro numero di domande.
 
-- [ ] T011 [P] [US2] Create `tools/tasks.py` with the default task per (domain, topic) and the keyword overrides of research R2, plus `propose_task(q)` and `task_signals(q)`
-- [ ] T012 [US2] Add `--tasks` to `tools/classify.py`: propose `task` for questions without it using `tools/tasks.py`, write them to `public/bank.json`, and list the uncertain ones (overrides in conflict with the default) for manual review
-- [ ] T013 [US2] Run the proposal on all existing questions (q-0001 … q-0924), review the uncertain list by hand and correct `task` in `public/bank.json`; `python3 tools/compare_bank.py main` → OK (data-model.md Question.task)
-- [ ] T014 [US2] Make `task` REQUIRED in `tools/validate.py` (data-model.md Question.task) and turn the coverage report of T004 into warnings: task with fewer than 15 questions, concept below `min`, `active` service without a correct answer (research R3); `validate.py` → OK without WARN
+- [X] T011 [P] [US2] Create `tools/tasks.py` with the default task per (domain, topic) and the keyword overrides of research R2, plus `propose_task(q)` and `task_signals(q)`
+- [X] T012 [US2] Add `--tasks` to `tools/classify.py`: propose `task` for questions without it using `tools/tasks.py`, write them to `public/bank.json`, and list the uncertain ones (overrides in conflict with the default) for manual review
+- [X] T013 [US2] Run the proposal on all existing questions (q-0001 … q-0924), review the uncertain list by hand and correct `task` in `public/bank.json`; `python3 tools/compare_bank.py main` → OK (data-model.md Question.task)
+- [X] T014 [US2] Make `task` REQUIRED in `tools/validate.py` (data-model.md Question.task) and turn the coverage report of T004 into warnings: task with fewer than 15 questions, concept below `min`, `active` service without a correct answer (research R3); `validate.py` → OK without WARN
 
 **Checkpoint**: tutte le domande hanno il task; copertura misurata a ogni validazione.
 

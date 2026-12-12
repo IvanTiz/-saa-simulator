@@ -7,6 +7,8 @@ Usage:
                                          (never touches updated, ids, answers or text) and list
                                          the uncertain questions to review by hand
   python3 tools/classify.py --uncertain  list questions with more than one structural signal
+  python3 tools/classify.py --tasks      fill missing exam guide task statements with the rules of
+                                         tools/tasks.py (spec 026) and list the uncertain proposals
 """
 import json
 import sys
@@ -15,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kinds  # noqa: E402
+import tasks  # noqa: E402
 
 BANK = Path(__file__).resolve().parent.parent / "public" / "bank.json"
 
@@ -31,6 +34,19 @@ def main(args):
                 q["kind"] = kinds.propose_kind(q, q["qual"])
         BANK.write_text(json.dumps(bank, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"proposed kind/qual for {n} question(s)")
+    if "--tasks" in args:
+        n = 0
+        for q in bank:
+            if "task" not in q:
+                q["task"] = tasks.propose_task(q)
+                n += 1
+                if tasks.uncertain(q):
+                    s, default = tasks.scores(q)
+                    print(f"uncertain {q['id']} [D{q['domain']} {q['topic']}] {q['task']} (default {default}, scores {s})")
+        BANK.write_text(json.dumps(bank, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"proposed task for {n} question(s)")
+        c = Counter(q.get("task", "missing") for q in bank)
+        print("task: " + " · ".join(f"{k} {v}" for k, v in sorted(c.items())))
     if "--propose" in args or "--uncertain" in args:
         for q in bank:
             if kinds.uncertain(q):
