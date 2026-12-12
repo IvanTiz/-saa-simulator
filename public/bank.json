@@ -16352,5 +16352,294 @@
   "kind": "qualifier",
   "qual": "cost",
   "origin": "mit-saa-c03"
+ },
+ {
+  "id": "q-0925",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company protects a critical order system with a pilot light strategy in a second AWS Region. The production Region runs an Auto Scaling group of 20 EC2 instances behind an ALB and an Amazon RDS for PostgreSQL database. An auditor asks which resources must already exist in the recovery Region before any disaster happens. Which resources match a pilot light design? (Choose two.)",
+  "options": [
+   "A cross-Region read replica that continuously receives the production data",
+   "A CloudFormation template and current AMIs for the app tier, with no instances running",
+   "A scaled-down Auto Scaling group that already serves a small share of live traffic",
+   "A full-size copy of the app tier that receives half of the traffic through Amazon Route 53",
+   "Only daily database snapshots copied to the Region, with no database running there"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "In a pilot light design the data layer is always on in the recovery Region (here a cross-Region read replica kept up to date), while the application servers are defined and ready (templates, current AMIs) but switched off until failover. A scaled-down copy that already serves traffic is warm standby. A full copy that serves half of the traffic is multi-site active/active. Snapshots alone with no running database are backup and restore.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0926",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company uses a pilot light strategy for its web application in a second AWS Region. In the last failover test, launching and scaling the application tier took almost 3 hours. The business now requires an RTO of 15 minutes and an RPO of seconds. Running two full production copies at all times is too expensive. Which disaster recovery strategy meets the new targets MOST cost-effectively?",
+  "options": [
+   "Warm standby with a scaled-down copy that scales out when failover starts",
+   "Keep the pilot light and pre-bake larger AMIs so that new instances boot faster",
+   "Multi-site active/active with full capacity running in both Regions",
+   "Backup and restore with AWS Backup copies sent to the second Region"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Warm standby keeps a scaled-down but fully functional copy running in the recovery Region, so failover only needs a scale-out and a DNS change, which fits a 15-minute RTO; continuous data replication keeps the RPO in seconds. Faster AMIs do not remove the time to provision and scale a whole tier. Active/active meets the targets but doubles the running cost, which the company rejected. Backup and restore has the longest RTO and an RPO equal to the backup interval.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "cost",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0927",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A trading platform serves customers in the United States and Europe from two AWS Regions. The business cannot accept even a few minutes of downtime if a Region fails, and almost no data loss. During normal operation both Regions must serve their local users to keep latency low. Cost is a lower priority than these targets. Which disaster recovery strategy meets these requirements?",
+  "options": [
+   "Multi-site active/active with the workload serving users in both Regions",
+   "Warm standby with a scaled-down copy of the platform in the European Region",
+   "Pilot light with a replicated database and the application tier switched off",
+   "Backup and restore with hourly cross-Region copies of every database"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Multi-site active/active runs the full workload in both Regions at the same time, so each Region serves its local users and a Regional failure only shifts traffic, with an RTO near zero and an RPO close to zero. Warm standby and pilot light keep the second Region passive, so it does not serve local users and failover takes minutes or longer. Backup and restore has an RPO of up to an hour and an RTO of hours.",
+  "refs": [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0928",
+  "domain": 2,
+  "topic": "edge",
+  "question": "A company runs the same web application in an active-active configuration in two AWS Regions. Each Region has an Application Load Balancer, and Amazon Route 53 sends each user to the Region with the lowest latency. When the application in one Region fails, Route 53 must stop sending users there automatically. Which Route 53 configuration keeps the application highly available?",
+  "options": [
+   "Latency alias records to both ALBs with Evaluate Target Health set to Yes",
+   "A failover routing policy with one ALB as primary and one as secondary",
+   "A simple routing policy that returns both ALB DNS names in one record",
+   "Latency alias records to both ALBs with a TTL of 0 seconds and no health checks"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "For an active-active failover configuration, Route 53 uses a routing policy other than failover with health checking; for alias records to an ALB, Evaluate Target Health makes Route 53 check the health of the load balancer and stop returning the unhealthy Region. A failover routing policy is active-passive: only the primary serves traffic. A simple routing policy cannot use health checks. A low TTL without health checks still returns the failed Region.",
+  "refs": [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html",
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0929",
+  "domain": 2,
+  "topic": "mon",
+  "question": "An e-commerce checkout runs as eight microservices on Amazon ECS behind an Application Load Balancer. About 2% of checkout requests fail with HTTP 500 errors, but every service reports only a few errors of its own. The team must find which downstream call fails first and see how the services depend on each other. What should a solutions architect recommend?",
+  "options": [
+   "Instrument the services to send traces to AWS X-Ray and use the trace map",
+   "Turn on CloudWatch Container Insights and compare CPU use of each service",
+   "Enable VPC Flow Logs on the task subnets and search for rejected traffic",
+   "Create CloudTrail data events and look for failed API calls in the account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS X-Ray follows each request across services and shows a trace map in which every node reports its own errors and faults, so the team sees which downstream call fails first and the dependencies between services. Container Insights gives resource metrics per container, not the path of a request. Flow Logs show accepted or rejected IP traffic, not HTTP errors between services. CloudTrail records AWS API calls, not calls between the team's own microservices.",
+  "refs": [
+   "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+   "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0930",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A serverless API uses Amazon API Gateway and AWS Lambda functions that call Amazon DynamoDB. Users report that some requests are slow, but nobody can tell whether the time is spent in API Gateway, in the function code, or in DynamoDB. The team wants per-request timings for each component without writing a logging framework. Which approach meets this need with the LEAST operational overhead?",
+  "options": [
+   "Enable X-Ray tracing on the API stage and active tracing on the functions",
+   "Log a request ID and timestamps in every function and query them in Logs Insights",
+   "Create CloudWatch Synthetics canaries that call the API every minute",
+   "Turn on CloudWatch Lambda Insights to collect duration metrics per function"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "API Gateway can send traces to AWS X-Ray when tracing is enabled on the stage, and Lambda records a trace segment for each invocation when active tracing is on, with subsegments for AWS SDK calls such as DynamoDB. Together they show the time spent in each component for every request with two settings. Custom request-ID logging works but is the logging framework the team wants to avoid. Canaries detect slowness from outside but do not split the time. Lambda Insights shows function metrics, not the path of a request.",
+  "refs": [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0931",
+  "domain": 2,
+  "topic": "data",
+  "question": "A news website publishes about 400 articles each day. The company wants an audio version of every article so that readers can listen on their phones. The audio must sound natural, be stored in Amazon S3, and be created automatically when an article is published. The team has no machine learning experience. Which service should produce the audio with the LEAST operational overhead?",
+  "options": [
+   "Amazon Polly, called from a Lambda function when an article is published",
+   "Amazon Transcribe, called from a Lambda function when an article is published",
+   "A text-to-speech model trained and hosted on Amazon SageMaker AI endpoints",
+   "Amazon Lex, with one bot intent that reads each new article aloud"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Polly is a managed text-to-speech service with natural voices; an asynchronous synthesis task can write the audio file directly to an S3 bucket, so a Lambda function can call it on each new article without any ML work. Amazon Transcribe does the opposite (speech to text). Training and hosting a model in SageMaker AI needs ML skills and ongoing management. Amazon Lex builds conversational bots, not audio files of long texts.",
+  "refs": [
+   "https://docs.aws.amazon.com/polly/latest/dg/what-is.html",
+   "https://docs.aws.amazon.com/polly/latest/dg/asynchronous.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.1"
+ },
+ {
+  "id": "q-0932",
+  "domain": 2,
+  "topic": "data",
+  "question": "A software company receives support tickets in 12 languages. Its support agents read only English. Every ticket must be shown to the agents in English, and tickets with a negative tone must move to the top of the queue. The company wants managed services and no custom machine learning models. Which combination of services meets these requirements with the LEAST operational overhead? (Choose two.)",
+  "options": [
+   "Amazon Translate to turn each ticket into English text",
+   "Amazon Comprehend to detect the sentiment of each ticket",
+   "Amazon Textract to read the text of each ticket",
+   "Amazon Transcribe to convert each ticket into English",
+   "Amazon Rekognition to classify the tone and mood of each ticket"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Amazon Translate is a managed machine translation service, so every ticket can be shown in English. Amazon Comprehend detects sentiment (positive, negative, neutral, mixed) in text, which lets the system move negative tickets up. Textract extracts text from scanned documents and images, but the tickets are already text. Transcribe converts speech to text, not one language to another. Rekognition analyzes images and videos, not the tone of text.",
+  "refs": [
+   "https://docs.aws.amazon.com/translate/latest/dg/what-is.html",
+   "https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.1"
+ },
+ {
+  "id": "q-0933",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A company runs hundreds of EC2 instances and several RDS DB instances. Last month AWS scheduled an instance retirement, and the team noticed it only after the instance stopped. The team must be told automatically about AWS scheduled changes and service events that affect its own resources, and must start a runbook that moves the affected workload. Which solution meets these requirements?",
+  "options": [
+   "An EventBridge rule on AWS Health events that starts the runbook automation",
+   "A CloudWatch alarm on StatusCheckFailed for each instance that notifies the team",
+   "An AWS Config rule that checks the instance state and notifies through SNS",
+   "A weekly AWS Trusted Advisor report that is emailed to the operations team"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Health reports account-specific events, including scheduled changes such as instance retirement, and delivers them to Amazon EventBridge, where a rule can start an automation such as a Systems Manager runbook or a Lambda function. A status check alarm fires only after the instance is already impaired. AWS Config records configuration changes, not AWS scheduled events. A weekly Trusted Advisor report is not real-time and does not cover scheduled maintenance events.",
+  "refs": [
+   "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html",
+   "https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0934",
+  "domain": 2,
+  "topic": "mon",
+  "question": "A platform team runs 30 Amazon EKS clusters. Container metrics are stored in Amazon Managed Service for Prometheus, and the load balancer and database metrics are in Amazon CloudWatch. Operators want shared dashboards and alerts that combine both sources, with sign-in through AWS IAM Identity Center. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "An Amazon Managed Grafana workspace with both data sources added",
+   "Open source Grafana on EC2 instances in an Auto Scaling group",
+   "Amazon Quick dashboards built on Athena queries of exported metrics",
+   "OpenSearch Dashboards on an OpenSearch domain loaded with the metrics"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Amazon Managed Grafana is a fully managed Grafana service: AWS runs and scales the workspace, it can query Amazon Managed Service for Prometheus and CloudWatch as data sources, and users can sign in with IAM Identity Center. Self-managed Grafana on EC2 works but the team must patch, scale and secure it. Amazon Quick is a BI tool that would need metric exports and is not an operational alerting dashboard. Loading metrics into OpenSearch adds a pipeline and a cluster to run.",
+  "refs": [
+   "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html",
+   "https://docs.aws.amazon.com/grafana/latest/userguide/AMP-adding-AWS-config.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0935",
+  "domain": 2,
+  "topic": "dr",
+  "question": "A company keeps a warm standby of its application in us-west-2, with an Auto Scaling group of 4 instances. Production in us-east-1 runs 120 large instances. During a failover test, the standby group could not grow past 30 instances, and the activity history shows launch failures for exceeding the vCPU limit. What should a solutions architect do before the next test?",
+  "options": [
+   "Request an increase of the EC2 vCPU quota in us-west-2 to cover production size",
+   "Raise the maximum capacity of the Auto Scaling group in us-west-2 to 120",
+   "Copy the latest AMI to us-west-2 again and update the launch template",
+   "Switch the standby group to Spot Instances so that the vCPU limit no longer applies"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Service quotas are set per AWS Region, so a recovery Region often has lower limits than production. The launch failures name the vCPU limit, which is a Service Quotas value; requesting the increase in us-west-2 in advance lets the group scale to full size during failover. A larger maximum capacity still hits the quota. The AMI is not the cause of the failures. Spot Instances have their own vCPU quotas and can also be interrupted, so they do not remove the limit.",
+  "refs": [
+   "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html",
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "2.2"
+ },
+ {
+  "id": "q-0936",
+  "domain": 2,
+  "topic": "elb",
+  "question": "A web application runs in an Auto Scaling group across three Availability Zones behind an Application Load Balancer, with an RDS Multi-AZ database. A single EC2 instance in one AZ runs a stateless worker that reads jobs from an SQS queue. If that AZ fails, no jobs are processed. Which change removes this single point of failure and keeps the worker highly available at the lowest cost?",
+  "options": [
+   "Put the worker in an Auto Scaling group across three AZs with a minimum and maximum of 1",
+   "Move the worker to a larger instance type with more vCPUs in the same AZ",
+   "Run a second worker in another AZ only after a CloudWatch alarm reports that the AZ is down",
+   "Take hourly EBS snapshots of the worker so it can be restored in another AZ"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "An Auto Scaling group that spans three AZs with a minimum and maximum of 1 always keeps one worker running: if the instance or its AZ fails, the group launches a replacement in a healthy AZ, and the SQS queue keeps the jobs until it starts. A larger instance is vertical scaling and still lives in one AZ. Waiting for an alarm and launching by hand adds delay and manual steps. Snapshots of a stateless worker do not provide automatic recovery.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "available",
+  "task": "2.2"
  }
 ]

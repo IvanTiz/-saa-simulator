@@ -8989,6 +8989,398 @@
     "ram",
     "transit-gateway"
    ]
+  },
+  "q-0925": {
+   "simple": "Il **pilot light** è come la fiammella della caldaia: resta accesa solo la parte che non si può riaccendere in fretta, cioè i **dati** replicati di continuo. Il resto (server applicativi) è pronto sulla carta, con template e AMI aggiornate, ma spento fino al disastro.",
+   "kw": [
+    {
+     "t": "pilot light",
+     "m": "dati sempre accesi, app spenta"
+    },
+    {
+     "t": "must already exist in the recovery Region",
+     "m": "cosa c'è prima del disastro"
+    },
+    {
+     "t": "Auto Scaling group of 20 EC2 instances",
+     "m": "app tier da ricreare al failover"
+    }
+   ],
+   "req": "Riconoscere quali risorse esistono già nella Region di ripristino in un pilot light.",
+   "why": "Replica del database sempre attiva + app tier pronto (template e AMI) ma spento: è la definizione di pilot light.",
+   "no": {
+    "2": "Un gruppo ridotto che serve già traffico è **warm standby**: confonde la fiammella con un motore al minimo.",
+    "3": "Una copia completa con metà del traffico è **multi-site active/active**, la strategia più costosa.",
+    "4": "Solo snapshot senza database acceso è **backup and restore**: RPO e RTO più lunghi."
+   },
+   "rule": "Pilot light = data replicated and always on, application tier ready but switched off until failover.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "rds",
+    "cloudformation"
+   ],
+   "updated": "2026-12-12",
+   "h": "87916636"
+  },
+  "q-0926": {
+   "simple": "Dal **pilot light** al **warm standby**: invece di accendere da zero il motore al momento del guasto, lo si tiene già acceso **al minimo**. Al disastro basta dare gas (scale out) e spostare il DNS: minuti invece di ore.",
+   "kw": [
+    {
+     "t": "RTO of 15 minutes",
+     "m": "serve qualcosa di già acceso"
+    },
+    {
+     "t": "almost 3 hours",
+     "m": "il pilot light è troppo lento"
+    },
+    {
+     "t": "two full production copies",
+     "m": "active/active escluso per costo"
+    }
+   ],
+   "req": "Scendere a un RTO di 15 minuti spendendo il meno possibile (MOST cost-effectively).",
+   "why": "Il warm standby ha già una copia funzionante ridotta: al failover si scala, non si costruisce.",
+   "no": {
+    "1": "AMI più grandi non eliminano il tempo per creare e scalare tutto il tier: confonde **avvio dell'istanza** con **ripristino del servizio**.",
+    "2": "Active/active rispetta i tempi ma costa due produzioni complete: il testo lo esclude.",
+    "3": "Backup and restore è la strategia più lenta: RTO di ore, RPO pari all'intervallo dei backup."
+   },
+   "rule": "RTO of minutes at lower cost than active/active → warm standby (scaled-down copy, scale out on failover).",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup"
+   ],
+   "updated": "2026-12-12",
+   "h": "0c2f60f5"
+  },
+  "q-0927": {
+   "simple": "**Multi-site active/active** = due negozi aperti contemporaneamente in due città: se uno chiude, i clienti vanno nell'altro che è già aperto e già pieno di merce. È la strategia più cara, ma l'unica con RTO e RPO vicini a zero e traffico servito da entrambe le Region.",
+   "kw": [
+    {
+     "t": "even a few minutes of downtime",
+     "m": "RTO vicino a zero"
+    },
+    {
+     "t": "both Regions must serve their local users",
+     "m": "attivo in entrambe"
+    },
+    {
+     "t": "Cost is a lower priority",
+     "m": "si accetta la strategia più cara"
+    }
+   ],
+   "req": "Zero minuti di fermo, quasi zero perdita di dati, entrambe le Region attive.",
+   "why": "Solo active/active serve utenti da entrambe le Region e non deve attivare nulla al guasto.",
+   "no": {
+    "1": "Il warm standby è passivo e il failover richiede minuti: confonde **pronto** con **attivo**.",
+    "2": "Il pilot light deve ancora avviare il tier applicativo: ore, non secondi.",
+    "3": "Backup orari significano fino a un'ora di dati persi e ore di ripristino."
+   },
+   "rule": "Near-zero RTO/RPO and both Regions serving users → multi-site active/active.",
+   "cmp": [
+    "k-004"
+   ],
+   "updated": "2026-12-12",
+   "h": "3478c6a1"
+  },
+  "q-0928": {
+   "simple": "In **active-active** entrambe le Region lavorano sempre; Route 53 deve solo smettere di indicare quella rotta. Lo fa se sa che è rotta: per un alias verso un ALB basta attivare **Evaluate Target Health**, che usa la salute dell'ALB come health check.",
+   "kw": [
+    {
+     "t": "active-active configuration",
+     "m": "non usare la failover policy"
+    },
+    {
+     "t": "lowest latency",
+     "m": "latency routing"
+    },
+    {
+     "t": "stop sending users there automatically",
+     "m": "serve un controllo di salute"
+    }
+   ],
+   "req": "Togliere automaticamente dalla risposta DNS la Region guasta mantenendo il latency routing.",
+   "why": "Latency alias records con Evaluate Target Health: Route 53 risponde solo con gli ALB sani.",
+   "no": {
+    "1": "La failover policy è **active-passive**: confonde i due modelli di failover di Route 53.",
+    "2": "Il simple routing non supporta health check: restituisce anche la Region guasta.",
+    "3": "Il TTL basso accelera il cambio ma senza health check Route 53 non sa che la Region è guasta."
+   },
+   "rule": "Route 53 active-active failover → any non-failover policy + health checks (Evaluate Target Health for alias records).",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "updated": "2026-12-12",
+   "h": "b637ba72"
+  },
+  "q-0929": {
+   "simple": "Quando un errore attraversa 8 servizi, i log di ognuno vedono solo un pezzo. **X-Ray** mette un'etichetta alla richiesta e la segue ovunque: la **trace map** colora in rosso il nodo che fallisce per primo e mostra chi chiama chi.",
+   "kw": [
+    {
+     "t": "eight microservices",
+     "m": "sistema distribuito"
+    },
+    {
+     "t": "which downstream call fails first",
+     "m": "serve la traccia della richiesta"
+    },
+    {
+     "t": "how the services depend on each other",
+     "m": "mappa delle dipendenze"
+    }
+   ],
+   "req": "Trovare il primo servizio che fallisce e vedere le dipendenze tra servizi.",
+   "why": "X-Ray traccia la richiesta tra i servizi e la trace map mostra errori e fault per nodo.",
+   "no": {
+    "1": "Container Insights misura CPU e memoria: confonde **risorse** con **percorso della richiesta**.",
+    "2": "I Flow Logs registrano il traffico IP, non gli errori HTTP tra servizi.",
+    "3": "CloudTrail registra le API di AWS, non le chiamate tra i propri microservizi."
+   },
+   "rule": "Errors or latency across microservices, need the request path and dependencies → AWS X-Ray traces and trace map.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "x-ray",
+    "ecs"
+   ],
+   "updated": "2026-12-12",
+   "h": "f9c86ea4"
+  },
+  "q-0930": {
+   "simple": "Per sapere dove si perde tempo in una catena API Gateway → Lambda → DynamoDB basta accendere due interruttori: **X-Ray tracing** sullo stage dell'API e **active tracing** sulle funzioni. X-Ray mostra poi, richiesta per richiesta, quanto dura ogni pezzo.",
+   "kw": [
+    {
+     "t": "per-request timings for each component",
+     "m": "tracing distribuito"
+    },
+    {
+     "t": "without writing a logging framework",
+     "m": "niente codice custom"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "basta una configurazione"
+    }
+   ],
+   "req": "Tempi per componente di ogni richiesta con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Due impostazioni (tracing sullo stage e active tracing su Lambda) danno le tracce X-Ray end to end.",
+   "no": {
+    "1": "Funziona ma è proprio il framework di log che il team non vuole scrivere: più lavoro.",
+    "2": "I canary misurano dall'esterno: dicono **che** è lento, non **dove**.",
+    "3": "Lambda Insights dà metriche della funzione: confonde **metrica** con **traccia della richiesta**."
+   },
+   "rule": "Per-request latency breakdown in API Gateway + Lambda → enable X-Ray tracing on the stage and active tracing on Lambda.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "x-ray",
+    "lambda",
+    "api-gateway"
+   ],
+   "updated": "2026-12-12",
+   "h": "c381a0dc"
+  },
+  "q-0931": {
+   "simple": "**Polly** legge ad alta voce: testo dentro, audio fuori. **Transcribe** fa il contrario: ascolta e scrive. Per articoli lunghi Polly ha i task asincroni che salvano direttamente il file audio in S3.",
+   "kw": [
+    {
+     "t": "audio version of every article",
+     "m": "testo → voce"
+    },
+    {
+     "t": "sound natural",
+     "m": "voci neurali di Polly"
+    },
+    {
+     "t": "no machine learning experience",
+     "m": "servizio AI gestito"
+    }
+   ],
+   "req": "Trasformare testo in audio automaticamente con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Amazon Polly è text-to-speech gestito e può scrivere l'audio in S3 con un task asincrono.",
+   "no": {
+    "1": "Transcribe è **speech-to-text**: la direzione opposta.",
+    "2": "Un modello su SageMaker AI richiede competenze ML e gestione: tanto lavoro.",
+    "3": "Lex costruisce chatbot conversazionali, non file audio di articoli."
+   },
+   "rule": "Text to lifelike speech → Amazon Polly; speech to text → Amazon Transcribe.",
+   "gl": [
+    "lambda",
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "e97ee691"
+  },
+  "q-0932": {
+   "simple": "Due servizi AI gestiti, ognuno con un mestiere: **Translate** traduce testo da una lingua all'altra, **Comprehend** legge il testo e capisce il tono (sentiment). Nessun modello da addestrare.",
+   "kw": [
+    {
+     "t": "12 languages",
+     "m": "serve traduzione"
+    },
+    {
+     "t": "negative tone",
+     "m": "sentiment analysis"
+    },
+    {
+     "t": "no custom machine learning models",
+     "m": "servizi AI gestiti"
+    }
+   ],
+   "req": "Tradurre in inglese e riconoscere il tono negativo con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Translate per la lingua, Comprehend per il sentiment: entrambi gestiti, via API.",
+   "no": {
+    "2": "Textract estrae testo da scansioni e immagini, ma i ticket sono già testo.",
+    "3": "Transcribe converte **voce** in testo, non una lingua in un'altra.",
+    "4": "Rekognition analizza immagini e video, non il tono di un testo."
+   },
+   "rule": "Translate text → Amazon Translate; sentiment, entities, key phrases in text → Amazon Comprehend.",
+   "updated": "2026-12-12",
+   "h": "9193e479"
+  },
+  "q-0933": {
+   "simple": "**AWS Health** è il bollettino di AWS su di **te**: manutenzioni programmate, ritiro di istanze, problemi di servizio che toccano le tue risorse. Si vede nell'**AWS Health Dashboard** e ogni evento arriva anche in **EventBridge**, dove può avviare un runbook.",
+   "kw": [
+    {
+     "t": "instance retirement",
+     "m": "evento programmato di AWS Health"
+    },
+    {
+     "t": "scheduled changes and service events",
+     "m": "AWS Health"
+    },
+    {
+     "t": "start a runbook",
+     "m": "regola EventBridge"
+    }
+   ],
+   "req": "Sapere in anticipo degli eventi AWS sulle proprie risorse e reagire in automatico.",
+   "why": "AWS Health invia gli eventi a EventBridge, che avvia il runbook.",
+   "no": {
+    "1": "L'allarme sullo status check scatta **dopo** il guasto: confonde **preavviso** con **sintomo**.",
+    "2": "AWS Config registra la configurazione, non gli eventi programmati da AWS.",
+    "3": "Un report settimanale non è tempestivo e non copre le manutenzioni programmate."
+   },
+   "rule": "Scheduled AWS maintenance or service events on your resources → AWS Health events + EventBridge rule.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "eventbridge",
+    "systems-manager"
+   ],
+   "updated": "2026-12-12",
+   "h": "2c1c6824"
+  },
+  "q-0934": {
+   "simple": "**Managed Grafana** è Grafana senza server da gestire: AWS lo fa girare, tu colleghi le fonti (Prometheus gestito, CloudWatch) e gli utenti entrano con IAM Identity Center. Grafana per metriche operative; Amazon Quick per BI e report di business.",
+   "kw": [
+    {
+     "t": "Amazon Managed Service for Prometheus",
+     "m": "fonte Prometheus"
+    },
+    {
+     "t": "combine both sources",
+     "m": "dashboard multi-fonte: Grafana"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Dashboard e allarmi su Prometheus e CloudWatch insieme, con il MINIMO lavoro operativo (LEAST operational overhead).",
+   "why": "Managed Grafana legge entrambe le fonti, supporta IAM Identity Center e non ha server da gestire.",
+   "no": {
+    "1": "Grafana su EC2 funziona ma va aggiornato, scalato e protetto: più lavoro.",
+    "2": "Amazon Quick è BI: confonde **report di business** con **monitoraggio operativo**.",
+    "3": "Caricare metriche in OpenSearch aggiunge una pipeline e un cluster da gestire."
+   },
+   "rule": "Managed dashboards over Prometheus, CloudWatch and other sources → Amazon Managed Grafana.",
+   "cmp": [
+    "k-001"
+   ],
+   "gl": [
+    "eks",
+    "cloudwatch"
+   ],
+   "updated": "2026-12-12",
+   "h": "b46e5c79"
+  },
+  "q-0935": {
+   "simple": "Le **service quotas** valgono **per Region**: in us-east-1 puoi avere un limite alto e in us-west-2 quello di default. Una Region di DR che deve diventare produzione ha bisogno degli stessi limiti, da chiedere **prima** del disastro.",
+   "kw": [
+    {
+     "t": "warm standby",
+     "m": "Region di DR che deve scalare"
+    },
+    {
+     "t": "exceeding the vCPU limit",
+     "m": "quota di servizio"
+    },
+    {
+     "t": "before the next test",
+     "m": "preparazione, non reazione"
+    }
+   ],
+   "req": "Capire perché il gruppo di standby non scala e correggerlo prima del prossimo test.",
+   "why": "Il limite di vCPU è una quota per Region: va aumentato in us-west-2 alla taglia di produzione.",
+   "no": {
+    "1": "Il massimo del gruppo è solo un tetto interno: confonde **limite dell'ASG** con **quota dell'account**.",
+    "2": "L'AMI non c'entra: gli errori citano il limite di vCPU.",
+    "3": "Anche le Spot hanno quote di vCPU e in più possono essere interrotte."
+   },
+   "rule": "DR Region cannot scale to production size → raise Service Quotas in the recovery Region in advance.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "updated": "2026-12-12",
+   "h": "5def81c3"
+  },
+  "q-0936": {
+   "simple": "Un **single point of failure** è un pezzo unico che, se cade, ferma tutto. Per un worker **stateless** basta un Auto Scaling group su più AZ con **min = max = 1**: c'è sempre un'istanza sola (costo minimo), ma se muore o cade la sua AZ ne nasce un'altra altrove.",
+   "kw": [
+    {
+     "t": "single EC2 instance in one AZ",
+     "m": "single point of failure"
+    },
+    {
+     "t": "stateless worker",
+     "m": "si può ricreare ovunque"
+    },
+    {
+     "t": "highly available at the lowest cost",
+     "m": "una sola istanza, ma autoriparante"
+    }
+   ],
+   "req": "Togliere il single point of failure restando a costo minimo (highly available, lowest cost).",
+   "why": "ASG su tre AZ con min e max 1: sostituzione automatica in un'AZ sana, la coda SQS conserva i job.",
+   "no": {
+    "1": "Un'istanza più grande è **scaling verticale**: resta in una sola AZ.",
+    "2": "Aspettare l'allarme e lanciare a mano aggiunge ritardo e passaggi manuali.",
+    "3": "Gli snapshot di un worker stateless non danno ripristino automatico."
+   },
+   "rule": "Single stateless instance must survive an AZ failure cheaply → Auto Scaling group across AZs, min = max = 1.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "sqs"
+   ],
+   "updated": "2026-12-12",
+   "h": "29b9d2ac"
   }
  },
  "glossary": {

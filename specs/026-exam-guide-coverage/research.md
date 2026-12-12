@@ -37,7 +37,8 @@ Fonti: solo la versione **inglese** della guida e della documentazione AWS (deci
 | AWS Auto Scaling (scaling plans) | disponibile, ma AWS pubblica una guida per migrare alle policy di EC2 Auto Scaling e Application Auto Scaling → **eccezione** (non consigliarlo come risposta); resta nel glossario come "confuso con" EC2 Auto Scaling | docs.aws.amazon.com/autoscaling/plans/userguide/migrate-scaling-plan.html |
 | Amazon EKS Distro | attivo (release del 08/12/2026) | distro.eks.amazonaws.com |
 | Managed Grafana, Managed Prometheus, Health Dashboard, Polly, Translate, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Artifact | attivi, nessun avviso | pagine "What is" delle rispettive guide |
-| Amazon Detective, Cost and Usage Report | da riconfermare in fase di scrittura (pagina non letta; CUR: verificare il rapporto con Data Exports / CUR 2.0) | — |
+| Amazon Detective | attivo (analisi della causa dei finding con behavior graph da CloudTrail, VPC Flow Logs e finding di GuardDuty; nessun avviso) — verificato in T005 | docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html |
+| AWS Cost and Usage Report | attivo; **CUR 2.0 in AWS Data Exports** è "the new and recommended way"; consegna in S3, query con Athena (Parquet) → le domande nuove dicono "CUR 2.0 export in AWS Data Exports" — verificato in T005 | docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html |
 | AWS Data Pipeline, AWS Snow Family, Application Discovery Service, VMware Cloud on AWS | eccezioni già note (`RETIRED`, spec 025) | — |
 
 ## R5. Blocco di domande nuove
