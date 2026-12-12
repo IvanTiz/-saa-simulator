@@ -20649,6 +20649,711 @@
    ],
    "h": "f962bba8",
    "updated": "2026-12-12"
+  },
+  "q-0034": {
+   "simple": "**EFS** è un file system NFS (POSIX) gestito: istanze Linux in più AZ lo montano insieme, in lettura e scrittura, e lo spazio cresce e cala da solo.",
+   "kw": [
+    {
+     "t": "concurrent read and write access to the same set of files",
+     "m": "file system condiviso"
+    },
+    {
+     "t": "spans three Availability Zones",
+     "m": "multi-AZ"
+    },
+    {
+     "t": "does not want to provision or resize storage capacity",
+     "m": "elastico"
+    }
+   ],
+   "req": "Un file system condiviso tra AZ senza gestire la capacità.",
+   "why": "Amazon EFS.",
+   "no": {
+    "0": "EBS Multi-Attach funziona in una sola AZ.",
+    "2": "FSx for Windows usa SMB, non POSIX per Linux.",
+    "3": "S3 montato con script non è un file system POSIX."
+   },
+   "rule": "Shared POSIX storage for Linux across AZs → Amazon EFS.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "f1dbe801",
+   "updated": "2026-12-12"
+  },
+  "q-0064": {
+   "simple": "**FSx for Lustre** è un file system parallelo per HPC, con latenza sotto il millisecondo: legge i dati da un bucket **S3 collegato** e riscrive lì i risultati.",
+   "kw": [
+    {
+     "t": "high-performance parallel file system",
+     "m": "Lustre"
+    },
+    {
+     "t": "input datasets live in an Amazon S3 bucket",
+     "m": "integrazione S3"
+    },
+    {
+     "t": "sub-millisecond latency",
+     "m": "HPC"
+    }
+   ],
+   "req": "Un file system HPC collegato a S3.",
+   "why": "FSx for Lustre collegato al bucket.",
+   "no": {
+    "0": "EFS non è pensato per HPC parallelo con S3.",
+    "2": "FSx for Windows è per condivisioni SMB.",
+    "3": "Volumi EBS in RAID non sono condivisi tra centinaia di istanze."
+   },
+   "rule": "HPC parallel file system linked to S3 → Amazon FSx for Lustre.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "fsx-lustre",
+    "s3"
+   ],
+   "h": "d9d79887",
+   "updated": "2026-12-12"
+  },
+  "q-0086": {
+   "simple": "**DataSync** automatizza i trasferimenti online da NFS o SMB verso S3, EFS o FSx: pianificazione, cifratura in transito e verifica dell'integrità, senza script.",
+   "kw": [
+    {
+     "t": "on-premises NFS share",
+     "m": "sorgente file"
+    },
+    {
+     "t": "scheduled transfers, automatic integrity checks",
+     "m": "DataSync"
+    },
+    {
+     "t": "minimal scripting",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Copiare 200 TB con pianificazione e verifiche, senza script.",
+   "why": "AWS DataSync.",
+   "no": {
+    "1": "Uno script rsync va scritto e mantenuto.",
+    "2": "Tape Gateway è per i backup su nastro virtuale.",
+    "3": "Transfer Acceleration non fa pianificazione né verifiche."
+   },
+   "rule": "Online NFS/SMB transfer with scheduling and verification → AWS DataSync.",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "datasync"
+   ],
+   "h": "9345c10d",
+   "updated": "2026-12-12"
+  },
+  "q-0178": {
+   "simple": "Il throughput **Elastic** di EFS sale e scende con il carico e si paga solo quello usato: ideale per picchi imprevedibili. Provisioned è fisso e si paga anche quando non serve.",
+   "kw": [
+    {
+     "t": "spiky and hard to predict",
+     "m": "carico variabile"
+    },
+    {
+     "t": "pay only for the throughput it uses",
+     "m": "Elastic"
+    }
+   ],
+   "req": "Throughput che segue il carico pagando solo l'uso.",
+   "why": "Modalità di throughput Elastic.",
+   "no": {
+    "1": "Provisioned per il picco si paga anche di notte.",
+    "2": "Bursting dipende dalla quantità di dati salvati.",
+    "3": "Max I/O è una modalità di prestazioni, non di throughput."
+   },
+   "rule": "Spiky, unpredictable EFS throughput → Elastic throughput mode.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "ba77d261",
+   "updated": "2026-12-12"
+  },
+  "q-0180": {
+   "simple": "**Tape Gateway** presenta al software di backup una **libreria di nastri virtuale** (iSCSI VTL) e salva i nastri in S3 o Glacier: stesso software, niente hardware a nastro.",
+   "kw": [
+    {
+     "t": "writes nightly backups to physical tape libraries",
+     "m": "nastri"
+    },
+    {
+     "t": "keep its existing backup software",
+     "m": "VTL"
+    },
+    {
+     "t": "avoid managing tape hardware",
+     "m": "Tape Gateway"
+    }
+   ],
+   "req": "Sostituire i nastri fisici mantenendo il software di backup.",
+   "why": "Tape Gateway.",
+   "no": {
+    "0": "Volume Gateway stored tiene i dati on-premises.",
+    "2": "S3 File Gateway espone condivisioni di file, non nastri.",
+    "3": "AWS Backup non parla con il software di backup esistente come una libreria a nastri."
+   },
+   "rule": "Replace physical tapes, keep backup software → Storage Gateway Tape Gateway.",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "storage-gateway"
+   ],
+   "h": "9be8140d",
+   "updated": "2026-12-12"
+  },
+  "q-0181": {
+   "simple": "**FSx for NetApp ONTAP** offre NFS, SMB e iSCSI insieme e le funzioni ONTAP: snapshot, cloni, deduplicazione. È lo stesso mondo NetApp, gestito da AWS.",
+   "kw": [
+    {
+     "t": "on-premises NetApp storage arrays",
+     "m": "NetApp"
+    },
+    {
+     "t": "NFS, SMB and iSCSI at the same time",
+     "m": "multi-protocollo"
+    },
+    {
+     "t": "snapshots, cloning and data deduplication",
+     "m": "funzioni ONTAP"
+    }
+   ],
+   "req": "Spostare storage NetApp mantenendo protocolli e funzioni.",
+   "why": "Amazon FSx for NetApp ONTAP.",
+   "no": {
+    "0": "EFS è solo NFS.",
+    "2": "Lustre è per HPC.",
+    "3": "FSx for Windows è solo SMB."
+   },
+   "rule": "Multi-protocol NAS with NetApp features → Amazon FSx for NetApp ONTAP.",
+   "cmp": [
+    "k-003"
+   ],
+   "h": "d0c59fb0",
+   "updated": "2026-12-12"
+  },
+  "q-0227": {
+   "simple": "La **lifecycle management** di EFS sposta i file non letti da un certo tempo nella classe **Infrequent Access** dello stesso file system: stessi percorsi, costo per GB molto più basso.",
+   "kw": [
+    {
+     "t": "rarely accessed more than 30 days after they are created",
+     "m": "file freddi"
+    },
+    {
+     "t": "must stay in the same file system and paths",
+     "m": "stesso file system"
+    },
+    {
+     "t": "reduce storage cost automatically",
+     "m": "lifecycle"
+    }
+   ],
+   "req": "Ridurre il costo dei file freddi senza spostarli altrove.",
+   "why": "EFS lifecycle management verso EFS IA.",
+   "no": {
+    "0": "EBS sc1 non è un file system condiviso.",
+    "2": "Copiare in Lustre cambia percorsi e file system.",
+    "3": "Max I/O non riduce i costi."
+   },
+   "rule": "Cold files on EFS, same paths → lifecycle management to Infrequent Access.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "539d7307",
+   "updated": "2026-12-12"
+  },
+  "q-0228": {
+   "simple": "**EFS One Zone** salva i dati in una sola AZ e costa meno della classe regionale. Va bene per dati ricreabili che si possono perdere se cade l'AZ.",
+   "kw": [
+    {
+     "t": "can be recreated",
+     "m": "dati non critici"
+    },
+    {
+     "t": "tolerate losing it if an Availability Zone fails",
+     "m": "una sola AZ"
+    }
+   ],
+   "req": "Ridurre il costo di un file system con dati ricreabili.",
+   "why": "EFS One Zone storage.",
+   "no": {
+    "1": "Max I/O non riduce i costi.",
+    "2": "Elastic throughput riguarda il throughput.",
+    "3": "Provisioned throughput può costare di più."
+   },
+   "rule": "Re-creatable EFS data, lower cost → EFS One Zone storage.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "335d9037",
+   "updated": "2026-12-12"
+  },
+  "q-0299": {
+   "simple": "La **replica di EFS** tiene una copia in sola lettura in un'altra Region e, dopo la prima copia, mantiene un **RPO di 15 minuti** per la maggior parte dei file system. Nessun job da pianificare.",
+   "kw": [
+    {
+     "t": "copy of the file system in another Region",
+     "m": "replica"
+    },
+    {
+     "t": "RPO of minutes",
+     "m": "15 minuti"
+    },
+    {
+     "t": "avoid scheduling scripts",
+     "m": "gestita"
+    }
+   ],
+   "req": "Copia del file system in un'altra Region con RPO di minuti.",
+   "why": "Amazon EFS replication.",
+   "no": {
+    "0": "Un task DataSync orario va pianificato e dà un RPO peggiore.",
+    "2": "Gli snapshot EBS non riguardano EFS.",
+    "3": "La replica S3 non riguarda EFS."
+   },
+   "rule": "Cross-Region copy of EFS with minute-level RPO → EFS replication.",
+   "cmp": [
+    "k-004",
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "7d06cac2",
+   "updated": "2026-12-12"
+  },
+  "q-0356": {
+   "simple": "**Application Migration Service (MGN)** sposta server fisici e virtuali su EC2 senza riscriverli: **replica continua a blocchi** e conversione automatica, con cutover di pochi minuti.",
+   "kw": [
+    {
+     "t": "300 physical and virtual servers",
+     "m": "lift-and-shift"
+    },
+    {
+     "t": "must not be rewritten",
+     "m": "rehost"
+    },
+    {
+     "t": "continuous replication and automated conversion",
+     "m": "MGN"
+    }
+   ],
+   "req": "Migrare 300 server con replica continua e cutover rapido.",
+   "why": "AWS Application Migration Service (MGN).",
+   "no": {
+    "1": "DataSync sposta file, non server.",
+    "2": "DMS migra database.",
+    "3": "AMI costruite a mano non scalano su 300 server."
+   },
+   "rule": "Lift-and-shift servers with continuous replication → AWS Application Migration Service.",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "application-migration-service"
+   ],
+   "h": "7d81e07d",
+   "updated": "2026-12-12"
+  },
+  "q-0366": {
+   "simple": "**FSx for OpenZFS** è storage di file gestito basato su OpenZFS: accesso NFS e funzioni ZFS come snapshot e cloni, senza cambiare le applicazioni.",
+   "kw": [
+    {
+     "t": "open-source ZFS file system",
+     "m": "ZFS"
+    },
+    {
+     "t": "rely on ZFS snapshots and clones",
+     "m": "funzioni ZFS"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "gestito"
+    }
+   ],
+   "req": "Spostare file server ZFS in un servizio gestito con le stesse funzioni (LEAST operational overhead).",
+   "why": "Amazon FSx for OpenZFS.",
+   "no": {
+    "1": "FSx for Windows usa SMB.",
+    "2": "S3 File Gateway non offre funzioni ZFS.",
+    "3": "EBS condivisi via NFS vanno gestiti da te."
+   },
+   "rule": "Managed ZFS over NFS with snapshots and clones → Amazon FSx for OpenZFS.",
+   "cmp": [
+    "k-003"
+   ],
+   "h": "55c9f5b6",
+   "updated": "2026-12-12"
+  },
+  "q-0398": {
+   "simple": "La lifecycle di EFS ha due gradini: **Infrequent Access** e poi **Archive**, per dati letti poche volte l'anno. Fermarsi a IA lascia i dati più freddi in una classe più cara.",
+   "kw": [
+    {
+     "t": "only a few times a year or less",
+     "m": "Archive"
+    },
+    {
+     "t": "must stay available on the same file system",
+     "m": "stesso file system"
+    },
+    {
+     "t": "reduces storage cost the MOST",
+     "m": "due gradini"
+    }
+   ],
+   "req": "Il risparmio maggiore (MOST) mantenendo i file nello stesso file system.",
+   "why": "Lifecycle verso EFS IA e poi EFS Archive.",
+   "no": {
+    "0": "Solo IA lascia i file più freddi in una classe più cara.",
+    "2": "Il throughput non cambia il costo dello storage.",
+    "3": "Spostare in S3 toglie i file dal file system."
+   },
+   "rule": "Very cold files on EFS → lifecycle to IA, then to EFS Archive.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "fd97338d",
+   "updated": "2026-12-12"
+  },
+  "q-0417": {
+   "simple": "Un file system EFS regionale salva i dati su più AZ, ma ogni istanza lo monta tramite un **mount target** nella propria AZ. Con un solo mount target, se cade quell'AZ tutti perdono l'accesso.",
+   "kw": [
+    {
+     "t": "mount target only in the failed AZ",
+     "m": "punto unico"
+    },
+    {
+     "t": "make file access highly available",
+     "m": "un mount target per AZ"
+    }
+   ],
+   "req": "Rendere l'accesso ai file disponibile anche se cade un'AZ.",
+   "why": "Un mount target in ogni AZ usata dalle istanze.",
+   "no": {
+    "0": "One Zone mette i dati in una sola AZ.",
+    "2": "La replica tra Region non risolve un mount target mancante.",
+    "3": "S3 File Gateway non è un punto di accesso per EFS."
+   },
+   "rule": "EFS access must survive an AZ failure → one mount target per AZ.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "c2dcfbdd",
+   "updated": "2026-12-12"
+  },
+  "q-0456": {
+   "simple": "FSx for Lustre ha due tipi: **scratch** (temporaneo, throughput alto, niente repliche) e **persistent** (lungo termine, durabile). Per un job di due giorni che salva i risultati in S3, scratch costa meno.",
+   "kw": [
+    {
+     "t": "does not need to survive a hardware failure",
+     "m": "temporaneo"
+    },
+    {
+     "t": "short simulation every week",
+     "m": "durata breve"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "scratch"
+    }
+   ],
+   "req": "Il tipo di Lustre più economico per un job breve (MOST cost-effective).",
+   "why": "Un file system scratch creato per ogni job.",
+   "no": {
+    "1": "Un persistent sempre acceso costa tutta la settimana.",
+    "2": "Backup giornalieri di dati temporanei non servono.",
+    "3": "Un persistent SSD paga durabilità inutile."
+   },
+   "rule": "Temporary high-throughput Lustre for short jobs → FSx for Lustre scratch deployment.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "fsx-lustre"
+   ],
+   "h": "61317735",
+   "updated": "2026-12-12"
+  },
+  "q-0465": {
+   "simple": "La **Data Deduplication** di FSx for Windows elimina i dati ripetuti nelle condivisioni: risparmi medi del 50–60% senza cancellare file né cambiare l'accesso.",
+   "kw": [
+    {
+     "t": "many copies of similar documents",
+     "m": "dati duplicati"
+    },
+    {
+     "t": "without deleting files or changing how users access the shares",
+     "m": "deduplicazione trasparente"
+    }
+   ],
+   "req": "Ridurre lo storage senza cancellare file né cambiare l'accesso.",
+   "why": "Attivare la Data Deduplication sul file system.",
+   "no": {
+    "1": "EFS è NFS: cambierebbe l'accesso degli utenti Windows.",
+    "2": "Multi-AZ aumenta la disponibilità, non riduce lo storage.",
+    "3": "Più IOPS costano di più."
+   },
+   "rule": "Duplicate data on FSx for Windows → enable Data Deduplication.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "fsx-windows"
+   ],
+   "h": "616f7274",
+   "updated": "2026-12-12"
+  },
+  "q-0525": {
+   "simple": "Il **Volume Gateway** con **cached volumes** salva i dati in S3 e tiene in locale solo la copia dei dati usati spesso: bassa latenza dove serve, niente nuovi array di storage.",
+   "kw": [
+    {
+     "t": "iSCSI block storage that is almost full",
+     "m": "blocchi iSCSI"
+    },
+    {
+     "t": "Only about 10% of the data is accessed frequently",
+     "m": "cache locale"
+    },
+    {
+     "t": "MOST cost-effectively",
+     "m": "dati in S3"
+    }
+   ],
+   "req": "Smettere di comprare storage mantenendo bassa latenza sui dati caldi (MOST cost-effectively).",
+   "why": "Volume Gateway con cached volumes.",
+   "no": {
+    "1": "Gli stored volumes tengono tutto on-premises.",
+    "2": "Deep Archive non offre volumi iSCSI.",
+    "3": "EFS non offre volumi iSCSI."
+   },
+   "rule": "iSCSI storage with hot data local, rest in AWS → Volume Gateway cached volumes.",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "storage-gateway"
+   ],
+   "h": "f415d8fc",
+   "updated": "2026-12-12"
+  },
+  "q-0538": {
+   "simple": "Un **EFS access point** impone a chi monta da lì una **directory radice** e un **utente POSIX** fisso: ogni applicazione vede solo la sua cartella e i file hanno il proprietario giusto.",
+   "kw": [
+    {
+     "t": "see only its own directory",
+     "m": "root directory"
+    },
+    {
+     "t": "owned by a fixed POSIX user and group ID",
+     "m": "identità imposta"
+    },
+    {
+     "t": "without changing the applications",
+     "m": "regola nello storage"
+    }
+   ],
+   "req": "Isolare directory e proprietari dei file per applicazione.",
+   "why": "Un EFS access point per applicazione con root directory e utente POSIX.",
+   "no": {
+    "1": "I mount target controllano la rete, non le directory.",
+    "2": "La lifecycle sposta classi di storage.",
+    "3": "I security group controllano la rete, non la proprietà dei file."
+   },
+   "rule": "Per-application directory and POSIX identity on EFS → EFS access points.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "109a19e6",
+   "updated": "2026-12-12"
+  },
+  "q-0558": {
+   "simple": "Se ogni istanza salva le foto sul suo disco, gli utenti vedono gallerie diverse. **EFS** è un file system condiviso su più AZ: tutte le istanze vedono le stesse foto e se ne possono aggiungere altre.",
+   "kw": [
+    {
+     "t": "saves uploaded photos to its own local disk",
+     "m": "stato locale"
+    },
+    {
+     "t": "one consistent view of the photos",
+     "m": "storage condiviso"
+    },
+    {
+     "t": "must keep scaling out",
+     "m": "più istanze"
+    }
+   ],
+   "req": "Una vista unica delle foto, disponibile e scalabile (highly available).",
+   "why": "Montare un file system EFS su tutte le istanze.",
+   "no": {
+    "0": "Le sticky sessions non uniscono le gallerie.",
+    "1": "Un cron lascia minuti di incoerenza.",
+    "2": "Un'istanza unica toglie disponibilità e scalabilità."
+   },
+   "rule": "Shared files for a scalable multi-AZ web tier → Amazon EFS.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "03574016",
+   "updated": "2026-12-12"
+  },
+  "q-0559": {
+   "simple": "**DataSync** copia da NFS a S3 con verifica d'integrità; con un **VPC service endpoint** i dati viaggiano sulla Direct Connect già disponibile e non toccano internet. 120 TB in circa un giorno a 10 Gbps.",
+   "kw": [
+    {
+     "t": "100 Mbps internet link is already saturated",
+     "m": "internet occupato"
+    },
+    {
+     "t": "10 Gbps AWS Direct Connect",
+     "m": "banda libera"
+    },
+    {
+     "t": "integrity checks",
+     "m": "DataSync"
+    }
+   ],
+   "req": "Spostare 120 TB in fretta senza usare il link internet.",
+   "why": "DataSync con VPC service endpoint sulla Direct Connect.",
+   "no": {
+    "1": "Transfer Acceleration usa il link internet saturo.",
+    "2": "Anche la CLI usa il link internet: oltre 100 giorni.",
+    "3": "Snowball Edge non è più disponibile per i nuovi clienti."
+   },
+   "rule": "Bulk transfer over Direct Connect with verification → DataSync with a VPC endpoint.",
+   "cmp": [
+    "k-015"
+   ],
+   "gl": [
+    "datasync",
+    "direct-connect"
+   ],
+   "h": "f99a468d",
+   "updated": "2026-12-12"
+  },
+  "q-0562": {
+   "simple": "**S3 File Gateway** offre agli utenti una condivisione **SMB** come prima, con una **cache locale** per i file recenti, e salva tutto come oggetti in S3. Una lifecycle sposta poi i file vecchi a Standard-IA.",
+   "kw": [
+    {
+     "t": "on-premises SMB file share",
+     "m": "condivisione esistente"
+    },
+    {
+     "t": "low-latency access to recent files",
+     "m": "cache locale"
+    },
+    {
+     "t": "automatic movement of older data to cheaper storage",
+     "m": "lifecycle S3"
+    }
+   ],
+   "req": "Più capacità senza cambiare l'accesso, con file recenti veloci.",
+   "why": "S3 File Gateway con cache locale + lifecycle a Standard-IA.",
+   "no": {
+    "0": "FSx senza cache locale serve i file recenti via WAN.",
+    "2": "Copie settimanali e cancellazioni spezzano la condivisione unica.",
+    "3": "Più dischi e nastri non danno tiering automatico."
+   },
+   "rule": "On-prem SMB share backed by S3 with local cache → S3 File Gateway (+ lifecycle).",
+   "cmp": [
+    "k-015",
+    "k-003"
+   ],
+   "gl": [
+    "storage-gateway",
+    "s3"
+   ],
+   "h": "3332d4df",
+   "updated": "2026-12-12"
+  },
+  "q-0584": {
+   "simple": "**EFS** è un file system NFS che migliaia di istanze Linux in più AZ possono montare insieme in lettura e scrittura, e sopravvive alla perdita di un'AZ.",
+   "kw": [
+    {
+     "t": "between 10 and 40 Linux instances",
+     "m": "molti client"
+    },
+    {
+     "t": "mount the same 80 GB folder",
+     "m": "cartella condivisa"
+    },
+    {
+     "t": "if one Availability Zone fails",
+     "m": "multi-AZ"
+    }
+   ],
+   "req": "Una cartella condivisa in lettura e scrittura su due AZ (highly available).",
+   "why": "Un file system Amazon EFS montato su tutte le istanze.",
+   "no": {
+    "1": "Multi-Attach funziona in una sola AZ e al massimo con 16 istanze.",
+    "2": "S3 via API non è una cartella montata.",
+    "3": "L'instance store è effimero."
+   },
+   "rule": "Shared read/write folder across AZs for many Linux instances → Amazon EFS.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "7e9401bb",
+   "updated": "2026-12-12"
+  },
+  "q-0625": {
+   "simple": "Due risparmi: la **lifecycle** sposta in Infrequent Access i file non letti dopo 30 giorni, e la cache ricreabile va in un file system **EFS One Zone**, che costa meno.",
+   "kw": [
+    {
+     "t": "80% of the files are not read after the first month",
+     "m": "lifecycle"
+    },
+    {
+     "t": "can be rebuilt in a few hours",
+     "m": "One Zone"
+    }
+   ],
+   "req": "Ridurre il costo di storage di EFS (MOST cost-effective).",
+   "why": "Lifecycle verso IA dopo 30 giorni + build cache su EFS One Zone.",
+   "no": {
+    "1": "Provisioned Throughput cambia le prestazioni, non lo storage.",
+    "2": "Max I/O non riduce il prezzo.",
+    "3": "La replica aggiunge una copia e costi."
+   },
+   "rule": "Lower EFS cost → lifecycle to IA for cold files + One Zone for re-creatable data.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "efs"
+   ],
+   "h": "1a58ccb1",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
