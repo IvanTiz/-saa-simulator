@@ -18279,6 +18279,827 @@
    ],
    "h": "eed8153a",
    "updated": "2026-12-12"
+  },
+  "q-0038": {
+   "simple": "Le **global tables** di DynamoDB replicano la tabella in più Region e ogni replica accetta **letture e scritture** locali (multi-active). Se una Region cade, le altre continuano.",
+   "kw": [
+    {
+     "t": "read and write their data with low latency in the Region closest to them",
+     "m": "multi-active"
+    },
+    {
+     "t": "entire AWS Region becomes unavailable",
+     "m": "resilienza tra Region"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "replica gestita"
+    }
+   ],
+   "req": "Bassa latenza vicino ai giocatori e continuità se cade una Region (LEAST operational overhead).",
+   "why": "DynamoDB global tables con repliche in tre Region.",
+   "no": {
+    "0": "DAX mette in cache una tabella centrale: niente scritture locali.",
+    "2": "Una replica con Streams e Lambda va costruita e mantenuta.",
+    "3": "Backup orari significano dati persi e recupero lento."
+   },
+   "rule": "Multi-Region read/write with low latency and Region resilience → DynamoDB global tables.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "52d3e525",
+   "updated": "2026-12-12"
+  },
+  "q-0051": {
+   "simple": "Query uguali ripetute migliaia di volte su dati che cambiano poco: una **cache in memoria** come **ElastiCache** risponde in meno di un millisecondo e toglie il carico al database.",
+   "kw": [
+    {
+     "t": "same complex read queries thousands of times per minute",
+     "m": "letture ripetute"
+    },
+    {
+     "t": "changes only a few times per day",
+     "m": "dati stabili"
+    },
+    {
+     "t": "MOST improve read performance",
+     "m": "cache"
+    }
+   ],
+   "req": "Migliorare le letture e scaricare il database (MOST improve).",
+   "why": "Mettere in cache i risultati con ElastiCache.",
+   "no": {
+    "0": "Più storage non riduce la CPU.",
+    "2": "Il Multi-AZ dà disponibilità, non letture.",
+    "3": "I backup non migliorano le prestazioni."
+   },
+   "rule": "Repeated expensive reads on rarely changing data → ElastiCache.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "elasticache",
+    "rds"
+   ],
+   "h": "ad52acea",
+   "updated": "2026-12-12"
+  },
+  "q-0052": {
+   "simple": "**DAX** è una cache in memoria **compatibile con l'API di DynamoDB**: latenza da millisecondi a microsecondi con modifiche minime al codice.",
+   "kw": [
+    {
+     "t": "microsecond read latency",
+     "m": "DAX"
+    },
+    {
+     "t": "keep using the existing DynamoDB API calls",
+     "m": "API compatibile"
+    }
+   ],
+   "req": "Letture in microsecondi senza riscrivere l'accesso ai dati.",
+   "why": "DynamoDB Accelerator (DAX).",
+   "no": {
+    "0": "Le global tables replicano tra Region, non danno microsecondi.",
+    "2": "ElastiCache richiede di riscrivere la logica di cache.",
+    "3": "Più RCU non portano ai microsecondi."
+   },
+   "rule": "Microsecond reads on DynamoDB with the same API → DAX.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "d8421c80",
+   "updated": "2026-12-12"
+  },
+  "q-0081": {
+   "simple": "La modalità **on-demand** di DynamoDB si paga per richiesta e assorbe picchi imprevedibili senza pianificare la capacità.",
+   "kw": [
+    {
+     "t": "Nobody knows how much traffic",
+     "m": "traffico imprevedibile"
+    },
+    {
+     "t": "avoid capacity planning and throttling",
+     "m": "on-demand"
+    },
+    {
+     "t": "pay only for the requests",
+     "m": "a richiesta"
+    }
+   ],
+   "req": "Scegliere la modalità di capacità per traffico imprevedibile.",
+   "why": "On-demand capacity mode.",
+   "no": {
+    "0": "Capacità fissa causa throttling nei picchi.",
+    "2": "La reserved capacity è per carichi stabili.",
+    "3": "Standard-IA riguarda lo storage, non i picchi."
+   },
+   "rule": "Unpredictable DynamoDB traffic → on-demand capacity mode.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "a4e36d66",
+   "updated": "2026-12-12"
+  },
+  "q-0134": {
+   "simple": "Le letture di default di DynamoDB sono **eventually consistent** e possono mostrare il valore vecchio per un attimo. Una **strongly consistent read** (ConsistentRead=true) restituisce sempre l'ultima scrittura, al doppio del costo in lettura.",
+   "kw": [
+    {
+     "t": "immediately reads the item back",
+     "m": "lettura dopo scrittura"
+    },
+    {
+     "t": "always read the latest committed value",
+     "m": "consistenza forte"
+    }
+   ],
+   "req": "Leggere sempre il valore appena scritto.",
+   "why": "Strongly consistent reads.",
+   "no": {
+    "0": "Le eventually consistent possono restituire il valore vecchio.",
+    "2": "DAX non mette in cache le letture strongly consistent.",
+    "3": "I GSI supportano solo letture eventually consistent."
+   },
+   "rule": "Always read the latest DynamoDB write → strongly consistent reads (ConsistentRead=true).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "11816c1d",
+   "updated": "2026-12-12"
+  },
+  "q-0135": {
+   "simple": "Il **TTL** di DynamoDB cancella da solo gli elementi scaduti in base a un attributo timestamp, **senza consumare capacità di scrittura** e senza job pianificati.",
+   "kw": [
+    {
+     "t": "deleted automatically without consuming write capacity",
+     "m": "TTL"
+    },
+    {
+     "t": "without running any scheduled jobs",
+     "m": "nessun job"
+    }
+   ],
+   "req": "Cancellare le sessioni scadute senza costi di scrittura (LEAST operational overhead).",
+   "why": "DynamoDB Time to Live su un attributo timestamp.",
+   "no": {
+    "0": "Una Lambda che scansiona consuma capacità e va mantenuta.",
+    "2": "Streams e Lambda non cancellano gli elementi scaduti da soli.",
+    "3": "Backup e restore non c'entrano."
+   },
+   "rule": "Expire DynamoDB items automatically at no write cost → Time to Live (TTL).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "55c11c48",
+   "updated": "2026-12-12"
+  },
+  "q-0136": {
+   "simple": "Il **point-in-time recovery (PITR)** di DynamoDB fa backup continui e ripristina la tabella a **qualsiasi secondo** degli ultimi 35 giorni, in una nuova tabella.",
+   "kw": [
+    {
+     "t": "restore any table to any second within the last 35 days",
+     "m": "PITR"
+    },
+    {
+     "t": "without scheduling backups or writing custom code",
+     "m": "automatico"
+    }
+   ],
+   "req": "Ripristinare la tabella a qualsiasi secondo degli ultimi 35 giorni.",
+   "why": "Point-in-time recovery.",
+   "no": {
+    "0": "Un archiviatore con Streams è codice custom.",
+    "2": "Le global tables replicano anche le cancellazioni.",
+    "3": "DAX è una cache, non un backup."
+   },
+   "rule": "Restore DynamoDB to any second (up to 35 days) → point-in-time recovery.",
+   "cmp": [
+    "k-010",
+    "k-004"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "7851c97d",
+   "updated": "2026-12-12"
+  },
+  "q-0183": {
+   "simple": "**Lazy loading** (cache-aside): l'app cerca nella cache e, se manca, legge dal database e poi scrive nella cache. **Write-through** invece aggiorna la cache a ogni scrittura.",
+   "kw": [
+    {
+     "t": "on a cache miss, reads the data from the database and writes it to the cache",
+     "m": "lazy loading"
+    },
+    {
+     "t": "first checks the cache",
+     "m": "la cache viene letta per prima"
+    }
+   ],
+   "req": "Dare il nome giusto alla strategia di cache.",
+   "why": "Lazy loading (cache-aside).",
+   "no": {
+    "0": "Write-through scrive in cache a ogni scrittura.",
+    "2": "Il TTL si aggiunge a una strategia, non è una strategia.",
+    "3": "Le read replica non sono una cache."
+   },
+   "rule": "Read from cache, on miss load from DB and populate → lazy loading; update on every write → write-through.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "elasticache"
+   ],
+   "h": "4404a093",
+   "updated": "2026-12-12"
+  },
+  "q-0185": {
+   "simple": "Un **global secondary index** ha una chiave di partizione diversa dalla tabella e **si aggiunge in qualsiasi momento**. Con l'email come chiave, la ricerca per cliente è immediata.",
+   "kw": [
+    {
+     "t": "look up all orders for a given customer email address",
+     "m": "nuovo accesso"
+    },
+    {
+     "t": "The table already exists",
+     "m": "indice aggiunto dopo"
+    }
+   ],
+   "req": "Cercare gli ordini per email in una tabella esistente.",
+   "why": "Un global secondary index sull'attributo email.",
+   "no": {
+    "0": "Una copia della tabella va mantenuta a mano.",
+    "2": "Un LSI si crea solo insieme alla tabella.",
+    "3": "DAX non permette nuovi tipi di query."
+   },
+   "rule": "New access pattern on an existing DynamoDB table → global secondary index (GSI).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "3831e8a5",
+   "updated": "2026-12-12"
+  },
+  "q-0240": {
+   "simple": "Con traffico **costante e prevedibile**, la capacità **provisioned** (con auto scaling) costa meno di on-demand, che si paga a richiesta.",
+   "kw": [
+    {
+     "t": "steady and predictable 24 hours a day",
+     "m": "carico stabile"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "provisioned"
+    }
+   ],
+   "req": "La modalità più economica per traffico costante (MOST cost-effective).",
+   "why": "Provisioned capacity con auto scaling.",
+   "no": {
+    "0": "On-demand costa di più per carichi stabili.",
+    "2": "DAX aggiunge un cluster da pagare.",
+    "3": "Le global tables aggiungono repliche e costi."
+   },
+   "rule": "Steady, predictable DynamoDB traffic → provisioned capacity with auto scaling.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "a21c6b91",
+   "updated": "2026-12-12"
+  },
+  "q-0241": {
+   "simple": "La classe di tabella **DynamoDB Standard-IA** abbassa il prezzo dello storage (con richieste più care): conviene quando lo storage è la voce principale. Nessuna modifica all'applicazione.",
+   "kw": [
+    {
+     "t": "storage now accounts for most of the table's cost",
+     "m": "costo di storage"
+    },
+    {
+     "t": "rarely read",
+     "m": "accesso raro"
+    },
+    {
+     "t": "cannot change the application code",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Ridurre il costo di una tabella dominata dallo storage senza modifiche.",
+   "why": "Classe di tabella DynamoDB Standard-IA.",
+   "no": {
+    "1": "DAX aggiunge un cluster da pagare.",
+    "2": "Una global table aggiunge repliche.",
+    "3": "Le letture strongly consistent costano di più."
+   },
+   "rule": "DynamoDB table where storage dominates cost → Standard-IA table class.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "400e4832",
+   "updated": "2026-12-12"
+  },
+  "q-0317": {
+   "simple": "DynamoDB distribuisce i dati per **chiave di partizione**. Una chiave con pochi valori (la data) concentra le scritture su una partizione **calda**. Una chiave con molti valori, come l'ID ordine, distribuisce il carico.",
+   "kw": [
+    {
+     "t": "order date (YYYY-MM-DD) as the partition key",
+     "m": "chiave a bassa cardinalità"
+    },
+    {
+     "t": "almost all writes target the same key",
+     "m": "hot partition"
+    },
+    {
+     "t": "total provisioned capacity is sufficient",
+     "m": "non è la capacità"
+    }
+   ],
+   "req": "Eliminare il throttling dovuto a una partizione calda.",
+   "why": "Una chiave ad alta cardinalità, come l'ID ordine.",
+   "no": {
+    "1": "Più capacità non risolve una partizione calda.",
+    "2": "DAX mette in cache letture, non scritture.",
+    "3": "Un LSI non cambia la distribuzione delle scritture."
+   },
+   "rule": "DynamoDB hot partition → high-cardinality partition key.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "7c5bcde3",
+   "updated": "2026-12-12"
+  },
+  "q-0324": {
+   "simple": "DynamoDB **cifra sempre** tutti i dati a riposo con chiavi KMS. Si può scegliere il tipo di chiave (AWS owned, AWS managed, customer managed), ma la cifratura non si spegne.",
+   "kw": [
+    {
+     "t": "how encryption at rest was enabled",
+     "m": "è di default"
+    },
+    {
+     "t": "which action the team took to turn it on",
+     "m": "nessuna azione"
+    }
+   ],
+   "req": "Sapere come è attiva la cifratura a riposo in DynamoDB.",
+   "why": "Tutti i dati DynamoDB sono sempre cifrati a riposo.",
+   "no": {
+    "0": "Non serve attivarla: è sempre attiva.",
+    "2": "Anche con la chiave di default i dati sono cifrati.",
+    "3": "DAX non c'entra con la cifratura."
+   },
+   "rule": "DynamoDB encryption at rest is always on; you only choose the key type.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "dynamodb",
+    "kms"
+   ],
+   "h": "18210daf",
+   "updated": "2026-12-12"
+  },
+  "q-0336": {
+   "simple": "Con **Multi-AZ** attivo, ElastiCache rileva la caduta del nodo primario e **promuove una replica** in un'altra AZ in automatico: le sessioni restano disponibili.",
+   "kw": [
+    {
+     "t": "a replica must take over automatically",
+     "m": "failover automatico"
+    },
+    {
+     "t": "primary node or its Availability Zone fails",
+     "m": "Multi-AZ"
+    }
+   ],
+   "req": "Failover automatico della cache delle sessioni.",
+   "why": "Multi-AZ con automatic failover.",
+   "no": {
+    "1": "Un nodo più grande resta un punto unico.",
+    "2": "I backup ripristinano dati ma non tengono la cache disponibile.",
+    "3": "Tutti i nodi in una AZ è l'opposto della resilienza."
+   },
+   "rule": "ElastiCache that survives a node/AZ failure → Multi-AZ with automatic failover.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "elasticache"
+   ],
+   "h": "8e0b520e",
+   "updated": "2026-12-12"
+  },
+  "q-0385": {
+   "simple": "Un **Global Datastore** di ElastiCache replica il cluster primario in un'altra Region: la copia serve letture locali e si può **promuovere** a primario in caso di disastro.",
+   "kw": [
+    {
+     "t": "if the Region fails",
+     "m": "DR tra Region"
+    },
+    {
+     "t": "promoted so that it accepts writes",
+     "m": "promozione"
+    },
+    {
+     "t": "low-latency reads from that copy",
+     "m": "letture locali"
+    }
+   ],
+   "req": "Copia della cache in un'altra Region per letture locali e DR.",
+   "why": "ElastiCache Global Datastore con un cluster in us-west-2.",
+   "no": {
+    "0": "Il Multi-AZ protegge da un'AZ, non da una Region.",
+    "1": "Backup giornalieri: perdita di dati e niente letture locali.",
+    "2": "DAX è una cache per DynamoDB."
+   },
+   "rule": "Cross-Region ElastiCache (Valkey/Redis OSS) for reads and DR → Global Datastore.",
+   "cmp": [
+    "k-007",
+    "k-004"
+   ],
+   "gl": [
+    "elasticache"
+   ],
+   "h": "dbe21ea4",
+   "updated": "2026-12-12"
+  },
+  "q-0397": {
+   "simple": "La **reserved capacity** di DynamoDB è un impegno su una quantità minima di throughput in cambio di sconti forti (1 o 3 anni). Ideale per un carico costante e previsto per anni.",
+   "kw": [
+    {
+     "t": "steady 20,000 RCUs and 5,000 WCUs around the clock",
+     "m": "carico costante"
+    },
+    {
+     "t": "expected to stay at this level for the coming years",
+     "m": "impegno"
+    },
+    {
+     "t": "reduce the cost of the table's throughput the MOST",
+     "m": "sconto massimo"
+    }
+   ],
+   "req": "Il risparmio maggiore (MOST) sul throughput di una tabella stabile.",
+   "why": "Acquistare DynamoDB reserved capacity.",
+   "no": {
+    "0": "On-demand costa di più per carichi stabili.",
+    "2": "Standard-IA riduce lo storage, non il throughput.",
+    "3": "L'auto scaling aiuta poco con un carico piatto."
+   },
+   "rule": "Steady provisioned DynamoDB throughput for years → reserved capacity.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "9e494c4c",
+   "updated": "2026-12-12"
+  },
+  "q-0425": {
+   "simple": "Le **transazioni** di DynamoDB raggruppano più azioni, anche su tabelle diverse, in un'unica operazione **tutto o niente**: TransactWriteItems.",
+   "kw": [
+    {
+     "t": "either both writes succeed or neither does",
+     "m": "atomicità"
+    },
+    {
+     "t": "in one operation",
+     "m": "transazione"
+    }
+   ],
+   "req": "Due scritture su tabelle diverse, tutte o nessuna.",
+   "why": "Una chiamata TransactWriteItems con entrambe le azioni.",
+   "no": {
+    "0": "BatchWriteItem non è atomico.",
+    "2": "Le letture consistenti non rendono atomiche le scritture.",
+    "3": "Riparare dopo lascia dati incoerenti per un po'."
+   },
+   "rule": "All-or-nothing writes across DynamoDB items/tables → TransactWriteItems.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "b0f34a83",
+   "updated": "2026-12-12"
+  },
+  "q-0444": {
+   "simple": "Con una **customer managed key** la chiave sta nel tuo account: controlli la **key policy** e vedi ogni uso in CloudTrail. La chiave AWS owned di default non si può né controllare né verificare.",
+   "kw": [
+    {
+     "t": "controls the key policy",
+     "m": "chiave del cliente"
+    },
+    {
+     "t": "audit every use of the key in AWS CloudTrail",
+     "m": "audit"
+    }
+   ],
+   "req": "Controllare la key policy e verificare ogni uso della chiave.",
+   "why": "Passare le tabelle a una customer managed KMS key.",
+   "no": {
+    "0": "La chiave AWS owned non si verifica né si controlla.",
+    "2": "Non esiste un interruttore di cifratura lato client in console.",
+    "3": "Il PITR dà backup, non controllo della chiave."
+   },
+   "rule": "Control and audit the DynamoDB encryption key → customer managed KMS key.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "dynamodb",
+    "kms"
+   ],
+   "h": "73081137",
+   "updated": "2026-12-12"
+  },
+  "q-0457": {
+   "simple": "I **local secondary index** si creano **solo insieme alla tabella**: stessa chiave di partizione, sort key diversa, e supportano letture strongly consistent. A una tabella esistente si può aggiungere solo un GSI.",
+   "kw": [
+    {
+     "t": "local secondary index (LSI)",
+     "m": "creazione"
+    },
+    {
+     "t": "existing table",
+     "m": "troppo tardi"
+    },
+    {
+     "t": "strongly consistent reads",
+     "m": "serve un LSI"
+    }
+   ],
+   "req": "Spiegare perché l'LSI non si può aggiungere.",
+   "why": "Un LSI va creato insieme alla tabella.",
+   "no": {
+    "0": "Un LSI non si aggiunge a una tabella esistente.",
+    "2": "Un LSI usa proprio la stessa partition key.",
+    "3": "Un LSI supporta anche letture strongly consistent."
+   },
+   "rule": "LSI only at table creation (same partition key, strong reads); GSI any time (eventual reads).",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "ee2a9c15",
+   "updated": "2026-12-12"
+  },
+  "q-0480": {
+   "simple": "Nelle global tables in **eventual consistency**, se lo stesso elemento cambia in due Region quasi insieme, vince la scrittura con il **timestamp interno più recente** (last writer wins).",
+   "kw": [
+    {
+     "t": "updated in both Regions at almost the same time",
+     "m": "conflitto"
+    },
+    {
+     "t": "multi-Region eventual consistency mode",
+     "m": "MREC"
+    }
+   ],
+   "req": "Sapere come si risolve un conflitto di scritture tra Region.",
+   "why": "Vince la scrittura con il timestamp più recente.",
+   "no": {
+    "0": "Non serve un amministratore.",
+    "2": "L'ordine di creazione delle Region non conta.",
+    "3": "DynamoDB non tiene due versioni dell'elemento."
+   },
+   "rule": "DynamoDB global tables (eventual mode) conflicts → last writer wins.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "cd3cc5af",
+   "updated": "2026-12-12"
+  },
+  "q-0492": {
+   "simple": "L'**export di DynamoDB verso S3** è asincrono e **non consuma capacità di lettura**: la copia notturna non ha bisogno di RCU extra né pesa sulla tabella.",
+   "kw": [
+    {
+     "t": "scans the whole table",
+     "m": "scansione costosa"
+    },
+    {
+     "t": "extra RCUs that cost a lot",
+     "m": "capacità inutile"
+    },
+    {
+     "t": "can be a few hours old",
+     "m": "export accettabile"
+    }
+   ],
+   "req": "Copiare la tabella in S3 senza capacità extra (MOST cost-effective).",
+   "why": "Export di DynamoDB verso S3.",
+   "no": {
+    "1": "Pagine più piccole consumano le stesse RCU.",
+    "2": "On-demand fa pagare ogni lettura della scansione.",
+    "3": "DAX non rende economiche le scansioni complete."
+   },
+   "rule": "Copy a DynamoDB table to S3 without consuming RCUs → export to Amazon S3.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb",
+    "s3"
+   ],
+   "h": "0e9a3e42",
+   "updated": "2026-12-12"
+  },
+  "q-0504": {
+   "simple": "Le global tables in **multi-Region strong consistency (MRSC)** hanno RPO zero: una lettura strongly consistent in qualsiasi Region restituisce l'ultima versione. Si usano in tre Region.",
+   "kw": [
+    {
+     "t": "recovery point objective (RPO) of zero",
+     "m": "nessuna scrittura persa"
+    },
+    {
+     "t": "Every strongly consistent read in any Region",
+     "m": "consistenza tra Region"
+    },
+    {
+     "t": "three AWS Regions",
+     "m": "MRSC"
+    }
+   ],
+   "req": "RPO zero e letture sempre aggiornate in tre Region.",
+   "why": "Global table in multi-Region strong consistency.",
+   "no": {
+    "1": "In eventual consistency l'RPO è pari al ritardo di replica.",
+    "2": "Export giornalieri perdono le scritture recenti.",
+    "3": "Copie con Streams sono asincrone."
+   },
+   "rule": "Zero RPO and strongly consistent reads across Regions → DynamoDB global tables MRSC.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "5eb4fd56",
+   "updated": "2026-12-12"
+  },
+  "q-0576": {
+   "simple": "Un **GSI** con GameTitle come partition key e TopScore come sort key permette una sola Query (in ordine decrescente, limite 10) per la classifica di un gioco, senza leggere tutta la tabella.",
+   "kw": [
+    {
+     "t": "ten highest scores for a given game across all players",
+     "m": "nuovo accesso"
+    },
+    {
+     "t": "without reading the whole table",
+     "m": "niente Scan"
+    },
+    {
+     "t": "partition key is PlayerId",
+     "m": "chiave della tabella diversa"
+    }
+   ],
+   "req": "Una classifica per gioco senza scansionare la tabella.",
+   "why": "GSI con GameTitle come partition key e TopScore come sort key.",
+   "no": {
+    "1": "Un LSI tiene la partition key PlayerId e si crea solo con la tabella.",
+    "2": "Uno Scan legge tutto: lento e costoso.",
+    "3": "DAX non abilita query senza PlayerId."
+   },
+   "rule": "Query by a different attribute, sorted → GSI with new partition and sort keys.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "b84c8b64",
+   "updated": "2026-12-12"
+  },
+  "q-0577": {
+   "simple": "Scritture piccole e frequenti, picchi enormi, ricerche per chiave, dati che scadono: **DynamoDB on-demand** con **GSI** per gli altri ID e **TTL** che cancella gratis i dati vecchi.",
+   "kw": [
+    {
+     "t": "from a few hundred orders on quiet days to millions",
+     "m": "carico molto variabile"
+    },
+    {
+     "t": "searchable by order ID, customer ID and courier ID",
+     "m": "GSI"
+    },
+    {
+     "t": "useless after 30 days",
+     "m": "TTL"
+    },
+    {
+     "t": "LOWEST total cost of ownership",
+     "m": "costo totale"
+    }
+   ],
+   "req": "Il design con il costo totale più basso (LOWEST total cost of ownership).",
+   "why": "DynamoDB on-demand con GSI e TTL.",
+   "no": {
+    "1": "Un job notturno di cancellazione consuma scritture e va mantenuto.",
+    "2": "Una RI su RDS paga capacità inutilizzata nei giorni calmi.",
+    "3": "RDS va dimensionato a mano per i picchi."
+   },
+   "rule": "Spiky key-value tracking data that expires → DynamoDB on-demand + GSIs + TTL.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "5cf95e03",
+   "updated": "2026-12-12"
+  },
+  "q-0609": {
+   "simple": "Due rimedi: **DAX** per letture in microsecondi con la stessa API, e la modalità **on-demand** per assorbire i picchi imprevedibili senza throttling.",
+   "kw": [
+    {
+     "t": "microsecond read latency",
+     "m": "DAX"
+    },
+    {
+     "t": "Traffic is unpredictable",
+     "m": "on-demand"
+    },
+    {
+     "t": "minimal changes to the application code",
+     "m": "API compatibile"
+    }
+   ],
+   "req": "Latenza in microsecondi e nessun throttling, con poche modifiche.",
+   "why": "On-demand capacity mode + DAX.",
+   "no": {
+    "1": "Le global tables non danno microsecondi.",
+    "2": "ElastiCache richiede nuovo codice di cache.",
+    "4": "Le letture strongly consistent costano di più e non sono più veloci."
+   },
+   "rule": "Microsecond reads + spiky traffic on DynamoDB → DAX + on-demand mode.",
+   "cmp": [
+    "k-007",
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "f17cda32",
+   "updated": "2026-12-12"
+  },
+  "q-0622": {
+   "simple": "Due tabelle, due rimedi: per traffico stabile la capacità **provisioned con auto scaling** costa meno di on-demand; per una tabella d'archivio dominata dallo storage, la classe **Standard-IA**.",
+   "kw": [
+    {
+     "t": "steady and predictable traffic",
+     "m": "provisioned"
+    },
+    {
+     "t": "storage is most of its cost",
+     "m": "Standard-IA"
+    },
+    {
+     "t": "without changing the application",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Ridurre la spesa DynamoDB senza toccare l'app (MOST cost-effective).",
+   "why": "Provisioned con auto scaling per gli ordini + Standard-IA per l'archivio.",
+   "no": {
+    "1": "DAX aggiunge il costo di un cluster.",
+    "2": "Una global table aggiunge repliche.",
+    "4": "Le letture strongly consistent usano il doppio della capacità."
+   },
+   "rule": "Steady table → provisioned + auto scaling; storage-heavy rarely read table → Standard-IA.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "dynamodb"
+   ],
+   "h": "36dc751f",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
