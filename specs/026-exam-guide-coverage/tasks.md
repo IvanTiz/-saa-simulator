@@ -65,10 +65,10 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: una domanda senza `task` o con un task di un altro dominio fa fallire `validate.py`; il report elenca i 14 task con il loro numero di domande.
 
-- [ ] T011 [P] [US2] Create `tools/tasks.py` with the default task per (domain, topic) and the keyword overrides of research R2, plus `propose_task(q)` and `task_signals(q)`
-- [ ] T012 [US2] Add `--tasks` to `tools/classify.py`: propose `task` for questions without it using `tools/tasks.py`, write them to `public/bank.json`, and list the uncertain ones (overrides in conflict with the default) for manual review
-- [ ] T013 [US2] Run the proposal on all existing questions (q-0001 … q-0924), review the uncertain list by hand and correct `task` in `public/bank.json`; `python3 tools/compare_bank.py main` → OK (data-model.md Question.task)
-- [ ] T014 [US2] Make `task` REQUIRED in `tools/validate.py` (data-model.md Question.task) and turn the coverage report of T004 into warnings: task with fewer than 15 questions, concept below `min`, `active` service without a correct answer (research R3); `validate.py` → OK without WARN
+- [X] T011 [P] [US2] Create `tools/tasks.py` with the default task per (domain, topic) and the keyword overrides of research R2, plus `propose_task(q)` and `task_signals(q)`
+- [X] T012 [US2] Add `--tasks` to `tools/classify.py`: propose `task` for questions without it using `tools/tasks.py`, write them to `public/bank.json`, and list the uncertain ones (overrides in conflict with the default) for manual review
+- [X] T013 [US2] Run the proposal on all existing questions (q-0001 … q-0924), review the uncertain list by hand and correct `task` in `public/bank.json`; `python3 tools/compare_bank.py main` → OK (data-model.md Question.task)
+- [X] T014 [US2] Make `task` REQUIRED in `tools/validate.py` (data-model.md Question.task) and turn the coverage report of T004 into warnings: task with fewer than 15 questions, concept below `min`, `active` service without a correct answer (research R3); `validate.py` → OK without WARN
 
 **Checkpoint**: tutte le domande hanno il task; copertura misurata a ogni validazione.
 
@@ -80,12 +80,12 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: scegliendo "4.4" la pratica propone solo domande 4.4; con `saa_q` precaricato la sezione mostra le percentuali e il pulsante sul task più debole.
 
-- [ ] T015 [US3] In `public/app.js` load `guide.json` at startup together with the other JSON files (Guide.tasks titles only are used by the app); in `public/index.html` add `<select id="pTask">` after `pKind` per contracts/ui.md "Filtro Task" (optgroup per domain, domain sync both ways)
-- [ ] T016 [US3] In `public/app.js` extend `startPrac()` to filter by `task`; add the `#tasks` block in the statistics (rows from `saa_q` with ≥ 5 answers, `data-task` button on the weakest task with ≥ 10 answers under 70%) and the click handler, unreachable during an exam/sprint; add `<div class="hist" id="tasks"></div>` in `public/index.html`; no new `localStorage` key (data-model.md "Statistica per task")
-- [ ] T017 [US3] In `ready()` of `public/app.js` use the weakest task (action `task:{id}`) for the targeted practice item of the day plan when it exists, else keep the weakest topic (contracts/ui.md)
-- [ ] T018 [US3] In `public/sw.js` add `guide.json` to `SHELL` and set `VERSION` to `saa-v6`; update `tests/pwa_test.py` for the new file and version
-- [ ] T019 [P] [US3] Create `tests/tasks_test.py` with the 5 checks of quickstart.md (360 px, light and dark, touch, offline)
-- [ ] T020 [US3] Styles in `public/styles.css` only if needed (option text truncation, 44 px select); run `tests/smoke_test.py`, `tests/types_test.py`, `tests/ready_test.py`, `tests/tasks_test.py`
+- [X] T015 [US3] In `public/app.js` load `guide.json` at startup together with the other JSON files (Guide.tasks titles only are used by the app); in `public/index.html` add `<select id="pTask">` after `pKind` per contracts/ui.md "Filtro Task" (optgroup per domain, domain sync both ways)
+- [X] T016 [US3] In `public/app.js` extend `startPrac()` to filter by `task`; add the `#tasks` block in the statistics (rows from `saa_q` with ≥ 5 answers, `data-task` button on the weakest task with ≥ 10 answers under 70%) and the click handler, unreachable during an exam/sprint; add `<div class="hist" id="tasks"></div>` in `public/index.html`; no new `localStorage` key (data-model.md "Statistica per task")
+- [X] T017 [US3] In `ready()` of `public/app.js` use the weakest task (action `task:{id}`) for the targeted practice item of the day plan when it exists, else keep the weakest topic (contracts/ui.md)
+- [X] T018 [US3] In `public/sw.js` add `guide.json` to `SHELL` and set `VERSION` to `saa-v6`; update `tests/pwa_test.py` for the new file and version
+- [X] T019 [P] [US3] Create `tests/tasks_test.py` with the 5 checks of quickstart.md (360 px, light and dark, touch, offline)
+- [X] T020 [US3] Styles in `public/styles.css` only if needed (option text truncation, 44 px select); run `tests/smoke_test.py`, `tests/types_test.py`, `tests/ready_test.py`, `tests/tasks_test.py`
 
 **Checkpoint**: pratica per task e statistiche per task funzionanti dal telefono.
 
@@ -97,16 +97,16 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: per ognuno dei servizi della tabella 4 attivi esiste la scheda (`learn.json` glossary) e una carta in `cards.json`; validazione senza avvisi.
 
-- [ ] T021 [US4] Add glossary cards in `public/learn.json` (same schema as spec 023) for the `active` services of audit.md table 4 that have none (Polly, Translate, Comprehend, Lex, Textract, Transcribe, Rekognition, SageMaker AI, Managed Grafana, Managed Service for Prometheus, Health Dashboard, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Detective, Artifact, Cost and Usage Report, Batch, EKS Distro if active); add a "confused" glossary entry for AWS Auto Scaling scaling plans only as a note in the EC2 Auto Scaling card; validate, check_refs
-- [ ] T022 [US4] Add at least one requirement → service flashcard per service of T021 in `public/cards.json` (next free `c-NNN`); validate; run `tests/flashcard_test.py` and `tests/glossary_test.py`
+- [X] T021 [US4] Add glossary cards in `public/learn.json` (same schema as spec 023) for the `active` services of audit.md table 4 that have none (Polly, Translate, Comprehend, Lex, Textract, Transcribe, Rekognition, SageMaker AI, Managed Grafana, Managed Service for Prometheus, Health Dashboard, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Detective, Artifact, Cost and Usage Report, Batch, EKS Distro if active); add a "confused" glossary entry for AWS Auto Scaling scaling plans only as a note in the EC2 Auto Scaling card; validate, check_refs
+- [X] T022 [US4] Add at least one requirement → service flashcard per service of T021 in `public/cards.json` (next free `c-NNN`); validate; run `tests/flashcard_test.py` and `tests/glossary_test.py`
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T023 [P] Update `CLAUDE.md` (structure: `guide.json`, `tools/tasks.py`, `tests/tasks_test.py`; rule: every question has `task`; English exam guide only; command list), `docs/SPEC.md` (field `task`, practice per task, "Task della guida") and `docs/QUESTION-GUIDE.md` (how to choose the task, coverage report)
-- [ ] T024 Run the full quickstart.md: `validate.py` (OK, no WARN), `classify.py --tasks` (0 to propose), `compare_bank.py main`, `check_refs.py`, `lesson_stamp.py`, `originality.py`, and all Playwright tests (`smoke`, `migration`, `pwa`, `progress`, `exam`, `sync`, `study`, `ready`, `flashcard`, `timing`, `lesson`, `glossary`, `types`, `tasks`)
-- [ ] T025 Manual check from the phone viewport: a full exam (65 questions, timer, submit) and a practice on one task; update `specs/026-exam-guide-coverage/audit.md` with the final coverage numbers; commit (merge/push only with the user's yes)
+- [X] T023 [P] Update `CLAUDE.md` (structure: `guide.json`, `tools/tasks.py`, `tests/tasks_test.py`; rule: every question has `task`; English exam guide only; command list), `docs/SPEC.md` (field `task`, practice per task, "Task della guida") and `docs/QUESTION-GUIDE.md` (how to choose the task, coverage report)
+- [X] T024 Run the full quickstart.md: `validate.py` (OK, no WARN), `classify.py --tasks` (0 to propose), `compare_bank.py main`, `check_refs.py`, `lesson_stamp.py`, `originality.py`, and all Playwright tests (`smoke`, `migration`, `pwa`, `progress`, `exam`, `sync`, `study`, `ready`, `flashcard`, `timing`, `lesson`, `glossary`, `types`, `tasks`)
+- [X] T025 Manual check from the phone viewport: a full exam (65 questions, timer, submit) and a practice on one task; update `specs/026-exam-guide-coverage/audit.md` with the final coverage numbers; commit (merge/push only with the user's yes)
 
 ---
 

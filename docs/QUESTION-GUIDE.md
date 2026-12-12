@@ -86,5 +86,12 @@ Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/02
 - **Choose three**: 3 risposte giuste su 6 opzioni, testo con "(Choose three.)"; mini-lezione con una riga per ognuna delle 3 opzioni sbagliate.
 - Proposte automatiche con `python3 tools/classify.py --propose`, poi revisione a mano; `validate.py` segnala le incoerenze.
 
+## Task statement della guida d'esame (spec 026)
+- **`task`**: il task statement della exam guide **inglese** che la domanda allena, es. `"3.5"` (Determine high-performing data ingestion and transformation solutions); deve appartenere al dominio della domanda. Elenco e titoli in `public/guide.json`.
+- Quando una domanda tocca due task, scegli quello della **richiesta principale**, cioè quello che decide la risposta giusta (es. un costo di rete → 4.4 anche se c'è un database).
+- Proposta automatica per le domande senza task: `python3 tools/classify.py --tasks` (regole in `tools/tasks.py`), poi rileggi i casi segnalati come incerti.
+- **Copertura:** `validate.py` stampa le domande per task e avvisa se un task scende sotto 15 domande, se un concetto di `guide.json` ha meno domande del suo minimo o se un servizio in scope attivo non è mai risposta giusta. Un nuovo blocco di domande parte da questi avvisi; un servizio che non va consigliato (dismesso, chiuso ai nuovi clienti, non più venduto da AWS) diventa `status: "exception"` con il motivo in `why`.
+- Quando AWS aggiorna la guida: rileggi le pagine inglesi, aggiorna `guide.json` (`read` con la nuova data) e lascia che `validate.py` mostri cosa manca.
+
 ## Materiale di terzi e originalità
 I set di pratica commerciali e i libri servono solo a capire **quali concetti e quali tipi** mancano: mai riprendere testo, scenario o opzioni. Prima del commit: `python3 tools/originality.py "exam prep 11/exam prep 11" <id nuovi>` → 0 casi (sequenze di 10 parole condivise > 2 o Jaccard ≥ 0,25 = da riscrivere).

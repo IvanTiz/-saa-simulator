@@ -9215,7 +9215,8 @@
    "rule": "Text to lifelike speech → Amazon Polly; speech to text → Amazon Transcribe.",
    "gl": [
     "lambda",
-    "s3"
+    "s3",
+    "polly"
    ],
    "updated": "2026-12-12",
    "h": "e97ee691"
@@ -9245,7 +9246,11 @@
    },
    "rule": "Translate text → Amazon Translate; sentiment, entities, key phrases in text → Amazon Comprehend.",
    "updated": "2026-12-12",
-   "h": "9193e479"
+   "h": "9193e479",
+   "gl": [
+    "translate",
+    "comprehend"
+   ]
   },
   "q-0933": {
    "simple": "**AWS Health** è il bollettino di AWS su di **te**: manutenzioni programmate, ritiro di istanze, problemi di servizio che toccano le tue risorse. Si vede nell'**AWS Health Dashboard** e ogni evento arriva anche in **EventBridge**, dove può avviare un runbook.",
@@ -9276,7 +9281,8 @@
    ],
    "gl": [
     "eventbridge",
-    "systems-manager"
+    "systems-manager",
+    "aws-health"
    ],
    "updated": "2026-12-12",
    "h": "2c1c6824"
@@ -9310,7 +9316,9 @@
    ],
    "gl": [
     "eks",
-    "cloudwatch"
+    "cloudwatch",
+    "managed-grafana",
+    "managed-prometheus"
    ],
    "updated": "2026-12-12",
    "h": "b46e5c79"
@@ -10168,7 +10176,8 @@
     "k-008"
    ],
    "gl": [
-    "ec2"
+    "ec2",
+    "aws-batch"
    ],
    "updated": "2026-12-12",
    "h": "872afae4"
@@ -10198,7 +10207,10 @@
    },
    "rule": "Same job over many inputs → AWS Batch array job (child jobs read AWS_BATCH_JOB_ARRAY_INDEX).",
    "updated": "2026-12-12",
-   "h": "81ce0a72"
+   "h": "81ce0a72",
+   "gl": [
+    "aws-batch"
+   ]
   },
   "q-0962": {
    "simple": "**Omogenea** = stesso motore (MySQL → RDS for MySQL): basta spostare i dati. **Eterogenea** = motore diverso (SQL Server → PostgreSQL): prima si traducono schema e codice (stored procedure) con **DMS Schema Conversion** o **SCT**, poi **DMS** sposta i dati.",
@@ -10295,7 +10307,8 @@
     "k-008"
    ],
    "gl": [
-    "eks"
+    "eks",
+    "eks-distro"
    ],
    "updated": "2026-12-12",
    "h": "1725face"
@@ -16575,6 +16588,867 @@
    "refs": [
     "https://aws.amazon.com/vmware/faqs/",
     "https://docs.aws.amazon.com/evs/latest/userguide/what-is-evs.html"
+   ]
+  },
+  "polly": {
+   "name": "Amazon Polly",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Text to lifelike speech",
+   "has": [
+    "Turns text into natural-sounding speech in many languages and voices",
+    "Asynchronous synthesis tasks write long audio files to S3"
+   ],
+   "hasnt": [
+    "Does not convert speech to text (that is Transcribe)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "transcribe"
+    },
+    {
+     "r": "with",
+     "to": "s3"
+    }
+   ],
+   "tips": [
+    "Audio da un testo (articoli letti ad alta voce, risposte vocali) → **Polly**; il contrario → **Transcribe**."
+   ],
+   "map": [
+    {
+     "req": "Versione audio di ogni articolo",
+     "path": [
+      "Amazon Polly",
+      "StartSpeechSynthesisTask",
+      "Amazon S3"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/polly/latest/dg/what-is.html"
+   ]
+  },
+  "transcribe": {
+   "name": "Amazon Transcribe",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Speech to text",
+   "has": [
+    "Converts audio and video speech into text",
+    "Batch jobs on files in S3 and real-time streaming transcription"
+   ],
+   "hasnt": [
+    "Does not translate between languages (Translate) or read text aloud (Polly)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "polly"
+    },
+    {
+     "r": "with",
+     "to": "comprehend"
+    }
+   ],
+   "tips": [
+    "Registrazioni di chiamate da trasformare in testo → **Transcribe**; poi il sentiment con **Comprehend**."
+   ],
+   "map": [
+    {
+     "req": "Trascrivere le chiamate del call center",
+     "path": [
+      "Amazon Transcribe",
+      "Transcription job",
+      "Amazon S3"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html"
+   ]
+  },
+  "translate": {
+   "name": "Amazon Translate",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Machine translation of text",
+   "has": [
+    "Translates text between languages through an API",
+    "Real-time and batch translation of documents"
+   ],
+   "hasnt": [
+    "Works on text, not on audio (use Transcribe first)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "comprehend"
+    },
+    {
+     "r": "with",
+     "to": "transcribe"
+    }
+   ],
+   "tips": [
+    "Testo in molte lingue da mostrare in una lingua sola → **Translate**."
+   ],
+   "map": [
+    {
+     "req": "Ticket in 12 lingue letti in inglese",
+     "path": [
+      "Amazon Translate",
+      "TranslateText",
+      "English text"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/translate/latest/dg/what-is.html"
+   ]
+  },
+  "comprehend": {
+   "name": "Amazon Comprehend",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Natural language processing on text",
+   "has": [
+    "Detects sentiment, entities, key phrases and language in text",
+    "PII detection and custom classification"
+   ],
+   "hasnt": [
+    "Does not extract text from images (Textract) or audio (Transcribe)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "translate"
+    },
+    {
+     "r": "confused",
+     "to": "textract"
+    }
+   ],
+   "tips": [
+    "Capire il tono (sentiment), le entità o i dati personali in un testo → **Comprehend**."
+   ],
+   "map": [
+    {
+     "req": "Mettere in cima i ticket negativi",
+     "path": [
+      "Amazon Comprehend",
+      "DetectSentiment",
+      "Priority queue"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html"
+   ]
+  },
+  "textract": {
+   "name": "Amazon Textract",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Extract text and data from documents",
+   "has": [
+    "Reads printed and handwritten text from scanned documents and images",
+    "Extracts forms (key-value pairs) and tables"
+   ],
+   "hasnt": [
+    "Does not analyze sentiment or meaning (Comprehend)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "comprehend"
+    },
+    {
+     "r": "confused",
+     "to": "rekognition"
+    }
+   ],
+   "tips": [
+    "Moduli, fatture o documenti scansionati da trasformare in dati → **Textract**."
+   ],
+   "map": [
+    {
+     "req": "Dati dalle fatture scansionate",
+     "path": [
+      "Amazon Textract",
+      "AnalyzeDocument",
+      "Forms and tables"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/textract/latest/dg/what-is.html"
+   ]
+  },
+  "rekognition": {
+   "name": "Amazon Rekognition",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Image and video analysis",
+   "has": [
+    "Detects objects, scenes, text and faces in images and videos",
+    "Content moderation of images and videos"
+   ],
+   "hasnt": [
+    "Does not extract form data from documents (Textract)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "textract"
+    },
+    {
+     "r": "with",
+     "to": "s3"
+    }
+   ],
+   "tips": [
+    "Riconoscere oggetti, volti o contenuti inadatti in foto e video → **Rekognition**."
+   ],
+   "map": [
+    {
+     "req": "Moderare le foto caricate dagli utenti",
+     "path": [
+      "Amazon Rekognition",
+      "DetectModerationLabels",
+      "Amazon S3"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html"
+   ]
+  },
+  "lex": {
+   "name": "Amazon Lex",
+   "cat": "analytics",
+   "model": "serverless",
+   "scope": "regional",
+   "one": "Conversational bots with voice and text",
+   "has": [
+    "Builds chatbots and voice bots that understand intents",
+    "Speech recognition and natural language understanding"
+   ],
+   "hasnt": [
+    "Does not create audio files from articles (Polly)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "lambda"
+    },
+    {
+     "r": "confused",
+     "to": "polly"
+    }
+   ],
+   "tips": [
+    "Assistente virtuale che capisce le richieste in linguaggio naturale → **Lex**."
+   ],
+   "map": [
+    {
+     "req": "Chatbot per cambiare una prenotazione",
+     "path": [
+      "Amazon Lex",
+      "Intent",
+      "AWS Lambda"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html"
+   ]
+  },
+  "sagemaker-ai": {
+   "name": "Amazon SageMaker AI",
+   "cat": "analytics",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Build, train and deploy your own ML models",
+   "has": [
+    "Managed notebooks, training jobs and hosted endpoints for custom models",
+    "For teams with ML skills and their own data"
+   ],
+   "hasnt": [
+    "Needs ML expertise: for common tasks a ready AI service (Polly, Rekognition, Comprehend) is simpler"
+   ],
+   "rel": [
+    {
+     "r": "alt",
+     "to": "rekognition"
+    },
+    {
+     "r": "alt",
+     "to": "comprehend"
+    }
+   ],
+   "tips": [
+    "Modello ML **proprio** da addestrare → **SageMaker AI**; compito comune senza esperti ML → un servizio AI pronto."
+   ],
+   "map": [
+    {
+     "req": "Modello di previsione addestrato sui dati aziendali",
+     "path": [
+      "Amazon SageMaker AI",
+      "Training job",
+      "Endpoint"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+   ]
+  },
+  "managed-grafana": {
+   "name": "Amazon Managed Grafana",
+   "cat": "monitoring",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Managed Grafana dashboards",
+   "has": [
+    "Fully managed Grafana workspaces, scaled and patched by AWS",
+    "Data sources such as CloudWatch and Managed Service for Prometheus",
+    "Sign-in with IAM Identity Center or SAML"
+   ],
+   "hasnt": [
+    "Not a BI tool for business reports (Amazon Quick)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "managed-prometheus"
+    },
+    {
+     "r": "with",
+     "to": "cloudwatch"
+    }
+   ],
+   "tips": [
+    "Dashboard operative su più fonti (Prometheus, CloudWatch) senza server → **Managed Grafana**."
+   ],
+   "map": [
+    {
+     "req": "Dashboard comuni per 30 cluster EKS",
+     "path": [
+      "Amazon Managed Grafana",
+      "Workspace",
+      "Prometheus data source"
+     ]
+    }
+   ],
+   "topics": [
+    "mon"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html"
+   ]
+  },
+  "managed-prometheus": {
+   "name": "Amazon Managed Service for Prometheus",
+   "short": "Managed Prometheus",
+   "cat": "monitoring",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Managed Prometheus-compatible metrics",
+   "has": [
+    "Stores and queries container metrics with PromQL",
+    "Scales without managing Prometheus servers"
+   ],
+   "hasnt": [
+    "Does not draw dashboards itself (use Managed Grafana)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "managed-grafana"
+    },
+    {
+     "r": "with",
+     "to": "eks"
+    }
+   ],
+   "tips": [
+    "Metriche Prometheus di EKS senza gestire server Prometheus → **Managed Service for Prometheus**."
+   ],
+   "map": [
+    {
+     "req": "Metriche dei pod EKS con PromQL",
+     "path": [
+      "Managed Service for Prometheus",
+      "Workspace",
+      "Managed Grafana"
+     ]
+    }
+   ],
+   "topics": [
+    "mon",
+    "cont"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/prometheus/latest/userguide/what-is-Amazon-Managed-Service-Prometheus.html"
+   ]
+  },
+  "aws-health": {
+   "name": "AWS Health Dashboard",
+   "short": "AWS Health",
+   "cat": "monitoring",
+   "model": "managed",
+   "scope": "global",
+   "one": "AWS events that affect your resources",
+   "has": [
+    "Account-specific events: scheduled changes, issues, notifications",
+    "Events delivered to Amazon EventBridge for automation"
+   ],
+   "hasnt": [
+    "Does not monitor your application metrics (CloudWatch)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "eventbridge"
+    },
+    {
+     "r": "confused",
+     "to": "cloudwatch"
+    }
+   ],
+   "tips": [
+    "Manutenzioni programmate o problemi AWS sulle **tue** risorse → **AWS Health**, con EventBridge per reagire."
+   ],
+   "map": [
+    {
+     "req": "Avviso di instance retirement con runbook",
+     "path": [
+      "AWS Health",
+      "EventBridge rule",
+      "Systems Manager"
+     ]
+    }
+   ],
+   "topics": [
+    "mon"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html"
+   ]
+  },
+  "firewall-manager": {
+   "name": "AWS Firewall Manager",
+   "cat": "security",
+   "model": "managed",
+   "scope": "global",
+   "one": "Central firewall rules across accounts",
+   "has": [
+    "Applies AWS WAF, Shield Advanced, security group and Network Firewall policies across AWS Organizations",
+    "New accounts and resources get the policies automatically"
+   ],
+   "hasnt": [
+    "Does not inspect traffic itself: it deploys and audits the other services' rules"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "waf"
+    },
+    {
+     "r": "with",
+     "to": "organizations"
+    }
+   ],
+   "tips": [
+    "Stesse regole WAF o security group in **tutti** gli account dell'organizzazione → **Firewall Manager**."
+   ],
+   "map": [
+    {
+     "req": "Web ACL obbligatoria su ogni ALB dell'organizzazione",
+     "path": [
+      "AWS Firewall Manager",
+      "WAF policy",
+      "AWS Organizations"
+     ]
+    }
+   ],
+   "topics": [
+    "sec"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
+   ]
+  },
+  "client-vpn": {
+   "name": "AWS Client VPN",
+   "cat": "networking",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Managed VPN for individual users",
+   "has": [
+    "OpenVPN-based client connections from laptops to a VPC",
+    "Authentication with Active Directory, SAML or certificates"
+   ],
+   "hasnt": [
+    "Not for connecting a whole data center network (Site-to-Site VPN)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "text:AWS Site-to-Site VPN"
+    },
+    {
+     "r": "with",
+     "to": "vpc"
+    }
+   ],
+   "tips": [
+    "Dipendenti da remoto che entrano nel VPC dal proprio portatile → **Client VPN**; rete intera → **Site-to-Site VPN**."
+   ],
+   "map": [
+    {
+     "req": "Accesso remoto dei dipendenti al VPC",
+     "path": [
+      "AWS Client VPN",
+      "Client VPN endpoint",
+      "VPC"
+     ]
+    }
+   ],
+   "topics": [
+    "conn"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"
+   ]
+  },
+  "kinesis-video-streams": {
+   "name": "Amazon Kinesis Video Streams",
+   "cat": "analytics",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Ingest and store video streams",
+   "has": [
+    "Ingests live video from devices such as cameras",
+    "Stores, plays back and processes video, for example with Rekognition"
+   ],
+   "hasnt": [
+    "Not for event or clickstream records (Kinesis Data Streams)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "rekognition"
+    },
+    {
+     "r": "confused",
+     "to": "text:Amazon Kinesis Data Streams"
+    }
+   ],
+   "tips": [
+    "Video in diretta da telecamere da salvare o analizzare → **Kinesis Video Streams**."
+   ],
+   "map": [
+    {
+     "req": "Video delle telecamere analizzato in tempo reale",
+     "path": [
+      "Kinesis Video Streams",
+      "Stream",
+      "Amazon Rekognition"
+     ]
+    }
+   ],
+   "topics": [
+    "data"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/kinesisvideostreams/latest/dg/what-is-kinesis-video.html"
+   ]
+  },
+  "license-manager": {
+   "name": "AWS License Manager",
+   "cat": "management",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Track and enforce software licenses",
+   "has": [
+    "License rules (for example vCPU or core counts) attached to AMIs and launches",
+    "Stops or reports non-compliant usage before it happens"
+   ],
+   "hasnt": [
+    "Does not sell licenses: it tracks the ones you bring"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "ec2"
+    }
+   ],
+   "tips": [
+    "Evitare di superare i limiti di una licenza (Oracle, SQL Server, Windows) → **License Manager**."
+   ],
+   "map": [
+    {
+     "req": "Bloccare istanze oltre la licenza",
+     "path": [
+      "AWS License Manager",
+      "License configuration",
+      "AMI association"
+     ]
+    }
+   ],
+   "topics": [
+    "cost",
+    "ec2"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/license-manager/latest/userguide/license-manager.html"
+   ]
+  },
+  "detective": {
+   "name": "Amazon Detective",
+   "cat": "security",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Investigate the root cause of findings",
+   "has": [
+    "Builds a behavior graph from CloudTrail, VPC Flow Logs and GuardDuty findings",
+    "Up to a year of historical event data for investigations"
+   ],
+   "hasnt": [
+    "Does not detect threats first (GuardDuty) or scan for vulnerabilities (Inspector)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "guardduty"
+    },
+    {
+     "r": "confused",
+     "to": "inspector"
+    }
+   ],
+   "tips": [
+    "GuardDuty ha trovato qualcosa: **perché** e **da dove**? → **Detective**."
+   ],
+   "map": [
+    {
+     "req": "Indagare un finding di GuardDuty",
+     "path": [
+      "Amazon Detective",
+      "Behavior graph",
+      "Finding group"
+     ]
+    }
+   ],
+   "topics": [
+    "sec"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html"
+   ]
+  },
+  "artifact": {
+   "name": "AWS Artifact",
+   "cat": "security",
+   "model": "managed",
+   "scope": "global",
+   "one": "Download AWS compliance reports",
+   "has": [
+    "On-demand access to AWS security and compliance reports (SOC, PCI, ISO)",
+    "Free of charge; also accepts agreements such as a BAA"
+   ],
+   "hasnt": [
+    "Does not check your own resources for compliance (AWS Config, Security Hub)"
+   ],
+   "rel": [
+    {
+     "r": "confused",
+     "to": "text:aws-config"
+    }
+   ],
+   "tips": [
+    "L'auditor chiede il report SOC 2 o PCI **di AWS** → **AWS Artifact**."
+   ],
+   "map": [
+    {
+     "req": "Report SOC 2 di AWS per l'auditor",
+     "path": [
+      "AWS Artifact",
+      "Reports",
+      "Download"
+     ]
+    }
+   ],
+   "topics": [
+    "sec",
+    "wa"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+   ]
+  },
+  "cur": {
+   "name": "AWS Cost and Usage Report",
+   "short": "CUR / Data Exports",
+   "cat": "cost",
+   "model": "managed",
+   "scope": "global",
+   "one": "Most detailed cost and usage data",
+   "has": [
+    "Line items with resource IDs and cost allocation tags",
+    "CUR 2.0 in AWS Data Exports is the recommended way",
+    "Delivered to S3; query with Athena, Redshift or Amazon Quick"
+   ],
+   "hasnt": [
+    "Not an interactive chart tool (Cost Explorer) or an alert (Budgets)"
+   ],
+   "rel": [
+    {
+     "r": "alt",
+     "to": "cost-explorer"
+    },
+    {
+     "r": "with",
+     "to": "athena"
+    }
+   ],
+   "tips": [
+    "Dati di costo riga per riga, consegnati in S3 e interrogabili con SQL → **CUR 2.0 (Data Exports)**."
+   ],
+   "map": [
+    {
+     "req": "Report di costo per risorsa e tag",
+     "path": [
+      "AWS Data Exports",
+      "CUR 2.0 export",
+      "Amazon Athena"
+     ]
+    }
+   ],
+   "topics": [
+    "cost"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html"
+   ]
+  },
+  "aws-batch": {
+   "name": "AWS Batch",
+   "cat": "compute",
+   "model": "managed",
+   "scope": "regional",
+   "one": "Managed batch job scheduling",
+   "has": [
+    "Job queues, job definitions and managed compute environments",
+    "Runs on EC2 (including Spot) or Fargate and scales to zero",
+    "Array jobs for the same job over many inputs"
+   ],
+   "hasnt": [
+    "Not for long-running services or web requests (ECS, EKS)"
+   ],
+   "rel": [
+    {
+     "r": "with",
+     "to": "ec2"
+    },
+    {
+     "r": "alt",
+     "to": "text:AWS Step Functions Distributed Map"
+    }
+   ],
+   "tips": [
+    "Migliaia di job batch in coda, istanze scelte da AWS, Spot e scala a zero → **AWS Batch**."
+   ],
+   "map": [
+    {
+     "req": "8.000 immagini con lo stesso job",
+     "path": [
+      "AWS Batch",
+      "Array job",
+      "Compute environment"
+     ]
+    }
+   ],
+   "topics": [
+    "ec2"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+   ]
+  },
+  "eks-distro": {
+   "name": "Amazon EKS Distro",
+   "cat": "compute",
+   "model": "self-managed",
+   "scope": "regional",
+   "one": "The Kubernetes distribution used by EKS",
+   "has": [
+    "Same Kubernetes components and versions as Amazon EKS",
+    "Installed and operated with your own tooling on your own infrastructure"
+   ],
+   "hasnt": [
+    "No AWS-provided cluster lifecycle tooling (that is EKS Anywhere)"
+   ],
+   "rel": [
+    {
+     "r": "partof",
+     "to": "eks"
+    },
+    {
+     "r": "confused",
+     "to": "text:Amazon EKS Anywhere"
+    }
+   ],
+   "tips": [
+    "Stesso Kubernetes di EKS, ma gestito con strumenti propri → **EKS Distro**; con gli strumenti AWS → **EKS Anywhere**."
+   ],
+   "map": [
+    {
+     "req": "Kubernetes on-premises uguale a EKS",
+     "path": [
+      "Amazon EKS Distro",
+      "Own tooling",
+      "On-premises servers"
+     ]
+    }
+   ],
+   "topics": [
+    "cont"
+   ],
+   "refs": [
+    "https://aws.amazon.com/eks/eks-distro/"
    ]
   }
  },

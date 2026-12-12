@@ -8,8 +8,8 @@ COVERAGE_WARN: coverage gaps are warnings instead of information lines (spec 026
 """
 import re
 
-TASK_REQUIRED = False
-COVERAGE_WARN = False
+TASK_REQUIRED = True
+COVERAGE_WARN = True
 TASK_MIN = 15
 TASK_RE = re.compile(r"^[1-4]\.[1-5]$")
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

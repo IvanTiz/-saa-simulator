@@ -18,6 +18,8 @@ bank.json is a list of question objects (see docs/specs/001-stable-ids.md):
   kind         reasoning type: service, qualifier, config, troubleshoot, migration, concept (spec 024)
   qual         qualifier: cost, overhead, secure, available, performance, fastest, none (spec 024);
                rules in tools/kinds.py
+  task         exam guide task statement, e.g. "2.2", from public/guide.json, same domain (spec 026);
+               proposals with tools/classify.py --tasks (rules in tools/tasks.py)
   Multi-response: 2 answers need "(Choose two.)" and 5 options, 3 answers "(Choose three.)" and 6 options.
 
 cards.json is a list of flashcards (docs/specs/021-flashcards.md):
@@ -51,8 +53,8 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
            # end of support on 2026-10-07 (docs.aws.amazon.com/proton/latest/userguide/proton-end-of-support.html), spec 026
            "Proton"]
 
-REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual")
-OPTIONAL = ("origin", "task")  # origin: provenance (spec 025); task: exam guide task statement (spec 026)
+REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual", "task")
+OPTIONAL = ("origin",)  # provenance of adapted open content (spec 025); task is required since spec 026
 ORIGINS = ("mit-saa-c03",)
 ID_RE = re.compile(r"^q-\d{4}$")
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
