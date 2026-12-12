@@ -9774,6 +9774,338 @@
    ],
    "updated": "2026-12-12",
    "h": "0810af6f"
+  },
+  "q-0949": {
+   "simple": "**Shared responsibility model**: AWS protegge il cloud (edifici, hardware, hypervisor, rete fisica), il cliente protegge ciò che mette **nel** cloud. Con EC2 il sistema operativo dell'istanza è tuo: le patch le applichi tu.",
+   "kw": [
+    {
+     "t": "shared responsibility model",
+     "m": "chi fa cosa"
+    },
+    {
+     "t": "Amazon EC2 instances running Linux",
+     "m": "IaaS: il guest OS è del cliente"
+    },
+    {
+     "t": "remain its job",
+     "m": "responsabilità del cliente"
+    }
+   ],
+   "req": "Riconoscere quale attività resta al cliente con EC2.",
+   "why": "Con EC2 il cliente gestisce il guest OS e le sue patch.",
+   "no": {
+    "1": "L'hypervisor è infrastruttura di AWS: \"security of the cloud\".",
+    "2": "L'hardware che conserva i dati EBS è gestito da AWS.",
+    "3": "La sicurezza fisica dei data center è sempre di AWS."
+   },
+   "rule": "Shared responsibility: AWS = security OF the cloud; customer = security IN the cloud (on EC2, the guest OS and its patches).",
+   "gl": [
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "2a481b5e"
+  },
+  "q-0950": {
+   "simple": "Passando da MySQL su EC2 a **RDS**, AWS si prende il lavoro \"sotto\" il database: sistema operativo e **patch del motore** (nella finestra di manutenzione scelta dal cliente). Restano al cliente gli utenti del database, chi può raggiungerlo in rete e la scelta di cifrare i dati.",
+   "kw": [
+    {
+     "t": "shared responsibility model",
+     "m": "divisione dei compiti"
+    },
+    {
+     "t": "Amazon RDS for MySQL",
+     "m": "servizio gestito"
+    },
+    {
+     "t": "which tasks AWS will take over",
+     "m": "cosa passa ad AWS"
+    }
+   ],
+   "req": "Scegliere le due attività che passano ad AWS con RDS.",
+   "why": "Con RDS AWS gestisce l'OS degli host e le patch del motore del database.",
+   "no": {
+    "2": "Utenti e privilegi del database sono dati del cliente.",
+    "3": "I security group sono configurazione del cliente: \"security in the cloud\".",
+    "4": "La scelta di cifrare (e con quale chiave) resta al cliente."
+   },
+   "rule": "Managed database (RDS): AWS patches the OS and the engine; the customer manages users, network access and encryption choices.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "updated": "2026-12-12",
+   "h": "8ad0941f"
+  },
+  "q-0951": {
+   "simple": "Più il servizio è gestito, più lavoro passa ad AWS. Con **Lambda** e un runtime gestito AWS si occupa di server, sistema operativo, aggiornamenti del runtime e scalabilità. Al cliente restano il **codice**, le **librerie** e i **permessi** del ruolo di esecuzione.",
+   "kw": [
+    {
+     "t": "managed runtime",
+     "m": "il runtime lo aggiorna AWS"
+    },
+    {
+     "t": "shared responsibility model",
+     "m": "divisione dei compiti"
+    },
+    {
+     "t": "still own",
+     "m": "cosa resta al cliente"
+    }
+   ],
+   "req": "Capire cosa resta al cliente con Lambda.",
+   "why": "Codice, dipendenze e permessi IAM restano sempre del cliente.",
+   "no": {
+    "1": "Il sistema operativo sotto Lambda è gestito da AWS.",
+    "2": "Con i runtime gestiti gli aggiornamenti di sicurezza li applica AWS.",
+    "3": "Lambda scala da solo: non ci sono server da aggiungere."
+   },
+   "rule": "Serverless (Lambda, managed runtime): AWS owns OS, runtime patches and scaling; the customer owns code, dependencies, IAM and data.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "6a60e99f"
+  },
+  "q-0952": {
+   "simple": "Un oggetto cifrato con **SSE-KMS** ha due serrature: il bucket e la **chiave KMS**. Per un altro account servono due permessi sulla chiave: la **key policy** deve fidarsi dell'account partner e la policy IAM del partner deve consentire **kms:Decrypt**.",
+   "kw": [
+    {
+     "t": "cross-account access",
+     "m": "due account: servono permessi da entrambi i lati"
+    },
+    {
+     "t": "SSE-KMS using a customer managed key",
+     "m": "serve anche la chiave"
+    },
+    {
+     "t": "AccessDenied",
+     "m": "manca un permesso"
+    }
+   ],
+   "req": "Capire perché il partner riceve AccessDenied anche con s3:GetObject consentito.",
+   "why": "Serve kms:Decrypt nella key policy e nella policy IAM del partner.",
+   "no": {
+    "1": "Le ACL del bucket non danno permessi sulla chiave KMS.",
+    "2": "Cambiare la cifratura predefinita vale solo per i nuovi oggetti.",
+    "3": "Object Ownership decide chi possiede gli oggetti, non l'uso della chiave."
+   },
+   "rule": "Cross-account read of SSE-KMS objects → allow the account in the key policy and kms:Decrypt in its IAM policy.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "s3"
+   ],
+   "updated": "2026-12-12",
+   "h": "a7b96744"
+  },
+  "q-0953": {
+   "simple": "Un **permissions boundary** è un recinto, non una chiave: dice **fin dove** possono arrivare i permessi, ma non ne dà nessuno. Senza una policy che conceda davvero l'azione, la richiesta è negata per default.",
+   "kw": [
+    {
+     "t": "only a permissions boundary",
+     "m": "nessun permesso concesso"
+    },
+    {
+     "t": "No identity-based policy",
+     "m": "niente allow"
+    },
+    {
+     "t": "does not name the role",
+     "m": "nemmeno dalla resource policy"
+    }
+   ],
+   "req": "Valutare una richiesta con solo un permissions boundary.",
+   "why": "Il boundary limita ma non concede: senza allow la richiesta è negata.",
+   "no": {
+    "1": "Confonde **limite massimo** con **permesso concesso**.",
+    "2": "Stare nello stesso account non dà accesso: serve un allow esplicito.",
+    "3": "Le SCP restringono soltanto: qui manca proprio un allow."
+   },
+   "rule": "Permissions boundary = maximum permissions, never a grant; effective access needs an allow in an identity or resource policy.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "6f32abb1"
+  },
+  "q-0954": {
+   "simple": "Con **ABAC** l'accesso dipende da **etichette** uguali: \"il tuo reparto\" deve essere uguale a \"il reparto della risorsa\". IAM Identity Center porta il reparto dall'identity provider come tag di sessione (**attributes for access control**), e una sola policy confronta `aws:PrincipalTag` con `aws:ResourceTag`.",
+   "kw": [
+    {
+     "t": "tagged with their own department",
+     "m": "accesso per attributo: ABAC"
+    },
+    {
+     "t": "New departments are created every month",
+     "m": "le policy non devono cambiare"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "una policy per tutti"
+    }
+   ],
+   "req": "Accesso per reparto che non richieda nuove policy a ogni reparto (LEAST operational overhead).",
+   "why": "Attributi di Identity Center come session tag + una policy ABAC che confronta i tag.",
+   "no": {
+    "1": "Un permission set per reparto cresce a ogni nuovo reparto: è RBAC, non ABAC.",
+    "2": "Gruppi per reparto in ogni account moltiplicano il lavoro.",
+    "3": "Codice custom da mantenere per un problema che ABAC risolve con i tag."
+   },
+   "rule": "Access that follows a changing attribute (department, project) → ABAC: session tags from IAM Identity Center + aws:PrincipalTag = aws:ResourceTag.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center",
+    "iam"
+   ],
+   "updated": "2026-12-12",
+   "h": "e404d469"
+  },
+  "q-0955": {
+   "simple": "In **ABAC** i tag sono le chiavi di casa: se chiunque può cambiarli, chiunque entra ovunque. Quindi si obbliga il tag giusto alla creazione (`aws:RequestTag`) e si vieta di modificarlo dopo (`aws:TagKeys` sulle azioni di tagging).",
+   "kw": [
+    {
+     "t": "ABAC",
+     "m": "accesso basato sui tag"
+    },
+    {
+     "t": "launched an instance without a project tag",
+     "m": "tag non obbligatorio alla creazione"
+    },
+    {
+     "t": "added the tag of another project",
+     "m": "tag modificabile: falla"
+    }
+   ],
+   "req": "Impedire di creare risorse senza tag e di cambiarne il tag (MOST secure).",
+   "why": "aws:RequestTag alla creazione + deny delle modifiche al tag project chiude entrambe le falle.",
+   "no": {
+    "1": "Una regola Config notturna segnala dopo: non previene.",
+    "2": "Permettere a tutti di modificare i tag allarga proprio la falla.",
+    "3": "Un ruolo per progetto abbandona ABAC e cresce con i progetti."
+   },
+   "rule": "Protect ABAC → require tags on create (aws:RequestTag) and deny changing access tags (aws:TagKeys on tag actions).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam",
+    "ec2"
+   ],
+   "updated": "2026-12-12",
+   "h": "25ac7dcf"
+  },
+  "q-0956": {
+   "simple": "Una regola nuova di **AWS WAF** si prova prima in **Count**: conta e registra le richieste che bloccherebbe, senza bloccarle. Guardi i log, escludi i falsi positivi (qui la pagina di ricerca) e solo dopo passi a **Block**.",
+   "kw": [
+    {
+     "t": "SQL injection attempts",
+     "m": "managed rule group SQL database"
+    },
+    {
+     "t": "legitimate requests could be blocked",
+     "m": "rischio di falsi positivi"
+    },
+    {
+     "t": "How should the team introduce",
+     "m": "rollout sicuro: Count"
+    }
+   ],
+   "req": "Introdurre la protezione SQL injection senza bloccare clienti veri.",
+   "why": "Azione Count per misurare i falsi positivi, poi Block.",
+   "no": {
+    "1": "Bloccare subito rischia di respingere clienti nel giorno di vendite.",
+    "2": "Un web ACL solo su CloudFront non protegge l'ALB raggiunto direttamente.",
+    "3": "Shield Advanced protegge dai DDoS, non scrive regole SQL injection per l'applicazione."
+   },
+   "rule": "Roll out new AWS WAF rules safely → override the action to Count, review logs, then switch to Block.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf"
+   ],
+   "updated": "2026-12-12",
+   "h": "606aa7f0"
+  },
+  "q-0957": {
+   "simple": "**ACM** rinnova da solo i certificati che emette lui, ma **non** quelli importati. Per quelli manda ogni giorno un evento **Certificate Approaching Expiration** a EventBridge (di default da 45 giorni prima): basta una regola che avvisi il team.",
+   "kw": [
+    {
+     "t": "third-party certificate authority",
+     "m": "certificato importato"
+    },
+    {
+     "t": "expired unnoticed",
+     "m": "nessun rinnovo automatico"
+    },
+    {
+     "t": "alerted weeks before expiry",
+     "m": "eventi di scadenza ACM"
+    }
+   ],
+   "req": "Essere avvisati in anticipo della scadenza di un certificato importato (LEAST operational overhead).",
+   "why": "ACM invia eventi di scadenza a EventBridge: una regola manda l'avviso.",
+   "no": {
+    "1": "ACM non emette certificati extended validation: il requisito non si può soddisfare così.",
+    "2": "Uno script su EC2 è codice e server da mantenere.",
+    "3": "Config registra configurazioni, non le date di scadenza; la revisione manuale sbaglia."
+   },
+   "rule": "Imported certificates in ACM are not auto-renewed → alert on ACM approaching-expiration events in EventBridge.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm",
+    "eventbridge"
+   ],
+   "updated": "2026-12-12",
+   "h": "25b5ec45"
+  },
+  "q-0958": {
+   "simple": "Le **access key** di un utente IAM sono password che non scadono mai: se finiscono in un repository, chiunque le usa. La **AWS CLI** può invece fare login con **IAM Identity Center** e ricevere credenziali **temporanee**: niente chiavi a lungo termine da perdere.",
+   "kw": [
+    {
+     "t": "access keys that never expire",
+     "m": "credenziali a lungo termine"
+    },
+    {
+     "t": "found in a public code repository",
+     "m": "chiavi trapelate"
+    },
+    {
+     "t": "MOST secure",
+     "m": "credenziali temporanee"
+    }
+   ],
+   "req": "Accesso da riga di comando senza chiavi a lungo termine (MOST secure).",
+   "why": "La CLI con IAM Identity Center usa credenziali temporanee legate all'identità aziendale.",
+   "no": {
+    "1": "Ruotare le chiavi riduce il rischio ma le lascia sui portatili.",
+    "2": "Secrets Manager custodisce le chiavi, ma restano chiavi a lungo termine sul portatile quando si usano.",
+    "3": "Utenti condivisi tolgono la tracciabilità individuale e usano ancora chiavi a lungo termine."
+   },
+   "rule": "Human CLI access → AWS CLI with IAM Identity Center (short-term credentials), not IAM user access keys.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "iam-identity-center"
+   ],
+   "updated": "2026-12-12",
+   "h": "0e44777b"
   }
  },
  "glossary": {

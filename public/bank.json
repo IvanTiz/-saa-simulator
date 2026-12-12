@@ -16927,5 +16927,247 @@
   "kind": "troubleshoot",
   "qual": "none",
   "task": "4.4"
+ },
+ {
+  "id": "q-0949",
+  "domain": 1,
+  "topic": "wa",
+  "question": "A company is moving a customer portal from its data center to Amazon EC2 instances running Linux. During a security review, the auditors ask how the work is split under the AWS shared responsibility model. The company wants to update its own security checklist with only the tasks that remain its job. Which task is the company's responsibility?",
+  "options": [
+   "Applying security patches to the guest operating system of the instances",
+   "Patching the hypervisor that runs the instances on the physical hosts",
+   "Replacing failed disks in the hosts that store the EBS volume data",
+   "Controlling physical access to the data centers in each Availability Zone"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Amazon EC2 the customer manages the guest operating system, including updates and security patches, the application, and the security group configuration. AWS is responsible for the security of the cloud: the hypervisor and host infrastructure, the hardware behind the EBS volumes, and the physical security of the data centers.",
+  "refs": [
+   "https://aws.amazon.com/compliance/shared-responsibility-model/",
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0950",
+  "domain": 1,
+  "topic": "db",
+  "question": "A company runs MySQL on self-managed EC2 instances and plans to move to Amazon RDS for MySQL. The security officer wants to know which tasks AWS will take over under the shared responsibility model after the move. Everything that stays with the company will be added to its internal controls. Which tasks become the responsibility of AWS? (Choose two.)",
+  "options": [
+   "Patching the operating system of the database hosts",
+   "Installing minor version updates of the MySQL engine",
+   "Managing the database users and their privileges",
+   "Choosing which security groups can reach the database",
+   "Deciding whether the data at rest is encrypted with KMS"
+  ],
+  "answers": [
+   0,
+   1
+  ],
+  "explanation": "Amazon RDS is a managed service: AWS manages the operating system of the database hosts and applies database engine patches and minor version upgrades during the maintenance window the customer chooses. The customer still manages database users and privileges, network access through security groups, and whether and how the data is encrypted.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html",
+   "https://aws.amazon.com/compliance/shared-responsibility-model/"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0951",
+  "domain": 1,
+  "topic": "msg",
+  "question": "A company is rewriting a batch application that runs on EC2 instances as AWS Lambda functions that use a managed runtime. Its compliance team must list the security tasks that the company will still own under the shared responsibility model. Which task remains the company's responsibility after the move to Lambda?",
+  "options": [
+   "Securing the function code, its dependencies and the execution role's permissions",
+   "Applying security patches to the operating system of the hosts that run the functions",
+   "Updating the managed language runtime when a security fix is released",
+   "Adding servers when many functions must run at the same time"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "With Lambda, AWS manages the underlying infrastructure, the operating system, and for managed runtimes it applies runtime security updates; it also scales the capacity. The customer remains responsible for the function code and its libraries, the IAM permissions of the execution role, and the data the function processes.",
+  "refs": [
+   "https://docs.aws.amazon.com/lambda/latest/dg/lambda-security.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/runtimes-update.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0952",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company shares reports with a partner through cross-account access to an Amazon S3 bucket. The objects are encrypted with SSE-KMS using a customer managed key in the company's account. The bucket policy allows the partner's IAM role to call s3:GetObject, and the role's own policy allows the same action. Downloads by the partner still fail with AccessDenied. What should be changed?",
+  "options": [
+   "Allow kms:Decrypt for the partner in the key policy and in the partner role's policy",
+   "Add the partner's role ARN to the bucket ACL with the READ permission",
+   "Change the bucket's default encryption to SSE-S3 so that the partner can read the reports",
+   "Turn on S3 Object Ownership so that the bucket owner owns all the objects"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "To read an object encrypted with SSE-KMS, the caller also needs permission to use the KMS key. For another account, the key policy must allow that account (or role) to use the key, and the partner's IAM policy must allow kms:Decrypt on the key ARN. ACLs do not grant KMS permissions. Changing the default encryption affects only new objects. Object Ownership changes who owns new objects, not access to the key.",
+  "refs": [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "troubleshoot",
+  "qual": "none",
+  "task": "1.3"
+ },
+ {
+  "id": "q-0953",
+  "domain": 1,
+  "topic": "iam",
+  "question": "An administrator creates an IAM role for a reporting job and attaches only a permissions boundary that allows s3:GetObject on the reports bucket. No identity-based policy is attached to the role, and the bucket policy does not name the role. The job assumes the role and tries to read a report from the bucket in the same account. What is the result?",
+  "options": [
+   "The request is denied, because a boundary does not grant permissions on its own",
+   "The request is allowed, because the permissions boundary allows s3:GetObject",
+   "The request is allowed, because a role in the same account can read the account's buckets",
+   "The request is denied only if an SCP also limits the s3:GetObject action"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A permissions boundary sets the maximum permissions that identity-based policies can grant to a user or role, but it does not grant any permission by itself. With no identity-based policy and no resource-based policy that names the role, the request is denied by default. Being in the same account does not give access, and an SCP can only restrict, not grant.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "config",
+  "qual": "none",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0954",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company uses AWS IAM Identity Center with an external identity provider that stores each employee's department. Engineers must access only the EC2 instances and S3 objects tagged with their own department. New departments are created every month, and the security team does not want to edit policies or permission sets each time. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "Pass department as an attribute for access control and compare aws:PrincipalTag to aws:ResourceTag",
+   "Create one permission set per department, each with the resource ARNs of that department",
+   "Create one IAM group per department in every account and attach a policy per group",
+   "Create a Lambda function that rewrites all of the permission sets whenever a new department is added"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "IAM Identity Center can pass user attributes from the identity provider as session tags (attributes for access control). A single policy can then allow actions only when the principal's department tag matches the resource's department tag, which is attribute-based access control: new departments need only tags, not new policies. One permission set or group per department grows with every new department. A Lambda function that rewrites permission sets adds custom code to maintain.",
+  "refs": [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/abac.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "overhead",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0955",
+  "domain": 1,
+  "topic": "iam",
+  "question": "A company uses ABAC: developers can start and stop EC2 instances only when the instance's project tag matches their own project tag. An audit found that a developer launched an instance without a project tag and later added the tag of another project to it. Which policy change closes this gap in the MOST secure way?",
+  "options": [
+   "Require aws:RequestTag/project at launch and deny tag changes with aws:TagKeys",
+   "Run a nightly AWS Config rule that reports instances without a project tag",
+   "Allow ec2:CreateTags on every instance so that tags can be fixed after an audit",
+   "Replace the project tag with a separate IAM role for every project in the account"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ABAC only works if principals cannot choose or change the tags that grant access. Conditions on aws:RequestTag force the correct tag when the resource is created, and denying ec2:CreateTags and ec2:DeleteTags for the project key (aws:TagKeys) stops developers from retagging resources. A nightly Config rule only reports after the fact. Allowing CreateTags everywhere widens the gap. One role per project abandons ABAC and grows with every project.",
+  "refs": [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "qualifier",
+  "qual": "secure",
+  "task": "1.1"
+ },
+ {
+  "id": "q-0956",
+  "domain": 1,
+  "topic": "sec",
+  "question": "An online store wants to add the AWS managed SQL database rule group to the AWS WAF web ACL on its Application Load Balancer, because the logs show SQL injection attempts. The store's search page sends unusual query strings, and the team fears that legitimate requests could be blocked on a busy sales day. How should the team introduce the rule group?",
+  "options": [
+   "Add the rule group with its rule actions overridden to Count and review the logs first",
+   "Add the rule group with the Block action and create an exception after each customer complaint",
+   "Put the rule group in a separate web ACL attached only to the CloudFront distribution",
+   "Wait for AWS Shield Advanced to learn the traffic and create SQL injection rules"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS WAF lets you test rules by setting their action to Count: matching requests are counted and logged but not blocked. After reviewing the logs and adding scope-down statements or exclusions for the search page, the team switches the rules to Block. Blocking first risks rejecting real customers. A separate web ACL on CloudFront does not protect an ALB that is reached directly, and the store wants the protection on the ALB. Shield Advanced focuses on DDoS and does not write SQL injection rules for the application.",
+  "refs": [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html",
+   "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "concept",
+  "qual": "none",
+  "task": "1.2"
+ },
+ {
+  "id": "q-0957",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company uses an extended validation certificate from a third-party certificate authority on its Application Load Balancers. The certificate is imported into AWS Certificate Manager in three Regions. Last year it expired unnoticed and the site was down for hours. The team must be alerted weeks before expiry so that it can renew and reimport the certificate. Which solution meets this need with the LEAST operational overhead?",
+  "options": [
+   "An EventBridge rule on the ACM certificate approaching expiration events",
+   "Switch the listener to an ACM public certificate with email validation only",
+   "A scheduled script on EC2 that checks the expiry date of every certificate",
+   "AWS Config recording of the ALB listeners with a weekly manual review"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "ACM does not renew imported certificates, but it emits daily Certificate Approaching Expiration events to Amazon EventBridge, by default starting 45 days before expiry, so a rule can notify the team through SNS. Replacing an extended validation certificate with an ACM public certificate is not possible, because ACM does not issue extended validation certificates. A custom script on EC2 must be built and maintained. Config records configuration, not certificate expiry, and a manual review is error-prone.",
+  "refs": [
+   "https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html",
+   "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "overhead",
+  "task": "1.3"
+ },
+ {
+  "id": "q-0958",
+  "domain": 1,
+  "topic": "iam",
+  "question": "Developers at a company use the AWS CLI from their laptops with IAM user access keys that never expire. Two keys were recently found in a public code repository. The company already uses AWS IAM Identity Center for console sign-in with its corporate identity provider. Which approach gives the developers command-line access in the MOST secure way?",
+  "options": [
+   "Configure the AWS CLI to sign in through IAM Identity Center for short-term credentials",
+   "Rotate the IAM user access keys every 30 days with a scheduled Lambda function",
+   "Store the IAM user access keys in AWS Secrets Manager and read them before running each command",
+   "Create one shared IAM user per team and require MFA when the access keys are created"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The AWS CLI can be configured with IAM Identity Center (aws configure sso): developers sign in through the corporate identity provider and the CLI receives temporary credentials that expire, so there are no long-term access keys to leak. Rotating or storing long-term keys still leaves keys on laptops. Shared IAM users remove individual accountability and still use long-term keys.",
+  "refs": [
+   "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html",
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+  ],
+  "updated": "2026-12-12",
+  "kind": "service",
+  "qual": "secure",
+  "task": "1.1"
  }
 ]
