@@ -52,7 +52,7 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual", "task")
 OPTIONAL = ("origin", "pat")  # origin: adapted open content (spec 025); pat: exam patterns (spec 027); task is required since spec 026
 # Ids of deleted questions (spec 027: out-of-scope answers replaced by new questions). Never reuse them.
-DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519"}
+DELETED_IDS = set()  # filled in spec 027 T009
 PAT_WARN = False  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
 PAT_MIN = 0.80
 ORIGINS = ("mit-saa-c03",)
