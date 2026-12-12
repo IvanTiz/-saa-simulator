@@ -41,6 +41,8 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - **Glossario** (scheda fissa, nascosta solo durante esame e Sprint in corso): 78 schede servizio con lo stesso schema (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità, correlazioni, trucchi, mapping requisito → servizio → funzionalità, note, fonti), vista "Sintesi da memorizzare", 23 FAQ di ragionamento, ricerca e filtri, esportazione Markdown e stampa/PDF.
 - **Confronti**: 18 tabelle di servizi confondibili, dall'atlante e dalle lezioni.
 
+**Task della guida d'esame** (spec 026): ogni domanda ha il task statement della guida ufficiale (1.1–4.4); filtro "Task della guida" in Pratica mirata (il dominio segue il task); sezione "Task della guida d'esame" in home con percentuale e domande viste per task e "Pratica su questo task" sul più debole (≥ 10 risposte, sotto il 70%); nel piano del giorno la pratica mirata sul task più debole. Tutto calcolato da `saa_q`, nessun dato utente nuovo.
+
 **Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
 
 **Ripasso**
@@ -65,6 +67,7 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
 | answers | indici (in `options`) delle risposte corrette: 1, 2 o 3 |
 | kind | tipo di ragionamento: service, qualifier, config, troubleshoot, migration, concept (spec 024) |
 | qual | qualificatore: cost, overhead, secure, available, performance, fastest, none (spec 024) |
+| task | task statement della guida d'esame, es. `"2.2"`, dello stesso dominio della domanda; elenco in `guide.json` (spec 026) |
 | explanation | inglese; perché la giusta è giusta e le altre no |
 | refs | obbligatorio (spec 003); almeno un URL `https` su docs.aws.amazon.com o aws.amazon.com che conferma la risposta |
 | updated | data ISO dell'ultima modifica sostanziale |
@@ -76,6 +79,9 @@ Array di oggetti, uno per domanda (dettagli e motivazioni in `docs/specs/001-sta
 ```
 Argomenti: wa, infra, iam, vpc, sgnacl, conn, ec2, ebs, s3, files, db, ddb, mon, elb, iac, cont, msg, edge, sec, dr, cost, data.
 I diagrammi sono funzioni JS in `diagrams.js` (oggetto `DG`, chiave = argomento).
+
+### guide.json (spec 026)
+Catalogo della guida d'esame **inglese**: `source`, `inscope`, `read` (data di lettura), `tasks` (14, con dominio e titolo ufficiale), `concepts` (concetti dei task con regex e minimo di domande), `services` (lista in scope con `status` `active` o `exception` + `why`). `validate.py` lo usa per i controlli sul campo `task` e per il report di copertura; l'app solo per i titoli dei task.
 
 ### learn.json (spec 023)
 File opzionale `{format: 1, topics, compare, questions, glossary, faq}`: lezioni per argomento, confronti (`k-NNN`), mini-lezioni per id di domanda (con l'impronta `h` della domanda), schede del glossario (chiave slug), FAQ (`f-NNN`). Id e chiavi non si cambiano e non si riusano. Formato e regole: `specs/023-feynman-lessons/data-model.md` e `contracts/learn-json.md`; controlli in `tools/learn_check.py` (chiamato da `validate.py`). Nessun dato utente nuovo.
@@ -119,6 +125,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 **Fase 2 — app**
 - [x] Lezioni Feynman, confronti e glossario con FAQ (blocco 1: 22 lezioni, 18 confronti, 122 mini-lezioni, 78 schede, 23 FAQ). → `docs/specs/023-feynman-lessons.md`
 - [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
+- [x] Copertura della exam guide ufficiale (versione inglese): task statement su ogni domanda, report di copertura, 40 domande sui concetti e servizi scoperti, pratica e prontezza per task, 20 schede e 20 flashcard (764 domande). → `specs/026-exam-guide-coverage/`
 - [x] Tipi di domanda, qualificatori, Choose three e 79 domande sulle lacune emerse dall'analisi dei set di pratica (705 domande). → `docs/specs/024-question-types-gaps.md`
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
