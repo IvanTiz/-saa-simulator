@@ -64,15 +64,15 @@ async def main() -> int:
         # 2b. The app files split out of index.html (spec 015) are in the offline cache
         missing = await page.evaluate("""async () => {
             const keys = await caches.keys(); const c = await caches.open(keys[0]); const out = [];
-            for (const f of ['index.html', 'styles.css', 'app.js', 'diagrams.js', 'learn.js', 'labs.js', 'cards.json', 'learn.json', 'credits.txt'])
+            for (const f of ['index.html', 'styles.css', 'app.js', 'diagrams.js', 'learn.js', 'labs.js', 'cards.json', 'learn.json', 'guide.json', 'credits.txt'])
                 if (!(await c.match(f))) out.push(f);
             return out;
         }""")
         if missing:
             failures.append(f"not in the offline cache: {missing}")
         names = await page.evaluate("caches.keys()")
-        if "saa-v5" not in names:  # spec 025: labs.js added to the shell
-            failures.append(f"cache saa-v5 missing, found {names}")
+        if "saa-v6" not in names:  # spec 026: guide.json added to the shell
+            failures.append(f"cache saa-v6 missing, found {names}")
 
         # 3. Online, fresh data wins over a stale cached copy (network-first)
         await page.evaluate("""async () => {

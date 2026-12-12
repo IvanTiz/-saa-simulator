@@ -80,12 +80,12 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 
 **Independent Test**: scegliendo "4.4" la pratica propone solo domande 4.4; con `saa_q` precaricato la sezione mostra le percentuali e il pulsante sul task più debole.
 
-- [ ] T015 [US3] In `public/app.js` load `guide.json` at startup together with the other JSON files (Guide.tasks titles only are used by the app); in `public/index.html` add `<select id="pTask">` after `pKind` per contracts/ui.md "Filtro Task" (optgroup per domain, domain sync both ways)
-- [ ] T016 [US3] In `public/app.js` extend `startPrac()` to filter by `task`; add the `#tasks` block in the statistics (rows from `saa_q` with ≥ 5 answers, `data-task` button on the weakest task with ≥ 10 answers under 70%) and the click handler, unreachable during an exam/sprint; add `<div class="hist" id="tasks"></div>` in `public/index.html`; no new `localStorage` key (data-model.md "Statistica per task")
-- [ ] T017 [US3] In `ready()` of `public/app.js` use the weakest task (action `task:{id}`) for the targeted practice item of the day plan when it exists, else keep the weakest topic (contracts/ui.md)
-- [ ] T018 [US3] In `public/sw.js` add `guide.json` to `SHELL` and set `VERSION` to `saa-v6`; update `tests/pwa_test.py` for the new file and version
-- [ ] T019 [P] [US3] Create `tests/tasks_test.py` with the 5 checks of quickstart.md (360 px, light and dark, touch, offline)
-- [ ] T020 [US3] Styles in `public/styles.css` only if needed (option text truncation, 44 px select); run `tests/smoke_test.py`, `tests/types_test.py`, `tests/ready_test.py`, `tests/tasks_test.py`
+- [X] T015 [US3] In `public/app.js` load `guide.json` at startup together with the other JSON files (Guide.tasks titles only are used by the app); in `public/index.html` add `<select id="pTask">` after `pKind` per contracts/ui.md "Filtro Task" (optgroup per domain, domain sync both ways)
+- [X] T016 [US3] In `public/app.js` extend `startPrac()` to filter by `task`; add the `#tasks` block in the statistics (rows from `saa_q` with ≥ 5 answers, `data-task` button on the weakest task with ≥ 10 answers under 70%) and the click handler, unreachable during an exam/sprint; add `<div class="hist" id="tasks"></div>` in `public/index.html`; no new `localStorage` key (data-model.md "Statistica per task")
+- [X] T017 [US3] In `ready()` of `public/app.js` use the weakest task (action `task:{id}`) for the targeted practice item of the day plan when it exists, else keep the weakest topic (contracts/ui.md)
+- [X] T018 [US3] In `public/sw.js` add `guide.json` to `SHELL` and set `VERSION` to `saa-v6`; update `tests/pwa_test.py` for the new file and version
+- [X] T019 [P] [US3] Create `tests/tasks_test.py` with the 5 checks of quickstart.md (360 px, light and dark, touch, offline)
+- [X] T020 [US3] Styles in `public/styles.css` only if needed (option text truncation, 44 px select); run `tests/smoke_test.py`, `tests/types_test.py`, `tests/ready_test.py`, `tests/tasks_test.py`
 
 **Checkpoint**: pratica per task e statistiche per task funzionanti dal telefono.
 
