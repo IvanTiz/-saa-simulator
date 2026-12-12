@@ -1,0 +1,105 @@
+# Audit — simulatore vs exam guide ufficiale SAA-C03 (12/12/2026)
+
+Fonte di riferimento: **solo la versione inglese** della exam guide (la traduzione `it_it` non è allineata, vedi in fondo).
+
+- Guida: https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html
+- Domini: `solutions-architect-associate-03-domain1.html` … `domain4.html`
+- Technologies and concepts: `saa-technologies-concepts.html`
+- Service mentions: `saa-service-mentions.html` (nomi brevi ufficiali dei servizi all'esame)
+- In scope / out of scope: `saa-03-in-scope-services.html`, `saa-03-out-of-scope-services.html`
+
+Metodo: script di parole chiave (regex, senza distinzione maiuscole/minuscole) su `public/bank.json` (724 domande), `public/learn.json` (lezioni, confronti, glossario, FAQ) e `public/cards.json`. "q+ans" = domande in cui il concetto compare nel testo della domanda o nella risposta giusta; "testo" = anche distrattori e spiegazione. È una misura approssimata: un conteggio basso indica dove guardare, non una prova di assenza.
+
+## 1. Formato d'esame — conforme
+
+| Voce | Guida | Simulatore |
+|---|---|---|
+| Domande | 65 (50 valutate + 15 non valutate, non riconoscibili) | 65 |
+| Durata | non indicata nella guida (130 min dalla pagina dell'esame) | 130 min |
+| Punteggio | scala 100–1.000, soglia 720, modello compensativo | stima 100–1.000, soglia 720 |
+| Tipi di domanda | multiple choice (1 su 4); multiple response (≥ 2 giuste su ≥ 5) | 634 da 1/4, 85 da 2/5, 5 da 3/6 |
+| Domini | 30 / 26 / 24 / 20 | 30,1 / 25,4 / 25,0 / 19,5 |
+
+Nessuna azione sul formato.
+
+## 2. Task statement — collegamento assente
+
+Le domande hanno `domain` (1–4) ma non il task statement (14: 1.1–1.3, 2.1–2.2, 3.1–3.5, 4.1–4.4). Oggi non si può misurare né praticare la copertura per task: un dominio può essere "in peso" e avere un task quasi vuoto (per esempio 3.5 o 4.4).
+
+## 3. Concetti dei task statement poco coperti (q+ans ≤ 3)
+
+| Task | Concetto (dalla guida) | q+ans | testo | learn | carte |
+|---|---|---|---|---|---|
+| 1.1 | AWS shared responsibility model | 0 | 0 | 0 | 0 |
+| 1.1 | Role-based access: AWS STS, role switching, cross-account | 2 | 11 | 8 | 3 |
+| 1.1 | Permissions boundaries | 2 | 9 | 4 | 1 |
+| 1.1 | ABAC (tag) | 1 | 1 | 1 | 0 |
+| 1.2 | DDoS | 2 | 5 | 11 | 2 |
+| 1.2 | SQL injection | 2 | 3 | 6 | 1 |
+| 1.3 | Data classification | 3 | 12 | 16 | 1 |
+| 1.3 | Renewing certificates | 2 | 3 | 8 | 1 |
+| 2.1 | Horizontal vs vertical scaling | 3 | 6 | 3 | 0 |
+| 2.1 | Publish/subscribe, fan-out | 1 | 4 | 18 | 0 |
+| 2.2 | DR: pilot light | 1 | 2 | 9 | 1 |
+| 2.2 | DR: warm standby | 2 | 3 | 9 | 1 |
+| 2.2 | DR: active-active / multi-site | 1 | 2 | 6 | 2 |
+| 2.2 | Immutable infrastructure | 3 | 3 | 7 | 0 |
+| 2.2 | Proxy concepts (RDS Proxy) | 3 | 4 | 5 | 1 |
+| 2.2 | Workload visibility (X-Ray) | 1 | 4 | 5 | 0 |
+| 2.2 | Single points of failure | 2 | 9 | 1 | 0 |
+| 3.2 | Lambda memory (resource size) | 2 | 3 | 0 | 0 |
+| 3.2 | AWS Batch | 1 | 3 | 0 | 1 |
+| 3.3 | Heterogeneous migrations (SCT) | 2 | 3 | 8 | 1 |
+| 3.3 | Caching DynamoDB (DAX come risposta) | 2 | 20 | 15 | 2 |
+| 4.1 | S3 Requester Pays | 1 | 4 | 0 | 0 |
+| 4.1 | Multi-account (consolidated) billing | 1 | 2 | 4 | 0 |
+| 4.1 | Storage auto scaling | 1 | 1 | 4 | 5 |
+| 4.2 | EC2 hibernation | 2 | 3 | 1 | 1 |
+| 4.2 | Gateway Load Balancer | 1 | 5 | 3 | 1 |
+| 4.3 | Time series / columnar formats (costo) | 3 | 8 | 18 | 0 |
+| 4.4 | NAT instance vs NAT gateway (costo) | 1 | 4 | 0 | 0 |
+| 4.4 | NAT gateway condiviso vs uno per AZ | 3 | 5 | 1 | 0 |
+
+Ben coperti (> 3, esempi): SCP 10, resource policies 23, VPC endpoints 18, NAT gateway 20, encryption in transit 25, key rotation 11, caching 29, RPO/RTO 8, failover 10, read replicas 6, data lake 9, streaming 22, lifecycle 21, Spot 10, DNS 31.
+
+## 4. Servizi in scope con poca o nessuna presenza come risposta giusta
+
+| Servizio (lista in scope inglese) | risposte giuste | testo | glossario | carte |
+|---|---|---|---|---|
+| AWS Auto Scaling (scaling plans) | 0 | 0 | – | – |
+| Amazon Managed Grafana | 0 | 0 | – | – |
+| AWS Proton | 0 | 0 | – | – |
+| Amazon EKS Distro | 0 | 1 | – | – |
+| AWS Health Dashboard | 0 | 2 | – | – |
+| Amazon Translate | 0 | 3 | – | – |
+| Amazon Polly (esempio nel task 2.2) | 0 | 4 | – | – |
+| AWS CLI | 0 | 5 | – | – |
+| Amazon SageMaker AI | 1 | 1 | – | – |
+| AWS Firewall Manager | 1 | 1 | – | – |
+| AWS Client VPN | 1 | 2 | – | – |
+| Amazon Kinesis Video Streams | 1 | 2 | – | – |
+| AWS License Manager | 1 | 1 | – | – |
+| Amazon Detective | 1 | 4 | – | – |
+| AWS Cost and Usage Report | 1 | 5 | – | – |
+| AWS Artifact | 1 | 6 | – | – |
+| Amazon Lex, Textract, Transcribe, Rekognition | 1 ciascuno | 3–5 | – | – |
+| Amazon Comprehend (esempio nel task 2.2) | 2 | 7 | – | – |
+| Amazon Managed Service for Prometheus | 1 | 2 | – | – |
+| AWS Batch | 1 | 3 | – | sì |
+
+Servizi in scope ma dismessi o chiusi ai nuovi clienti (lista `RETIRED` di `tools/validate.py`): AWS Data Pipeline, AWS Snow Family, AWS Application Discovery Service → mai come risposta (la guida non è aggiornata). AWS Proton e Amazon EKS Distro: stato da verificare sulla documentazione AWS prima di scriverci domande.
+
+## 5. Nomi dei servizi
+
+La guida ora elenca **Amazon Quick** (ex QuickSight) e **Amazon SageMaker AI**. Corretta il 12/12/2026 la nota in q-0200 e `topics.json` che diceva "la guida lo chiama ancora QuickSight". La banca usa già "Amazon Data Firehose" e "Managed Service for Apache Flink".
+
+## 6. Differenze tra la guida inglese e la traduzione italiana (informativo)
+
+| Categoria | Solo `it_it` | Solo inglese |
+|---|---|---|
+| Analytics | Amazon Data Firehose | AWS Data Pipeline |
+| Management and Governance | AWS Trusted Advisor | AWS Proton |
+| Media Services | Amazon Elastic Transcoder | – |
+| Migration and Transfer | – | AWS Application Discovery Service |
+
+Decisione: si usa sempre la versione inglese.
