@@ -23865,6 +23865,1253 @@
    ],
    "h": "a5d18c29",
    "updated": "2026-12-12"
+  },
+  "q-0029": {
+   "simple": "Il **pilot light** tiene i dati replicati di continuo nella Region di DR e accende i server solo al disastro: RPO di minuti, RTO sotto l'ora, costo basso.",
+   "kw": [
+    {
+     "t": "RPO of a few minutes and an RTO of less than 1 hour",
+     "m": "obiettivi"
+    },
+    {
+     "t": "LOWEST possible cost",
+     "m": "costo minimo"
+    },
+    {
+     "t": "application servers do not need to run",
+     "m": "calcolo spento"
+    }
+   ],
+   "req": "La strategia DR più economica con RPO di minuti e RTO sotto l'ora (LOWEST cost).",
+   "why": "Pilot light.",
+   "no": {
+    "0": "Il backup and restore richiede ore.",
+    "2": "Il warm standby tiene il calcolo acceso: costa di più.",
+    "3": "L'active/active è la strategia più cara."
+   },
+   "rule": "RPO minutes, RTO < 1 h, lowest cost → pilot light.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup"
+   ],
+   "h": "63371a4b",
+   "updated": "2026-12-12"
+  },
+  "q-0045": {
+   "simple": "Il **warm standby** tiene una copia **ridotta ma funzionante** di tutto lo stack sempre accesa nella Region di DR, che si scala al disastro: RTO di minuti.",
+   "kw": [
+    {
+     "t": "scaled-down but fully functional copy",
+     "m": "warm standby"
+    },
+    {
+     "t": "take over full production traffic within minutes",
+     "m": "RTO in minuti"
+    }
+   ],
+   "req": "Riconoscere la strategia descritta.",
+   "why": "Warm standby.",
+   "no": {
+    "0": "Il backup and restore non tiene nulla acceso.",
+    "1": "Il pilot light tiene il calcolo spento.",
+    "3": "Cold site non è una strategia AWS del whitepaper."
+   },
+   "rule": "Always-on scaled-down copy scaled up at failover → warm standby.",
+   "cmp": [
+    "k-004"
+   ],
+   "h": "fe562c3f",
+   "updated": "2026-12-12"
+  },
+  "q-0150": {
+   "simple": "**RPO** = quanti dati si possono perdere, misurato in tempo (15 minuti). **RTO** = quanto tempo può restare fermo il servizio (2 ore).",
+   "kw": [
+    {
+     "t": "lose at most 15 minutes of transactions",
+     "m": "RPO"
+    },
+    {
+     "t": "back online within 2 hours",
+     "m": "RTO"
+    }
+   ],
+   "req": "Tradurre i requisiti in RPO e RTO.",
+   "why": "RPO = 15 minuti, RTO = 2 ore.",
+   "no": {
+    "1": "Inverte i due concetti.",
+    "2": "Somma i valori e dimentica l'RTO.",
+    "3": "Somma i valori e dimentica l'RPO."
+   },
+   "rule": "RPO = max data loss (time); RTO = max downtime.",
+   "cmp": [
+    "k-004"
+   ],
+   "h": "3053c33c",
+   "updated": "2026-12-12"
+  },
+  "q-0151": {
+   "simple": "**Backup Vault Lock in compliance mode** rende i recovery point WORM: dopo il periodo di grazia nessuno, nemmeno il root, può cancellarli prima della scadenza. In governance mode chi ha i permessi può toglierlo.",
+   "kw": [
+    {
+     "t": "backups to be immutable",
+     "m": "WORM"
+    },
+    {
+     "t": "including administrators and the root user",
+     "m": "compliance mode"
+    },
+    {
+     "t": "already uses AWS Backup",
+     "m": "Vault Lock"
+    }
+   ],
+   "req": "Backup immutabili che nemmeno il root può cancellare.",
+   "why": "AWS Backup Vault Lock in compliance mode.",
+   "no": {
+    "1": "MFA Delete può essere disattivato dal root.",
+    "2": "Le policy IAM non limitano il root.",
+    "3": "La governance mode si può togliere con i permessi giusti."
+   },
+   "rule": "Immutable backups even against root → AWS Backup Vault Lock compliance mode.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup"
+   ],
+   "h": "9d2b928d",
+   "updated": "2026-12-12"
+  },
+  "q-0284": {
+   "simple": "**S3 Replication Time Control** replica la maggior parte degli oggetti in secondi e il 99,9% entro 15 minuti, **con SLA**, metriche e notifiche. La replica standard non ha garanzie di tempo.",
+   "kw": [
+    {
+     "t": "predictable replication time backed by an SLA",
+     "m": "RTC"
+    },
+    {
+     "t": "within 15 minutes",
+     "m": "obiettivo"
+    }
+   ],
+   "req": "Replica tra Region con tempo garantito da SLA.",
+   "why": "CRR con S3 Replication Time Control.",
+   "no": {
+    "0": "La CRR di default non garantisce i tempi.",
+    "2": "Una copia notturna non arriva in 15 minuti.",
+    "3": "DataSync ogni 15 minuti non ha SLA."
+   },
+   "rule": "Replication with a time SLA (15 minutes) → S3 Replication Time Control.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "s3"
+   ],
+   "h": "42b8d66b",
+   "updated": "2026-12-12"
+  },
+  "q-0285": {
+   "simple": "Una **read replica cross-Region** riceve la replica asincrona (RPO di minuti) e si **promuove** a istanza scrivibile se la Region primaria cade. Il Multi-AZ protegge solo dentro la Region.",
+   "kw": [
+    {
+     "t": "copy of the database in another Region",
+     "m": "replica tra Region"
+    },
+    {
+     "t": "take over writes after a Regional outage",
+     "m": "promozione"
+    },
+    {
+     "t": "does not want to migrate to Aurora",
+     "m": "resta RDS"
+    }
+   ],
+   "req": "Rendere RDS resiliente a un guasto di Region.",
+   "why": "Una read replica cross-Region promossa al disastro.",
+   "no": {
+    "0": "Il Multi-AZ protegge da un'AZ, non da una Region.",
+    "2": "I backup automatici restano nella Region.",
+    "3": "Snapshot nella stessa Region non servono se cade la Region."
+   },
+   "rule": "RDS DR across Regions with minutes RPO → cross-Region read replica (promote).",
+   "cmp": [
+    "k-004",
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "e82a128f",
+   "updated": "2026-12-12"
+  },
+  "q-0332": {
+   "simple": "Le **copie cross-account** di AWS Backup mettono i recovery point in un vault di **un altro account**: credenziali compromesse in produzione non possono cancellarli.",
+   "kw": [
+    {
+     "t": "compromised administrator account",
+     "m": "minaccia interna"
+    },
+    {
+     "t": "delete both the production data and its backups",
+     "m": "separazione"
+    },
+    {
+     "t": "MOST protection",
+     "m": "account separato"
+    }
+   ],
+   "req": "La protezione maggiore (MOST protection) dei backup contro un account compromesso.",
+   "why": "Copiare i recovery point in un vault di un account di backup separato.",
+   "no": {
+    "1": "Più backup nello stesso vault restano esposti.",
+    "2": "Un'altra Region nello stesso account resta esposta.",
+    "3": "I tag non impediscono la cancellazione."
+   },
+   "rule": "Protect backups from a compromised account → cross-account copies to a separate backup account.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup",
+    "organizations"
+   ],
+   "h": "a66f6ebb",
+   "updated": "2026-12-12"
+  },
+  "q-0378": {
+   "simple": "**AWS Fault Injection Service** esegue esperimenti di guasto controllati; lo scenario **AZ Availability: Power Interruption** simula la perdita di corrente in un'AZ, con stop condition su allarmi CloudWatch. Nota: FIS è out of scope per SAA-C03.",
+   "kw": [
+    {
+     "t": "loses power",
+     "m": "scenario AZ"
+    },
+    {
+     "t": "repeat this test regularly in a controlled way",
+     "m": "esperimenti"
+    },
+    {
+     "t": "stop conditions based on CloudWatch alarms",
+     "m": "sicurezza del test"
+    }
+   ],
+   "req": "Testare in modo ripetibile la perdita di un'AZ.",
+   "why": "AWS FIS con lo scenario AZ Availability: Power Interruption.",
+   "no": {
+    "1": "I canary monitorano, non simulano guasti.",
+    "2": "Elastic Disaster Recovery prova il recupero in un'altra Region.",
+    "3": "Fermare istanze a mano non è ripetibile né realistico."
+   },
+   "rule": "Controlled, repeatable fault injection (e.g. AZ power loss) → AWS Fault Injection Service.",
+   "cmp": [
+    "k-004"
+   ],
+   "h": "5b97fc4c",
+   "updated": "2026-12-12"
+  },
+  "q-0411": {
+   "simple": "Secrets Manager può **replicare un segreto** in altre Region: dati cifrati e metadati restano allineati, anche dopo le rotazioni, e la replica si può promuovere se serve.",
+   "kw": [
+    {
+     "t": "secret existed only in us-east-1",
+     "m": "segreto regionale"
+    },
+    {
+     "t": "warm standby copy in us-west-2",
+     "m": "DR"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "replica gestita"
+    }
+   ],
+   "req": "Avere il segreto nella Region di DR (LEAST operational overhead).",
+   "why": "Replicare il segreto in us-west-2 come replica di Secrets Manager.",
+   "no": {
+    "0": "Esportare segreti in S3 indebolisce la sicurezza.",
+    "2": "Una copia in Parameter Store va sincronizzata a ogni rotazione.",
+    "3": "Un segreto creato a mano va tenuto allineato."
+   },
+   "rule": "Secrets needed in a DR Region → Secrets Manager multi-Region replication.",
+   "cmp": [
+    "k-009",
+    "k-004"
+   ],
+   "gl": [
+    "secrets-manager"
+   ],
+   "h": "e5aec474",
+   "updated": "2026-12-12"
+  },
+  "q-0430": {
+   "simple": "Le **lifecycle rule** di AWS Backup spostano i backup supportati (come EFS) nella **cold storage**, molto più economica; lì devono restare almeno 90 giorni, compatibili con 7 anni di retention.",
+   "kw": [
+    {
+     "t": "for 7 years",
+     "m": "retention lunga"
+    },
+    {
+     "t": "almost never restored after the first month",
+     "m": "dati freddi"
+    },
+    {
+     "t": "keeping them in AWS Backup",
+     "m": "cold storage"
+    }
+   ],
+   "req": "Ridurre il costo dei backup a lungo termine mantenendo la retention.",
+   "why": "Una lifecycle rule che sposta i backup in cold storage.",
+   "no": {
+    "1": "Accorciare la retention viola la compliance.",
+    "2": "Un secondo vault raddoppia lo storage.",
+    "3": "Backup settimanali riducono i punti di ripristino."
+   },
+   "rule": "Long-term AWS Backup cost → lifecycle transition to cold storage.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup",
+    "efs"
+   ],
+   "h": "c943ef6e",
+   "updated": "2026-12-12"
+  },
+  "q-0448": {
+   "simple": "RDS può **replicare i backup automatici** in un'altra Region: snapshot e log delle transazioni arrivano là appena pronti, e si può fare un restore point-in-time nella Region di DR. Costa meno di una read replica.",
+   "kw": [
+    {
+     "t": "restore the database in eu-central-1 to a point in time",
+     "m": "PITR in altra Region"
+    },
+    {
+     "t": "A read replica would cost too much",
+     "m": "niente replica"
+    },
+    {
+     "t": "recovery time can be a few hours",
+     "m": "restore accettato"
+    }
+   ],
+   "req": "DR point-in-time in un'altra Region al costo più basso.",
+   "why": "Replicare i backup automatici in eu-central-1.",
+   "no": {
+    "0": "Snapshot settimanali perdono fino a una settimana.",
+    "2": "Il Multi-AZ DB cluster sta in una sola Region.",
+    "3": "Un export mensile perde troppi dati."
+   },
+   "rule": "Cheap cross-Region point-in-time recovery for RDS → cross-Region automated backup replication.",
+   "cmp": [
+    "k-004",
+    "k-010"
+   ],
+   "gl": [
+    "rds"
+   ],
+   "h": "cfe66a86",
+   "updated": "2026-12-12"
+  },
+  "q-0451": {
+   "simple": "Una regola di AWS Backup può includere una **copia verso un vault di un'altra Region**: ogni nuovo backup viene copiato in automatico lontano dalla produzione.",
+   "kw": [
+    {
+     "t": "stored in a second Region",
+     "m": "copia tra Region"
+    },
+    {
+     "t": "automatically for every new backup",
+     "m": "regola di backup"
+    }
+   ],
+   "req": "Copiare automaticamente ogni backup in un'altra Region.",
+   "why": "Aggiungere alle regole una copia verso un vault di un'altra Region.",
+   "no": {
+    "1": "I vault non sono bucket con replica.",
+    "2": "Una funzione di export è lavoro inutile.",
+    "3": "Una retention più lunga resta nella stessa Region."
+   },
+   "rule": "Automatic cross-Region copies of backups → AWS Backup copy action to another Region's vault.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup"
+   ],
+   "h": "1a3cae4c",
+   "updated": "2026-12-12"
+  },
+  "q-0477": {
+   "simple": "Il **Recycle Bin** trattiene snapshot EBS, volumi e AMI cancellati per il periodo della regola: si possono recuperare, e la pulizia normale continua a funzionare.",
+   "kw": [
+    {
+     "t": "deleted EBS snapshots and EBS-backed AMIs can be recovered for 14 days",
+     "m": "cestino"
+    },
+    {
+     "t": "still allowing normal cleanup",
+     "m": "cancellazione permessa"
+    }
+   ],
+   "req": "Recuperare per 14 giorni snapshot e AMI cancellati.",
+   "why": "Una regola di retention del Recycle Bin per snapshot e AMI.",
+   "no": {
+    "0": "Le copie in un'altra Region possono essere cancellate dallo stesso script.",
+    "2": "Snapshots Archive è un livello di costo, non una protezione.",
+    "3": "Fast Snapshot Restore accelera i ripristini."
+   },
+   "rule": "Undo accidental deletion of EBS snapshots/AMIs → Recycle Bin retention rule.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "98751920",
+   "updated": "2026-12-12"
+  },
+  "q-0506": {
+   "simple": "Il **Volume Gateway** con **stored volumes** tiene tutti i dati on-premises (bassa latenza su tutto) e manda in AWS snapshot point-in-time asincroni per il disaster recovery.",
+   "kw": [
+    {
+     "t": "low-latency block access to their entire 20 TB dataset",
+     "m": "tutto in locale"
+    },
+    {
+     "t": "offsite point-in-time backups of the volumes in AWS",
+     "m": "snapshot in AWS"
+    },
+    {
+     "t": "iSCSI",
+     "m": "blocchi"
+    }
+   ],
+   "req": "Dati completi in locale con backup point-in-time in AWS.",
+   "why": "Volume Gateway con stored volumes.",
+   "no": {
+    "1": "I cached volumes tengono i dati in S3 e solo i caldi in locale.",
+    "2": "S3 File Gateway lavora con file.",
+    "3": "DataSync copia file, non volumi iSCSI."
+   },
+   "rule": "Full dataset on-prem with point-in-time backups to AWS → Volume Gateway stored volumes.",
+   "cmp": [
+    "k-015",
+    "k-004"
+   ],
+   "gl": [
+    "storage-gateway"
+   ],
+   "h": "3b9d87ce",
+   "updated": "2026-12-12"
+  },
+  "q-0602": {
+   "simple": "Il **failover routing**: record primario sull'ALB con **Evaluate Target Health**, record secondario sull'endpoint del sito S3. Gli utenti vanno alla manutenzione solo se l'app non è sana.",
+   "kw": [
+    {
+     "t": "only when the main application is unhealthy",
+     "m": "failover"
+    },
+    {
+     "t": "static maintenance site is stored in an Amazon S3 bucket",
+     "m": "secondario"
+    }
+   ],
+   "req": "Mandare gli utenti al sito di manutenzione solo in caso di guasto.",
+   "why": "Record primario failover con Evaluate Target Health + secondario sul sito S3.",
+   "no": {
+    "0": "Il latency senza health check continua a mandare alla Region guasta.",
+    "3": "Il weighted divide sempre il traffico.",
+    "4": "Il simple routing non controlla la salute."
+   },
+   "rule": "Active-passive DNS to a maintenance page → failover records + Evaluate Target Health.",
+   "cmp": [
+    "k-012",
+    "k-004"
+   ],
+   "gl": [
+    "route53",
+    "s3"
+   ],
+   "h": "ea477a4b",
+   "updated": "2026-12-12"
+  },
+  "q-0604": {
+   "simple": "Un **piano di AWS Backup** seleziona le risorse per **tag**, fa backup giornalieri con retention di 35 giorni, e un'azione di **copia** porta ogni backup in un vault di un'altra Region.",
+   "kw": [
+    {
+     "t": "tagged with backup=daily",
+     "m": "selezione per tag"
+    },
+    {
+     "t": "kept for 35 days",
+     "m": "retention"
+    },
+    {
+     "t": "copy of each backup in eu-west-1",
+     "m": "copia tra Region"
+    }
+   ],
+   "req": "Backup giornalieri automatici con copia in un'altra Region.",
+   "why": "Piano AWS Backup giornaliero per tag + copia in un vault di eu-west-1.",
+   "no": {
+    "0": "Fast snapshot restore accelera i ripristini.",
+    "2": "Un RAID 1 nella stessa AZ non è un backup.",
+    "3": "Multi-Attach non è un backup."
+   },
+   "rule": "Automated tag-based backups with cross-Region copies → AWS Backup plan + copy action.",
+   "cmp": [
+    "k-004"
+   ],
+   "gl": [
+    "aws-backup",
+    "ebs"
+   ],
+   "h": "12809d68",
+   "updated": "2026-12-12"
+  },
+  "q-0083": {
+   "simple": "Con **gp2** le prestazioni crescono con la dimensione, quindi si comprano GB solo per avere IOPS. **gp3** costa meno per GB e IOPS e throughput si scelgono a parte. Il passaggio si fa senza fermi con Elastic Volumes.",
+   "kw": [
+    {
+     "t": "sized larger than needed only to get more IOPS",
+     "m": "sovradimensionamento"
+    },
+    {
+     "t": "set IOPS independently of capacity",
+     "m": "gp3"
+    },
+    {
+     "t": "without downtime",
+     "m": "Elastic Volumes"
+    }
+   ],
+   "req": "Ridurre i costi e scegliere gli IOPS a parte, senza fermi.",
+   "why": "Migrare i volumi a gp3.",
+   "no": {
+    "1": "io2 costa di più.",
+    "2": "st1 è HDD e non adatto a IOPS.",
+    "3": "Cancellare i volumi non è un'ottimizzazione."
+   },
+   "rule": "gp2 oversized for IOPS → modify to gp3 (cheaper, IOPS independent of size).",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "6861bc22",
+   "updated": "2026-12-12"
+  },
+  "q-0171": {
+   "simple": "**st1** (Throughput Optimized HDD) offre alto throughput sequenziale a basso costo: ideale per big data e log. Non può essere volume di boot. sc1 è ancora più economico ma per dati letti raramente.",
+   "kw": [
+    {
+     "t": "reads very large log files sequentially",
+     "m": "throughput sequenziale"
+    },
+    {
+     "t": "lowest storage cost",
+     "m": "HDD"
+    },
+    {
+     "t": "throughput rather than on IOPS",
+     "m": "st1"
+    }
+   ],
+   "req": "Il volume più economico con alto throughput sequenziale.",
+   "why": "st1 (Throughput Optimized HDD).",
+   "no": {
+    "0": "io2 è costruito per IOPS e costa caro.",
+    "1": "gp3 è SSD e costa di più per GB.",
+    "3": "sc1 ha throughput più basso, per dati freddi."
+   },
+   "rule": "Cheap high sequential throughput (big data, logs) → st1.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "c8292085",
+   "updated": "2026-12-12"
+  },
+  "q-0172": {
+   "simple": "**gp3** ha 3.000 IOPS e 125 MiB/s di base a qualsiasi dimensione, e si possono **provisionare** IOPS e throughput in più senza aumentare lo spazio e senza fermi.",
+   "kw": [
+    {
+     "t": "needs 8,000 IOPS and 500 MB/s",
+     "m": "più prestazioni"
+    },
+    {
+     "t": "does not need more storage capacity",
+     "m": "stessa dimensione"
+    },
+    {
+     "t": "gp3 EBS volume",
+     "m": "prestazioni indipendenti"
+    }
+   ],
+   "req": "Aumentare IOPS e throughput senza più spazio.",
+   "why": "Provisionare 8.000 IOPS e 500 MB/s sul volume gp3.",
+   "no": {
+    "0": "Su gp3 la dimensione non alza le prestazioni.",
+    "2": "st1 non dà IOPS per un database.",
+    "3": "Multi-Attach non aumenta le prestazioni."
+   },
+   "rule": "More IOPS/throughput without more space → provision them on gp3.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "fb8352a7",
+   "updated": "2026-12-12"
+  },
+  "q-0173": {
+   "simple": "Un volume **EBS vive in una sola AZ**: non si collega a un'istanza in un'altra AZ. Per spostarlo si fa uno **snapshot** (regionale) e si crea un volume nell'altra AZ.",
+   "kw": [
+    {
+     "t": "move an application server and its data volume from one Availability Zone to another",
+     "m": "cambio di AZ"
+    },
+    {
+     "t": "detaching the EBS volume and attaching it",
+     "m": "idea sbagliata"
+    }
+   ],
+   "req": "Sapere come spostare un volume EBS in un'altra AZ.",
+   "why": "Il volume vive in una AZ: si sposta con uno snapshot.",
+   "no": {
+    "0": "Un volume si collega solo a istanze nella sua AZ.",
+    "2": "I volumi EBS non sono globali.",
+    "3": "I dati EBS restano anche quando l'istanza è ferma."
+   },
+   "rule": "EBS volumes are AZ-scoped → move via snapshot.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "61946c2c",
+   "updated": "2026-12-12"
+  },
+  "q-0252": {
+   "simple": "I volumi EBS si pagano per lo spazio **provisionato**, collegati o no. Volumi orfani dopo la terminazione si pagano finché non si cancellano (DeleteOnTermination aiuta).",
+   "kw": [
+    {
+     "t": "remained in the account after the instances",
+     "m": "volumi orfani"
+    },
+    {
+     "t": "do not cost anything",
+     "m": "convinzione sbagliata"
+    }
+   ],
+   "req": "Sapere se i volumi non collegati costano.",
+   "why": "Si pagano finché non vengono cancellati.",
+   "no": {
+    "0": "Lo spazio provisionato si paga sempre.",
+    "2": "I volumi non si cancellano da soli dopo 7 giorni.",
+    "3": "Si pagano sia volumi sia snapshot."
+   },
+   "rule": "Unattached EBS volumes are billed until deleted.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "45715f70",
+   "updated": "2026-12-12"
+  },
+  "q-0286": {
+   "simple": "La **cifratura di default di EBS** è un'impostazione **per Region**: attivata in una Region, i nuovi volumi lì sono cifrati. Va attivata in ogni Region usata.",
+   "kw": [
+    {
+     "t": "works in three AWS Regions",
+     "m": "impostazione regionale"
+    },
+    {
+     "t": "encrypted automatically",
+     "m": "cifratura di default"
+    }
+   ],
+   "req": "Cifrare automaticamente ogni nuovo volume in tre Region.",
+   "why": "Attivare la cifratura di default di EBS in ogni Region.",
+   "no": {
+    "0": "Non è un'impostazione unica per l'account.",
+    "2": "SSE-S3 riguarda S3, non EBS.",
+    "3": "La cifratura del bucket non riguarda i volumi."
+   },
+   "rule": "Encrypt all new EBS volumes → EBS encryption by default, enabled per Region.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "695bd07c",
+   "updated": "2026-12-12"
+  },
+  "q-0301": {
+   "simple": "I dati dell'**instance store** sopravvivono al reboot ma **non allo stop**, all'ibernazione o alla terminazione: vengono cancellati. Ciò che deve durare va su EBS, EFS o S3.",
+   "kw": [
+    {
+     "t": "instance store volume",
+     "m": "storage effimero"
+    },
+    {
+     "t": "stops an EC2 instance",
+     "m": "stop"
+    }
+   ],
+   "req": "Sapere cosa succede ai file dell'instance store allo stop.",
+   "why": "Vanno persi quando l'istanza si ferma.",
+   "no": {
+    "0": "Lo stop cancella l'instance store.",
+    "2": "Anche sulle Nitro i dati si perdono.",
+    "3": "Non c'è uno snapshot automatico allo stop."
+   },
+   "rule": "Instance store data is lost on stop, hibernate or terminate.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ec2",
+    "ebs"
+   ],
+   "h": "6c93e079",
+   "updated": "2026-12-12"
+  },
+  "q-0333": {
+   "simple": "Un volume EBS standard è **replicato dentro la sua AZ**: resiste al guasto di un componente, non alla perdita dell'intera AZ. Per quello servono gli snapshot, che sono regionali.",
+   "kw": [
+    {
+     "t": "standard (single-AZ) Amazon EBS volumes",
+     "m": "una AZ"
+    },
+    {
+     "t": "protection a single EBS volume gives on its own",
+     "m": "durabilità"
+    }
+   ],
+   "req": "Sapere quanto protegge da solo un volume EBS.",
+   "why": "I dati sono replicati dentro la sua AZ.",
+   "no": {
+    "0": "Non è replicato su tre Region.",
+    "2": "Non sta su un solo disco fisico.",
+    "3": "Non sopravvive alla perdita dell'intera AZ."
+   },
+   "rule": "Standard EBS = replicated within its AZ; use snapshots for AZ-level protection.",
+   "cmp": [
+    "k-003",
+    "k-004"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "19289e92",
+   "updated": "2026-12-12"
+  },
+  "q-0360": {
+   "simple": "**RAID 0** distribuisce l'I/O su più volumi: IOPS e throughput si sommano. Non dà ridondanza, ma qui la garantisce la replica del database.",
+   "kw": [
+    {
+     "t": "more I/O performance",
+     "m": "prestazioni"
+    },
+    {
+     "t": "has its own replication for durability",
+     "m": "ridondanza altrove"
+    },
+    {
+     "t": "combined IOPS and throughput",
+     "m": "striping"
+    }
+   ],
+   "req": "Superare le prestazioni di un singolo volume EBS.",
+   "why": "Stripe di più volumi EBS in RAID 0.",
+   "no": {
+    "1": "RAID 1 duplica per ridondanza, non per prestazioni.",
+    "2": "Multi-Attach non somma le prestazioni.",
+    "3": "EFS non è pensato per i file di un database."
+   },
+   "rule": "More IOPS/throughput than one EBS volume → RAID 0 across volumes.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "817842f7",
+   "updated": "2026-12-12"
+  },
+  "q-0390": {
+   "simple": "Con **Multi-Attach** un volume **io1/io2** si collega fino a 16 istanze Nitro nella stessa AZ; serve un file system cluster-aware per la coerenza. gp3 non lo supporta.",
+   "kw": [
+    {
+     "t": "concurrent read and write access to the same block storage volume",
+     "m": "volume condiviso"
+    },
+    {
+     "t": "same Availability Zone",
+     "m": "Multi-Attach"
+    },
+    {
+     "t": "cluster-aware file system",
+     "m": "coerenza"
+    }
+   ],
+   "req": "Un volume a blocchi condiviso tra due istanze con IOPS elevati.",
+   "why": "Un volume io2 con Multi-Attach.",
+   "no": {
+    "0": "gp3 non supporta Multi-Attach.",
+    "2": "S3 è storage a oggetti.",
+    "3": "L'instance store non si condivide."
+   },
+   "rule": "Shared block volume between instances in one AZ → io1/io2 Multi-Attach.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "64a3cd98",
+   "updated": "2026-12-12"
+  },
+  "q-0455": {
+   "simple": "Con **Elastic Volumes** si aumentano dimensione, tipo, IOPS e throughput di un volume EBS **senza staccarlo** né fermare l'istanza (sulle istanze supportate).",
+   "kw": [
+    {
+     "t": "cannot afford downtime",
+     "m": "nessun fermo"
+    },
+    {
+     "t": "increases the size and performance of the volume",
+     "m": "Elastic Volumes"
+    }
+   ],
+   "req": "Ingrandire e velocizzare il volume senza fermi.",
+   "why": "Elastic Volumes verso un gp3 più grande.",
+   "no": {
+    "0": "Il restore da snapshot richiede di sostituire il volume.",
+    "2": "Spostare metà dei dati cambia l'applicazione.",
+    "3": "Fermare l'istanza è un fermo."
+   },
+   "rule": "Resize/retype an EBS volume online → Elastic Volumes.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "de02aa8b",
+   "updated": "2026-12-12"
+  },
+  "q-0466": {
+   "simple": "**sc1** (Cold HDD) è il volume più economico per dati **raramente** letti con scansioni fino a 250 MiB/s. st1 è per dati letti spesso.",
+   "kw": [
+    {
+     "t": "about once a month",
+     "m": "accesso raro"
+    },
+    {
+     "t": "scans of up to 250 MiB/s are acceptable",
+     "m": "sc1"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "costo minimo"
+    }
+   ],
+   "req": "Il volume più economico per scansioni mensili (MOST cost-effective).",
+   "why": "Cold HDD (sc1).",
+   "no": {
+    "0": "st1 è per dati letti spesso.",
+    "1": "gp3 è SSD, più caro per GB.",
+    "3": "io2 è il più caro."
+   },
+   "rule": "Rarely accessed block data, scans OK → sc1 Cold HDD.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "3a84821a",
+   "updated": "2026-12-12"
+  },
+  "q-0528": {
+   "simple": "**EBS Snapshots Archive** è un livello economico per snapshot letti di rado: fino al 75% in meno per snapshot tenuti 90 giorni o più. Il ripristino richiede tempo.",
+   "kw": [
+    {
+     "t": "for seven years",
+     "m": "retention lunga"
+    },
+    {
+     "t": "almost never accessed",
+     "m": "dati freddi"
+    },
+    {
+     "t": "a restore that takes a day or more is acceptable",
+     "m": "archivio"
+    }
+   ],
+   "req": "Ridurre il costo degli snapshot vecchi rispettando la retention.",
+   "why": "Spostare gli snapshot vecchi in EBS Snapshots Archive.",
+   "no": {
+    "1": "Copiare in un'altra Region aggiunge costi.",
+    "2": "Cancellare viola i sette anni.",
+    "3": "Fast snapshot restore aggiunge costi."
+   },
+   "rule": "Rarely used EBS snapshots kept long → EBS Snapshots Archive tier.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "53dac2db",
+   "updated": "2026-12-12"
+  },
+  "q-0539": {
+   "simple": "**gp3** arriva fino a 80.000 IOPS e 2.000 MiB/s, scelti indipendentemente dalla dimensione: a 60.000 IOPS con latenza di pochi millisecondi accettata costa meno di io2.",
+   "kw": [
+    {
+     "t": "60,000 IOPS and 1,000 MiB/s",
+     "m": "prestazioni richieste"
+    },
+    {
+     "t": "Single-digit millisecond latency is acceptable",
+     "m": "niente io2"
+    },
+    {
+     "t": "lowest storage cost",
+     "m": "gp3"
+    }
+   ],
+   "req": "Il volume più economico per 60.000 IOPS.",
+   "why": "gp3 con IOPS e throughput provisionati a parte.",
+   "no": {
+    "1": "io2 serve per latenza sotto il millisecondo o durabilità superiore.",
+    "2": "st1 è per throughput sequenziale, non IOPS.",
+    "3": "sc1 non raggiunge questi IOPS."
+   },
+   "rule": "High IOPS with ms latency at lowest cost → gp3 (up to 80,000 IOPS); io2 for sub-ms or highest durability.",
+   "cmp": [
+    "k-003"
+   ],
+   "gl": [
+    "ebs"
+   ],
+   "h": "7cc9cdf7",
+   "updated": "2026-12-12"
+  },
+  "q-0149": {
+   "simple": "In ECS il **service** mantiene il numero di task desiderato, sostituisce quelli che falliscono e li registra nel target group dell'ALB. La task definition è il progetto, il cluster il contenitore logico.",
+   "kw": [
+    {
+     "t": "always run four copies of the task",
+     "m": "desired count"
+    },
+    {
+     "t": "failed tasks must be replaced automatically",
+     "m": "service"
+    },
+    {
+     "t": "registered with an Application Load Balancer",
+     "m": "integrazione ELB"
+    }
+   ],
+   "req": "Riconoscere il costrutto ECS che mantiene i task.",
+   "why": "Service.",
+   "no": {
+    "0": "La task definition descrive il task, non lo mantiene.",
+    "2": "Il cluster raggruppa le risorse.",
+    "3": "Una container instance è una macchina."
+   },
+   "rule": "Keep N tasks running behind a load balancer → ECS service.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs"
+   ],
+   "h": "d80e157e",
+   "updated": "2026-12-12"
+  },
+  "q-0205": {
+   "simple": "**EKS** è Kubernetes conforme con il control plane gestito da AWS: manifest, Helm e strumenti restano portabili. ECS è l'orchestratore di AWS con un modello diverso.",
+   "kw": [
+    {
+     "t": "strong Kubernetes skills",
+     "m": "Kubernetes"
+    },
+    {
+     "t": "Helm charts",
+     "m": "strumenti esistenti"
+    },
+    {
+     "t": "managed Kubernetes control plane",
+     "m": "EKS"
+    }
+   ],
+   "req": "Spostare app Kubernetes su un control plane gestito.",
+   "why": "Amazon EKS.",
+   "no": {
+    "0": "ECS non è Kubernetes.",
+    "2": "Elastic Beanstalk non usa Kubernetes.",
+    "3": "AWS Batch è per job batch."
+   },
+   "rule": "Keep Kubernetes manifests and tooling, managed control plane → Amazon EKS.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks"
+   ],
+   "h": "ffacc0b8",
+   "updated": "2026-12-12"
+  },
+  "q-0243": {
+   "simple": "**Fargate Spot** esegue task interrompibili con uno sconto forte rispetto a Fargate On-Demand, senza gestire istanze.",
+   "kw": [
+    {
+     "t": "can be interrupted and restarted",
+     "m": "interrompibile"
+    },
+    {
+     "t": "without managing EC2 instances",
+     "m": "Fargate"
+    }
+   ],
+   "req": "Ridurre il costo di task interrompibili su Fargate.",
+   "why": "Il capacity provider Fargate Spot.",
+   "no": {
+    "1": "Task più grandi non riducono necessariamente il costo.",
+    "2": "I Dedicated Host sono istanze da gestire e costano di più.",
+    "3": "Container Insights monitora, non riduce i costi."
+   },
+   "rule": "Interruptible ECS tasks without servers at lower cost → Fargate Spot.",
+   "cmp": [
+    "k-008",
+    "k-018"
+   ],
+   "gl": [
+    "fargate",
+    "ecs"
+   ],
+   "h": "b20f2160",
+   "updated": "2026-12-12"
+  },
+  "q-0244": {
+   "simple": "Fargate toglie la gestione dei server ma costa di più per vCPU e GB. Carichi **grandi e costanti** su istanze ben usate (con Savings Plans, RI o Spot) costano meno su **EC2**.",
+   "kw": [
+    {
+     "t": "When is ECS on EC2 usually MORE cost-effective",
+     "m": "confronto di costo"
+    },
+    {
+     "t": "Fargate or EC2 instances",
+     "m": "launch type"
+    }
+   ],
+   "req": "Capire quando EC2 conviene rispetto a Fargate.",
+   "why": "Per carichi grandi e costanti su istanze ben utilizzate.",
+   "no": {
+    "0": "Carichi piccoli e a picchi convengono su Fargate.",
+    "2": "Niente server da gestire è proprio Fargate.",
+    "3": "Task brevi convengono su Fargate."
+   },
+   "rule": "Dense, steady container workloads → ECS on EC2 (cheaper); spiky/small → Fargate.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs",
+    "fargate"
+   ],
+   "h": "123eaf64",
+   "updated": "2026-12-12"
+  },
+  "q-0279": {
+   "simple": "Il **task role** dà credenziali temporanee **solo ai container** dei task di quella task definition. Il task execution role serve all'agente ECS (immagini, log, segreti), non al codice.",
+   "kw": [
+    {
+     "t": "must read objects from a specific S3 bucket",
+     "m": "permesso applicativo"
+    },
+    {
+     "t": "other services in the cluster must not get this access",
+     "m": "per servizio"
+    }
+   ],
+   "req": "Dare accesso a S3 solo ai container di un servizio.",
+   "why": "Un IAM task role nella task definition di quel servizio.",
+   "no": {
+    "0": "L'execution role è per l'agente e condiviso.",
+    "2": "Chiavi nell'immagine possono trapelare.",
+    "3": "Una policy per CIDR darebbe accesso a tutto il VPC."
+   },
+   "rule": "Per-task AWS permissions in ECS → IAM task role (not the execution role).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "ecs",
+    "iam"
+   ],
+   "h": "3a029bfd",
+   "updated": "2026-12-12"
+  },
+  "q-0281": {
+   "simple": "Nella task definition il campo **secrets** referenzia il segreto di Secrets Manager: ECS lo inietta come variabile d'ambiente all'avvio, senza scriverlo in chiaro. L'execution role deve poterlo leggere.",
+   "kw": [
+    {
+     "t": "never appears in plain text in the task definition",
+     "m": "riferimento al segreto"
+    },
+    {
+     "t": "stored in AWS Secrets Manager",
+     "m": "Secrets Manager"
+    }
+   ],
+   "req": "Passare la password al container senza mostrarla in chiaro.",
+   "why": "Referenziare l'ARN del segreto nel campo secrets del container.",
+   "no": {
+    "1": "Una variabile in chiaro viola il requisito.",
+    "2": "Nell'immagine la password è leggibile.",
+    "3": "I tag non sono un posto per segreti."
+   },
+   "rule": "Inject secrets into ECS tasks → task definition secrets referencing Secrets Manager.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "ecs",
+    "secrets-manager"
+   ],
+   "h": "e95427b7",
+   "updated": "2026-12-12"
+  },
+  "q-0335": {
+   "simple": "Il **deployment circuit breaker** di ECS riconosce un rilascio che non raggiunge lo stato stabile e, con il **rollback** attivo, torna all'ultima versione funzionante.",
+   "kw": [
+    {
+     "t": "new tasks fail at startup",
+     "m": "rilascio rotto"
+    },
+    {
+     "t": "return to the last working version automatically",
+     "m": "rollback"
+    }
+   ],
+   "req": "Riconoscere un rilascio fallito e tornare indietro da soli.",
+   "why": "Deployment circuit breaker con rollback.",
+   "no": {
+    "1": "L'auto scaling non riconosce i rilasci falliti.",
+    "2": "Fargate Spot riguarda i costi.",
+    "3": "Container Insights osserva, non fa rollback."
+   },
+   "rule": "Auto-detect and roll back failed ECS deployments → deployment circuit breaker with rollback.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs"
+   ],
+   "h": "55c2ea8a",
+   "updated": "2026-12-12"
+  },
+  "q-0363": {
+   "simple": "**AWS Cloud Map** tiene un registro dei servizi e delle loro istanze sane, interrogabile via DNS o API: i servizi si trovano per nome anche se gli IP cambiano. Nota: Cloud Map è out of scope per SAA-C03.",
+   "kw": [
+    {
+     "t": "IP addresses change constantly",
+     "m": "indirizzi dinamici"
+    },
+    {
+     "t": "find the current healthy instances of other services by name",
+     "m": "service discovery"
+    }
+   ],
+   "req": "Trovare per nome le istanze sane di servizi che cambiano spesso.",
+   "why": "AWS Cloud Map per la service discovery.",
+   "no": {
+    "1": "Record statici diventano subito vecchi.",
+    "2": "Un file di configurazione va aggiornato a ogni rilascio.",
+    "3": "Elastic IP per task non sono pratici né necessari."
+   },
+   "rule": "Dynamic service discovery by name (DNS/API) → AWS Cloud Map.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs"
+   ],
+   "h": "a5352d7e",
+   "updated": "2026-12-12"
+  },
+  "q-0364": {
+   "simple": "**Karpenter** è un autoscaler di cluster Kubernetes che lancia istanze EC2 della **misura giusta** in risposta ai pod in attesa. L'Horizontal Pod Autoscaler cambia il numero di pod, non di nodi.",
+   "kw": [
+    {
+     "t": "pods pending or nodes half empty",
+     "m": "nodi mal dimensionati"
+    },
+    {
+     "t": "launch right-sized EC2 instances automatically",
+     "m": "Karpenter"
+    }
+   ],
+   "req": "Lanciare nodi della misura giusta per i pod in attesa.",
+   "why": "Karpenter come cluster autoscaler.",
+   "no": {
+    "1": "Un node group più grande spreca capacità.",
+    "2": "L'HPA scala i pod, non i nodi.",
+    "3": "Lo scaling programmato non segue i pod in attesa."
+   },
+   "rule": "Right-sized EKS nodes for pending pods → Karpenter.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "eks"
+   ],
+   "h": "68110177",
+   "updated": "2026-12-12"
+  },
+  "q-0503": {
+   "simple": "I **blue/green deployment** di ECS provano la nuova versione con traffico di test prima di spostare la produzione, e tengono la vecchia attiva per un **bake time**: il rollback è immediato.",
+   "kw": [
+    {
+     "t": "validated with test traffic before it receives production traffic",
+     "m": "test prima"
+    },
+    {
+     "t": "quick rollback to the old version for a period after the switch",
+     "m": "bake time"
+    }
+   ],
+   "req": "Validare ogni rilascio prima della produzione con rollback rapido.",
+   "why": "Blue/green deployment di Amazon ECS con bake time.",
+   "no": {
+    "1": "Cambiare il minimum healthy percent cambia solo il rolling.",
+    "2": "Più task non proteggono da un rilascio difettoso.",
+    "3": "L'auto scaling aggiunge capacità, non sicurezza dei rilasci."
+   },
+   "rule": "Validate new ECS releases with test traffic + fast rollback → ECS blue/green with bake time.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "ecs"
+   ],
+   "h": "724dc537",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
