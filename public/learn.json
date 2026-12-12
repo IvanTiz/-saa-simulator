@@ -16457,6 +16457,908 @@
    ],
    "h": "f062d7bc",
    "updated": "2026-12-12"
+  },
+  "q-0010": {
+   "simple": "Con l'**origin access control (OAC)** CloudFront firma le richieste verso S3 e la bucket policy accetta solo quella distribuzione: chi prova l'URL diretto del bucket viene rifiutato.",
+   "kw": [
+    {
+     "t": "bypassing CloudFront",
+     "m": "accesso diretto da chiudere"
+    },
+    {
+     "t": "must remain private and reachable only through the distribution",
+     "m": "OAC"
+    }
+   ],
+   "req": "Rendere il bucket raggiungibile solo tramite CloudFront.",
+   "why": "Origin access control sulla distribuzione + bucket policy.",
+   "no": {
+    "0": "Un bucket pubblico resta raggiungibile direttamente.",
+    "2": "Un header Referer si falsifica facilmente.",
+    "3": "Transfer Acceleration non limita l'accesso."
+   },
+   "rule": "S3 origin reachable only through CloudFront → origin access control (OAC).",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "s3"
+   ],
+   "h": "e8a4110a",
+   "updated": "2026-12-12"
+  },
+  "q-0032": {
+   "simple": "Il **failover routing** di Route 53 è active-passive: risponde con il record primario finché il suo **health check** è sano, poi con il secondario (la pagina di manutenzione su S3), e torna indietro quando il primario guarisce.",
+   "kw": [
+    {
+     "t": "sent automatically to a static maintenance page",
+     "m": "secondario"
+    },
+    {
+     "t": "back to the website when it recovers",
+     "m": "health check"
+    }
+   ],
+   "req": "Mandare i visitatori alla pagina di manutenzione quando il sito cade.",
+   "why": "Failover routing con health check sul primario.",
+   "no": {
+    "0": "I pesi senza health check non reagiscono ai guasti.",
+    "1": "Il latency routing sceglie la Region più veloce, non quella sana.",
+    "3": "Il geolocation instrada per posizione."
+   },
+   "rule": "Active-passive DNS failover → Route 53 failover routing + health check on the primary.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "4834da6d",
+   "updated": "2026-12-12"
+  },
+  "q-0049": {
+   "simple": "**CloudFront** tiene copie dei file nelle **edge location** vicino agli utenti: i file popolari arrivano da vicino e il bucket in us-east-1 viene interrogato molto meno.",
+   "kw": [
+    {
+     "t": "users around the world",
+     "m": "distribuzione globale"
+    },
+    {
+     "t": "same popular files are downloaded millions of times",
+     "m": "cache"
+    },
+    {
+     "t": "without managing additional servers",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Caricamenti più veloci per tutti senza nuovi server.",
+   "why": "Distribuire i contenuti con Amazon CloudFront.",
+   "no": {
+    "0": "Replicare in tutte le Region costa e serve comunque instradare.",
+    "2": "Nessuna classe S3 riduce la distanza dagli utenti.",
+    "3": "Transfer Acceleration è pensato soprattutto per gli upload."
+   },
+   "rule": "Global users downloading the same content → Amazon CloudFront edge caching.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "s3"
+   ],
+   "h": "f913f171",
+   "updated": "2026-12-12"
+  },
+  "q-0068": {
+   "simple": "Il **latency-based routing** manda ogni utente alla Region con la **latenza misurata** più bassa per lui in quel momento. Il geolocation guarda la posizione, che non sempre coincide con la rete più veloce.",
+   "kw": [
+    {
+     "t": "lowest network latency",
+     "m": "latency routing"
+    },
+    {
+     "t": "not simply the closest one on a map",
+     "m": "non geolocation"
+    }
+   ],
+   "req": "Mandare ogni utente alla Region più veloce per lui.",
+   "why": "Latency-based routing.",
+   "no": {
+    "0": "Il geolocation segue la posizione, non la latenza.",
+    "2": "Il weighted divide per percentuali.",
+    "3": "Il simple routing non sceglie in base alla latenza."
+   },
+   "rule": "Lowest measured latency per user → Route 53 latency-based routing.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "06f2c50b",
+   "updated": "2026-12-12"
+  },
+  "q-0082": {
+   "simple": "Il trasferimento dati **da un'origine AWS a CloudFront è gratuito**, e CloudFront consegna dalla cache vicino al cliente. Costi di uscita più bassi e download più veloci.",
+   "kw": [
+    {
+     "t": "data transfer out bill has become the largest item",
+     "m": "costo di uscita"
+    },
+    {
+     "t": "customers far from the Region",
+     "m": "latenza"
+    }
+   ],
+   "req": "Ridurre il costo di trasferimento e velocizzare i download.",
+   "why": "CloudFront davanti a S3 ed EC2.",
+   "no": {
+    "0": "Il versioning non riduce i trasferimenti.",
+    "2": "EBS non è adatto a distribuire file su internet.",
+    "3": "Requester Pays richiede account AWS ai clienti."
+   },
+   "rule": "High data transfer out + distant users → CloudFront in front of the origins.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "1a5143e7",
+   "updated": "2026-12-12"
+  },
+  "q-0112": {
+   "simple": "I **signed cookies** danno accesso a **molti file** con un solo permesso, senza cambiare gli URL. I signed URL vanno bene per un singolo file.",
+   "kw": [
+    {
+     "t": "thousands of files per title",
+     "m": "molti file"
+    },
+    {
+     "t": "does not want to change the URLs",
+     "m": "cookie, non URL"
+    }
+   ],
+   "req": "Limitare l'accesso a molti file per abbonato senza cambiare gli URL.",
+   "why": "CloudFront signed cookies.",
+   "no": {
+    "0": "I signed URL cambiano l'URL di ogni file.",
+    "2": "OAC protegge l'origine, non distingue gli spettatori.",
+    "3": "Il geo restriction filtra paesi, non abbonati."
+   },
+   "rule": "Restrict many CloudFront files per user without changing URLs → signed cookies.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "945c2c75",
+   "updated": "2026-12-12"
+  },
+  "q-0113": {
+   "simple": "La **geographic restriction** di CloudFront consente o blocca interi paesi direttamente nelle edge location: le richieste vietate non arrivano mai all'origine.",
+   "kw": [
+    {
+     "t": "only to viewers in countries of the European Union",
+     "m": "elenco di paesi"
+    },
+    {
+     "t": "blocked at the edge",
+     "m": "geo restriction"
+    },
+    {
+     "t": "simplest built-in solution",
+     "m": "funzione integrata"
+    }
+   ],
+   "req": "Bloccare alla edge gli spettatori fuori dall'UE.",
+   "why": "CloudFront geographic restrictions.",
+   "no": {
+    "1": "Il routing DNS non blocca gli utenti.",
+    "2": "Filtrare per IP nel bucket è complesso e non sta alla edge.",
+    "3": "I security group dell'origine non vedono il paese dello spettatore."
+   },
+   "rule": "Allow or block countries at the edge → CloudFront geographic restrictions.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "34e74917",
+   "updated": "2026-12-12"
+  },
+  "q-0158": {
+   "simple": "Il **multivalue answer routing** restituisce fino a otto record **sani** scelti a caso: un bilanciamento semplice lato client. Il simple routing restituisce più valori ma senza health check.",
+   "kw": [
+    {
+     "t": "up to eight healthy IP addresses",
+     "m": "multivalue"
+    },
+    {
+     "t": "stop returning addresses of servers that fail health checks",
+     "m": "health check"
+    }
+   ],
+   "req": "Restituire più IP sani a caso a ogni query DNS.",
+   "why": "Multivalue answer routing.",
+   "no": {
+    "0": "Il simple routing non usa health check.",
+    "2": "Il weighted risponde con un record, non con fino a otto.",
+    "3": "Il failover è primario/secondario."
+   },
+   "rule": "Several healthy IPs per DNS answer → Route 53 multivalue answer routing.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "a55d3f51",
+   "updated": "2026-12-12"
+  },
+  "q-0159": {
+   "simple": "Un **origin group** di CloudFront ha un'origine primaria e una secondaria: se la primaria dà errori 5xx o non risponde, CloudFront chiede alla secondaria, senza DNS né codice.",
+   "kw": [
+    {
+     "t": "fetch content from the bucket in eu-west-1",
+     "m": "origine secondaria"
+    },
+    {
+     "t": "without DNS changes or custom code",
+     "m": "origin failover"
+    }
+   ],
+   "req": "Passare automaticamente al bucket di riserva se il primario fallisce.",
+   "why": "Origin group con origin failover.",
+   "no": {
+    "0": "Due distribuzioni con failover DNS dipendono dalle cache DNS.",
+    "2": "Lambda@Edge è codice custom.",
+    "3": "Il latency routing non fa failover tra origini di CloudFront."
+   },
+   "rule": "CloudFront failover between origins → origin group with origin failover.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "s3"
+   ],
+   "h": "f07e2192",
+   "updated": "2026-12-12"
+  },
+  "q-0206": {
+   "simple": "**CloudFront Functions** eseguono JavaScript leggero su ogni richiesta, con avvio sotto il millisecondo e costo basso: header, redirect, riscrittura URL. Lambda@Edge serve per logica più pesante e chiamate di rete.",
+   "kw": [
+    {
+     "t": "needs no network calls",
+     "m": "logica leggera"
+    },
+    {
+     "t": "sub-millisecond startup at very high scale and low cost",
+     "m": "CloudFront Functions"
+    }
+   ],
+   "req": "Logica leggera su ogni richiesta, velocissima ed economica.",
+   "why": "CloudFront Functions.",
+   "no": {
+    "0": "Lambda@Edge è più potente ma più lento e caro per lavori semplici.",
+    "2": "API Gateway non sta alla edge davanti a CloudFront.",
+    "3": "Le regole dell'ALB lavorano all'origine, non alla edge."
+   },
+   "rule": "Lightweight per-request logic at the edge → CloudFront Functions; heavier logic/network calls → Lambda@Edge.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "f46f2ae4",
+   "updated": "2026-12-12"
+  },
+  "q-0207": {
+   "simple": "Al dominio radice (**zone apex**) non si può mettere un CNAME. Un **alias record** di Route 53 punta alle risorse AWS, come un ALB, anche all'apex, e le query alias verso risorse AWS sono gratuite.",
+   "kw": [
+    {
+     "t": "apex domain example.com",
+     "m": "zone apex"
+    },
+    {
+     "t": "do not allow a CNAME record at the zone apex",
+     "m": "alias record"
+    }
+   ],
+   "req": "Raggiungere il sito dal dominio radice.",
+   "why": "Un alias record di Route 53 verso l'ALB.",
+   "no": {
+    "0": "Il CNAME all'apex non è consentito.",
+    "2": "Un record MX serve per la posta.",
+    "3": "Un record TXT non instrada traffico."
+   },
+   "rule": "Zone apex to an AWS resource (ALB, CloudFront, S3) → Route 53 alias record.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53",
+    "elb"
+   ],
+   "h": "2dd950bf",
+   "updated": "2026-12-12"
+  },
+  "q-0208": {
+   "simple": "Il **geoproximity routing** instrada per posizione di utenti e risorse e ha un **bias**: si allarga o si restringe l'area servita da una Region senza cambiare le altre.",
+   "kw": [
+    {
+     "t": "expand the geographic area that us-east-1 serves",
+     "m": "bias"
+    },
+    {
+     "t": "other users still go to the nearest Region",
+     "m": "vicinanza"
+    }
+   ],
+   "req": "Allargare l'area servita da us-east-1.",
+   "why": "Geoproximity routing con bias.",
+   "no": {
+    "0": "Il geolocation assegna paesi, non allarga aree con un bias.",
+    "2": "Il latency routing non si regola con un bias.",
+    "3": "Il weighted divide in percentuale senza logica geografica."
+   },
+   "rule": "Shift the area served by a Region → Route 53 geoproximity routing with bias.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "321781db",
+   "updated": "2026-12-12"
+  },
+  "q-0209": {
+   "simple": "Il **weighted routing** divide le risposte DNS in proporzione ai pesi: 10% al verde, 90% al blu, poi si sposta gradualmente. Classico per rilasci canary e blue/green.",
+   "kw": [
+    {
+     "t": "10% of users to green and 90%",
+     "m": "pesi"
+    },
+    {
+     "t": "increase the share gradually",
+     "m": "rilascio graduale"
+    }
+   ],
+   "req": "Spostare il traffico gradualmente tra due ambienti via DNS.",
+   "why": "Weighted routing.",
+   "no": {
+    "0": "Il failover passa tutto al secondario, non per percentuali.",
+    "2": "Il geolocation instrada per posizione.",
+    "3": "Il multivalue non controlla le percentuali."
+   },
+   "rule": "Gradual DNS traffic shift (canary, blue/green) → Route 53 weighted routing.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "6f7773e1",
+   "updated": "2026-12-12"
+  },
+  "q-0210": {
+   "simple": "Una **private hosted zone** di Route 53 risponde solo dentro i VPC associati: nomi interni risolti in IP privati, invisibili da internet, senza server DNS.",
+   "kw": [
+    {
+     "t": "must not be resolvable from the internet",
+     "m": "zona privata"
+    },
+    {
+     "t": "two VPCs",
+     "m": "associazione a più VPC"
+    },
+    {
+     "t": "without running DNS servers",
+     "m": "DNS gestito"
+    }
+   ],
+   "req": "Risolvere nomi privati in due VPC senza server DNS.",
+   "why": "Private hosted zone associata a entrambi i VPC.",
+   "no": {
+    "0": "Una zona pubblica sarebbe risolvibile da internet.",
+    "2": "File hosts su ogni istanza sono ingestibili.",
+    "3": "CloudFront non è un DNS."
+   },
+   "rule": "Private DNS names inside VPCs → Route 53 private hosted zone.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53",
+    "vpc"
+   ],
+   "h": "4fbd280b",
+   "updated": "2026-12-12"
+  },
+  "q-0293": {
+   "simple": "Con **Evaluate Target Health** un alias record verso un ALB eredita la salute dei suoi target: se l'ALB primario non ha target sani, Route 53 passa al secondario. Nessun health check separato da pagare.",
+   "kw": [
+    {
+     "t": "failover alias records",
+     "m": "alias + failover"
+    },
+    {
+     "t": "no healthy targets",
+     "m": "salute dei target"
+    },
+    {
+     "t": "does not want to create and pay for separate Route 53 health checks",
+     "m": "Evaluate Target Health"
+    }
+   ],
+   "req": "Failover automatico senza health check a pagamento.",
+   "why": "Evaluate target health sull'alias record primario.",
+   "no": {
+    "0": "Gli alias record non hanno TTL configurabile.",
+    "2": "Il latency routing non esprime primario e secondario.",
+    "3": "Il cross-zone bilancia dentro l'ALB, non tra Region."
+   },
+   "rule": "Alias to ALB with failover without extra health checks → Evaluate Target Health.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53",
+    "elb"
+   ],
+   "h": "df8c5d82",
+   "updated": "2026-12-12"
+  },
+  "q-0310": {
+   "simple": "La **viewer protocol policy** regola il tratto tra utente e CloudFront: con **Redirect HTTP to HTTPS** chi scrive http:// viene mandato in automatico all'indirizzo HTTPS, senza errori.",
+   "kw": [
+    {
+     "t": "between viewers and CloudFront",
+     "m": "viewer protocol policy"
+    },
+    {
+     "t": "must be sent to HTTPS automatically",
+     "m": "redirect"
+    }
+   ],
+   "req": "Cifrare il traffico tra utenti e CloudFront senza mostrare errori.",
+   "why": "Viewer protocol policy: Redirect HTTP to HTTPS.",
+   "no": {
+    "1": "La origin protocol policy riguarda CloudFront → origine.",
+    "2": "Lambda@Edge è codice inutile per un'opzione integrata.",
+    "3": "La field-level encryption cifra campi, non reindirizza."
+   },
+   "rule": "Force HTTPS for viewers without errors → CloudFront viewer protocol policy Redirect HTTP to HTTPS.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "acm"
+   ],
+   "h": "fa846b62",
+   "updated": "2026-12-12"
+  },
+  "q-0328": {
+   "simple": "CloudFront usa solo certificati ACM richiesti o importati in **us-east-1** (N. Virginia). I certificati ACM sono regionali e non si replicano da soli.",
+   "kw": [
+    {
+     "t": "public ACM certificate for www.example.com in eu-west-1",
+     "m": "Region sbagliata"
+    },
+    {
+     "t": "does not appear in the list of available certificates",
+     "m": "serve us-east-1"
+    }
+   ],
+   "req": "Usare un certificato ACM su CloudFront.",
+   "why": "Richiedere o importare il certificato in us-east-1.",
+   "no": {
+    "1": "I certificati ACM non si replicano tra Region.",
+    "2": "Caricare il certificato nel bucket non serve a CloudFront.",
+    "3": "Un ALB non dà il certificato alla distribuzione."
+   },
+   "rule": "ACM certificate for CloudFront → request or import it in us-east-1.",
+   "cmp": [
+    "k-012",
+    "k-009"
+   ],
+   "gl": [
+    "cloudfront",
+    "acm"
+   ],
+   "h": "fd7ac25c",
+   "updated": "2026-12-12"
+  },
+  "q-0340": {
+   "simple": "Ogni valore nella **cache key** crea una copia separata in cache. Se la chiave contiene tutti gli header, cookie e query string, quasi ogni richiesta è diversa. Tenere solo ciò che cambia la risposta alza il cache hit ratio.",
+   "kw": [
+    {
+     "t": "includes all request headers, cookies and query strings",
+     "m": "chiave troppo ampia"
+    },
+    {
+     "t": "depend on only one query string parameter",
+     "m": "una sola variabile utile"
+    },
+    {
+     "t": "MOST improve the cache hit ratio",
+     "m": "chiave minima"
+    }
+   ],
+   "req": "Aumentare il cache hit ratio (MOST improve).",
+   "why": "Mettere nella cache key solo i valori che servono all'origine.",
+   "no": {
+    "1": "Un TTL minimo a 0 riduce la cache.",
+    "2": "Un'altra origine non migliora la cache.",
+    "3": "La field-level encryption non riguarda la cache."
+   },
+   "rule": "Low CloudFront hit ratio → include only needed values in the cache key.",
+   "cmp": [
+    "k-012",
+    "k-007"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "c4d323c6",
+   "updated": "2026-12-12"
+  },
+  "q-0361": {
+   "simple": "Con **nomi di file versionati** (app.v42.js) ogni rilascio ha nomi nuovi che CloudFront scarica subito, mentre i vecchi scadono da soli. TTL lunghi e cache efficiente restano.",
+   "kw": [
+    {
+     "t": "keep receiving the old files",
+     "m": "cache vecchia"
+    },
+    {
+     "t": "keeping the long TTLs",
+     "m": "niente TTL corti"
+    },
+    {
+     "t": "releases several times a week",
+     "m": "aggiornamenti frequenti"
+    }
+   ],
+   "req": "File nuovi subito dopo ogni rilascio mantenendo TTL lunghi.",
+   "why": "Nomi di file versionati richiamati dall'HTML.",
+   "no": {
+    "1": "TTL minimo a 0 abbassa il cache hit ratio.",
+    "2": "Disattivare la cache sovraccarica l'origine.",
+    "3": "Invalidazioni continue costano e sono un ripiego."
+   },
+   "rule": "Update cached CloudFront assets immediately with long TTLs → versioned file names.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "52fe70f1",
+   "updated": "2026-12-12"
+  },
+  "q-0362": {
+   "simple": "L'**IP-based routing** di Route 53 usa **CIDR collection**: se l'IP di chi chiede sta in un certo intervallo, risponde con l'endpoint associato. Utile quando conosci le reti dei provider.",
+   "kw": [
+    {
+     "t": "IP address ranges (CIDR blocks)",
+     "m": "CIDR collection"
+    },
+    {
+     "t": "rather than on geography or measured latency",
+     "m": "né geolocation né latency"
+    }
+   ],
+   "req": "Instradare gli utenti in base agli intervalli IP del provider.",
+   "why": "IP-based routing con CIDR collection.",
+   "no": {
+    "1": "Il geolocation usa la posizione.",
+    "2": "Il latency routing usa la latenza misurata.",
+    "3": "Il weighted divide in percentuale."
+   },
+   "rule": "Route by the client's source IP ranges → Route 53 IP-based routing (CIDR collections).",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "25f287ac",
+   "updated": "2026-12-12"
+  },
+  "q-0403": {
+   "simple": "Le **CloudFront VPC origin** permettono di usare come origine un ALB **interno** in subnet private: CloudFront diventa l'unico ingresso da internet, senza header segreti né liste di IP.",
+   "kw": [
+    {
+     "t": "no public IP addresses and sit in private subnets",
+     "m": "origine privata"
+    },
+    {
+     "t": "single point of entry",
+     "m": "solo CloudFront"
+    },
+    {
+     "t": "does not want to manage custom headers or IP allow lists",
+     "m": "VPC origin"
+    }
+   ],
+   "req": "Servire l'app solo via CloudFront con origini private.",
+   "why": "Una CloudFront VPC origin verso un ALB interno.",
+   "no": {
+    "0": "Un header segreto richiede comunque un ALB pubblico.",
+    "2": "OAC protegge origini come S3, non un ALB.",
+    "3": "Un NLB pubblico è un altro ingresso da internet."
+   },
+   "rule": "CloudFront as the only entry to a private ALB/EC2 → CloudFront VPC origins.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "elb"
+   ],
+   "h": "26bcade2",
+   "updated": "2026-12-12"
+  },
+  "q-0426": {
+   "simple": "**Origin Shield** è un livello di cache in più tra le cache regionali e l'origine: tutte le richieste mancate passano da lì, quindi l'origine riceve una sola richiesta invece di molte.",
+   "kw": [
+    {
+     "t": "from many regional edge caches",
+     "m": "richieste moltiplicate"
+    },
+    {
+     "t": "overloads the origin",
+     "m": "carico sull'origine"
+    },
+    {
+     "t": "higher cache hit ratio",
+     "m": "cache centrale"
+    }
+   ],
+   "req": "Ridurre il carico sull'origine e alzare il cache hit ratio.",
+   "why": "CloudFront Origin Shield in una Region vicina all'origine.",
+   "no": {
+    "1": "Più edge location non accorpano le richieste all'origine.",
+    "2": "TTL più bassi aumentano le richieste all'origine.",
+    "3": "Una seconda distribuzione aggiunge altre cache che colpiscono l'origine."
+   },
+   "rule": "Origin overloaded by misses from many regions → CloudFront Origin Shield.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "114277fb",
+   "updated": "2026-12-12"
+  },
+  "q-0447": {
+   "simple": "Un **calculated health check** controlla altri health check e decide in base a quanti sono sani: qui fallisce solo se almeno tre server su cinque sono giù. Il record di failover lo usa.",
+   "kw": [
+    {
+     "t": "only when at least three of the five servers fail",
+     "m": "soglia"
+    },
+    {
+     "t": "single DNS failover decision",
+     "m": "health check calcolato"
+    }
+   ],
+   "req": "Fare failover solo quando la maggior parte dei server è giù.",
+   "why": "Un calculated health check sui cinque health check.",
+   "no": {
+    "0": "Il multivalue non prende una decisione unica per il sito.",
+    "2": "Il latency routing sceglie il sito vicino, non quello sano.",
+    "3": "L'allarme di un solo server non rappresenta il sito."
+   },
+   "rule": "Failover on a combination of health checks → Route 53 calculated health check.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "4523ab96",
+   "updated": "2026-12-12"
+  },
+  "q-0495": {
+   "simple": "La **field-level encryption** di CloudFront cifra alla edge campi precisi di un POST con una chiave pubblica: solo il servizio con la chiave privata (pagamenti) potrà leggere il numero di carta.",
+   "kw": [
+    {
+     "t": "only the payment service should ever be able to read the card number",
+     "m": "un solo lettore"
+    },
+    {
+     "t": "protect this one field during all backend processing",
+     "m": "cifratura del campo"
+    }
+   ],
+   "req": "Proteggere un solo campo durante tutta l'elaborazione interna.",
+   "why": "CloudFront field-level encryption sul campo della carta.",
+   "no": {
+    "1": "HTTPS protegge solo il viaggio: l'origine riceve il dato in chiaro.",
+    "2": "La cifratura a riposo non protegge il dato mentre i servizi lo usano.",
+    "3": "WAF blocca richieste, non cifra campi."
+   },
+   "rule": "Protect one sensitive form field end to end → CloudFront field-level encryption.",
+   "cmp": [
+    "k-012",
+    "k-009"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "8493bb7c",
+   "updated": "2026-12-12"
+  },
+  "q-0516": {
+   "simple": "**Lambda@Edge** serve quando la logica è pesante: librerie di terze parti, più chiamate di rete, accesso al **body** della richiesta. CloudFront Functions non leggono il body.",
+   "kw": [
+    {
+     "t": "inspect the body of POST requests",
+     "m": "accesso al body"
+    },
+    {
+     "t": "third-party libraries",
+     "m": "codice pesante"
+    },
+    {
+     "t": "more than one network call",
+     "m": "chiamate di rete"
+    }
+   ],
+   "req": "Eseguire logica complessa alla edge con accesso al body.",
+   "why": "Funzioni Lambda@Edge associate alla distribuzione.",
+   "no": {
+    "1": "Le CloudFront Functions non hanno memoria regolabile né accesso al body.",
+    "2": "Una origin request policy sceglie cosa inviare, non esegue codice.",
+    "3": "WAF filtra richieste, non esegue codice."
+   },
+   "rule": "Edge logic with body access, libraries or network calls → Lambda@Edge.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront",
+    "lambda"
+   ],
+   "h": "a604c88a",
+   "updated": "2026-12-12"
+  },
+  "q-0523": {
+   "simple": "La **price class** di CloudFront limita le edge location usate a quelle meno costose. Con utenti quasi tutti in Nord America ed Europa si risparmia, accettando più latenza altrove.",
+   "kw": [
+    {
+     "t": "Almost all of its users are in North America and Europe",
+     "m": "utenti concentrati"
+    },
+    {
+     "t": "lower its CloudFront costs",
+     "m": "price class"
+    },
+    {
+     "t": "may see higher latency",
+     "m": "compromesso accettato"
+    }
+   ],
+   "req": "Ridurre i costi di CloudFront accettando più latenza per pochi utenti.",
+   "why": "Scegliere una price class più bassa.",
+   "no": {
+    "1": "Origin Shield è un costo in più.",
+    "2": "Un'altra origine non riduce i prezzi di consegna.",
+    "3": "La field-level encryption non c'entra con i costi."
+   },
+   "rule": "Cut CloudFront cost when users are in a few areas → lower price class.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "cloudfront"
+   ],
+   "h": "29c47455",
+   "updated": "2026-12-12"
+  },
+  "q-0532": {
+   "simple": "Il **traffic dial** di un endpoint group di Global Accelerator decide la percentuale di traffico accettata in quella Region: si mette al 20% per il test e si torna al 100% subito, senza aspettare le cache DNS.",
+   "kw": [
+    {
+     "t": "reducing the traffic that the accelerator sends to that Region to 20%",
+     "m": "traffic dial"
+    },
+    {
+     "t": "without waiting for DNS caches",
+     "m": "niente DNS"
+    },
+    {
+     "t": "TCP application",
+     "m": "non HTTP"
+    }
+   ],
+   "req": "Ridurre al 20% il traffico verso una Region e tornare indietro subito.",
+   "why": "Traffic dial dell'endpoint group eu-west-1 al 20%.",
+   "no": {
+    "1": "I pesi DNS dipendono dalle cache.",
+    "2": "CloudFront è per HTTP(S), non per TCP custom.",
+    "3": "Cambiare target dentro un NLB non controlla il traffico verso la Region."
+   },
+   "rule": "Shift a share of traffic between Regions instantly → Global Accelerator traffic dial.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "global-accelerator"
+   ],
+   "h": "e1715142",
+   "updated": "2026-12-12"
+  },
+  "q-0534": {
+   "simple": "Il **geolocation routing** risponde in base a dove si trova l'utente: utile per i diritti di distribuzione. Il **record di default** copre tutti gli altri paesi, altrimenti ricevono una risposta vuota.",
+   "kw": [
+    {
+     "t": "based on the user's location, not on network latency",
+     "m": "geolocation"
+    },
+    {
+     "t": "must get a global catalog instead of an error",
+     "m": "record di default"
+    }
+   ],
+   "req": "Instradare per posizione con un catalogo globale per tutti gli altri.",
+   "why": "Record geolocation per Europa e USA + record di default.",
+   "no": {
+    "1": "Il latency routing non segue la posizione.",
+    "2": "Senza record di default gli altri utenti non ricevono risposta.",
+    "3": "Il weighted ignora la posizione."
+   },
+   "rule": "Content rights by country with a fallback → Route 53 geolocation + default record.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "40e0d6f1",
+   "updated": "2026-12-12"
+  },
+  "q-0535": {
+   "simple": "I record **latency** di Route 53 non sanno se la Region funziona. Associando gli **health check**, Route 53 evita la Region guasta e sceglie una risorsa sana in un'altra.",
+   "kw": [
+    {
+     "t": "latency alias records",
+     "m": "routing per latenza"
+    },
+    {
+     "t": "kept receiving its address",
+     "m": "manca l'health check"
+    },
+    {
+     "t": "route users away from an unhealthy Region",
+     "m": "health check"
+    }
+   ],
+   "req": "Evitare automaticamente la Region guasta mantenendo il latency routing.",
+   "why": "Health check associati ai record e valutazione della loro salute.",
+   "no": {
+    "1": "I simple record non usano health check.",
+    "2": "Un TTL basso non cambia la risposta senza health check.",
+    "3": "Il geolocation ignora la latenza."
+   },
+   "rule": "Latency routing that avoids failed Regions → associate health checks / evaluate target health.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "9f48fdf9",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
