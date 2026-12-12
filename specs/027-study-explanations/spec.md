@@ -227,7 +227,7 @@ Chi mantiene la banca:
 - Il pilastro segue i quattro domini della guida: sicurezza = dominio 1, resilienza = 2, prestazioni = 3, costi = 4. Operational Excellence e Sustainability compaiono nelle domande Well-Architected, ma come pilastro si usa quello del dominio.
 - La difficoltà ha tre livelli (base, intermedia, avanzata) ed è assegnata a giudizio durante la scrittura.
 - La traduzione in italiano è tecnica e fedele. I nomi dei servizi e dei termini AWS non si traducono.
-- La spiegazione completa sostituisce, nella vista dopo la risposta, la mini-lezione per le domande che ce l'hanno. La mini-lezione resta nei dati per il ripasso rapido e l'export.
+- Dopo la risposta resta in vista la mini-lezione, come lettura rapida. La spiegazione completa si apre con un tocco, in un foglio a tutta altezza (decisione del piano, research R8): 6.000 caratteri sotto ogni domanda rallenterebbero la pratica.
 - Lo schema testuale è in caratteri (come nell'esempio) e non richiede immagini.
 - La scrittura delle 764 spiegazioni avviene in più sessioni, a blocchi per argomento. L'ordine dà priorità agli argomenti più pesati dalla guida e a quelli con più errori dell'utente. Le US1 e US2 si pubblicano prima.
 - Il materiale di terzi resta solo analisi; le domande sostitutive superano il controllo di originalità.
