@@ -10046,6 +10046,1879 @@
    ],
    "updated": "2026-12-12",
    "h": "1725face"
+  },
+  "q-0027": {
+   "simple": "Una **coda SQS** è una sala d'attesa tra due servizi: il web tier lascia l'ordine e torna subito libero, il backend lo prende quando può. Se un'istanza del backend cade, il messaggio torna visibile e un'altra lo elabora: nessun ordine perso.",
+   "kw": [
+    {
+     "t": "orders are lost",
+     "m": "serve un buffer durevole"
+    },
+    {
+     "t": "scale with the number of pending orders",
+     "m": "scaling sulla coda"
+    },
+    {
+     "t": "cannot keep up",
+     "m": "picchi da assorbire"
+    }
+   ],
+   "req": "Non perdere ordini e scalare il backend in base agli ordini in attesa.",
+   "why": "SQS conserva gli ordini e il backend scala sul backlog per istanza.",
+   "no": {
+    "0": "Istanze più grandi restano accoppiate: confonde **capacità** con **disaccoppiamento**.",
+    "2": "SNS spinge subito via HTTP e non tiene i messaggi se il backend è giù.",
+    "3": "Un ALB distribuisce richieste ma non le mette in attesa."
+   },
+   "rule": "Lose nothing and scale on pending work → SQS queue + Auto Scaling on backlog per instance.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "ec2-auto-scaling"
+   ],
+   "h": "14543bae",
+   "updated": "2026-12-12"
+  },
+  "q-0043": {
+   "simple": "Un messaggio malformato fallisce sempre e torna in coda all'infinito. La **dead-letter queue** è il cestino degli scarti: dopo `maxReceiveCount` tentativi SQS lo sposta lì, così la coda principale scorre e gli scarti si analizzano dopo.",
+   "kw": [
+    {
+     "t": "malformed messages",
+     "m": "messaggi velenosi"
+    },
+    {
+     "t": "set aside automatically",
+     "m": "dead-letter queue"
+    },
+    {
+     "t": "keeps flowing",
+     "m": "la coda non si blocca"
+    }
+   ],
+   "req": "Mettere da parte in automatico i messaggi che falliscono sempre.",
+   "why": "Una redrive policy verso una DLQ con maxReceiveCount isola i messaggi velenosi.",
+   "no": {
+    "0": "Un timeout più lungo non sistema un input malformato.",
+    "2": "In FIFO un messaggio bloccato ferma l'intero message group.",
+    "3": "Una retention di 1 minuto cancellerebbe anche i messaggi validi."
+   },
+   "rule": "Poison messages in SQS → redrive policy to a dead-letter queue (maxReceiveCount).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "lambda"
+   ],
+   "h": "597cbe09",
+   "updated": "2026-12-12"
+  },
+  "q-0044": {
+   "simple": "Quando un worker riceve un messaggio, SQS lo nasconde per il **visibility timeout** (30 secondi di default). Se il lavoro dura 2 minuti, il messaggio ricompare e un altro worker lo rifà. Il timeout deve superare il tempo di elaborazione.",
+   "kw": [
+    {
+     "t": "transcoded twice",
+     "m": "messaggio rielaborato"
+    },
+    {
+     "t": "about 2 minutes",
+     "m": "più del timeout di default"
+    },
+    {
+     "t": "default settings",
+     "m": "visibility timeout di 30 s"
+    }
+   ],
+   "req": "Trovare perché i job vengono eseguiti due volte (MOST likely fix).",
+   "why": "Un visibility timeout più lungo del lavoro evita che il messaggio torni visibile.",
+   "no": {
+    "0": "Il long polling riduce le risposte vuote, non i duplicati.",
+    "2": "SNS non ha né coda né visibility timeout: peggiora le cose.",
+    "3": "Meno worker riducono il problema ma non lo eliminano."
+   },
+   "rule": "Messages processed twice in SQS → visibility timeout longer than the processing time.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "56516774",
+   "updated": "2026-12-12"
+  },
+  "q-0060": {
+   "simple": "Il primo avvio di una funzione Lambda deve preparare l'ambiente (**cold start**). La **provisioned concurrency** tiene ambienti già pronti, come un ristorante che apre la cucina prima dell'arrivo dei clienti.",
+   "kw": [
+    {
+     "t": "noticeably slow",
+     "m": "cold start"
+    },
+    {
+     "t": "new execution environments must be initialized",
+     "m": "inizializzazione"
+    },
+    {
+     "t": "consistent response times",
+     "m": "latenza costante"
+    }
+   ],
+   "req": "Tempi di risposta costanti anche dopo i periodi di inattività.",
+   "why": "La provisioned concurrency mantiene ambienti inizializzati e toglie il cold start.",
+   "no": {
+    "0": "Il timeout non rende più veloce l'avvio.",
+    "2": "La reserved concurrency riserva o limita la concorrenza ma non pre-inizializza.",
+    "3": "Mettere la funzione in un VPC non riduce il cold start."
+   },
+   "rule": "Lambda cold starts on a latency-sensitive API → provisioned concurrency.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "api-gateway"
+   ],
+   "h": "631be40c",
+   "updated": "2026-12-12"
+  },
+  "q-0079": {
+   "simple": "Un server acceso 24 ore per lavorare pochi secondi al giorno è uno spreco. **Lambda** si paga per richiesta e per millisecondo: se non lavora non costa, e non ci sono server da aggiornare.",
+   "kw": [
+    {
+     "t": "idle more than 99% of the time",
+     "m": "uso sporadico"
+    },
+    {
+     "t": "less than 2 seconds",
+     "m": "lavoro breve"
+    },
+    {
+     "t": "stop patching the server",
+     "m": "niente server"
+    }
+   ],
+   "req": "Ridurre il costo di un lavoro breve e sporadico (MOST cost-effective).",
+   "why": "Lambda costa solo quando gira e toglie la gestione del server.",
+   "no": {
+    "0": "Un'istanza più piccola resta accesa e da aggiornare.",
+    "2": "Una Reserved Instance sconta un server che resta inutilizzato.",
+    "3": "Un Dedicated Host è l'opzione più cara."
+   },
+   "rule": "Short, sporadic, event-driven code → AWS Lambda (pay per request and duration).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "ec2"
+   ],
+   "h": "648ca969",
+   "updated": "2026-12-12"
+  },
+  "q-0087": {
+   "simple": "Con lo **short polling** ogni ReceiveMessage risponde subito, anche vuoto, e ogni chiamata si paga. Il **long polling** aspetta fino a 20 secondi che arrivi qualcosa: meno risposte vuote, meno costi.",
+   "kw": [
+    {
+     "t": "return no messages",
+     "m": "risposte vuote"
+    },
+    {
+     "t": "request costs are much higher",
+     "m": "troppe chiamate"
+    },
+    {
+     "t": "tolerate waiting a few seconds",
+     "m": "si può aspettare"
+    }
+   ],
+   "req": "Ridurre il costo delle chiamate vuote a SQS.",
+   "why": "Il long polling (wait time fino a 20 s) riduce le risposte vuote e quindi le richieste pagate.",
+   "no": {
+    "1": "Il visibility timeout riguarda i messaggi ricevuti, non le chiamate vuote.",
+    "2": "Una FIFO non riduce le chiamate di polling.",
+    "3": "La retention decide quanto restano i messaggi, non quante chiamate fai."
+   },
+   "rule": "Many empty SQS receives and high request cost → long polling (up to 20 seconds).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "f787a98e",
+   "updated": "2026-12-12"
+  },
+  "q-0141": {
+   "simple": "Una **filter policy** sulla sottoscrizione SNS è un filtro alla porta: il billing riceve solo i messaggi che corrispondono (tipo e importo), lo shipping senza filtro riceve tutto. Il publisher non cambia.",
+   "kw": [
+    {
+     "t": "must receive only 'order_placed' events",
+     "m": "filtro per sottoscrizione"
+    },
+    {
+     "t": "does not want to change the publisher",
+     "m": "niente modifiche a monte"
+    },
+    {
+     "t": "does not want to write filtering code",
+     "m": "filtro gestito"
+    }
+   ],
+   "req": "Far arrivare al billing solo alcuni eventi, senza codice né modifiche al publisher.",
+   "why": "La filter policy sulla sottoscrizione billing filtra gli eventi dentro SNS.",
+   "no": {
+    "0": "Due topic obbligano il publisher a cambiare.",
+    "2": "Una coda condivisa consegna ogni messaggio a un solo consumer.",
+    "3": "Kinesis sposta il filtro nel codice dei consumer."
+   },
+   "rule": "Each subscriber needs only some SNS messages → subscription filter policy.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sns"
+   ],
+   "h": "865705e9",
+   "updated": "2026-12-12"
+  },
+  "q-0142": {
+   "simple": "Il **visibility timeout** nasconde un messaggio dopo che qualcuno lo riceve. La **delay queue** lo nasconde appena arriva, per tutti, fino a 15 minuti: perfetta per aspettare che un altro dato sia pronto.",
+   "kw": [
+    {
+     "t": "stay invisible to consumers for 60 seconds after it is sent",
+     "m": "ritardo alla consegna"
+    },
+    {
+     "t": "should not need to set anything per message",
+     "m": "impostazione della coda"
+    }
+   ],
+   "req": "Nascondere ogni nuovo messaggio per 60 secondi senza impostarlo per messaggio.",
+   "why": "Una delay queue (DelaySeconds) ritarda la consegna di tutti i messaggi nuovi.",
+   "no": {
+    "0": "Il visibility timeout parte dalla ricezione, non dall'invio.",
+    "2": "Il long polling regola l'attesa della chiamata, non la consegna.",
+    "3": "La retention decide quanto restano in coda."
+   },
+   "rule": "Hide every new SQS message for a while after sending → delay queue (DelaySeconds, up to 15 minutes).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "f67c1c72",
+   "updated": "2026-12-12"
+  },
+  "q-0143": {
+   "simple": "SQS ha un limite di dimensione per messaggio. Il pattern **claim check** mette il payload grande in S3 e nella coda manda solo il riferimento, come lasciare un pacco al deposito e spedire lo scontrino.",
+   "kw": [
+    {
+     "t": "larger than the maximum SQS message size",
+     "m": "limite di dimensione"
+    },
+    {
+     "t": "keep using SQS",
+     "m": "SQS resta"
+    },
+    {
+     "t": "does not want to lose any part of the payload",
+     "m": "payload completo"
+    }
+   ],
+   "req": "Gestire payload più grandi del limite SQS senza perderne parti.",
+   "why": "Payload in S3 e riferimento nel messaggio (SQS Extended Client Library).",
+   "no": {
+    "0": "La compressione non garantisce di stare nel limite.",
+    "2": "Spezzare i payload complica il riassemblaggio e rischia perdite.",
+    "3": "SNS non accetta messaggi più grandi di SQS."
+   },
+   "rule": "Payload above the SQS size limit → store it in S3, send a pointer (claim check).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "s3"
+   ],
+   "h": "6009ec5b",
+   "updated": "2026-12-12"
+  },
+  "q-0144": {
+   "simple": "Gli **usage plan** di API Gateway danno a ogni partner un'API key con **throttling** (richieste al secondo e burst) e **quota** (richieste al mese). Il backend è protetto senza toccarlo.",
+   "kw": [
+    {
+     "t": "protected from sudden traffic spikes",
+     "m": "throttling"
+    },
+    {
+     "t": "fixed number of requests per month",
+     "m": "quota"
+    },
+    {
+     "t": "without changing the backend",
+     "m": "regole in API Gateway"
+    }
+   ],
+   "req": "Limitare i picchi e la quota mensile di ogni partner in API Gateway.",
+   "why": "Usage plan con API key per le quote, più i limiti di throttling.",
+   "no": {
+    "0": "La reserved concurrency limita Lambda, non le quote per partner.",
+    "2": "La cache riduce il carico ma non conta le richieste del partner.",
+    "3": "Scalare il backend non impone una quota contrattuale."
+   },
+   "rule": "Per-client quotas and rate limits on an API → API Gateway usage plans with API keys and throttling.",
+   "gl": [
+    "api-gateway"
+   ],
+   "h": "86c9802e",
+   "updated": "2026-12-12"
+  },
+  "q-0146": {
+   "simple": "Step Functions ha due tipi di workflow: **Standard** (lunghi, fino a un anno, exactly-once) ed **Express** (brevi, fino a 5 minuti, ad alto volume, at-least-once). Per milioni di workflow brevi Express costa meno.",
+   "kw": [
+    {
+     "t": "millions of small device events per hour",
+     "m": "volume altissimo"
+    },
+    {
+     "t": "well under a minute",
+     "m": "workflow brevi"
+    },
+    {
+     "t": "At-least-once execution is acceptable",
+     "m": "semantica Express"
+    }
+   ],
+   "req": "Il tipo di workflow più economico per esecuzioni brevi e numerose (lowest cost).",
+   "why": "Express è pensato per alto volume e durata breve, con prezzo per esecuzione e durata.",
+   "no": {
+    "0": "Standard è per workflow lunghi e exactly-once: costa di più a questo volume.",
+    "2": "Un activity worker su EC2 aggiunge server da gestire.",
+    "3": "SWF è il servizio precedente, non un tipo di workflow di Step Functions."
+   },
+   "rule": "High-volume, short, idempotent workflows → Step Functions Express; long-running exactly-once → Standard.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "step-functions"
+   ],
+   "h": "19a62df2",
+   "updated": "2026-12-12"
+  },
+  "q-0147": {
+   "simple": "Il codice usa **JMS** con ActiveMQ. **Amazon MQ** è ActiveMQ (o RabbitMQ) gestito da AWS con gli stessi protocolli: si sposta senza riscrivere il codice di messaggistica.",
+   "kw": [
+    {
+     "t": "JMS",
+     "m": "protocollo standard"
+    },
+    {
+     "t": "Apache ActiveMQ broker",
+     "m": "broker esistente"
+    },
+    {
+     "t": "does not have the time or budget to rewrite",
+     "m": "nessuna riscrittura"
+    }
+   ],
+   "req": "Un broker gestito senza riscrivere il codice (LEAST operational overhead).",
+   "why": "Amazon MQ supporta JMS, AMQP, MQTT e STOMP: lift-and-shift del broker.",
+   "no": {
+    "0": "SQS richiede di riscrivere il codice con le API AWS.",
+    "2": "SNS è pub/sub con API AWS, non un broker JMS.",
+    "3": "Kinesis è streaming, non un broker di messaggi JMS."
+   },
+   "rule": "Existing JMS/AMQP/MQTT apps moving to AWS without code changes → Amazon MQ.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "amazon-mq"
+   ],
+   "h": "5f09a257",
+   "updated": "2026-12-12"
+  },
+  "q-0148": {
+   "simple": "Una chiamata HTTP sincrona lega i due servizi: se uno rallenta, l'altro va in errore. Con una **coda** l'ordine viene lasciato e confermato subito, e l'inventario lo elabora quando può.",
+   "kw": [
+    {
+     "t": "synchronously over HTTP",
+     "m": "accoppiamento stretto"
+    },
+    {
+     "t": "could happen a few seconds later",
+     "m": "può essere asincrono"
+    },
+    {
+     "t": "MOST resilient",
+     "m": "disaccoppiare"
+    }
+   ],
+   "req": "Evitare che la lentezza dell'inventario blocchi gli ordini (MOST resilient).",
+   "why": "La coda SQS disaccoppia i servizi e assorbe i rallentamenti.",
+   "no": {
+    "1": "Timeout e retry tengono l'accoppiamento e aumentano il carico.",
+    "2": "Un'istanza unica è un single point of failure.",
+    "3": "Le sticky sessions non riducono la dipendenza tra servizi."
+   },
+   "rule": "Downstream slowness must not break the caller → asynchronous SQS queue between services.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "14e38ef2",
+   "updated": "2026-12-12"
+  },
+  "q-0197": {
+   "simple": "In Lambda si sceglie la **memoria** (da 128 MB a 10.240 MB) e la **CPU** arriva in proporzione: più memoria, più potenza di calcolo. Non si configurano le vCPU a parte.",
+   "kw": [
+    {
+     "t": "memory and CPU are configured",
+     "m": "come si dimensiona Lambda"
+    },
+    {
+     "t": "Lambda memory configuration",
+     "m": "intervallo e incrementi"
+    }
+   ],
+   "req": "Scegliere le due affermazioni corrette sulla memoria di Lambda.",
+   "why": "Memoria da 128 a 10.240 MB; CPU proporzionale alla memoria.",
+   "no": {
+    "2": "Le vCPU non si scelgono: seguono la memoria.",
+    "3": "3.008 MB era un limite vecchio.",
+    "4": "Gli incrementi sono di 1 MB, non di 64 MB."
+   },
+   "rule": "Lambda memory 128 MB–10,240 MB in 1 MB steps; CPU scales with memory.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "098a60df",
+   "updated": "2026-12-12"
+  },
+  "q-0198": {
+   "simple": "Lambda dà CPU **in proporzione alla memoria**. Una funzione limitata dalla CPU va più veloce alzando la memoria, anche se la RAM in più non le serve, e spesso costa persino meno perché dura meno.",
+   "kw": [
+    {
+     "t": "CPU-bound",
+     "m": "serve più CPU"
+    },
+    {
+     "t": "code cannot be changed",
+     "m": "solo configurazione"
+    },
+    {
+     "t": "improve performance",
+     "m": "durata più breve"
+    }
+   ],
+   "req": "Migliorare le prestazioni cambiando solo la configurazione.",
+   "why": "Più memoria significa più CPU e quindi meno durata.",
+   "no": {
+    "0": "Il timeout non rende il codice più veloce.",
+    "2": "Una DLQ gestisce gli errori, non la velocità.",
+    "3": "X-Ray mostra dove si perde tempo ma non lo riduce."
+   },
+   "rule": "CPU-bound Lambda function → increase memory (CPU scales with memory).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "f5d83756",
+   "updated": "2026-12-12"
+  },
+  "q-0242": {
+   "simple": "Lambda può girare su **arm64** (processori AWS Graviton): prezzo più basso per GB-secondo e spesso prestazioni migliori. Il codice interpretato, come Python senza binari x86, di solito funziona senza modifiche.",
+   "kw": [
+    {
+     "t": "reduce the monthly Lambda bill",
+     "m": "costo"
+    },
+    {
+     "t": "do not use any native binaries compiled for x86",
+     "m": "compatibile con arm64"
+    },
+    {
+     "t": "without changing the code",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Abbassare il costo di Lambda senza toccare il codice.",
+   "why": "arm64 (Graviton) ha un miglior rapporto prezzo/prestazioni.",
+   "no": {
+    "1": "Il timeout non incide sul prezzo per millisecondo.",
+    "2": "La provisioned concurrency sempre attiva aggiunge costi.",
+    "3": "VPC e NAT gateway aggiungono costi senza benefici."
+   },
+   "rule": "Cheaper Lambda with no code change and no x86 binaries → arm64 (Graviton) architecture.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "6bbdff66",
+   "updated": "2026-12-12"
+  },
+  "q-0258": {
+   "simple": "In **Kinesis Data Streams** i record restano nello stream anche dopo la lettura, per un periodo di **retention**: 24 ore di default, estendibile fino a 365 giorni. Per questo si possono rileggere (replay).",
+   "kw": [
+    {
+     "t": "reprocess events from the past several months",
+     "m": "replay lungo"
+    },
+    {
+     "t": "how long Kinesis Data Streams can retain records",
+     "m": "retention"
+    }
+   ],
+   "req": "Sapere quanto a lungo Kinesis conserva i record per rileggerli.",
+   "why": "Retention di 24 ore di default, fino a 365 giorni.",
+   "no": {
+    "0": "La retention si può estendere.",
+    "2": "14 giorni è il massimo di SQS, non di Kinesis.",
+    "3": "Kinesis non cancella i record letti: è SQS che li cancella."
+   },
+   "rule": "Replay months of stream data → Kinesis Data Streams retention up to 365 days (default 24 hours).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "kinesis-data-streams"
+   ],
+   "h": "d96abf4c",
+   "updated": "2026-12-12"
+  },
+  "q-0259": {
+   "simple": "Se tanti chiedono la stessa cosa che cambia poco, conviene tenerne una copia pronta. La **cache di API Gateway** sullo stage risponde dalla copia per il TTL scelto, senza chiamare Lambda.",
+   "kw": [
+    {
+     "t": "changes only a few times per day",
+     "m": "dati quasi statici"
+    },
+    {
+     "t": "thousands of times per minute",
+     "m": "stesse richieste"
+    },
+    {
+     "t": "without code changes",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Ridurre costo e latenza di risposte ripetute senza toccare il codice.",
+   "why": "La cache dello stage API Gateway serve le risposte ripetute.",
+   "no": {
+    "1": "Il timeout non riduce chiamate né costi.",
+    "2": "WebSocket serve per connessioni bidirezionali, non per la cache.",
+    "3": "Una coda rende la richiesta asincrona: il client non riceve il catalogo."
+   },
+   "rule": "Same API responses requested again and again → API Gateway stage caching with a TTL.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "api-gateway"
+   ],
+   "h": "9f34b0e3",
+   "updated": "2026-12-12"
+  },
+  "q-0260": {
+   "simple": "Un **authorizer Cognito user pool** su API Gateway controlla il token di chi ha fatto login nell'app: se non è valido, la richiesta non arriva al backend. Nessun codice di autenticazione da scrivere.",
+   "kw": [
+    {
+     "t": "Amazon Cognito user pool",
+     "m": "identità degli utenti"
+    },
+    {
+     "t": "only requests from users who have signed in",
+     "m": "token validi"
+    },
+    {
+     "t": "without writing custom authentication code",
+     "m": "authorizer gestito"
+    }
+   ],
+   "req": "Accettare solo richieste di utenti autenticati con Cognito, senza codice.",
+   "why": "Il Cognito user pool authorizer valida i token su ogni metodo.",
+   "no": {
+    "1": "Un utente IAM per ogni cliente dell'app non è gestibile.",
+    "2": "Una resource policy aperta a tutti non autentica nessuno.",
+    "3": "Le API key identificano il client, non autenticano l'utente."
+   },
+   "rule": "API Gateway for signed-in app users → Cognito user pool authorizer.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "cognito",
+    "api-gateway"
+   ],
+   "h": "6be23b99",
+   "updated": "2026-12-12"
+  },
+  "q-0288": {
+   "simple": "Un **archive** di EventBridge conserva gli eventi passati sul bus; un **replay** li rimanda in una finestra di tempo scelta. Come registrare una trasmissione per rimandarla in onda.",
+   "kw": [
+    {
+     "t": "process the same events again",
+     "m": "replay"
+    },
+    {
+     "t": "for future incidents too",
+     "m": "conservare gli eventi"
+    }
+   ],
+   "req": "Rielaborare gli eventi degli ultimi giorni dopo un bug.",
+   "why": "Archive sul bus e replay della finestra di tempo interessata.",
+   "no": {
+    "1": "Una DLQ tiene solo gli eventi non consegnati, qui la consegna era riuscita.",
+    "2": "CloudTrail registra chiamate API, non rimanda eventi.",
+    "3": "I retry servono se la consegna fallisce, non se l'elaborazione era sbagliata."
+   },
+   "rule": "Reprocess past EventBridge events → archive on the bus + replay.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge"
+   ],
+   "h": "326213b0",
+   "updated": "2026-12-12"
+  },
+  "q-0289": {
+   "simple": "Con l'invocazione asincrona Lambda riprova da sola; se fallisce ancora, l'evento si perde. Una **on-failure destination** riceve il record dell'evento fallito con i dettagli dell'errore.",
+   "kw": [
+    {
+     "t": "invoked asynchronously",
+     "m": "invocazione asincrona"
+    },
+    {
+     "t": "silently skipped",
+     "m": "eventi persi"
+    },
+    {
+     "t": "including the error details",
+     "m": "destinazione on-failure"
+    }
+   ],
+   "req": "Tenere traccia di ogni evento fallito con i dettagli dell'errore.",
+   "why": "Una on-failure destination (per esempio SQS) riceve evento ed errore.",
+   "no": {
+    "0": "La provisioned concurrency riduce i cold start, non salva gli errori.",
+    "2": "Più tempo e memoria non salvano gli eventi che falliscono.",
+    "3": "La reserved concurrency non registra gli errori."
+   },
+   "rule": "Keep a record of failed async Lambda events with error details → on-failure destination.",
+   "gl": [
+    "lambda",
+    "sqs"
+   ],
+   "h": "478251ff",
+   "updated": "2026-12-12"
+  },
+  "q-0290": {
+   "simple": "Con le **partial batch responses** la funzione dice a SQS quali messaggi del lotto sono falliti: tornano in coda solo quelli, gli altri 9 sono cancellati. Il lotto resta grande e i duplicati spariscono.",
+   "kw": [
+    {
+     "t": "the whole batch returns to the queue",
+     "m": "errore = tutto il lotto"
+    },
+    {
+     "t": "creating duplicate records",
+     "m": "rielaborazione"
+    },
+    {
+     "t": "keep the batch size",
+     "m": "throughput da mantenere"
+    }
+   ],
+   "req": "Non rielaborare i messaggi riusciti mantenendo i lotti da 10.",
+   "why": "ReportBatchItemFailures rimanda in coda solo i messaggi falliti.",
+   "no": {
+    "0": "Lotti da 1 funzionano ma riducono il throughput e alzano i costi.",
+    "1": "Il visibility timeout non distingue i messaggi riusciti da quelli falliti.",
+    "3": "SNS non ha lotti né coda: cambia architettura senza risolvere."
+   },
+   "rule": "SQS + Lambda batch with some failures → report batch item failures (partial batch response).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "lambda",
+    "sqs"
+   ],
+   "h": "89311bcf",
+   "updated": "2026-12-12"
+  },
+  "q-0325": {
+   "simple": "Ogni funzione Lambda ha un **execution role**: è l'identità che usa quando gira, e Lambda le fornisce credenziali temporanee. Basta dare al ruolo solo `dynamodb:PutItem` sulla tabella: niente chiavi nel codice.",
+   "kw": [
+    {
+     "t": "least-privilege permissions",
+     "m": "solo il permesso necessario"
+    },
+    {
+     "t": "forbids long-term credentials",
+     "m": "niente access key"
+    }
+   ],
+   "req": "Dare a Lambda il permesso di scrivere in DynamoDB senza credenziali a lungo termine.",
+   "why": "dynamodb:PutItem nell'execution role: credenziali temporanee automatiche.",
+   "no": {
+    "0": "Access key in variabili d'ambiente sono credenziali a lungo termine: vietate.",
+    "2": "Nello stesso account serve comunque il permesso sul ruolo; e DynamoDB qui si gestisce con IAM.",
+    "3": "Un endpoint dà la rete, non i permessi."
+   },
+   "rule": "Lambda needs to call AWS APIs → least-privilege permissions in its execution role.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "lambda",
+    "iam",
+    "dynamodb"
+   ],
+   "h": "388555ed",
+   "updated": "2026-12-12"
+  },
+  "q-0327": {
+   "simple": "Una **private API** di API Gateway si raggiunge solo da un VPC, tramite un **interface VPC endpoint** (PrivateLink). Da internet non esiste, anche con credenziali valide.",
+   "kw": [
+    {
+     "t": "callable only from applications running inside the company VPC",
+     "m": "accesso solo dal VPC"
+    },
+    {
+     "t": "never be reachable from the internet",
+     "m": "nessun endpoint pubblico"
+    }
+   ],
+   "req": "Un'API raggiungibile solo dal VPC, mai da internet.",
+   "why": "Private API raggiunta tramite interface VPC endpoint, con resource policy.",
+   "no": {
+    "0": "Un'API edge-optimized è pubblica: WAF filtra ma l'endpoint resta su internet.",
+    "1": "Le API key identificano i client ma l'API resta pubblica.",
+    "3": "CloudFront rende l'API ancora più esposta su internet."
+   },
+   "rule": "API Gateway reachable only from inside a VPC → private API + interface VPC endpoint.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "api-gateway",
+    "vpc"
+   ],
+   "h": "943608aa",
+   "updated": "2026-12-12"
+  },
+  "q-0331": {
+   "simple": "SQS tiene i messaggi per un **retention period**: 4 giorni di default, fino a 14. Se il consumer resta spento 10 giorni, con il default i messaggi più vecchi verrebbero cancellati.",
+   "kw": [
+    {
+     "t": "offline for up to 10 days",
+     "m": "assenza lunga"
+    },
+    {
+     "t": "no message may be lost",
+     "m": "conservare tutto"
+    },
+    {
+     "t": "default settings",
+     "m": "retention di 4 giorni"
+    }
+   ],
+   "req": "Non perdere messaggi durante 10 giorni senza consumer.",
+   "why": "Retention a 14 giorni: i messaggi sopravvivono all'assenza.",
+   "no": {
+    "1": "Il visibility timeout riguarda i messaggi ricevuti, non la durata in coda.",
+    "2": "Il long polling non cambia quanto restano i messaggi.",
+    "3": "Una DLQ non allunga la conservazione."
+   },
+   "rule": "SQS messages must survive a long consumer outage → message retention up to 14 days (default 4).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "05a95a67",
+   "updated": "2026-12-12"
+  },
+  "q-0334": {
+   "simple": "In Step Functions il campo **Retry** riprova da solo; con **BackoffRate** l'attesa cresce a ogni tentativo (backoff esponenziale) e **MaxAttempts** fissa il limite. Niente codice di retry da scrivere.",
+   "kw": [
+    {
+     "t": "transient errors",
+     "m": "errori temporanei"
+    },
+    {
+     "t": "waiting longer after each failed attempt",
+     "m": "backoff esponenziale"
+    },
+    {
+     "t": "does not want to write custom retry code",
+     "m": "retry dichiarativo"
+    }
+   ],
+   "req": "Riprovare in automatico con attese crescenti e un numero massimo di tentativi.",
+   "why": "Retry con BackoffRate e MaxAttempts sul Task state.",
+   "no": {
+    "1": "Un'attesa fissa di 10 minuti non è un backoff e rallenta tutto.",
+    "2": "Chiamare due volte in parallelo non è un retry.",
+    "3": "Il tipo di workflow non cambia la gestione dei retry."
+   },
+   "rule": "Transient errors in Step Functions → Retry field with BackoffRate (exponential backoff) and MaxAttempts.",
+   "gl": [
+    "step-functions"
+   ],
+   "h": "c847424d",
+   "updated": "2026-12-12"
+  },
+  "q-0341": {
+   "simple": "Con l'API standard tutti i consumer si dividono i 2 MB/s di lettura di ogni shard. Con l'**enhanced fan-out** ogni consumer registrato ha i suoi 2 MB/s per shard, dedicati.",
+   "kw": [
+    {
+     "t": "share the read throughput of each shard",
+     "m": "lettura condivisa"
+    },
+    {
+     "t": "its own dedicated read throughput",
+     "m": "enhanced fan-out"
+    }
+   ],
+   "req": "Dare a ogni applicazione una lettura dedicata dallo stream.",
+   "why": "Enhanced fan-out: 2 MB/s per shard per consumer.",
+   "no": {
+    "1": "La retention conserva i dati più a lungo, non aumenta la lettura.",
+    "2": "Firehose consegna a destinazioni di storage, non dà lettura dedicata alle app.",
+    "3": "Record più piccoli non aumentano il limite di lettura condiviso."
+   },
+   "rule": "Many Kinesis consumers falling behind → enhanced fan-out (dedicated 2 MB/s per shard each).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "kinesis-data-streams"
+   ],
+   "h": "da3258e4",
+   "updated": "2026-12-12"
+  },
+  "q-0342": {
+   "simple": "**SnapStart** inizializza la funzione una volta, ne fa una fotografia e fa ripartire i nuovi ambienti da lì. Il cold start si accorcia senza pagare ambienti sempre accesi come con la provisioned concurrency.",
+   "kw": [
+    {
+     "t": "multi-second cold starts",
+     "m": "avvio lento"
+    },
+    {
+     "t": "Java 21",
+     "m": "runtime supportato da SnapStart"
+    },
+    {
+     "t": "without paying to keep execution environments warm",
+     "m": "niente provisioned concurrency"
+    }
+   ],
+   "req": "Ridurre il cold start senza pagare ambienti sempre pronti.",
+   "why": "SnapStart riparte da uno snapshot dell'ambiente inizializzato.",
+   "no": {
+    "1": "La provisioned concurrency funziona ma si paga anche quando il traffico è zero.",
+    "2": "Più memoria aiuta un po' ma non elimina l'inizializzazione del framework.",
+    "3": "La reserved concurrency non riduce il cold start."
+   },
+   "rule": "Slow Java/Python/.NET Lambda init, spiky traffic, no always-on cost → Lambda SnapStart.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "d2863037",
+   "updated": "2026-12-12"
+  },
+  "q-0369": {
+   "simple": "Chi **può invocare** una funzione lo decide la sua **resource-based policy**; cosa **fa** la funzione lo decide l'execution role. S3 va autorizzato nella resource policy della funzione, limitato al proprio account.",
+   "kw": [
+    {
+     "t": "does not have permission to invoke the function",
+     "m": "manca il permesso di chiamata"
+    },
+    {
+     "t": "execution role",
+     "m": "ruolo della funzione, non del chiamante"
+    },
+    {
+     "t": "least privilege",
+     "m": "solo S3, solo questo bucket"
+    }
+   ],
+   "req": "Permettere a S3 di invocare la funzione con il minimo privilegio.",
+   "why": "Una statement per il principal s3.amazonaws.com nella resource policy della funzione.",
+   "no": {
+    "0": "L'execution role dice cosa può fare la funzione, non chi la chiama.",
+    "1": "La bucket policy protegge il bucket, non la funzione.",
+    "2": "Il team può già configurare la notifica: manca il permesso di invocazione."
+   },
+   "rule": "Allow a service to invoke Lambda → statement in the function's resource-based policy (with a source condition).",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "lambda",
+    "s3",
+    "iam"
+   ],
+   "h": "a4446558",
+   "updated": "2026-12-12"
+  },
+  "q-0377": {
+   "simple": "Lo **Map state in Distributed mode** di Step Functions legge milioni di elementi da S3 e li elabora in parallelo con esecuzioni figlie, ognuna con la sua storia: si vedono i fallimenti file per file.",
+   "kw": [
+    {
+     "t": "3 million image files",
+     "m": "scala enorme"
+    },
+    {
+     "t": "many files in parallel",
+     "m": "parallelismo"
+    },
+    {
+     "t": "tracks failures for each file",
+     "m": "storia per elemento"
+    }
+   ],
+   "req": "Elaborare milioni di file in parallelo tracciando i fallimenti, senza code da gestire.",
+   "why": "Map Distributed: grande scala, esecuzioni figlie e lettura diretta da S3.",
+   "no": {
+    "0": "La modalità Inline arriva a 40 iterazioni parallele.",
+    "1": "Una sola Lambda si ferma a 15 minuti.",
+    "3": "Una regola ogni minuto non dà parallelismo né tracciamento per file."
+   },
+   "rule": "Massive parallel processing of S3 objects with per-item tracking → Step Functions Map state, Distributed mode.",
+   "gl": [
+    "step-functions",
+    "s3"
+   ],
+   "h": "109c8fdf",
+   "updated": "2026-12-12"
+  },
+  "q-0382": {
+   "simple": "Servono **ordine** e **niente duplicati** verso tre servizi diversi. **SNS FIFO** con tre code **SQS FIFO** fa fan-out mantenendo l'ordine per message group (lo strumento finanziario) e deduplica.",
+   "kw": [
+    {
+     "t": "exact order",
+     "m": "FIFO"
+    },
+    {
+     "t": "duplicate messages must not be delivered",
+     "m": "deduplicazione"
+    },
+    {
+     "t": "three independent subscriber services",
+     "m": "fan-out"
+    }
+   ],
+   "req": "Fan-out ordinato e senza duplicati a tre servizi.",
+   "why": "SNS FIFO verso tre SQS FIFO, con il message group per strumento.",
+   "no": {
+    "1": "Standard significa ordine best-effort e possibili duplicati.",
+    "2": "Una coda condivisa consegna ogni messaggio a un solo servizio.",
+    "3": "Firehose scrive su storage, non serve servizi che elaborano in ordine."
+   },
+   "rule": "Ordered, deduplicated fan-out → SNS FIFO topic to SQS FIFO queues (message group per key).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sns",
+    "sqs"
+   ],
+   "h": "c7d8be53",
+   "updated": "2026-12-12"
+  },
+  "q-0413": {
+   "simple": "EventBridge può spedire eventi a un **bus di un altro account**: una regola sul bus del mittente ha come target il bus del destinatario, che poi usa regole e target suoi. Nessuna credenziale condivisa, nessun polling.",
+   "kw": [
+    {
+     "t": "another account of the same organization",
+     "m": "cross-account"
+    },
+    {
+     "t": "its own rules and targets",
+     "m": "autonomia del destinatario"
+    },
+    {
+     "t": "loosely coupled",
+     "m": "eventi, non chiamate"
+    }
+   ],
+   "req": "Far reagire un altro account agli eventi restando disaccoppiati.",
+   "why": "Regola sul bus mittente con target il bus dell'altro account.",
+   "no": {
+    "1": "Chiamare l'API di shipping accoppia i due servizi.",
+    "2": "Il polling cross-account non è event-driven e serve accesso tra account.",
+    "3": "CloudTrail registra chiamate API, non eventi di business."
+   },
+   "rule": "Share business events with another account → EventBridge rule targeting the other account's event bus.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge"
+   ],
+   "h": "f234398e",
+   "updated": "2026-12-12"
+  },
+  "q-0414": {
+   "simple": "La concorrenza dell'account è condivisa tra tutte le funzioni. La **reserved concurrency** riserva una quota solo a una funzione (che è anche il suo massimo) e non costa nulla.",
+   "kw": [
+    {
+     "t": "other functions used up the account's concurrency",
+     "m": "concorrenza condivisa"
+    },
+    {
+     "t": "always has a fixed amount of concurrency",
+     "m": "riserva"
+    },
+    {
+     "t": "at no extra charge",
+     "m": "gratis"
+    }
+   ],
+   "req": "Garantire concorrenza alla funzione dei pagamenti senza costi extra.",
+   "why": "La reserved concurrency riserva istanze solo per quella funzione.",
+   "no": {
+    "0": "La provisioned concurrency riduce i cold start e si paga.",
+    "1": "Più memoria dà più CPU ma non protegge la concorrenza.",
+    "3": "Cambiare Region sposta il problema."
+   },
+   "rule": "Guarantee concurrency to one Lambda function at no cost → reserved concurrency.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "261f3b6f",
+   "updated": "2026-12-12"
+  },
+  "q-0418": {
+   "simple": "**Retry** riprova; **Catch** decide cosa fare quando i tentativi sono finiti: porta l'esecuzione a uno stato di ripiego (segna l'ordine come non pagato e avvisa il cliente).",
+   "kw": [
+    {
+     "t": "already retries transient errors",
+     "m": "Retry già presente"
+    },
+    {
+     "t": "must not simply fail",
+     "m": "serve un ripiego"
+    },
+    {
+     "t": "marks the order as unpaid",
+     "m": "stato di fallback"
+    }
+   ],
+   "req": "Gestire il rifiuto definitivo della carta con passi di recupero.",
+   "why": "Un Catch sul Task state porta a uno stato di fallback.",
+   "no": {
+    "1": "Più tentativi ritardano soltanto il fallimento.",
+    "2": "La DLQ di Lambda vale per le invocazioni asincrone, non per Step Functions.",
+    "3": "Un timeout termina l'esecuzione senza recupero."
+   },
+   "rule": "Handle a final failure in Step Functions → Catch field to a fallback state (after Retry).",
+   "gl": [
+    "step-functions"
+   ],
+   "h": "6db3afc1",
+   "updated": "2026-12-12"
+  },
+  "q-0419": {
+   "simple": "Amazon MQ ha un'opzione **active/standby**: due broker in due AZ, uno attivo e uno pronto a subentrare se il primo cade. È il Multi-AZ dei broker.",
+   "kw": [
+    {
+     "t": "keep working if one Availability Zone fails",
+     "m": "Multi-AZ"
+    },
+    {
+     "t": "automatic failover to a second broker",
+     "m": "active/standby"
+    },
+    {
+     "t": "without code changes",
+     "m": "Amazon MQ"
+    }
+   ],
+   "req": "Broker che sopravvive alla caduta di un'AZ con failover automatico.",
+   "why": "Il deployment active/standby mette due broker in due AZ.",
+   "no": {
+    "0": "Un broker singolo con backup resta in una sola AZ.",
+    "2": "Un load balancer non crea un secondo broker.",
+    "3": "Due broker separati non condividono stato né fanno failover."
+   },
+   "rule": "Amazon MQ that survives an AZ failure → active/standby broker across two AZs.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "amazon-mq"
+   ],
+   "h": "93ee84c4",
+   "updated": "2026-12-12"
+  },
+  "q-0422": {
+   "simple": "In **modalità on-demand** Kinesis Data Streams gestisce gli shard da solo e segue il traffico. Nella modalità provisioned gli shard li sceglie e li aggiunge il team.",
+   "kw": [
+    {
+     "t": "hard to predict",
+     "m": "traffico imprevedibile"
+    },
+    {
+     "t": "fails to add shards in time",
+     "m": "provisioned in ritardo"
+    },
+    {
+     "t": "does not want to manage shard counts",
+     "m": "on-demand"
+    }
+   ],
+   "req": "Seguire un traffico imprevedibile senza gestire gli shard.",
+   "why": "La modalità on-demand adatta la capacità automaticamente.",
+   "no": {
+    "0": "Uno script programmato non segue i picchi imprevisti.",
+    "2": "Le code FIFO cambiano architettura e perdono lo stream condiviso.",
+    "3": "L'enhanced fan-out aumenta la lettura, non la scrittura."
+   },
+   "rule": "Unpredictable stream traffic, no shard management → Kinesis Data Streams on-demand mode.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "kinesis-data-streams"
+   ],
+   "h": "fd86d2f5",
+   "updated": "2026-12-12"
+  },
+  "q-0423": {
+   "simple": "La cartella **/tmp** di Lambda è lo **storage effimero**: da 512 MB fino a 10.240 MB, configurabile. La memoria è un'altra impostazione e non allarga /tmp.",
+   "kw": [
+    {
+     "t": "not enough space to store the files in the /tmp directory",
+     "m": "storage effimero"
+    },
+    {
+     "t": "4 GB machine learning model",
+     "m": "file grande"
+    },
+    {
+     "t": "least change to the code",
+     "m": "solo configurazione"
+    }
+   ],
+   "req": "Fare spazio in /tmp per un file da 4 GB senza cambiare codice.",
+   "why": "Aumentare l'ephemeral storage fino a 10.240 MB.",
+   "no": {
+    "1": "La memoria non aumenta lo spazio in /tmp.",
+    "2": "Le variabili d'ambiente sono piccole coppie chiave-valore.",
+    "3": "I layer hanno limiti molto più bassi di 4 GB e /tmp resta piccolo."
+   },
+   "rule": "Lambda needs more disk space in /tmp → ephemeral storage up to 10,240 MB.",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda"
+   ],
+   "h": "13afa806",
+   "updated": "2026-12-12"
+  },
+  "q-0434": {
+   "simple": "API Gateway ha due tipi di API REST-like: **REST API** (più funzioni: API key, usage plan, cache) e **HTTP API** (meno funzioni, prezzo più basso, JWT authorizer). Se le funzioni extra non servono, HTTP API costa meno.",
+   "kw": [
+    {
+     "t": "needs no API keys, usage plans, request validation or caching",
+     "m": "nessuna funzione avanzata"
+    },
+    {
+     "t": "JWT authorization",
+     "m": "JWT authorizer"
+    },
+    {
+     "t": "lowest API Gateway cost",
+     "m": "HTTP API"
+    }
+   ],
+   "req": "Il tipo di API più economico per un proxy verso Lambda con JWT.",
+   "why": "HTTP API con JWT authorizer: prezzo più basso e funzioni sufficienti.",
+   "no": {
+    "0": "Una REST API costa di più per funzioni che non servono.",
+    "1": "Anche Regional resta una REST API più cara.",
+    "3": "WebSocket è per connessioni bidirezionali persistenti."
+   },
+   "rule": "Simple Lambda proxy API with JWT and lowest cost → API Gateway HTTP API.",
+   "gl": [
+    "api-gateway",
+    "lambda"
+   ],
+   "h": "6923a89e",
+   "updated": "2026-12-12"
+  },
+  "q-0445": {
+   "simple": "**EventBridge Pipes** collega una sorgente (coda SQS) a un target (Step Functions) con **filtro** ed **arricchimento** opzionali: niente funzione di colla che fa polling.",
+   "kw": [
+    {
+     "t": "filtered to keep only premium customers",
+     "m": "filtro"
+    },
+    {
+     "t": "enriched with data from an internal API",
+     "m": "arricchimento"
+    },
+    {
+     "t": "remove that glue code",
+     "m": "integrazione gestita"
+    }
+   ],
+   "req": "Filtrare, arricchire e avviare il workflow senza codice di colla.",
+   "why": "Una EventBridge pipe con filtro, enrichment e target.",
+   "no": {
+    "0": "SNS non legge da SQS né arricchisce i dati.",
+    "2": "Uno schedule orario non elabora ogni record.",
+    "3": "Una DLQ tiene i messaggi falliti, non instrada i record."
+   },
+   "rule": "Point-to-point source → filter → enrich → target without glue code → EventBridge Pipes.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge",
+    "step-functions"
+   ],
+   "h": "d7bfbc09",
+   "updated": "2026-12-12"
+  },
+  "q-0446": {
+   "simple": "API Gateway può scrivere **direttamente in SQS** (integrazione con SendMessage) senza una Lambda in mezzo. La coda assorbe i picchi e i worker elaborano dopo.",
+   "kw": [
+    {
+     "t": "only forwards each request to an Amazon SQS queue",
+     "m": "Lambda inutile"
+    },
+    {
+     "t": "hits concurrency limits",
+     "m": "collo di bottiglia"
+    },
+    {
+     "t": "remove the forwarding function",
+     "m": "integrazione diretta"
+    }
+   ],
+   "req": "Assorbire i picchi togliendo la funzione che inoltra soltanto.",
+   "why": "Integrazione diretta API Gateway → SQS SendMessage.",
+   "no": {
+    "0": "Più concorrenza tiene la funzione inutile e i suoi limiti.",
+    "2": "SNS spinge ai sottoscrittori e non tiene i messaggi per dopo.",
+    "3": "La cache serve per letture ripetute, non per scritture."
+   },
+   "rule": "API that only enqueues requests → API Gateway direct integration with SQS.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "api-gateway",
+    "sqs"
+   ],
+   "h": "9a0ffb67",
+   "updated": "2026-12-12"
+  },
+  "q-0449": {
+   "simple": "La **DLQ redrive** riporta i messaggi dalla dead-letter queue alla coda d'origine (dalla console o con StartMessageMoveTask): i consumer corretti li rielaborano, senza script.",
+   "kw": [
+    {
+     "t": "move from an Amazon SQS standard queue to its dead-letter queue",
+     "m": "messaggi nella DLQ"
+    },
+    {
+     "t": "without writing a custom script",
+     "m": "redrive gestito"
+    }
+   ],
+   "req": "Rielaborare i messaggi della DLQ dopo la correzione del bug.",
+   "why": "Il dead-letter queue redrive li sposta nella coda di origine.",
+   "no": {
+    "1": "maxReceiveCount vale per i messaggi futuri.",
+    "2": "Svuotare la DLQ cancella i messaggi.",
+    "3": "Una coda standard non si trasforma in FIFO."
+   },
+   "rule": "Reprocess messages from an SQS dead-letter queue → DLQ redrive to the source queue.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "ae42e1be",
+   "updated": "2026-12-12"
+  },
+  "q-0453": {
+   "simple": "Quando SNS non riesce a consegnare dopo tutti i retry, il messaggio si perde. Una **dead-letter queue** (una coda SQS) sulla sottoscrizione raccoglie i messaggi non consegnati per analizzarli e rimandarli.",
+   "kw": [
+    {
+     "t": "down for longer than the delivery retry policy allows",
+     "m": "retry esauriti"
+    },
+    {
+     "t": "keep every event that cannot be delivered",
+     "m": "DLQ"
+    }
+   ],
+   "req": "Conservare gli eventi che SNS non riesce a consegnare.",
+   "why": "Una DLQ SQS sulla sottoscrizione del partner raccoglie i messaggi non consegnati.",
+   "no": {
+    "0": "Il filtro sceglie cosa ricevere, non salva i messaggi falliti.",
+    "2": "FIFO ordina e deduplica, ma non tiene i messaggi non consegnati.",
+    "3": "Mandare due copie non aiuta se l'endpoint è giù."
+   },
+   "rule": "SNS messages that cannot be delivered → SQS dead-letter queue on the subscription.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sns",
+    "sqs"
+   ],
+   "h": "6a6f3e4a",
+   "updated": "2026-12-12"
+  },
+  "q-0454": {
+   "simple": "Lambda accetta due formati: **.zip** (fino a 250 MB decompressi, layer compresi) e **immagine container** da ECR (fino a 10 GB). Per librerie da 3 GB serve l'immagine container.",
+   "kw": [
+    {
+     "t": "about 3 GB",
+     "m": "oltre il limite .zip"
+    },
+    {
+     "t": "exceeds the size limit",
+     "m": "limite del pacchetto"
+    },
+    {
+     "t": "already builds Docker images",
+     "m": "immagine container"
+    }
+   ],
+   "req": "Distribuire in Lambda un'applicazione da 3 GB.",
+   "why": "Funzione come immagine container da ECR, fino a 10 GB.",
+   "no": {
+    "0": "I layer contano nel limite di 250 MB del pacchetto .zip.",
+    "2": "Scaricare 3 GB a ogni invocazione è lento e costoso.",
+    "3": "Le variabili d'ambiente sono piccole coppie chiave-valore."
+   },
+   "rule": "Large Lambda dependencies (> 250 MB) → container image from ECR (up to 10 GB).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "ecr"
+   ],
+   "h": "2585b4e3",
+   "updated": "2026-12-12"
+  },
+  "q-0467": {
+   "simple": "**Compute Optimizer** guarda l'uso reale e consiglia la taglia giusta, anche la **memoria delle funzioni Lambda**. Cost Explorer mostra la spesa, ma non dice quanta memoria serve.",
+   "kw": [
+    {
+     "t": "could use less memory",
+     "m": "rightsizing"
+    },
+    {
+     "t": "recommendations based on actual usage",
+     "m": "Compute Optimizer"
+    },
+    {
+     "t": "least effort",
+     "m": "servizio pronto"
+    }
+   ],
+   "req": "Raccomandazioni di memoria basate sull'uso reale con il minimo sforzo (least effort).",
+   "why": "Compute Optimizer fa rightsizing anche delle funzioni Lambda.",
+   "no": {
+    "0": "Il Pricing Calculator stima costi futuri, non analizza l'uso reale.",
+    "1": "Cost Explorer mostra la spesa, non la memoria consigliata.",
+    "3": "Budgets avvisa sulle soglie di spesa."
+   },
+   "rule": "Rightsize Lambda memory, EC2, EBS from real usage → AWS Compute Optimizer.",
+   "gl": [
+    "compute-optimizer",
+    "lambda"
+   ],
+   "h": "0d1f9688",
+   "updated": "2026-12-12"
+  },
+  "q-0478": {
+   "simple": "Per le invocazioni asincrone Lambda permette di fissare l'**età massima di un evento** (fino a 6 ore) e i retry (da 0 a 2). Gli eventi scaduti o falliti vanno a una **on-failure destination**.",
+   "kw": [
+    {
+     "t": "Events older than one hour are useless",
+     "m": "età massima"
+    },
+    {
+     "t": "failed events must be kept",
+     "m": "destinazione on-failure"
+    },
+    {
+     "t": "invoked asynchronously",
+     "m": "configurazione asincrona"
+    }
+   ],
+   "req": "Scartare gli eventi vecchi e conservare quelli falliti.",
+   "why": "Maximum event age a 1 ora e on-failure destination.",
+   "no": {
+    "0": "Concorrenza 0 blocca tutti gli eventi.",
+    "2": "Un timeout più lungo non aiuta un servizio sovraccarico.",
+    "3": "S3 invoca Lambda in modo asincrono: non si cambia."
+   },
+   "rule": "Async Lambda events stale after a while, keep failures → maximum event age + on-failure destination.",
+   "gl": [
+    "lambda"
+   ],
+   "h": "c72f59c5",
+   "updated": "2026-12-12"
+  },
+  "q-0482": {
+   "simple": "Le code **FIFO** scartano i duplicati: se un invio con lo stesso **message deduplication ID** arriva entro 5 minuti, SQS non aggiunge una seconda copia. Il payment ID univoco è l'ID perfetto.",
+   "kw": [
+    {
+     "t": "retries the SendMessage call",
+     "m": "invii ripetuti"
+    },
+    {
+     "t": "unique payment ID",
+     "m": "chiave di deduplicazione"
+    },
+    {
+     "t": "within a minute of the original",
+     "m": "dentro i 5 minuti"
+    }
+   ],
+   "req": "Fare scartare alla coda gli invii duplicati.",
+   "why": "Il payment ID come message deduplication ID.",
+   "no": {
+    "1": "Il message group ID regola l'ordine, non i duplicati.",
+    "2": "Il visibility timeout riguarda la ricezione, non gli invii doppi.",
+    "3": "Il long polling riguarda i consumer, non i producer."
+   },
+   "rule": "Duplicate sends to SQS FIFO → message deduplication ID (5-minute interval).",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "d45af76d",
+   "updated": "2026-12-12"
+  },
+  "q-0488": {
+   "simple": "Un endpoint **edge-optimized** di API Gateway fa entrare le richieste dal punto CloudFront più vicino all'utente: la connessione si apre vicino e poi viaggia sulla rete AWS fino alla Region.",
+   "kw": [
+    {
+     "t": "spread across Asia, Europe and South America",
+     "m": "client lontani"
+    },
+    {
+     "t": "slow connection setup",
+     "m": "latenza di connessione"
+    },
+    {
+     "t": "without deploying the API in more Regions",
+     "m": "una sola Region"
+    }
+   ],
+   "req": "Ridurre la latenza per client in tutto il mondo senza altre Region (MOST improve).",
+   "why": "Endpoint edge-optimized: ingresso dai PoP di CloudFront.",
+   "no": {
+    "0": "Regional è pensato per client nella stessa Region.",
+    "2": "Private è raggiungibile solo da un VPC.",
+    "3": "Il VPC link collega API Gateway a risorse private, non ai client."
+   },
+   "rule": "Global clients, one Region API → API Gateway edge-optimized endpoint.",
+   "cmp": [
+    "k-012"
+   ],
+   "gl": [
+    "api-gateway",
+    "cloudfront"
+   ],
+   "h": "08ba668a",
+   "updated": "2026-12-12"
+  },
+  "q-0505": {
+   "simple": "Una **API destination** di EventBridge è un target HTTPS esterno: la **connection** contiene l'autenticazione (API key), si fissa un **limite di richieste al secondo** ed EventBridge fa i retry. Niente Lambda di inoltro.",
+   "kw": [
+    {
+     "t": "at most 10 requests per second",
+     "m": "limite di frequenza"
+    },
+    {
+     "t": "requires an API key in a header",
+     "m": "connection"
+    },
+    {
+     "t": "handles the rate limit, retries and the key itself",
+     "m": "codice da eliminare"
+    }
+   ],
+   "req": "Consegnare eventi a un webhook con API key e limite di frequenza senza codice.",
+   "why": "API destination con connection e invocation rate limit.",
+   "no": {
+    "1": "Le email vanno alle persone, non al webhook.",
+    "2": "Un partner non legge una coda SQS con un'API key nell'URL.",
+    "3": "L'archive serve per il replay, non per consegnare."
+   },
+   "rule": "Send events to a third-party HTTPS API with auth and rate limits → EventBridge API destination.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "eventbridge"
+   ],
+   "h": "6e4b89e6",
+   "updated": "2026-12-12"
+  },
+  "q-0507": {
+   "simple": "Con una **WebSocket API** la connessione resta aperta nei due sensi: il server può **spingere** i nuovi prezzi a tutti i browser senza che chiedano. REST e HTTP API rispondono solo alle richieste.",
+   "kw": [
+    {
+     "t": "immediately push the updated price",
+     "m": "push dal server"
+    },
+    {
+     "t": "without the bidders sending repeated requests",
+     "m": "niente polling"
+    },
+    {
+     "t": "serverless solution",
+     "m": "API Gateway + Lambda"
+    }
+   ],
+   "req": "Spingere aggiornamenti in tempo reale ai browser, serverless.",
+   "why": "API Gateway WebSocket API con Lambda nel backend.",
+   "no": {
+    "1": "Una REST API risponde solo se il client chiede.",
+    "2": "Il polling ogni secondo aggiunge latenza e costi.",
+    "3": "I browser non leggono SQS direttamente, e ogni messaggio va a un solo consumer."
+   },
+   "rule": "Real-time push to browser clients, serverless → API Gateway WebSocket API.",
+   "gl": [
+    "api-gateway",
+    "lambda"
+   ],
+   "h": "da1ad3d8",
+   "updated": "2026-12-12"
+  },
+  "q-0520": {
+   "simple": "**AppSync** offre un'API **GraphQL** serverless: un solo endpoint, il client chiede esattamente i campi che vuole da più sorgenti e riceve aggiornamenti in tempo reale con le subscription.",
+   "kw": [
+    {
+     "t": "exactly the fields they need",
+     "m": "GraphQL"
+    },
+    {
+     "t": "one API endpoint in a single request",
+     "m": "endpoint unico"
+    },
+    {
+     "t": "real-time updates",
+     "m": "subscription"
+    }
+   ],
+   "req": "Un'API gestita con campi su misura da più sorgenti e aggiornamenti in tempo reale.",
+   "why": "AppSync con GraphQL: query su misura e subscription.",
+   "no": {
+    "1": "Un ALB instrada ma restituisce risposte fisse.",
+    "2": "Una REST API dà risposte fisse e niente tempo reale nativo.",
+    "3": "CloudFront distribuisce contenuti, non compone i dati."
+   },
+   "rule": "Clients choose fields from many sources + real-time updates → AWS AppSync (GraphQL).",
+   "gl": [
+    "appsync"
+   ],
+   "h": "ecf5aa69",
+   "updated": "2026-12-12"
+  },
+  "q-0560": {
+   "simple": "Nel **fan-out SNS → SQS** il topic copia ogni evento in una coda per servizio. Ogni servizio legge la sua coda con i suoi tempi, e le code assorbono i picchi: nessuno rallenta gli altri.",
+   "kw": [
+    {
+     "t": "each need to receive every event",
+     "m": "tutti ricevono tutto"
+    },
+    {
+     "t": "at their own pace",
+     "m": "code separate"
+    },
+    {
+     "t": "no event may be lost",
+     "m": "buffer durevole"
+    }
+   ],
+   "req": "Dare ogni evento a tre servizi, ognuno al suo ritmo, senza perdite.",
+   "why": "SNS topic con una coda SQS per servizio.",
+   "no": {
+    "0": "Il polling di un'API lega i servizi al producer.",
+    "1": "Una coda condivisa consegna ogni evento a un solo servizio.",
+    "3": "Scansionare una tabella è lento, costoso e complicato."
+   },
+   "rule": "Every event to several services at their own pace → SNS topic fan-out to one SQS queue each.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sns",
+    "sqs"
+   ],
+   "h": "a9d14ee6",
+   "updated": "2026-12-12"
+  },
+  "q-0561": {
+   "simple": "La coda **SQS** tiene i job finché un worker non li cancella: se il worker cade, il job ricompare. Scalare sul **backlog per istanza** fa crescere i worker in proporzione al lavoro in attesa.",
+   "kw": [
+    {
+     "t": "grow tenfold within minutes",
+     "m": "picchi improvvisi"
+    },
+    {
+     "t": "must not lose jobs if a worker fails",
+     "m": "coda durevole"
+    },
+    {
+     "t": "must follow the real load",
+     "m": "scaling sul backlog"
+    }
+   ],
+   "req": "Non perdere job e far seguire ai worker il carico reale.",
+   "why": "SQS e target tracking sul backlog per istanza.",
+   "no": {
+    "0": "Un coordinatore è un single point of failure e la sua CPU non misura il backlog.",
+    "1": "Una flotta fissa al massimo spreca denaro.",
+    "2": "Lo scaling programmato non segue picchi imprevedibili."
+   },
+   "rule": "Job queue with workers that follow the load → SQS + Auto Scaling on backlog per instance.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "ec2-auto-scaling"
+   ],
+   "h": "fa5fbf69",
+   "updated": "2026-12-12"
+  },
+  "q-0563": {
+   "simple": "In una coda **SQS FIFO** l'ordine vale dentro ogni **message group**. Con un gruppo per concerto le richieste dello stesso concerto vanno in fila, mentre concerti diversi procedono in parallelo.",
+   "kw": [
+    {
+     "t": "strictly in the order they arrive",
+     "m": "FIFO"
+    },
+    {
+     "t": "for the same event",
+     "m": "message group per evento"
+    },
+    {
+     "t": "can be processed in parallel",
+     "m": "gruppi diversi in parallelo"
+    }
+   ],
+   "req": "Ordine rigoroso per concerto, parallelismo tra concerti.",
+   "why": "SQS FIFO con message group ID per evento che attiva Lambda.",
+   "no": {
+    "1": "SNS standard non garantisce l'ordine.",
+    "2": "SQS standard ha ordine best-effort.",
+    "3": "Le invocazioni dirette girano in parallelo senza ordine."
+   },
+   "rule": "Strict order per key with parallelism across keys → SQS FIFO with message group ID per key.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "lambda"
+   ],
+   "h": "3a30ff98",
+   "updated": "2026-12-12"
+  },
+  "q-0582": {
+   "simple": "SQS non ha **priorità** dei messaggi. Lo schema classico è **una coda per priorità**: i worker leggono prima la coda dei paganti e quella gratuita solo quando la prima è vuota.",
+   "kw": [
+    {
+     "t": "must always be processed before",
+     "m": "priorità"
+    },
+    {
+     "t": "whenever no paid jobs are waiting",
+     "m": "coda secondaria"
+    }
+   ],
+   "req": "Servire sempre prima i clienti paganti, poi i gratuiti.",
+   "why": "Due code standard: i worker leggono prima quella dei paganti.",
+   "no": {
+    "1": "I message group ordinano dentro il gruppo, ma i consumer ricevono da tutti i gruppi.",
+    "2": "Un ritardo rinvia di 60 secondi ma non dà priorità.",
+    "3": "Il long polling cambia l'attesa, non la priorità."
+   },
+   "rule": "Priorities with SQS → one queue per priority, consumers poll the high-priority queue first.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "cda3aa92",
+   "updated": "2026-12-12"
+  },
+  "q-0583": {
+   "simple": "Un lavoro di 5 minuti dentro una richiesta web tiene occupata la connessione e rallenta tutti. Meglio **disaccoppiare**: il server mette la richiesta in coda e risponde subito, Lambda costruisce il report e lo salva in S3.",
+   "kw": [
+    {
+     "t": "takes up to 5 minutes to build",
+     "m": "lavoro lungo"
+    },
+    {
+     "t": "tie up the web servers' connections",
+     "m": "risorse occupate"
+    },
+    {
+     "t": "MOST responsive",
+     "m": "risposta immediata"
+    }
+   ],
+   "req": "Rendere l'app reattiva nonostante report lunghi (MOST responsive).",
+   "why": "Coda SQS, Lambda che costruisce il report e risultato in S3.",
+   "no": {
+    "1": "Un idle timeout più lungo lascia le connessioni occupate.",
+    "2": "Un timeout lato browser non libera i server.",
+    "3": "Istanze più grandi rimandano il problema; le sticky sessions non accorciano nulla."
+   },
+   "rule": "Long work inside web requests slows everyone → enqueue it, process asynchronously, store the result.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "lambda",
+    "s3"
+   ],
+   "h": "bed93ba8",
+   "updated": "2026-12-12"
+  },
+  "q-0601": {
+   "simple": "Due problemi, due correzioni: **visibility timeout** più lungo del lavoro (niente doppioni) e **dead-letter queue** con maxReceiveCount (i messaggi malformati escono dal giro).",
+   "kw": [
+    {
+     "t": "up to 4 minutes",
+     "m": "più dei 30 s di timeout"
+    },
+    {
+     "t": "processed twice",
+     "m": "visibility timeout corto"
+    },
+    {
+     "t": "bad messages set aside",
+     "m": "dead-letter queue"
+    }
+   ],
+   "req": "Elaborare ogni ordine una volta e mettere da parte i messaggi malformati.",
+   "why": "Visibility timeout sopra i 4 minuti + DLQ con redrive policy.",
+   "no": {
+    "2": "Il long polling riduce le risposte vuote, non i duplicati.",
+    "3": "Una retention di un minuto cancellerebbe ordini validi.",
+    "4": "SNS spinge i messaggi e non li accoda per i worker."
+   },
+   "rule": "SQS duplicates + poison messages → visibility timeout > processing time + dead-letter queue.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs"
+   ],
+   "h": "3e0527cc",
+   "updated": "2026-12-12"
+  },
+  "q-0616": {
+   "simple": "Due leve diverse: la **cache** di API Gateway risponde alle GET ripetute senza toccare il backend; gli **usage plan** con throttling per API key impediscono a un partner di sovraccaricare tutti.",
+   "kw": [
+    {
+     "t": "changes once an hour",
+     "m": "cache con TTL di un'ora"
+    },
+    {
+     "t": "One partner sends far more requests",
+     "m": "throttling per partner"
+    },
+    {
+     "t": "its own API key",
+     "m": "usage plan"
+    }
+   ],
+   "req": "Ridurre il carico sul backend e frenare il partner più pesante.",
+   "why": "Cache dello stage con TTL fino a un'ora + usage plan con throttling per API key.",
+   "no": {
+    "0": "La provisioned concurrency manda ancora più traffico a DynamoDB.",
+    "2": "Edge-optimized instrada via CloudFront ma non mette in cache.",
+    "4": "Più concorrenza aumenta il carico su DynamoDB."
+   },
+   "rule": "Repeated GETs + one noisy client → API Gateway caching + usage plan throttling per API key.",
+   "cmp": [
+    "k-007"
+   ],
+   "gl": [
+    "api-gateway"
+   ],
+   "h": "89aa9d7c",
+   "updated": "2026-12-12"
+  },
+  "q-0624": {
+   "simple": "Due risparmi senza riscrivere il codice: passare ad **arm64** (Graviton, prezzo più basso per GB-secondo) e mettere la **memoria giusta** secondo Compute Optimizer, perché la durata si paga in proporzione alla memoria.",
+   "kw": [
+    {
+     "t": "no native x86 dependencies",
+     "m": "compatibile con arm64"
+    },
+    {
+     "t": "3,008 MB of memory",
+     "m": "memoria sovradimensionata"
+    },
+    {
+     "t": "little effort and no loss of performance",
+     "m": "raccomandazioni e architettura"
+    }
+   ],
+   "req": "Abbassare il conto di Lambda con poco sforzo e senza perdere prestazioni.",
+   "why": "Memoria da Compute Optimizer + architettura arm64.",
+   "no": {
+    "0": "La provisioned concurrency è un costo in più.",
+    "2": "Un'istanza EC2 sempre accesa è un single point of failure.",
+    "3": "Un timeout più lungo non riduce i costi."
+   },
+   "rule": "Cut Lambda cost easily → right-size memory (Compute Optimizer) + arm64 (Graviton).",
+   "cmp": [
+    "k-008"
+   ],
+   "gl": [
+    "lambda",
+    "compute-optimizer"
+   ],
+   "h": "eb4b861e",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
