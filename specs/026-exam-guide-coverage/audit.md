@@ -134,3 +134,11 @@ Con i criteri di `public/guide.json` (domanda + risposta giusta, rivisti rispett
 Proposta con `tools/classify.py --tasks` (regole di `tools/tasks.py`: task predefinito per dominio × argomento + parole chiave della guida), poi revisione a mano: 88 casi incerti o senza predefinito letti uno per uno (23 corretti), più un controllo delle domande in 2.2 senza parole di disponibilità (20 spostate in 2.1) e in 1.2 senza parole di rete (10 spostate in 1.1/1.3). Sulle 40 domande nuove, assegnate a mano, le regole concordano in 34 casi su 40.
 
 Distribuzione: 1.1 55 · 1.2 89 · 1.3 84 · 2.1 75 · 2.2 121 · 3.1 36 · 3.2 49 · 3.3 27 · 3.4 44 · 3.5 31 · 4.1 52 · 4.2 59 · 4.3 24 · 4.4 18. Ogni task ≥ 15 domande. Da ora `task` è obbligatorio e le soglie di copertura sono avvisi di `validate.py`.
+
+## 10. Stato finale (12/12/2026)
+
+- Banca: **764 domande** (228 / 196 / 187 / 153 → 29,8 / 25,7 / 24,5 / 20,0 %), tutte con `task`; ogni task ≥ 15 domande (minimo 4.4 con 18).
+- Copertura della guida: **29/29** concetti al minimo, **112/112** servizi in scope attivi usati da una risposta giusta, 6 eccezioni motivate in `guide.json`.
+- Glossario: **112 schede** (+20: servizi AI, Managed Grafana e Prometheus, AWS Health, Firewall Manager, Client VPN, Kinesis Video Streams, License Manager, Detective, Artifact, CUR, Batch, EKS Distro); flashcard: **148** (+20, `c-129`–`c-148`).
+- App: filtro "Task della guida", sezione "Task della guida d'esame" con "Pratica su questo task", pratica mirata sul task più debole nel piano del giorno; `guide.json` offline (service worker `saa-v6`).
+- Verifiche: `validate.py` OK senza avvisi; `compare_bank.py main` OK; `check_refs.py` OK; `lesson_stamp.py` 0 da rileggere; originalità 0 casi su 40; 14 test Playwright OK; prova manuale su viewport telefono: esame completo (65 domande 20/17/15/13, timer 130 min, revisione e consegna) e pratica sul task 3.5.

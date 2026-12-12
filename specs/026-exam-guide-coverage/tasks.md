@@ -105,8 +105,8 @@ description: "Task list for spec 026 — Copertura della exam guide ufficiale SA
 ## Phase 7: Polish & Cross-Cutting
 
 - [X] T023 [P] Update `CLAUDE.md` (structure: `guide.json`, `tools/tasks.py`, `tests/tasks_test.py`; rule: every question has `task`; English exam guide only; command list), `docs/SPEC.md` (field `task`, practice per task, "Task della guida") and `docs/QUESTION-GUIDE.md` (how to choose the task, coverage report)
-- [ ] T024 Run the full quickstart.md: `validate.py` (OK, no WARN), `classify.py --tasks` (0 to propose), `compare_bank.py main`, `check_refs.py`, `lesson_stamp.py`, `originality.py`, and all Playwright tests (`smoke`, `migration`, `pwa`, `progress`, `exam`, `sync`, `study`, `ready`, `flashcard`, `timing`, `lesson`, `glossary`, `types`, `tasks`)
-- [ ] T025 Manual check from the phone viewport: a full exam (65 questions, timer, submit) and a practice on one task; update `specs/026-exam-guide-coverage/audit.md` with the final coverage numbers; commit (merge/push only with the user's yes)
+- [X] T024 Run the full quickstart.md: `validate.py` (OK, no WARN), `classify.py --tasks` (0 to propose), `compare_bank.py main`, `check_refs.py`, `lesson_stamp.py`, `originality.py`, and all Playwright tests (`smoke`, `migration`, `pwa`, `progress`, `exam`, `sync`, `study`, `ready`, `flashcard`, `timing`, `lesson`, `glossary`, `types`, `tasks`)
+- [X] T025 Manual check from the phone viewport: a full exam (65 questions, timer, submit) and a practice on one task; update `specs/026-exam-guide-coverage/audit.md` with the final coverage numbers; commit (merge/push only with the user's yes)
 
 ---
 
