@@ -19902,6 +19902,753 @@
    ],
    "h": "f0909970",
    "updated": "2026-12-12"
+  },
+  "q-0040": {
+   "simple": "Per default un Auto Scaling group guarda solo gli **status check di EC2**: un'istanza accesa ma che risponde 500 sembra sana. Con gli **ELB health check** il gruppo sostituisce le istanze che il load balancer segna come malate.",
+   "kw": [
+    {
+     "t": "default health check settings",
+     "m": "solo status check EC2"
+    },
+    {
+     "t": "the Auto Scaling group never replaces it",
+     "m": "non vede il problema"
+    }
+   ],
+   "req": "Far sostituire le istanze che l'ALB considera non sane.",
+   "why": "Attivare gli ELB health check sul gruppo.",
+   "no": {
+    "0": "L'idle timeout non riguarda la salute.",
+    "2": "Cambiare load balancer non cambia gli health check del gruppo.",
+    "3": "Il monitoraggio dettagliato non sostituisce istanze."
+   },
+   "rule": "ASG should replace instances the load balancer marks unhealthy → enable ELB health checks.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "elb"
+   ],
+   "h": "7aa8a611",
+   "updated": "2026-12-12"
+  },
+  "q-0063": {
+   "simple": "Un picco **prevedibile** che si ripete ogni giorno si affronta prima che arrivi: lo **scheduled scaling** aggiunge capacità poco prima delle 8:30, coprendo i 10 minuti di avvio.",
+   "kw": [
+    {
+     "t": "rises sharply at 08:30",
+     "m": "orario fisso"
+    },
+    {
+     "t": "need about 10 minutes to load data",
+     "m": "avvio lento"
+    },
+    {
+     "t": "MOST effectively improve performance",
+     "m": "capacità in anticipo"
+    }
+   ],
+   "req": "Avere capacità pronta all'inizio della giornata (MOST effectively).",
+   "why": "Azioni di scaling programmate prima delle 8:30.",
+   "no": {
+    "0": "Il target tracking reagisce dopo l'arrivo del carico.",
+    "2": "Il simple scaling è reattivo e lento.",
+    "3": "Istanze più grandi a dimensione fissa sprecano denaro."
+   },
+   "rule": "Predictable recurring peak + slow warm-up → scheduled (or predictive) scaling.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "c22f2bf8",
+   "updated": "2026-12-12"
+  },
+  "q-0137": {
+   "simple": "Un Auto Scaling group con **subnet in due o più AZ** distribuisce le istanze e rimpiazza la capacità persa; anche l'ALB deve avere nodi in quelle AZ.",
+   "kw": [
+    {
+     "t": "single subnet",
+     "m": "una sola AZ"
+    },
+    {
+     "t": "keep serving if one AZ fails",
+     "m": "multi-AZ"
+    }
+   ],
+   "req": "Continuare a servire se cade un'AZ.",
+   "why": "Subnet in due o più AZ per gruppo e ALB.",
+   "no": {
+    "0": "Istanze più grandi restano in una sola AZ.",
+    "2": "Un secondo ALB nella stessa AZ cade con lei.",
+    "3": "Un cluster placement group è in una sola AZ."
+   },
+   "rule": "Survive an AZ failure → ASG and ALB across subnets in multiple AZs.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "elb"
+   ],
+   "h": "e9871609",
+   "updated": "2026-12-12"
+  },
+  "q-0138": {
+   "simple": "Il **deregistration delay** (connection draining) lascia finire le richieste in corso prima di togliere un target (default 300 secondi).",
+   "kw": [
+    {
+     "t": "instances are removed while their requests are still being processed",
+     "m": "richieste interrotte"
+    },
+    {
+     "t": "in-flight requests to complete",
+     "m": "draining"
+    }
+   ],
+   "req": "Far finire le richieste in corso prima di togliere un'istanza.",
+   "why": "Deregistration delay (connection draining).",
+   "no": {
+    "0": "Le sticky sessions non proteggono le richieste in corso.",
+    "2": "Il cross-zone distribuisce tra AZ.",
+    "3": "Un health check più frequente non lascia finire le richieste."
+   },
+   "rule": "Let in-flight requests finish when removing targets → deregistration delay.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "c3aa6c47",
+   "updated": "2026-12-12"
+  },
+  "q-0139": {
+   "simple": "I **lifecycle hook** mettono in pausa un'istanza in avvio (Pending:Wait) o in chiusura (Terminating:Wait) per eseguire azioni proprie: finire l'installazione, copiare i log in S3.",
+   "kw": [
+    {
+     "t": "before they receive traffic",
+     "m": "pausa all'avvio"
+    },
+    {
+     "t": "logs must be copied to Amazon S3 before the instance is terminated",
+     "m": "pausa alla chiusura"
+    }
+   ],
+   "req": "Eseguire azioni prima dell'entrata in servizio e prima della chiusura.",
+   "why": "Lifecycle hooks.",
+   "no": {
+    "0": "Le azioni programmate cambiano la capacità.",
+    "2": "Le warm pool tengono istanze pronte, non eseguono azioni in chiusura.",
+    "3": "Le termination policy scelgono quale istanza chiudere."
+   },
+   "rule": "Custom actions at launch or termination → Auto Scaling lifecycle hooks.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "dfa1022c",
+   "updated": "2026-12-12"
+  },
+  "q-0140": {
+   "simple": "L'**instance refresh** sostituisce le istanze a lotti con la nuova versione del launch template, mantenendo una **percentuale minima sana** in servizio.",
+   "kw": [
+    {
+     "t": "rolled out to all instances gradually",
+     "m": "a lotti"
+    },
+    {
+     "t": "at least 90% of the capacity stays healthy",
+     "m": "minimum healthy percentage"
+    },
+    {
+     "t": "built-in mechanism",
+     "m": "funzione integrata"
+    }
+   ],
+   "req": "Distribuire la nuova AMI gradualmente mantenendo il 90% sano (LEAST operational overhead).",
+   "why": "Instance refresh con minimum healthy percentage.",
+   "no": {
+    "0": "Ricreare il gruppo interrompe il servizio.",
+    "2": "Capacità a zero ferma tutto.",
+    "3": "Staccare e riattaccare a mano è lavoro manuale."
+   },
+   "rule": "Rolling AMI update in an ASG → instance refresh with minimum healthy percentage.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "2d9cf0d2",
+   "updated": "2026-12-12"
+  },
+  "q-0189": {
+   "simple": "L'**ALB** lavora al livello 7: instrada per **percorso**, **host name**, header e query string verso target group diversi. È il load balancer dei microservizi HTTP.",
+   "kw": [
+    {
+     "t": "Requests for /api",
+     "m": "routing per percorso"
+    },
+    {
+     "t": "admin.example.com host name",
+     "m": "routing per host"
+    },
+    {
+     "t": "HTTP and HTTPS",
+     "m": "livello 7"
+    }
+   ],
+   "req": "Instradare per percorso e host verso microservizi diversi.",
+   "why": "Application Load Balancer.",
+   "no": {
+    "0": "L'NLB è livello 4, non vede percorsi.",
+    "2": "Il GWLB è per appliance di sicurezza.",
+    "3": "Il Classic è di generazione precedente."
+   },
+   "rule": "Path- and host-based HTTP routing → Application Load Balancer.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "be7c2fda",
+   "updated": "2026-12-12"
+  },
+  "q-0190": {
+   "simple": "L'**NLB** lavora al livello 4 (TCP, UDP, TLS): latenza bassissima, milioni di richieste al secondo e un **IP statico per AZ** da inserire nei firewall dei clienti.",
+   "kw": [
+    {
+     "t": "custom TCP protocol",
+     "m": "livello 4"
+    },
+    {
+     "t": "ultra-low latency",
+     "m": "NLB"
+    },
+    {
+     "t": "one static IP address per Availability Zone",
+     "m": "IP fissi"
+    }
+   ],
+   "req": "Bilanciare TCP con latenza minima e IP statici.",
+   "why": "Network Load Balancer.",
+   "no": {
+    "0": "L'ALB è per HTTP e non ha IP statici.",
+    "2": "Il GWLB è per appliance.",
+    "3": "CloudFront è per HTTP(S)."
+   },
+   "rule": "TCP/UDP, extreme performance, static IP per AZ → Network Load Balancer.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "f6c1026a",
+   "updated": "2026-12-12"
+  },
+  "q-0191": {
+   "simple": "Il **Gateway Load Balancer** fa passare il traffico, in modo **trasparente** (GENEVE, porta 6081), attraverso una flotta di appliance di sicurezza che scala ed è altamente disponibile.",
+   "kw": [
+    {
+     "t": "third-party virtual firewall appliances",
+     "m": "appliance"
+    },
+    {
+     "t": "pass transparently",
+     "m": "GWLB"
+    },
+    {
+     "t": "scale horizontally",
+     "m": "flotta"
+    }
+   ],
+   "req": "Far passare tutto il traffico attraverso appliance di terze parti.",
+   "why": "Gateway Load Balancer.",
+   "no": {
+    "0": "L'ALB termina HTTP, non è trasparente.",
+    "1": "L'NLB non è fatto per inserire appliance inline.",
+    "3": "Il Classic non supporta appliance inline."
+   },
+   "rule": "Inline third-party appliances at scale → Gateway Load Balancer.",
+   "cmp": [
+    "k-013",
+    "k-006"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "0964b20b",
+   "updated": "2026-12-12"
+  },
+  "q-0192": {
+   "simple": "Con **SNI** (Server Name Indication) un listener HTTPS può avere **più certificati** e sceglie quello giusto in base al nome richiesto: cinque domini su un solo listener 443.",
+   "kw": [
+    {
+     "t": "five customer websites, each with its own domain name and TLS certificate",
+     "m": "più certificati"
+    },
+    {
+     "t": "single listener on port 443",
+     "m": "SNI"
+    }
+   ],
+   "req": "Servire cinque domini HTTPS su un solo listener.",
+   "why": "SNI con un certificato per dominio sul listener.",
+   "no": {
+    "0": "Più ALB sono ciò che si vuole evitare.",
+    "2": "Le sticky sessions non scelgono certificati.",
+    "3": "Il cross-zone non c'entra con i certificati."
+   },
+   "rule": "Many HTTPS domains on one ALB listener → SNI with multiple certificates.",
+   "cmp": [
+    "k-013",
+    "k-009"
+   ],
+   "gl": [
+    "elb",
+    "acm"
+   ],
+   "h": "0ca0e1b0",
+   "updated": "2026-12-12"
+  },
+  "q-0193": {
+   "simple": "Il **target tracking** funziona come un termostato: scegli la metrica e il valore (CPU al 50%) e Auto Scaling crea e gestisce da solo gli allarmi.",
+   "kw": [
+    {
+     "t": "keep the average CPU utilization of its instances at about 50%",
+     "m": "valore obiettivo"
+    },
+    {
+     "t": "as little configuration and alarm management as possible",
+     "m": "allarmi gestiti"
+    }
+   ],
+   "req": "La policy di scaling più semplice per mantenere la CPU al 50%.",
+   "why": "Target tracking scaling.",
+   "no": {
+    "0": "Il simple scaling richiede di gestire allarmi.",
+    "1": "Lo step scaling ha più soglie da configurare.",
+    "3": "Lo scaling programmato non segue la CPU."
+   },
+   "rule": "Keep a metric at a target with minimal setup → target tracking scaling.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "ee3d344f",
+   "updated": "2026-12-12"
+  },
+  "q-0291": {
+   "simple": "Senza **cross-zone load balancing** ogni nodo dell'NLB manda traffico solo ai target della sua AZ: i 2 target in AZ-a ricevono metà di tutto. Con il cross-zone il traffico si distribuisce su tutti.",
+   "kw": [
+    {
+     "t": "AZ-a has 2 registered targets and AZ-b has 8 targets",
+     "m": "squilibrio"
+    },
+    {
+     "t": "send traffic evenly to them",
+     "m": "metà per nodo"
+    }
+   ],
+   "req": "Distribuire il traffico in modo uniforme su tutti i target.",
+   "why": "Attivare il cross-zone load balancing sull'NLB.",
+   "no": {
+    "1": "Le sticky sessions non riequilibrano le AZ.",
+    "2": "Il Classic è di generazione precedente.",
+    "3": "Gli health check non cambiano la distribuzione."
+   },
+   "rule": "Uneven targets across AZs behind an NLB → enable cross-zone load balancing (off by default on NLB).",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "50ab4775",
+   "updated": "2026-12-12"
+  },
+  "q-0292": {
+   "simple": "Il **grace period** è quanto Auto Scaling aspetta prima di controllare un'istanza appena entrata in servizio. Se è più corto dell'avvio dell'app (4 minuti), istanze sane vengono sostituite in un ciclo infinito.",
+   "kw": [
+    {
+     "t": "takes about 4 minutes to start",
+     "m": "avvio lento"
+    },
+    {
+     "t": "terminated and replaced in a continuous loop",
+     "m": "controllo troppo presto"
+    },
+    {
+     "t": "ELB health checks are enabled",
+     "m": "health check attivi"
+    }
+   ],
+   "req": "Fermare il ciclo di sostituzioni.",
+   "why": "Aumentare l'health check grace period.",
+   "no": {
+    "0": "Togliere gli health check nasconde i guasti veri.",
+    "2": "Un'istanza più grande accelera poco l'avvio.",
+    "3": "Minimo a zero non risolve il controllo prematuro."
+   },
+   "rule": "Healthy instances replaced right after launch → longer health check grace period.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "1fa3164c",
+   "updated": "2026-12-12"
+  },
+  "q-0338": {
+   "simple": "Un **ALB** richiede subnet in **almeno due AZ**: è così che il load balancer stesso resta altamente disponibile.",
+   "kw": [
+    {
+     "t": "only one public subnet, in a single Availability Zone",
+     "m": "una sola AZ"
+    },
+    {
+     "t": "does not let the team create the load balancer",
+     "m": "requisito ALB"
+    }
+   ],
+   "req": "Capire perché l'ALB non si crea con una sola subnet.",
+   "why": "Un ALB ha bisogno di subnet in due o più AZ.",
+   "no": {
+    "1": "Un ALB internet-facing usa subnet pubbliche.",
+    "2": "L'ALB non richiede NAT gateway.",
+    "3": "IPv6 non è obbligatorio."
+   },
+   "rule": "ALB requirement → subnets in at least two AZs.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "1af5d50d",
+   "updated": "2026-12-12"
+  },
+  "q-0380": {
+   "simple": "Una **warm pool** tiene istanze già inizializzate accanto al gruppo, anche in stato **Stopped** (si pagano solo volumi e IP): quando serve, entrano in servizio in fretta senza tenere istanze accese.",
+   "kw": [
+    {
+     "t": "12-minute initialization script",
+     "m": "avvio lento"
+    },
+    {
+     "t": "without keeping extra running instances",
+     "m": "istanze ferme"
+    },
+    {
+     "t": "keep costs low",
+     "m": "Stopped"
+    }
+   ],
+   "req": "Scale-out più rapido senza istanze extra accese.",
+   "why": "Una warm pool di istanze inizializzate in stato Stopped.",
+   "no": {
+    "0": "Tenere la capacità di picco tutto il giorno spreca denaro.",
+    "2": "Le Spot non si avviano più in fretta.",
+    "3": "Un grace period più lungo non accelera l'inizializzazione."
+   },
+   "rule": "Slow-initializing instances, faster scale-out at low cost → warm pool (Stopped).",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "04bf88b8",
+   "updated": "2026-12-12"
+  },
+  "q-0412": {
+   "simple": "Lo **zonal shift** di Amazon Application Recovery Controller sposta temporaneamente il traffico di un load balancer **fuori da un'AZ** in difficoltà, anche se gli health check passano, senza toccare l'infrastruttura.",
+   "kw": [
+    {
+     "t": "health checks still passed",
+     "m": "guasto grigio"
+    },
+    {
+     "t": "fast, temporary way to move traffic away from one AZ",
+     "m": "zonal shift"
+    },
+    {
+     "t": "without changing the infrastructure",
+     "m": "nessuna modifica"
+    }
+   ],
+   "req": "Spostare rapidamente il traffico lontano da un'AZ degradata.",
+   "why": "Uno zonal shift in Amazon Application Recovery Controller.",
+   "no": {
+    "1": "Togliere i target è una modifica da annullare a mano.",
+    "2": "Il failover tra load balancer non lavora per AZ.",
+    "3": "Togliere la subnet cambia l'infrastruttura."
+   },
+   "rule": "Move load balancer traffic away from an impaired AZ temporarily → ARC zonal shift.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "605684e6",
+   "updated": "2026-12-12"
+  },
+  "q-0415": {
+   "simple": "Lo **predictive scaling** impara dai dati storici i cicli giornalieri e settimanali e aggiunge capacità **prima** del picco previsto; il target tracking gestisce gli imprevisti.",
+   "kw": [
+    {
+     "t": "strong daily pattern",
+     "m": "ciclo ripetuto"
+    },
+    {
+     "t": "changes slowly over the months",
+     "m": "previsione che si adatta"
+    },
+    {
+     "t": "least manual effort",
+     "m": "automatico"
+    }
+   ],
+   "req": "Anticipare i picchi giornalieri senza aggiornare a mano gli orari.",
+   "why": "Predictive scaling insieme al target tracking.",
+   "no": {
+    "0": "Le azioni programmate vanno aggiornate ogni mese.",
+    "1": "Lo step scaling è reattivo.",
+    "3": "Una capacità minima alta spreca fuori picco."
+   },
+   "rule": "Recurring daily pattern that drifts over time → predictive scaling + target tracking.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "1873d720",
+   "updated": "2026-12-12"
+  },
+  "q-0424": {
+   "simple": "In **slow start mode** l'ALB aumenta gradualmente le richieste verso un target appena registrato: l'istanza ha tempo di scaldare cache e JIT prima del carico pieno.",
+   "kw": [
+    {
+     "t": "immediately sends it a full share of requests",
+     "m": "carico subito pieno"
+    },
+    {
+     "t": "needs a few minutes to warm up",
+     "m": "slow start"
+    }
+   ],
+   "req": "Dare tempo alle nuove istanze di scaldarsi.",
+   "why": "Slow start mode sul target group.",
+   "no": {
+    "1": "Le sticky sessions legano i client a un target.",
+    "2": "Il deregistration delay vale per i target in uscita.",
+    "3": "Il cross-zone distribuisce tra AZ."
+   },
+   "rule": "New targets need warm-up → ALB slow start mode.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "d199fc4a",
+   "updated": "2026-12-12"
+  },
+  "q-0450": {
+   "simple": "Quando l'AZ torna disponibile, Auto Scaling **riequilibra** il gruppo da solo: lancia prima le nuove istanze e poi chiude le vecchie, così la capacità non scende (può superare per poco il massimo).",
+   "kw": [
+    {
+     "t": "how the group returns to an even spread",
+     "m": "rebalancing"
+    },
+    {
+     "t": "whether capacity will drop",
+     "m": "prima lancia, poi chiude"
+    }
+   ],
+   "req": "Sapere come il gruppo si riequilibra senza perdere capacità.",
+   "why": "Riequilibra lanciando le nuove istanze prima di chiudere le vecchie.",
+   "no": {
+    "0": "Non serve intervento manuale.",
+    "2": "Non chiude prima: lancerebbe con capacità ridotta.",
+    "3": "Le istanze non si spostano tra AZ."
+   },
+   "rule": "ASG AZ rebalancing → launch new instances first, then terminate.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "3386c32d",
+   "updated": "2026-12-12"
+  },
+  "q-0459": {
+   "simple": "Un **ALB** con **listener rule per percorso** (/catalog/*, /orders/*) manda ogni richiesta al target group del microservizio giusto: un dominio, un load balancer.",
+   "kw": [
+    {
+     "t": "example.com/catalog/*",
+     "m": "routing per percorso"
+    },
+    {
+     "t": "use only one load balancer",
+     "m": "ALB unico"
+    }
+   ],
+   "req": "Servire tre microservizi da un dominio con un solo load balancer.",
+   "why": "Un ALB con listener rule basate sul percorso.",
+   "no": {
+    "0": "L'NLB non instrada per percorso.",
+    "2": "Il GWLB è per appliance.",
+    "3": "Tre load balancer sono ciò che si vuole evitare."
+   },
+   "rule": "Several services under one domain by path → ALB path-based rules.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb",
+    "ecs"
+   ],
+   "h": "dff3a51e",
+   "updated": "2026-12-12"
+  },
+  "q-0460": {
+   "simple": "Un **NLB** internet-facing può avere un **Elastic IP per AZ**: indirizzi fissi che i partner mettono nei firewall e che non cambiano quando cambiano i target.",
+   "kw": [
+    {
+     "t": "fixed IP addresses that they add to their firewalls",
+     "m": "IP statici"
+    },
+    {
+     "t": "TCP-based trading service",
+     "m": "livello 4"
+    }
+   ],
+   "req": "Indirizzi IP fissi per un servizio TCP.",
+   "why": "Un Network Load Balancer con un Elastic IP per AZ.",
+   "no": {
+    "0": "Gli IP dell'ALB possono cambiare.",
+    "2": "Anche il Classic non dà IP fissi.",
+    "3": "Gli IP delle istanze cambiano alla sostituzione."
+   },
+   "rule": "Static IPs for partners' firewalls → NLB with an Elastic IP per AZ.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "75297e4d",
+   "updated": "2026-12-12"
+  },
+  "q-0521": {
+   "simple": "Le **sticky sessions** usano un cookie per mandare tutte le richieste di un utente alla stessa istanza: il carrello in memoria non sparisce. Più avanti conviene spostare le sessioni in ElastiCache o DynamoDB.",
+   "kw": [
+    {
+     "t": "keeps each user's shopping cart in the memory of the instance",
+     "m": "stato locale"
+    },
+    {
+     "t": "code can't be changed in the short term",
+     "m": "soluzione rapida"
+    },
+    {
+     "t": "carts randomly become empty",
+     "m": "utente su istanze diverse"
+    }
+   ],
+   "req": "Il rimedio più rapido senza modifiche al codice.",
+   "why": "Sticky sessions sul target group.",
+   "no": {
+    "1": "Il cross-zone non lega l'utente a un'istanza.",
+    "2": "Il deregistration delay non tiene l'utente sulla stessa istanza.",
+    "3": "HTTPS non cambia l'istanza servita."
+   },
+   "rule": "In-memory session state, no code changes → ALB sticky sessions (long term: external session store).",
+   "cmp": [
+    "k-013",
+    "k-007"
+   ],
+   "gl": [
+    "elb"
+   ],
+   "h": "b94e50be",
+   "updated": "2026-12-12"
+  },
+  "q-0578": {
+   "simple": "La termination policy di default prima **riequilibra le AZ**: sceglie l'AZ con più istanze (AZ a). Poi, a parità di template, chiude l'istanza **più vicina alla prossima ora di fatturazione**.",
+   "kw": [
+    {
+     "t": "default termination policy",
+     "m": "regole di default"
+    },
+    {
+     "t": "AZ a has five instances and AZ b has three",
+     "m": "AZ sbilanciate"
+    },
+    {
+     "t": "same version of the same launch template",
+     "m": "pari merito"
+    }
+   ],
+   "req": "Prevedere quale istanza viene chiusa allo scale-in.",
+   "why": "Un'istanza in AZ a, la più vicina alla prossima ora di fatturazione.",
+   "no": {
+    "1": "Chiudere la più vecchia è la policy OldestInstance, non quella di default.",
+    "2": "La scelta casuale è solo l'ultimo spareggio.",
+    "3": "Togliere da AZ b sbilancerebbe di più il gruppo."
+   },
+   "rule": "Default ASG termination → balance AZs first, then older template, then closest to next billing hour.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "458c23bf",
+   "updated": "2026-12-12"
+  },
+  "q-0615": {
+   "simple": "Due strumenti per due situazioni: un'**azione programmata** alza la capacità prima delle 9:00 del 15 gennaio, il **target tracking** segue il traffico imprevedibile degli altri giorni.",
+   "kw": [
+    {
+     "t": "09:00 on 15 January",
+     "m": "evento con data nota"
+    },
+    {
+     "t": "hard to predict",
+     "m": "target tracking"
+    }
+   ],
+   "req": "Capacità pronta all'evento e adattamento automatico negli altri giorni.",
+   "why": "Target tracking sulla CPU + azione programmata prima delle 9:00.",
+   "no": {
+    "1": "Lo spazio su disco non riflette il traffico web.",
+    "3": "Un cooldown di 60 minuti è troppo lento.",
+    "4": "Lo scaling manuale perde l'inizio del picco."
+   },
+   "rule": "Known event + unpredictable daily load → scheduled action + target tracking.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "h": "f962bba8",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
