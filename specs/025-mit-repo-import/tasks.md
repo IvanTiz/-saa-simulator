@@ -109,9 +109,9 @@ description: "Task list for spec 025 — Integrazione dei contenuti open (MIT) d
 
 **Independent Test**: i 6 schemi nuovi a 360 px in entrambi i temi; lezioni con "Come leggere lo schema".
 
-- [ ] T027 [US3] Draw the 6 SVG diagrams of research R5 (`ebs`, `files`, `mon`, `iac`, `cont`, `cost`) in `DG` of `public/diagrams.js` with the existing helpers and classes, English labels, a caption with the provenance
-- [ ] T028 [US3] Add `how` to the 6 topic lessons in `public/learn.json` (required by `tools/learn_check.py` once the diagrams exist); validate
-- [ ] T029 [P] [US3] Extend `tests/lesson_test.py` (or `tests/smoke_test.py`) to assert that all 22 atlas cards contain a diagram and that the page has no horizontal scroll at 360 px
+- [X] T027 [US3] Draw the 6 SVG diagrams of research R5 (`ebs`, `files`, `mon`, `iac`, `cont`, `cost`) in `DG` of `public/diagrams.js` with the existing helpers and classes, English labels, a caption with the provenance
+- [X] T028 [US3] Add `how` to the 6 topic lessons in `public/learn.json` (required by `tools/learn_check.py` once the diagrams exist); validate
+- [X] T029 [P] [US3] Extend `tests/lesson_test.py` (or `tests/smoke_test.py`) to assert that all 22 atlas cards contain a diagram and that the page has no horizontal scroll at 360 px
 
 ---
 

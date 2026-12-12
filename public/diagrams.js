@@ -87,4 +87,41 @@ ec2:()=>{let b="";[["Cluster","one AZ · lowest latency","HPC, tightly coupled"]
   b+=X(x+95,172,s,"s")+X(x+95,190,u,"t")});
  return SV(640,200,b,"EC2 placement groups")}
 };
+// Spec 025 (research R5): diagrams for the topics that had none, inspired by the Mermaid diagrams of the
+// open SAA-C03 repository (MIT, see credits.txt) and redrawn with facts checked on the AWS documentation.
+const SRC=(y)=>X(620,y,"Inspired by the open SAA-C03 repository (MIT)","s","end");
+DG.files=()=>{let b=X(20,20,"Which file service?","t","start");
+ [["Amazon EFS","NFS · Linux · Multi-AZ · grows and shrinks"],["FSx for Windows File Server","SMB · Active Directory · Windows"],["FSx for Lustre","HPC · sub-ms · linked to an S3 bucket"],["FSx for NetApp ONTAP","NFS + SMB + iSCSI · snapshots, clones"]].forEach(([t,u],i)=>{const y=32+i*44;b+=R(20,y,250,36,i?"b":"h")+X(32,y+23,t,i?"t":"w","start")+X(282,y+23,u,"s","start")});
+ b+=R(20,214,600,74,"o")+X(32,234,"From the data center","t","start")+Bx(32,244,150,34,"On-premises NAS")+A(182,261,250,261)+Bx(252,244,150,34,"AWS DataSync","copy, verify, schedule","h")+A(402,261,460,261)+Bx(462,244,150,34,"EFS · FSx · S3");
+ b+=X(20,312,"S3 File Gateway: on-premises NFS/SMB share whose files are stored as objects in Amazon S3","s","start")+SRC(334);
+ return SV(640,342,b,"AWS file services and data migration")};
+DG.mon=()=>{let b=Bx(20,118,140,44,"AWS resources","EC2, RDS, Lambda…","h");
+ [["CloudWatch","metrics · logs · alarms",20],["CloudTrail","API calls: who, what, when",86],["AWS Config","configuration history · rules",152],["VPC Flow Logs","IP traffic of ENIs",218]].forEach(([t,u,y])=>{b+=A(160,140,238,y+22)+Bx(240,y,170,44,t,u)});
+ b+=Bx(470,20,150,44,"Alarm → SNS","notify people")+Bx(470,86,150,44,"EventBridge","rules → automation")+Bx(470,152,150,44,"Auto Scaling","scale on a metric")+Bx(470,218,150,44,"S3 · Athena","long-term analysis");
+ b+=A(410,42,468,42)+A(410,56,468,108)+A(410,62,468,174)+A(410,240,468,240)+A(410,108,468,230);
+ b+=X(20,290,"X-Ray: traces of single requests across services · AWS Health: AWS events on your resources","s","start")+SRC(312);
+ return SV(640,320,b,"Monitoring and auditing services")};
+DG.iac=()=>{let b=Bx(20,30,140,48,"Template","YAML / JSON","h")+A(160,54,208,54)+Bx(210,30,140,48,"Stack","one unit of resources")+A(350,54,398,54)+Bx(400,30,220,48,"Resources","EC2, VPC, RDS, S3…");
+ b+=Bx(210,108,140,48,"Change set","preview before update")+A(280,108,280,80)+Bx(400,108,220,48,"Drift detection","resources changed by hand?")+A(510,108,510,80);
+ b+=R(20,186,600,74,"o")+X(32,206,"StackSets","t","start")+X(32,226,"one template → stacks in many accounts and Regions","s","start")+X(32,246,"automatic deployment to new accounts of an OU","s","start");
+ b+=X(20,284,"DeletionPolicy: Retain or Snapshot keeps data when the stack or resource is deleted","s","start")+SRC(306);
+ return SV(640,314,b,"AWS CloudFormation: template, stack, change set, drift, StackSets")};
+DG.cont=()=>{let b=Bx(20,110,120,48,"Amazon ECR","image registry","h")+A(140,134,198,96)+A(140,134,198,172);
+ b+=Bx(200,70,150,48,"Amazon ECS","AWS orchestrator")+Bx(200,148,150,48,"Amazon EKS","Kubernetes");
+ b+=A(350,94,408,94)+A(350,172,408,94)+A(350,94,408,172)+A(350,172,408,172);
+ b+=Bx(410,70,210,48,"AWS Fargate","serverless · no instances","h")+Bx(410,148,210,48,"EC2 capacity","you manage the instances");
+ b+=Bx(200,12,150,40,"Load balancer","ALB in front of a service")+A(275,52,275,70);
+ b+=X(20,232,"Task role (ECS) or pod identity (EKS): AWS permissions per task or pod, not per host","s","start")+X(20,254,"ECS Anywhere / EKS Anywhere: the same orchestrators on your own servers","s","start")+SRC(276);
+ return SV(640,284,b,"Containers on AWS: registry, orchestrator and capacity")};
+DG.cost=()=>{let b=X(20,20,"See · control · optimize · buy","t","start");
+ [["Cost Explorer","analyze, forecast",20,"h"],["AWS Budgets","alerts and actions",227,"b"],["Cost allocation tags","chargeback by tag",434,"b"]].forEach(([t,u,x,c])=>{b+=Bx(x,34,186,50,t,u,c)});
+ b+=Bx(20,104,280,50,"CUR 2.0 (AWS Data Exports)","line items in S3 → Athena")+Bx(320,104,300,50,"Cost Anomaly Detection","unusual spend, no fixed threshold");
+ b+=Bx(20,174,280,50,"AWS Compute Optimizer","rightsizing from real utilization")+Bx(320,174,300,50,"Trusted Advisor · Cost Optimization Hub","idle resources, savings in one place");
+ b+=R(20,244,600,50,"o")+X(32,264,"Buy: Savings Plans / RIs for the 24/7 baseline · Spot for interruptible work","t","start")+X(32,284,"On-Demand for short or unpredictable peaks","s","start")+SRC(314);
+ return SV(640,322,b,"Cost management tools and purchase options")};
+MORE.ebs=()=>{let b=R(20,12,290,150,"o")+X(32,32,"AZ a","t","start")+Bx(40,44,110,40,"EC2","","h")+A(150,64,190,64)+Bx(192,44,100,40,"EBS volume")+Bx(40,110,250,40,"Instance store: lost on stop","");
+ b+=A(242,84,242,186)+Bx(150,188,184,44,"Snapshot in S3","incremental · Regional","h");
+ b+=A(334,210,398,78)+A(334,210,398,210)+R(400,12,220,120,"o")+X(412,32,"AZ b / other Region","t","start")+Bx(420,52,180,40,"New volume from snapshot")+Bx(400,190,220,44,"Copy snapshot","to another Region · re-encrypt");
+ b+=X(20,262,"Move a volume to another AZ through a snapshot · AWS Backup or DLM automate snapshots","s","start")+SRC(282);
+ return SV(640,290,b,"EBS volume, snapshot and copy to another AZ or Region")};
 export const diag=t=>DG[t]?`<div class="dg">${DG[t]()}${MORE[t]?MORE[t]():""}</div>`:"";

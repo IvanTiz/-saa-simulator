@@ -211,6 +211,7 @@ if LEARN.exists():
     dg_src = (ROOT / "public" / "diagrams.js").read_text(encoding="utf-8")
     dg_block = dg_src.split("const DG={", 1)[1].split("\n};", 1)[0] if "const DG={" in dg_src else ""
     diagram_topics = set(re.findall(r"^\s*([a-z0-9]+):\(\)", dg_block, re.M))
+    diagram_topics |= set(re.findall(r"^DG\.([a-z0-9]+)=", dg_src, re.M))  # diagrams added after the literal (spec 017, 025)
     le, lw, learn_info = learn_check.check(
         json.loads(LEARN.read_text(encoding="utf-8")), {q["id"]: q for q in valid}, topics,
         diagram_topics, RETIRED, valid_ref, valid_date)

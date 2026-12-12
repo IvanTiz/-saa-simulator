@@ -213,6 +213,12 @@ async def atlas(browser, scheme, failures):
     n = await js(page, "[...document.querySelectorAll('#tcards .tcard[id^=t-]')].filter(s=>s.querySelector('.ln-topic')).length")
     if n != len(TOPICS):
         fail(f"atlas: lesson in {n} topics, expected {len(TOPICS)}")
+    # Spec 025 (research R5): every topic card has a diagram with "Come leggere lo schema", and no horizontal scroll.
+    dg = await js(page, f"{json.dumps(list(TOPICS))}.filter(k=>!document.querySelector('#t-'+k+' .dg svg'))")
+    if dg:
+        fail(f"atlas: topics without a diagram {dg}")
+    if await js(page, "document.documentElement.scrollWidth > 360"):
+        fail("atlas: horizontal scroll")
     cov = await js(page, "document.querySelectorAll('#tcards .lcov').length")
     if cov != len(TOPICS):
         fail(f"atlas: {cov} coverage lines")
