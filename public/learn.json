@@ -14402,6 +14402,1119 @@
    ],
    "h": "68b0c8cb",
    "updated": "2026-12-12"
+  },
+  "q-0005": {
+   "simple": "Una **customer managed key** in KMS dà tre cose: la **key policy** sotto il tuo controllo, ogni uso registrato in **CloudTrail**, e la **rotazione automatica**. Con SSE-KMS S3 la usa senza infrastruttura da gestire.",
+   "kw": [
+    {
+     "t": "control over the key policy",
+     "m": "chiave del cliente"
+    },
+    {
+     "t": "audit record of every use",
+     "m": "CloudTrail"
+    },
+    {
+     "t": "automatic rotation",
+     "m": "rotazione KMS"
+    }
+   ],
+   "req": "Cifratura a riposo con controllo, audit e rotazione (LEAST operational overhead).",
+   "why": "SSE-KMS con customer managed key e rotazione automatica.",
+   "no": {
+    "0": "SSE-S3 non dà key policy né audit per ogni uso.",
+    "2": "SSE-C sposta gestione e rotazione su di te.",
+    "3": "La cifratura lato client è codice da mantenere."
+   },
+   "rule": "Key policy + per-use audit + rotation → SSE-KMS with a customer managed key.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "s3"
+   ],
+   "h": "b1688b59",
+   "updated": "2026-12-12"
+  },
+  "q-0006": {
+   "simple": "**Secrets Manager** custodisce la password, l'app la legge quando gira e la **rotazione automatica** per RDS è integrata: nessun file in chiaro, nessun fermo.",
+   "kw": [
+    {
+     "t": "stored in plain text in a configuration file",
+     "m": "segreto esposto"
+    },
+    {
+     "t": "rotated automatically every 30 days",
+     "m": "rotazione gestita"
+    }
+   ],
+   "req": "Conservare la password in modo sicuro e ruotarla ogni 30 giorni.",
+   "why": "Secrets Manager con rotazione automatica.",
+   "no": {
+    "1": "Parameter Store non ha la rotazione integrata.",
+    "2": "Un oggetto S3 cifrato non ruota la password.",
+    "3": "Lo user data è leggibile e non ruota nulla."
+   },
+   "rule": "Database credentials with automatic rotation → AWS Secrets Manager.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "secrets-manager",
+    "rds"
+   ],
+   "h": "6ad9f235",
+   "updated": "2026-12-12"
+  },
+  "q-0016": {
+   "simple": "**Shield Advanced** aggiunge alla protezione gratuita: rilevamento avanzato dei DDoS, il **Shield Response Team** 24/7 e la **protezione dai costi** di scaling causati da un attacco.",
+   "kw": [
+    {
+     "t": "24/7 access to the AWS Shield Response Team",
+     "m": "SRT"
+    },
+    {
+     "t": "protection against scaling charges",
+     "m": "cost protection"
+    }
+   ],
+   "req": "Protezione DDoS avanzata con team di risposta e protezione dei costi.",
+   "why": "AWS Shield Advanced.",
+   "no": {
+    "0": "Shield Standard non dà SRT né protezione dei costi.",
+    "2": "WAF con rate-based rules non copre i DDoS di rete né i costi.",
+    "3": "GuardDuty rileva minacce, non mitiga i DDoS."
+   },
+   "rule": "DDoS response team + cost protection → AWS Shield Advanced.",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "shield"
+   ],
+   "h": "bd5508dc",
+   "updated": "2026-12-12"
+  },
+  "q-0017": {
+   "simple": "**Macie** analizza gli oggetti S3 con machine learning e pattern e trova dove sono i **dati personali** (PII). Tiene l'inventario aggiornato senza strumenti fatti in casa.",
+   "kw": [
+    {
+     "t": "personally identifiable information (PII)",
+     "m": "dati sensibili"
+    },
+    {
+     "t": "hundreds of Amazon S3 buckets",
+     "m": "S3"
+    },
+    {
+     "t": "without building custom scanning tools",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Scoprire dove sono i PII in S3 e tenere l'elenco aggiornato.",
+   "why": "Amazon Macie.",
+   "no": {
+    "0": "Inspector cerca vulnerabilità del software.",
+    "2": "Security Hub aggrega risultati, non scansiona i dati.",
+    "3": "Detective indaga sulle cause dei finding."
+   },
+   "rule": "Find PII in S3 → Amazon Macie.",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "macie",
+    "s3"
+   ],
+   "h": "0511fafb",
+   "updated": "2026-12-12"
+  },
+  "q-0022": {
+   "simple": "L'API **Encrypt** di KMS accetta al massimo 4 KB. Per file grandi si usa la **envelope encryption**: KMS genera una data key, il file si cifra localmente e la data key cifrata viaggia accanto ai dati.",
+   "kw": [
+    {
+     "t": "about 50 MB",
+     "m": "oltre il limite di Encrypt"
+    },
+    {
+     "t": "KMS rejects the request",
+     "m": "limite di 4 KB"
+    },
+    {
+     "t": "remain in control of the encryption",
+     "m": "chiave KMS del cliente"
+    }
+   ],
+   "req": "Cifrare file da 50 MB con la chiave KMS.",
+   "why": "Envelope encryption con una data key da GenerateDataKey.",
+   "no": {
+    "0": "Il limite di 4 KB di Encrypt non si alza.",
+    "2": "Spezzare in blocchi da 4 KB è lento e scorretto.",
+    "3": "Anche le chiavi gestite da AWS hanno lo stesso limite."
+   },
+   "rule": "Encrypt large data with KMS → envelope encryption (GenerateDataKey).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "lambda"
+   ],
+   "h": "4226b940",
+   "updated": "2026-12-12"
+  },
+  "q-0025": {
+   "simple": "I certificati **pubblici di ACM** sono gratuiti con i servizi integrati (ALB, CloudFront) e si **rinnovano da soli**: niente scadenze da seguire, niente costi.",
+   "kw": [
+    {
+     "t": "publicly trusted certificate",
+     "m": "certificato pubblico"
+    },
+    {
+     "t": "does not want to track certificate expiration dates",
+     "m": "rinnovo automatico"
+    },
+    {
+     "t": "pay for certificates",
+     "m": "gratuito"
+    }
+   ],
+   "req": "HTTPS con certificato pubblico gratuito che si rinnova da solo.",
+   "why": "Certificato pubblico ACM sul listener HTTPS.",
+   "no": {
+    "0": "Un self-signed non è riconosciuto dai browser.",
+    "2": "Secrets Manager non rinnova i certificati.",
+    "3": "Il rinnovo manuale è proprio ciò da evitare."
+   },
+   "rule": "Free, auto-renewing public TLS on ALB/CloudFront → public ACM certificate.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm",
+    "elb"
+   ],
+   "h": "ff2ab1df",
+   "updated": "2026-12-12"
+  },
+  "q-0105": {
+   "simple": "**CloudHSM** dà un cluster di HSM **dedicati** (single-tenant) nel tuo VPC: utenti e chiavi li gestisci tu e AWS non vi accede. KMS invece è un servizio gestito multi-tenant.",
+   "kw": [
+    {
+     "t": "single-tenant hardware security modules",
+     "m": "HSM dedicati"
+    },
+    {
+     "t": "AWS must have no access to the keys",
+     "m": "controllo esclusivo"
+    },
+    {
+     "t": "manage the users and keys itself",
+     "m": "gestione del cliente"
+    }
+   ],
+   "req": "Chiavi in HSM dedicati controllati solo dalla banca.",
+   "why": "AWS CloudHSM.",
+   "no": {
+    "0": "KMS è multi-tenant e gestito da AWS.",
+    "2": "Secrets Manager conserva segreti, non è un HSM dedicato.",
+    "3": "Le chiavi gestite da AWS sono controllate da AWS."
+   },
+   "rule": "Single-tenant HSMs you control → AWS CloudHSM.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "cloudhsm",
+    "kms"
+   ],
+   "h": "589b908f",
+   "updated": "2026-12-12"
+  },
+  "q-0106": {
+   "simple": "Le **multi-Region key** di KMS sono chiavi collegate in Region diverse con lo **stesso ID e lo stesso materiale**: un dato cifrato in una Region si decifra nell'altra senza chiamare la prima.",
+   "kw": [
+    {
+     "t": "decryptable in eu-central-1 without any call to eu-west-1",
+     "m": "chiave nella Region di DR"
+    },
+    {
+     "t": "disaster recovery",
+     "m": "indipendenza tra Region"
+    }
+   ],
+   "req": "Decifrare i dati nella Region di DR anche se la prima è giù.",
+   "why": "KMS multi-Region keys.",
+   "no": {
+    "0": "Un grant vale per una chiave in una Region: serve comunque eu-west-1.",
+    "2": "La rotazione non crea copie in altre Region.",
+    "3": "Una chiave diversa non decifra dati cifrati con un'altra."
+   },
+   "rule": "Decrypt in another Region during an outage → KMS multi-Region keys.",
+   "cmp": [
+    "k-009",
+    "k-004"
+   ],
+   "gl": [
+    "kms"
+   ],
+   "h": "904c59e6",
+   "updated": "2026-12-12"
+  },
+  "q-0107": {
+   "simple": "**Security Hub** raccoglie e prioritizza i finding di GuardDuty, Inspector, Macie e Config da tutti gli account, e controlla la conformità a standard come AWS Foundational Security Best Practices.",
+   "kw": [
+    {
+     "t": "each team currently reviews findings in a different console",
+     "m": "finding sparsi"
+    },
+    {
+     "t": "single place that aggregates and prioritizes",
+     "m": "aggregazione"
+    },
+    {
+     "t": "AWS Foundational Security Best Practices standard",
+     "m": "controlli di conformità"
+    }
+   ],
+   "req": "Un unico posto per i finding di sicurezza e i controlli degli standard.",
+   "why": "AWS Security Hub.",
+   "no": {
+    "0": "Detective indaga una causa, non aggrega tutto.",
+    "2": "Trusted Advisor dà consigli generali, non aggrega i finding.",
+    "3": "Le dashboard CloudWatch non normalizzano i finding."
+   },
+   "rule": "Aggregate security findings + standards checks across accounts → AWS Security Hub.",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "security-hub"
+   ],
+   "h": "8d594d73",
+   "updated": "2026-12-12"
+  },
+  "q-0110": {
+   "simple": "**AWS Network Firewall** è un firewall gestito per il traffico del VPC: ispezione stateful dei pacchetti, prevenzione delle intrusioni (regole Suricata) e filtro per **nome di dominio** in uscita.",
+   "kw": [
+    {
+     "t": "stateful deep packet inspection with intrusion prevention",
+     "m": "IPS"
+    },
+    {
+     "t": "filtering of outbound connections by domain name",
+     "m": "filtro di dominio"
+    },
+    {
+     "t": "does not want to manage third-party firewall appliances",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Ispezione profonda e filtro dei domini per tutto il traffico del VPC.",
+   "why": "AWS Network Firewall.",
+   "no": {
+    "0": "I security group non ispezionano il contenuto.",
+    "1": "Le NACL filtrano IP e porte, non i domini.",
+    "3": "WAF protegge solo applicazioni HTTP(S)."
+   },
+   "rule": "VPC-wide IPS and domain filtering, managed → AWS Network Firewall.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "network-firewall"
+   ],
+   "h": "ea48920b",
+   "updated": "2026-12-12"
+  },
+  "q-0111": {
+   "simple": "Una **rate-based rule** di WAF conta le richieste per IP (o altra chiave) in una finestra mobile e blocca chi supera la soglia.",
+   "kw": [
+    {
+     "t": "thousands of requests per minute",
+     "m": "troppe richieste"
+    },
+    {
+     "t": "from the same IP address",
+     "m": "conteggio per IP"
+    },
+    {
+     "t": "above a threshold",
+     "m": "soglia"
+    }
+   ],
+   "req": "Bloccare automaticamente chi supera una soglia di richieste.",
+   "why": "Rate-based rule di AWS WAF.",
+   "no": {
+    "0": "Il geo match filtra paesi, non volumi.",
+    "2": "Un IP set con allow non limita nulla.",
+    "3": "Il size constraint controlla la dimensione, non la frequenza."
+   },
+   "rule": "Throttle abusive sources → AWS WAF rate-based rule.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf",
+    "api-gateway"
+   ],
+   "h": "ccb3a446",
+   "updated": "2026-12-12"
+  },
+  "q-0304": {
+   "simple": "Uno snapshot cifrato con la chiave gestita da AWS **aws/ebs** non si può condividere con altri account. Si **copia con una customer managed key**, si autorizza l'altro account nella key policy e si condivide la copia.",
+   "kw": [
+    {
+     "t": "default AWS managed key aws/ebs",
+     "m": "chiave non condivisibile"
+    },
+    {
+     "t": "share an encrypted Amazon EBS snapshot",
+     "m": "condivisione cross-account"
+    }
+   ],
+   "req": "Condividere uno snapshot cifrato con un altro account.",
+   "why": "Copia con una customer managed key, poi condivisione.",
+   "no": {
+    "0": "Gli snapshot cifrati non si possono rendere pubblici.",
+    "2": "Togliere la cifratura viola la sicurezza e non cambia lo snapshot.",
+    "3": "La key policy di una chiave gestita da AWS non si modifica."
+   },
+   "rule": "Share an encrypted EBS snapshot → re-encrypt a copy with a customer managed key, then share.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "ebs",
+    "kms"
+   ],
+   "h": "300c88ec",
+   "updated": "2026-12-12"
+  },
+  "q-0318": {
+   "simple": "Ogni chiave KMS ha una **key policy**. Le policy IAM valgono solo se la key policy lo consente (la policy di default ha una statement per l'account). Una policy custom senza quella statement rende inutile il permesso IAM.",
+   "kw": [
+    {
+     "t": "custom key policy that lists only the key administrators",
+     "m": "manca la delega a IAM"
+    },
+    {
+     "t": "IAM policy attached to a role grants kms:Decrypt",
+     "m": "permesso IAM inefficace"
+    }
+   ],
+   "req": "Capire perché il Decrypt è negato nonostante la policy IAM (MOST likely cause).",
+   "why": "La key policy non permette alle policy IAM di concedere accesso.",
+   "no": {
+    "1": "Le chiavi KMS non sono riservate al root.",
+    "2": "La rotazione non c'entra con i permessi.",
+    "3": "Le SCP non concedono mai permessi."
+   },
+   "rule": "IAM allow ignored for a KMS key → the key policy must enable IAM policies (or grant the principal).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "iam"
+   ],
+   "h": "53066c64",
+   "updated": "2026-12-12"
+  },
+  "q-0322": {
+   "simple": "**Detective** costruisce un grafo del comportamento da CloudTrail, Flow Logs e finding di GuardDuty: mostra come ruolo, IP e risorse si collegano nel tempo e aiuta a trovare la **causa**.",
+   "kw": [
+    {
+     "t": "analyze the related activity",
+     "m": "indagine"
+    },
+    {
+     "t": "find the root cause",
+     "m": "causa"
+    },
+    {
+     "t": "without building its own log analysis pipeline",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Indagare su un finding di GuardDuty fino alla causa.",
+   "why": "Amazon Detective.",
+   "no": {
+    "1": "Inspector cerca vulnerabilità.",
+    "2": "Trusted Advisor dà consigli di buone pratiche.",
+    "3": "Artifact fornisce report di conformità."
+   },
+   "rule": "Investigate the root cause of a security finding → Amazon Detective.",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "detective",
+    "guardduty"
+   ],
+   "h": "e968e551",
+   "updated": "2026-12-12"
+  },
+  "q-0323": {
+   "simple": "**AWS Artifact** è lo scaffale dei documenti di conformità **di AWS**: report SOC, attestazioni PCI, certificazioni ISO, da scaricare subito e gratis.",
+   "kw": [
+    {
+     "t": "AWS's own SOC 2 report",
+     "m": "report di AWS"
+    },
+    {
+     "t": "download these documents today",
+     "m": "accesso immediato"
+    }
+   ],
+   "req": "Scaricare oggi i report di conformità di AWS.",
+   "why": "AWS Artifact.",
+   "no": {
+    "1": "Audit Manager raccoglie prove sul tuo uso di AWS.",
+    "2": "Security Hub controlla le tue risorse.",
+    "3": "Config registra le tue configurazioni."
+   },
+   "rule": "AWS's own compliance reports (SOC, PCI) → AWS Artifact.",
+   "gl": [
+    "artifact"
+   ],
+   "h": "9d743f50",
+   "updated": "2026-12-12"
+  },
+  "q-0367": {
+   "simple": "**Route 53 Resolver DNS Firewall** filtra le query DNS in uscita dai VPC: blocca i domini di una lista, senza appliance da gestire.",
+   "kw": [
+    {
+     "t": "exfiltrate data through DNS queries",
+     "m": "minaccia via DNS"
+    },
+    {
+     "t": "block DNS resolution of a list of malicious domains",
+     "m": "lista di domini"
+    },
+    {
+     "t": "without deploying or managing any DNS appliances",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Bloccare la risoluzione di domini malevoli in tutti i VPC.",
+   "why": "Rule group di DNS Firewall associati a ogni VPC.",
+   "no": {
+    "0": "WAF ispeziona richieste HTTP, non query DNS.",
+    "2": "Le NACL non leggono i nomi di dominio e gli IP cambiano.",
+    "3": "GuardDuty rileva ma non blocca."
+   },
+   "rule": "Block DNS lookups of malicious domains from VPCs → Route 53 Resolver DNS Firewall.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "e51a6271",
+   "updated": "2026-12-12"
+  },
+  "q-0370": {
+   "simple": "KMS non cancella mai una chiave subito: si **programma la cancellazione** con un'attesa da **7 a 30 giorni**, durante la quale si può annullare. Per quattro settimane servono 30 giorni.",
+   "kw": [
+    {
+     "t": "can be reversed for at least four weeks",
+     "m": "periodo di attesa"
+    },
+    {
+     "t": "removed permanently",
+     "m": "cancellazione programmata"
+    }
+   ],
+   "req": "Ritirare la chiave con un periodo di ripensamento di almeno 4 settimane.",
+   "why": "Cancellazione programmata con attesa di 30 giorni.",
+   "no": {
+    "1": "Sette giorni sono meno delle quattro settimane richieste.",
+    "2": "Una chiave non si cancella subito, e cancellata non si recupera.",
+    "3": "La rotazione non c'entra con la cancellazione."
+   },
+   "rule": "Delete a KMS key with an undo window → schedule key deletion (7–30 days waiting period).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms"
+   ],
+   "h": "b2a298b9",
+   "updated": "2026-12-12"
+  },
+  "q-0375": {
+   "simple": "**DSSE-KMS** applica **due livelli indipendenti** di cifratura AES-256 lato server, con chiavi in KMS sotto il controllo del cliente. Serve quando una norma chiede la cifratura a più livelli.",
+   "kw": [
+    {
+     "t": "two independent layers of encryption",
+     "m": "doppia cifratura"
+    },
+    {
+     "t": "keep control of its encryption keys in AWS KMS",
+     "m": "chiavi KMS"
+    },
+    {
+     "t": "managed, server-side solution",
+     "m": "lato server"
+    }
+   ],
+   "req": "Due livelli di cifratura gestiti lato server con chiavi KMS.",
+   "why": "DSSE-KMS.",
+   "no": {
+    "0": "SSE-KMS applica un solo livello, con o senza Bucket Key.",
+    "1": "SSE-S3 è un livello solo e Object Lock non cifra.",
+    "3": "SSE-C usa chiavi fuori da KMS e un solo livello."
+   },
+   "rule": "Two layers of server-side encryption with KMS keys → DSSE-KMS.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "h": "2f931bfb",
+   "updated": "2026-12-12"
+  },
+  "q-0401": {
+   "simple": "**AWS Private CA** crea una gerarchia di autorità di certificazione private (root e subordinate) senza gestire una CA on-premises: emette certificati per il TLS tra servizi interni.",
+   "kw": [
+    {
+     "t": "company's own certificate authority hierarchy",
+     "m": "CA privata"
+    },
+    {
+     "t": "never exposed to the internet",
+     "m": "certificati privati"
+    },
+    {
+     "t": "costly and hard to maintain",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "Certificati privati per il TLS interno senza gestire una CA (LEAST operational overhead).",
+   "why": "AWS Private CA con root e subordinate CA.",
+   "no": {
+    "0": "I certificati pubblici ACM sono per domini pubblici.",
+    "2": "I self-signed non risalgono a una CA aziendale.",
+    "3": "Una CA su EC2 tiene tutto il lavoro di gestione."
+   },
+   "rule": "Private certificates from your own CA hierarchy, managed → AWS Private CA.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm"
+   ],
+   "h": "2a2fc2bc",
+   "updated": "2026-12-12"
+  },
+  "q-0408": {
+   "simple": "L'uso di una chiave KMS da un altro account richiede **due permessi**: la **key policy** nell'account proprietario e una **policy IAM** nell'account esterno che consenta kms:Decrypt sulla chiave.",
+   "kw": [
+    {
+     "t": "key policy in Account A already allows Account B",
+     "m": "metà del permesso"
+    },
+    {
+     "t": "role still receives AccessDenied",
+     "m": "manca la policy IAM"
+    }
+   ],
+   "req": "Capire cosa manca per decifrare da un altro account.",
+   "why": "Una policy IAM sul ruolo in B che consenta kms:Decrypt sulla chiave.",
+   "no": {
+    "1": "I grant si creano sulla chiave dal suo account, non si copiano.",
+    "2": "Le multi-Region key restano nello stesso account.",
+    "3": "La rotazione non cambia i permessi."
+   },
+   "rule": "Cross-account KMS use → key policy in the owner account + IAM policy in the caller account.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "iam"
+   ],
+   "h": "e05f63b1",
+   "updated": "2026-12-12"
+  },
+  "q-0410": {
+   "simple": "Il rule group gestito **Bot Control** di AWS WAF riconosce scraper, scanner e crawler e li blocca o li limita, lasciando passare i motori di ricerca noti.",
+   "kw": [
+    {
+     "t": "Automated scrapers",
+     "m": "bot"
+    },
+    {
+     "t": "still allowing search engines",
+     "m": "bot buoni"
+    },
+    {
+     "t": "using managed rules",
+     "m": "rule group gestito"
+    }
+   ],
+   "req": "Bloccare i bot indesiderati senza bloccare i motori di ricerca.",
+   "why": "Il rule group AWS WAF Bot Control.",
+   "no": {
+    "0": "Shield Advanced protegge dai DDoS, non dallo scraping.",
+    "1": "Bloccare paesi colpisce anche i clienti veri.",
+    "3": "GuardDuty non blocca le richieste web."
+   },
+   "rule": "Block scrapers and scanners, allow search engines → AWS WAF Bot Control.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf",
+    "cloudfront"
+   ],
+   "h": "01730617",
+   "updated": "2026-12-12"
+  },
+  "q-0435": {
+   "simple": "Un **CloudHSM key store** è un key store personalizzato di KMS basato su un cluster CloudHSM del cliente: le chiavi stanno in HSM dedicati ma funzionano con S3, EBS e RDS come le chiavi KMS normali.",
+   "kw": [
+    {
+     "t": "so that the AWS service integrations keep working",
+     "m": "chiavi KMS"
+    },
+    {
+     "t": "single-tenant hardware security modules that the bank owns",
+     "m": "CloudHSM"
+    }
+   ],
+   "req": "Chiavi KMS integrate con i servizi ma custodite in HSM dedicati.",
+   "why": "Chiavi KMS in un CloudHSM key store (custom key store).",
+   "no": {
+    "0": "Il key store standard usa HSM multi-tenant di KMS.",
+    "2": "Le chiavi gestite da AWS non sono controllate dalla banca.",
+    "3": "La cifratura lato client rompe le integrazioni."
+   },
+   "rule": "KMS integrations + single-tenant HSMs you own → KMS custom key store backed by CloudHSM.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "cloudhsm"
+   ],
+   "h": "9e2d5ab0",
+   "updated": "2026-12-12"
+  },
+  "q-0436": {
+   "simple": "Con il **BYOK** si crea una chiave KMS senza materiale e si importa il proprio. Il materiale importato può avere una scadenza, essere cancellato subito e reimportato dopo.",
+   "kw": [
+    {
+     "t": "generated in the company's own on-premises key infrastructure",
+     "m": "materiale proprio"
+    },
+    {
+     "t": "removed from AWS immediately, then made available again",
+     "m": "cancella e reimporta"
+    },
+    {
+     "t": "expiration time",
+     "m": "scadenza"
+    }
+   ],
+   "req": "Usare in KMS chiavi generate on-premises, revocabili e ripristinabili.",
+   "why": "Chiave KMS con materiale importato (bring your own key).",
+   "no": {
+    "1": "La rotazione usa materiale generato da KMS.",
+    "2": "Le multi-Region key usano materiale di KMS.",
+    "3": "Le chiavi gestite da AWS non sono tue."
+   },
+   "rule": "Your own key material in KMS, expirable and removable → KMS imported key material (BYOK).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms"
+   ],
+   "h": "4f303fcd",
+   "updated": "2026-12-12"
+  },
+  "q-0437": {
+   "simple": "Con la **validazione DNS** ACM usa un record CNAME per dimostrare il controllo del dominio. Finché il certificato è in uso e il CNAME resta, ACM **rinnova da solo**, senza email a cui rispondere.",
+   "kw": [
+    {
+     "t": "expired because nobody answered the renewal email",
+     "m": "validazione email"
+    },
+    {
+     "t": "hosted in Amazon Route 53",
+     "m": "CNAME facile da aggiungere"
+    },
+    {
+     "t": "renew automatically",
+     "m": "DNS validation"
+    }
+   ],
+   "req": "Rinnovo automatico dei certificati ACM, senza email.",
+   "why": "Certificati con validazione DNS e record CNAME mantenuti.",
+   "no": {
+    "0": "I certificati importati non si rinnovano in ACM.",
+    "2": "Richiedere un nuovo certificato ogni anno richiede di nuovo validazione e deploy.",
+    "3": "Private CA emette certificati non validi per i browser."
+   },
+   "rule": "ACM auto-renewal without emails → DNS validation and keep the CNAME record.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm",
+    "route53"
+   ],
+   "h": "3fd53399",
+   "updated": "2026-12-12"
+  },
+  "q-0442": {
+   "simple": "La rotazione automatica di KMS ha un periodo di default di 365 giorni, ma si può impostare un **periodo personalizzato** da 90 a 2.560 giorni. I vecchi materiali restano per decifrare.",
+   "kw": [
+    {
+     "t": "new key material every 6 months",
+     "m": "rotazione più frequente"
+    },
+    {
+     "t": "does not want to change applications, aliases",
+     "m": "stessa chiave"
+    }
+   ],
+   "req": "Ruotare ogni 6 mesi senza cambiare app, alias o dati.",
+   "why": "Periodo di rotazione personalizzato di 180 giorni.",
+   "no": {
+    "0": "Nuove chiavi e alias spostati sono rotazione manuale.",
+    "2": "Ricifrare i dati non ruota la chiave KMS.",
+    "3": "Le multi-Region key non ruotano più spesso."
+   },
+   "rule": "Rotate a KMS key more often than yearly → custom rotation period (90–2,560 days).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms"
+   ],
+   "h": "b7a402ac",
+   "updated": "2026-12-12"
+  },
+  "q-0443": {
+   "simple": "**Shield Standard** protegge automaticamente e gratis tutti i clienti AWS dai DDoS più comuni di rete e trasporto. Non serve iscriversi a nulla.",
+   "kw": [
+    {
+     "t": "at no additional cost",
+     "m": "gratuito"
+    },
+    {
+     "t": "most common network and transport layer DDoS attacks",
+     "m": "Shield Standard"
+    },
+    {
+     "t": "without signing up for extra services",
+     "m": "automatico"
+    }
+   ],
+   "req": "Protezione DDoS di base gratis e senza servizi in più.",
+   "why": "Shield Standard la dà già, automaticamente.",
+   "no": {
+    "0": "Shield Advanced è a pagamento.",
+    "2": "Network Firewall protegge i VPC, non CloudFront.",
+    "3": "GuardDuty rileva, non blocca i DDoS."
+   },
+   "rule": "Basic DDoS protection at no cost → AWS Shield Standard (automatic).",
+   "cmp": [
+    "k-014"
+   ],
+   "gl": [
+    "shield",
+    "cloudfront"
+   ],
+   "h": "866b1e1d",
+   "updated": "2026-12-12"
+  },
+  "q-0474": {
+   "simple": "La condizione **kms:ViaService** limita l'uso della chiave alle richieste che arrivano **tramite un servizio** AWS, per esempio solo EBS: chiamate dirette da script vengono rifiutate.",
+   "kw": [
+    {
+     "t": "call kms:Decrypt directly from scripts",
+     "m": "uso diretto"
+    },
+    {
+     "t": "only for requests that come through Amazon EBS",
+     "m": "kms:ViaService"
+    }
+   ],
+   "req": "Usare la chiave solo tramite EBS, non direttamente.",
+   "why": "Condizione kms:ViaService per EBS nella Region.",
+   "no": {
+    "1": "Un filtro IP non distingue EBS dagli script nello stesso VPC.",
+    "2": "L'algoritmo non limita il percorso della chiamata.",
+    "3": "L'MFA riguarda il login umano, non l'uso tramite servizio."
+   },
+   "rule": "Allow a KMS key only through a given AWS service → kms:ViaService condition.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "kms",
+    "ebs"
+   ],
+   "h": "fc3497b7",
+   "updated": "2026-12-12"
+  },
+  "q-0529": {
+   "simple": "**Network Firewall** ispeziona solo il traffico che lo attraversa: bisogna cambiare le **route table**. La subnet web manda internet all'endpoint del firewall, e una route table dell'internet gateway rimanda al firewall il traffico verso la subnet web.",
+   "kw": [
+    {
+     "t": "firewall logs show no traffic at all",
+     "m": "il traffico non passa"
+    },
+    {
+     "t": "still exchange traffic directly with the internet gateway",
+     "m": "route da cambiare"
+    },
+    {
+     "t": "in both directions",
+     "m": "andata e ritorno"
+    }
+   ],
+   "req": "Far passare dal firewall il traffico in entrambe le direzioni.",
+   "why": "Route table della subnet web e dell'internet gateway verso l'endpoint del firewall.",
+   "no": {
+    "1": "Le policy del firewall non si collegano ai security group.",
+    "2": "I Flow Logs non cambiano il routing.",
+    "3": "La subnet del firewall è riservata ai suoi endpoint."
+   },
+   "rule": "Network Firewall sees no traffic → update VPC and IGW route tables to the firewall endpoint.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "network-firewall",
+    "vpc"
+   ],
+   "h": "5e52423b",
+   "updated": "2026-12-12"
+  },
+  "q-0530": {
+   "simple": "Le appliance **stateful** devono vedere andata e ritorno dello stesso flusso. L'**appliance mode** sull'attachment del transit gateway del VPC di ispezione tiene entrambe le direzioni nella stessa AZ.",
+   "kw": [
+    {
+     "t": "request and the response of the same flow pass through appliances in different Availability Zones",
+     "m": "traffico asimmetrico"
+    },
+    {
+     "t": "stateful firewall appliances",
+     "m": "serve simmetria"
+    }
+   ],
+   "req": "Evitare che le appliance stateful scartino il traffico di ritorno.",
+   "why": "Appliance mode sull'attachment del VPC di ispezione.",
+   "no": {
+    "1": "Gli attachment del transit gateway non hanno il cross-zone load balancing.",
+    "2": "Le NACL non sostituiscono l'ispezione.",
+    "3": "Più route table non risolvono l'asimmetria dentro il VPC."
+   },
+   "rule": "Asymmetric flows through stateful appliances via Transit Gateway → enable appliance mode on the attachment.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "transit-gateway"
+   ],
+   "h": "aa1007e1",
+   "updated": "2026-12-12"
+  },
+  "q-0542": {
+   "simple": "Parameter Store non ruota i segreti. Si mette la password in **Secrets Manager**, che la ruota, e la si legge tramite un **riferimento** in Parameter Store: l'app continua a usare la stessa API.",
+   "kw": [
+    {
+     "t": "rotated automatically",
+     "m": "Secrets Manager"
+    },
+    {
+     "t": "keep reading every value through the Parameter Store API",
+     "m": "riferimento al segreto"
+    }
+   ],
+   "req": "Ruotare la password continuando a leggere da Parameter Store.",
+   "why": "Segreto in Secrets Manager con rotazione, letto tramite riferimento di Parameter Store.",
+   "no": {
+    "1": "Parameter Store non ha rotazione automatica.",
+    "2": "Le parameter policy impostano scadenze, non ruotano password.",
+    "3": "Ruotare la chiave KMS non cambia la password."
+   },
+   "rule": "Rotation but keep the Parameter Store API → Secrets Manager secret referenced from Parameter Store.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "secrets-manager",
+    "systems-manager"
+   ],
+   "h": "1e4d8a8a",
+   "updated": "2026-12-12"
+  },
+  "q-0543": {
+   "simple": "I parametri **standard** di Parameter Store arrivano a 4 KB; gli **advanced** a 8 KB (e supportano le parameter policy, a pagamento). Per 6 KB cifrati basta un advanced SecureString.",
+   "kw": [
+    {
+     "t": "6 KB",
+     "m": "oltre i 4 KB standard"
+    },
+    {
+     "t": "keep the value in Parameter Store, encrypted",
+     "m": "SecureString"
+    },
+    {
+     "t": "same API calls",
+     "m": "stessa API"
+    }
+   ],
+   "req": "Conservare un valore da 6 KB cifrato in Parameter Store.",
+   "why": "Parametro advanced (fino a 8 KB) di tipo SecureString.",
+   "no": {
+    "1": "Spezzare il documento aggiunge logica fragile.",
+    "2": "Comprimere è un trucco fragile.",
+    "3": "Secrets Manager obbliga a usare un'altra API."
+   },
+   "rule": "Parameter value over 4 KB → Parameter Store advanced tier (up to 8 KB).",
+   "gl": [
+    "systems-manager"
+   ],
+   "h": "fd3e9f99",
+   "updated": "2026-12-12"
+  },
+  "q-0544": {
+   "simple": "Per leggere un segreto da un altro account servono due cose: una **resource-based policy** sul segreto e il permesso sulla **chiave KMS** che lo cifra. La chiave gestita aws/secretsmanager non si modifica: serve una customer managed key.",
+   "kw": [
+    {
+     "t": "AWS managed key aws/secretsmanager",
+     "m": "chiave non modificabile"
+    },
+    {
+     "t": "without copying the secret into Account B",
+     "m": "accesso cross-account"
+    }
+   ],
+   "req": "Far leggere il segreto a un ruolo di un altro account senza copiarlo.",
+   "why": "Customer managed key con key policy per il ruolo + resource policy sul segreto.",
+   "no": {
+    "1": "La key policy di una chiave gestita da AWS non si cambia.",
+    "2": "La replica copia in altre Region, non in altri account.",
+    "3": "Una policy IAM da sola non basta per una risorsa di un altro account."
+   },
+   "rule": "Cross-account Secrets Manager access → resource policy on the secret + customer managed KMS key.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "secrets-manager",
+    "kms"
+   ],
+   "h": "bf6052cd",
+   "updated": "2026-12-12"
+  },
+  "q-0588": {
+   "simple": "**SSE-KMS** con una **customer managed key** come cifratura di default: controllo della key policy e ogni uso in CloudTrail. La **rotazione automatica** cambia il materiale ogni anno e i vecchi oggetti restano leggibili.",
+   "kw": [
+    {
+     "t": "key that the company controls",
+     "m": "customer managed key"
+    },
+    {
+     "t": "Every use of the key must appear in AWS CloudTrail",
+     "m": "KMS"
+    },
+    {
+     "t": "rotated every year without changes to the application",
+     "m": "rotazione automatica"
+    }
+   ],
+   "req": "Cifratura controllata, tracciata e ruotata ogni anno.",
+   "why": "SSE-KMS con customer managed key come default + rotazione automatica.",
+   "no": {
+    "1": "SSE-S3 non registra ogni uso della chiave.",
+    "2": "Rifare chiavi e upload ogni anno è lavoro manuale inutile.",
+    "4": "SSE-C obbliga l'app a mandare la chiave a ogni richiesta."
+   },
+   "rule": "Controlled, audited, yearly-rotated S3 encryption → SSE-KMS customer managed key + automatic rotation.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "h": "364b9698",
+   "updated": "2026-12-12"
+  },
+  "q-0589": {
+   "simple": "Due protezioni WAF senza toccare il codice: il **rule group gestito SQL database** blocca le SQL injection, una **rate-based rule** blocca l'IP che supera il limite di richieste.",
+   "kw": [
+    {
+     "t": "SQL injection attempts",
+     "m": "rule group SQL"
+    },
+    {
+     "t": "thousands of requests per minute from one IP address",
+     "m": "rate-based rule"
+    },
+    {
+     "t": "no changes to the application code",
+     "m": "protezioni gestite"
+    }
+   ],
+   "req": "Bloccare SQL injection e bot aggressivi senza modificare l'app.",
+   "why": "Web ACL con rule group SQL database + rate-based rule.",
+   "no": {
+    "1": "GuardDuty rileva ma non filtra le richieste web.",
+    "3": "I security group hanno solo regole allow.",
+    "4": "Le NACL non leggono le query string."
+   },
+   "rule": "SQL injection + one aggressive IP → AWS WAF managed SQL rules + rate-based rule.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "waf",
+    "elb"
+   ],
+   "h": "2541ee9d",
+   "updated": "2026-12-12"
+  },
+  "q-0598": {
+   "simple": "**Secrets Manager** ruota le credenziali RDS ogni 30 giorni senza fermi; la funzione Lambda legge il valore corrente quando gira, con il permesso **secretsmanager:GetSecretValue** nel suo execution role.",
+   "kw": [
+    {
+     "t": "rotated every 30 days without downtime",
+     "m": "rotazione gestita"
+    },
+    {
+     "t": "never visible in the function configuration",
+     "m": "lettura a runtime"
+    }
+   ],
+   "req": "Ruotare le credenziali e non mostrarle nella configurazione della funzione.",
+   "why": "Secrets Manager con rotazione + GetSecretValue nel ruolo della funzione.",
+   "no": {
+    "0": "Parameter Store non ha rotazione nativa.",
+    "3": "Le lifecycle rule spostano o cancellano oggetti, non ruotano password.",
+    "4": "Cifrare le variabili non cambia la password."
+   },
+   "rule": "Lambda with rotating DB credentials → Secrets Manager rotation + GetSecretValue in the execution role.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "secrets-manager",
+    "lambda"
+   ],
+   "h": "6d356bc0",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
