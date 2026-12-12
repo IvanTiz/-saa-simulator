@@ -22013,6 +22013,800 @@
    ],
    "h": "2f3da556",
    "updated": "2026-12-12"
+  },
+  "q-0014": {
+   "simple": "Un NAT gateway **zonale** è ridondante solo dentro la sua AZ. Per l'alta disponibilità ne serve **uno per AZ**, in una subnet pubblica, e ogni subnet privata usa quello della sua AZ. (Dal novembre 2025 esiste anche il NAT gateway regionale.)",
+   "kw": [
+    {
+     "t": "download operating system patches from the internet",
+     "m": "uscita verso internet"
+    },
+    {
+     "t": "must not be reachable from the internet",
+     "m": "NAT, non IGW"
+    },
+    {
+     "t": "keep working if one Availability Zone fails",
+     "m": "uno per AZ"
+    }
+   ],
+   "req": "Uscita verso internet che sopravvive alla caduta di un'AZ (highly available).",
+   "why": "Un NAT gateway per AZ, usato dalle subnet della sua AZ.",
+   "no": {
+    "1": "Un NAT gateway zonale condiviso cade con la sua AZ.",
+    "2": "Una route all'internet gateway rende pubblica la subnet.",
+    "3": "L'egress-only gateway è solo per IPv6."
+   },
+   "rule": "Highly available IPv4 egress from private subnets → one zonal NAT gateway per AZ (or a regional NAT gateway).",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "7a8ef05e",
+   "updated": "2026-12-12"
+  },
+  "q-0095": {
+   "simple": "Una subnet /24 ha 256 indirizzi, ma AWS ne **riserva 5** in ogni subnet (rete, router del VPC, DNS, uso futuro, broadcast): ne restano **251**.",
+   "kw": [
+    {
+     "t": "10.0.1.0/24",
+     "m": "256 indirizzi"
+    },
+    {
+     "t": "available for resources",
+     "m": "meno i riservati"
+    }
+   ],
+   "req": "Calcolare gli indirizzi utilizzabili in una /24.",
+   "why": "251: 256 meno i 5 riservati.",
+   "no": {
+    "0": "256 dimentica gli indirizzi riservati.",
+    "1": "254 è il conto classico senza le riserve AWS.",
+    "3": "250 toglie un indirizzo di troppo."
+   },
+   "rule": "Usable IPs in an AWS subnet = 2^(32 - prefix) - 5.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "daf9b2d8",
+   "updated": "2026-12-12"
+  },
+  "q-0096": {
+   "simple": "Un **VPC** copre tutta la Region; ogni **subnet** vive in **una sola AZ**. L'alta disponibilità si ottiene con subnet e istanze in più AZ dello stesso VPC.",
+   "kw": [
+    {
+     "t": "keep running if an entire Availability Zone fails",
+     "m": "multi-AZ"
+    },
+    {
+     "t": "drawing the VPC design",
+     "m": "subnet per AZ"
+    }
+   ],
+   "req": "Progettare un VPC che resista alla caduta di un'AZ.",
+   "why": "Subnet in due o più AZ, con istanze in ognuna.",
+   "no": {
+    "1": "Un VPC non è legato a un'AZ: non serve un secondo VPC.",
+    "2": "Una subnet non può stare su due AZ.",
+    "3": "Un VPC per AZ con Transit Gateway complica senza motivo."
+   },
+   "rule": "VPC spans the Region, subnet = one AZ → HA with subnets in multiple AZs.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "6d416235",
+   "updated": "2026-12-12"
+  },
+  "q-0097": {
+   "simple": "Una subnet è **pubblica** solo se la sua route table manda 0.0.0.0/0 all'**internet gateway**. Le nuove subnet usano la route table principale, che di default ha solo la route locale.",
+   "kw": [
+    {
+     "t": "newly created subnet",
+     "m": "route table principale"
+    },
+    {
+     "t": "cannot be reached from the internet",
+     "m": "manca la route"
+    },
+    {
+     "t": "internet gateway is attached to the VPC",
+     "m": "IGW presente"
+    }
+   ],
+   "req": "Capire perché l'istanza pubblica non è raggiungibile (MOST likely cause).",
+   "why": "Manca la route 0.0.0.0/0 verso l'internet gateway.",
+   "no": {
+    "1": "Un IP pubblico assegnato in automatico basta.",
+    "2": "Il NAT gateway serve per l'uscita, non per l'ingresso.",
+    "3": "I security group sono stateful: non servono le porte effimere."
+   },
+   "rule": "Public IP but unreachable → subnet route table lacks 0.0.0.0/0 to the internet gateway.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "3f41c27e",
+   "updated": "2026-12-12"
+  },
+  "q-0098": {
+   "simple": "Un **Elastic IP** è un IPv4 pubblico statico che si sposta da un'istanza all'altra. L'IP pubblico assegnato in automatico cambia quando l'istanza si ferma.",
+   "kw": [
+    {
+     "t": "fixed public IPv4 address",
+     "m": "IP statico"
+    },
+    {
+     "t": "moved to the standby instance quickly",
+     "m": "rimappabile"
+    }
+   ],
+   "req": "Un IP pubblico fisso da spostare sullo standby.",
+   "why": "Un Elastic IP address.",
+   "no": {
+    "1": "L'IP automatico cambia allo stop.",
+    "2": "Un IP privato con NAT non riceve traffico in ingresso.",
+    "3": "Non esiste un internet gateway per istanza."
+   },
+   "rule": "Static, movable public IPv4 → Elastic IP address.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "ec2",
+    "vpc"
+   ],
+   "h": "18f6213a",
+   "updated": "2026-12-12"
+  },
+  "q-0267": {
+   "simple": "L'**egress-only internet gateway** permette traffico IPv6 **in uscita** e le risposte, ma blocca le connessioni iniziate da internet. Per IPv6 non si usa il NAT.",
+   "kw": [
+    {
+     "t": "outbound IPv6 connections",
+     "m": "uscita IPv6"
+    },
+    {
+     "t": "must not accept IPv6 connections initiated from the internet",
+     "m": "egress-only"
+    }
+   ],
+   "req": "Uscita IPv6 senza connessioni in entrata.",
+   "why": "Un egress-only internet gateway.",
+   "no": {
+    "0": "Il NAT gateway è per IPv4.",
+    "1": "Un internet gateway con ::/0 permette anche l'ingresso.",
+    "3": "Il virtual private gateway è per la VPN."
+   },
+   "rule": "Outbound-only IPv6 → egress-only internet gateway.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "7da0661a",
+   "updated": "2026-12-12"
+  },
+  "q-0268": {
+   "simple": "A un VPC esistente si possono associare **CIDR IPv4 secondari** e creare nuove subnet al loro interno, senza toccare le risorse già in funzione.",
+   "kw": [
+    {
+     "t": "running out of private IPv4 addresses",
+     "m": "spazio finito"
+    },
+    {
+     "t": "LEAST disruption",
+     "m": "nessuna migrazione"
+    }
+   ],
+   "req": "Più indirizzi con il minimo disturbo (LEAST disruption).",
+   "why": "Associare un CIDR IPv4 secondario e aggiungere subnet.",
+   "no": {
+    "0": "Il CIDR primario non si ridimensiona.",
+    "1": "Migrare tutto in un nuovo VPC è molto invasivo.",
+    "2": "Un VPC deve mantenere un CIDR IPv4."
+   },
+   "rule": "VPC out of IPv4 addresses → associate a secondary CIDR block.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "c39f086f",
+   "updated": "2026-12-12"
+  },
+  "q-0269": {
+   "simple": "Il **private DNS** degli interface endpoint richiede sul VPC sia **DNS hostnames** sia **DNS resolution**: così il nome standard di SQS si risolve negli IP privati dell'endpoint, senza cambiare l'app.",
+   "kw": [
+    {
+     "t": "private DNS enabled",
+     "m": "DNS privato dell'endpoint"
+    },
+    {
+     "t": "default SQS hostname",
+     "m": "nome standard"
+    },
+    {
+     "t": "without changes in the application",
+     "m": "risoluzione automatica"
+    }
+   ],
+   "req": "Gli attributi del VPC necessari al private DNS dell'endpoint.",
+   "why": "enableDnsHostnames ed enableDnsSupport.",
+   "no": {
+    "0": "Le metriche NAU non c'entrano con il DNS.",
+    "2": "Un DNS custom scavalca il resolver di Amazon.",
+    "4": "La tenancy non riguarda il DNS."
+   },
+   "rule": "Interface endpoint private DNS → enable DNS hostnames + DNS resolution on the VPC.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "sqs"
+   ],
+   "h": "035dc28f",
+   "updated": "2026-12-12"
+  },
+  "q-0270": {
+   "simple": "Un NAT gateway **pubblico** (zonale) deve stare in una **subnet pubblica** con route verso l'internet gateway; le subnet private mandano 0.0.0.0/0 a lui.",
+   "kw": [
+    {
+     "t": "NAT gateway was created in a private subnet",
+     "m": "posizione sbagliata"
+    },
+    {
+     "t": "cannot reach the internet",
+     "m": "nessuna uscita"
+    }
+   ],
+   "req": "Far uscire su internet le istanze private.",
+   "why": "Creare il NAT gateway in una subnet pubblica.",
+   "no": {
+    "0": "Elastic IP sulle istanze private le esporrebbe.",
+    "1": "I NAT gateway non hanno security group.",
+    "3": "Un NAT gateway privato non raggiunge internet."
+   },
+   "rule": "Zonal public NAT gateway must live in a public subnet.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "61c7686d",
+   "updated": "2026-12-12"
+  },
+  "q-0357": {
+   "simple": "AWS consiglia i **NAT gateway** al posto delle NAT instance: gestiti, ridondanti dentro l'AZ e con più banda. Uno per AZ elimina la dipendenza tra AZ.",
+   "kw": [
+    {
+     "t": "self-managed NAT instance",
+     "m": "punto unico"
+    },
+    {
+     "t": "needs regular patching",
+     "m": "gestione"
+    },
+    {
+     "t": "highly available solution with less administration",
+     "m": "NAT gateway"
+    }
+   ],
+   "req": "Uscita verso internet disponibile e con meno gestione.",
+   "why": "Un NAT gateway in ogni AZ.",
+   "no": {
+    "1": "Un'istanza più grande resta un punto unico da aggiornare.",
+    "2": "Due NAT instance dietro un NLB sono ancora da gestire.",
+    "3": "Elastic IP sulle istanze private le espongono."
+   },
+   "rule": "Replace a NAT instance with managed HA egress → NAT gateway per AZ (or regional NAT gateway).",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "d7aa50f6",
+   "updated": "2026-12-12"
+  },
+  "q-0393": {
+   "simple": "Una Lambda collegata al VPC esce su internet **solo tramite il VPC**: le sue subnet private devono avere una route verso un **NAT gateway**. Metterla in una subnet pubblica non le dà un IP pubblico.",
+   "kw": [
+    {
+     "t": "connects an AWS Lambda function to its VPC",
+     "m": "Lambda nel VPC"
+    },
+    {
+     "t": "call a third-party payment API on the internet",
+     "m": "uscita necessaria"
+    },
+    {
+     "t": "every API call times out",
+     "m": "manca il NAT"
+    }
+   ],
+   "req": "Far raggiungere internet a una Lambda collegata al VPC.",
+   "why": "Route delle subnet private verso un NAT gateway in una subnet pubblica.",
+   "no": {
+    "0": "In una subnet pubblica Lambda non riceve un IP pubblico.",
+    "2": "Gli interface endpoint non raggiungono API internet qualsiasi.",
+    "3": "Una route all'IGW non dà a Lambda un IP pubblico."
+   },
+   "rule": "VPC-attached Lambda needs internet → private subnets routed to a NAT gateway.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "lambda",
+    "vpc"
+   ],
+   "h": "4414a54e",
+   "updated": "2026-12-12"
+  },
+  "q-0420": {
+   "simple": "Un **NAT gateway regionale** si estende da solo sulle AZ in cui girano i carichi, è altamente disponibile e **non richiede subnet pubbliche**. È disponibile dal 21 novembre 2025.",
+   "kw": [
+    {
+     "t": "no public subnets",
+     "m": "NAT regionale"
+    },
+    {
+     "t": "caused outages when an AZ was added",
+     "m": "gestione manuale per AZ"
+    },
+    {
+     "t": "least setup",
+     "m": "configurazione minima"
+    }
+   ],
+   "req": "Uscita altamente disponibile senza subnet pubbliche né configurazione per AZ.",
+   "why": "Un NAT gateway regionale per ogni VPC.",
+   "no": {
+    "0": "Un NAT zonale condiviso è un punto unico.",
+    "2": "L'egress-only gateway è solo per IPv6.",
+    "3": "Le NAT instance vanno gestite."
+   },
+   "rule": "HA IPv4 egress without per-AZ setup or public subnets → regional NAT gateway.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "1ea2b568",
+   "updated": "2026-12-12"
+  },
+  "q-0431": {
+   "simple": "Il traffico tra un'istanza e un NAT gateway nella **stessa AZ** non costa; tra AZ diverse sì. Un **NAT gateway per AZ**, usato dalle subnet della sua AZ, elimina il traffico tra AZ e il punto unico.",
+   "kw": [
+    {
+     "t": "single NAT gateway in the first AZ",
+     "m": "punto unico"
+    },
+    {
+     "t": "high data transfer charges between AZs",
+     "m": "traffico tra AZ"
+    }
+   ],
+   "req": "Ridurre il traffico tra AZ e togliere il punto unico.",
+   "why": "Un NAT gateway per AZ, ognuna con la sua route.",
+   "no": {
+    "0": "Una NAT instance tiene entrambi i problemi.",
+    "2": "Tutto in un'AZ toglie l'alta disponibilità.",
+    "3": "L'egress-only è solo per IPv6."
+   },
+   "rule": "Cross-AZ NAT charges + SPOF → one NAT gateway per AZ with AZ-local routes.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "657e080c",
+   "updated": "2026-12-12"
+  },
+  "q-0497": {
+   "simple": "Le **auth policy** di VPC Lattice autorizzano per **identità IAM**: con richieste autenticate (firmate SigV4) il servizio billing accetta solo il ruolo del servizio ordini.",
+   "kw": [
+    {
+     "t": "only requests that come from the IAM role",
+     "m": "autorizzazione per identità"
+    },
+    {
+     "t": "every request to the billing service is authenticated",
+     "m": "SigV4"
+    },
+    {
+     "t": "Amazon VPC Lattice service network",
+     "m": "Lattice"
+    }
+   ],
+   "req": "Accettare solo le richieste autenticate di un ruolo IAM.",
+   "why": "Una auth policy di VPC Lattice sul servizio billing.",
+   "no": {
+    "1": "I security group filtrano indirizzi, non identità.",
+    "2": "Le NACL filtrano reti, non identità.",
+    "3": "Una policy sul ruolo di billing dice cosa fa billing, non chi lo chiama."
+   },
+   "rule": "Service-to-service authorization by IAM identity in VPC Lattice → auth policy.",
+   "cmp": [
+    "k-017"
+   ],
+   "h": "98885b3e",
+   "updated": "2026-12-12"
+  },
+  "q-0508": {
+   "simple": "**Reachability Analyzer** analizza la configurazione tra una sorgente e una destinazione e indica il **componente che blocca** il percorso (security group, NACL, route table), senza traffico di prova.",
+   "kw": [
+    {
+     "t": "find which component blocks the path",
+     "m": "diagnosi"
+    },
+    {
+     "t": "without sending test traffic or reviewing every rule by hand",
+     "m": "analisi della configurazione"
+    }
+   ],
+   "req": "Trovare cosa blocca la connessione senza traffico di prova.",
+   "why": "VPC Reachability Analyzer tra istanza e database.",
+   "no": {
+    "1": "I Flow Logs mostrano traffico accettato o rifiutato, non la regola.",
+    "2": "CloudTrail elenca i cambiamenti senza testare il percorso.",
+    "3": "Le metriche dicono che fallisce, non perché."
+   },
+   "rule": "Which network component blocks a path? → VPC Reachability Analyzer.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "5206c52f",
+   "updated": "2026-12-12"
+  },
+  "q-0511": {
+   "simple": "**VPC Lattice** collega servizi in molti VPC e account tramite una **service network**, anche con **CIDR sovrapposti**: niente peering, route table del Transit Gateway o load balancer in più.",
+   "kw": [
+    {
+     "t": "overlapping CIDR ranges",
+     "m": "peering impossibile"
+    },
+    {
+     "t": "discover and call each other over HTTP",
+     "m": "servizi"
+    },
+    {
+     "t": "avoid managing VPC peering connections",
+     "m": "Lattice"
+    }
+   ],
+   "req": "Far comunicare servizi in 15 VPC con CIDR sovrapposti senza gestire la rete.",
+   "why": "Amazon VPC Lattice con una service network.",
+   "no": {
+    "1": "Il peering non funziona con CIDR sovrapposti.",
+    "2": "Il Transit Gateway richiede route e CIDR non sovrapposti.",
+    "3": "La VPN collega reti remote e richiede route distinte."
+   },
+   "rule": "Service-to-service across VPCs/accounts, even overlapping CIDRs → Amazon VPC Lattice.",
+   "cmp": [
+    "k-011"
+   ],
+   "h": "b8e10e9c",
+   "updated": "2026-12-12"
+  },
+  "q-0557": {
+   "simple": "Un **gateway endpoint** per S3 aggiunge una route con la prefix list di S3: le istanze private raggiungono S3 sulla rete AWS, senza internet né NAT, e senza costi aggiuntivi.",
+   "kw": [
+    {
+     "t": "no NAT gateway and no internet gateway",
+     "m": "rete chiusa"
+    },
+    {
+     "t": "stay on the AWS network",
+     "m": "endpoint"
+    },
+    {
+     "t": "avoid NAT gateway data processing charges",
+     "m": "gratuito"
+    }
+   ],
+   "req": "Backup in S3 senza internet e senza costi NAT.",
+   "why": "Un gateway VPC endpoint per S3 e le route table aggiornate.",
+   "no": {
+    "0": "Il NAT gateway aggiunge costi e passa da internet.",
+    "1": "Elastic IP e IGW espongono le istanze.",
+    "3": "Una VPN via data center aggiunge costi e latenza."
+   },
+   "rule": "Private, free S3 access from private subnets → S3 gateway VPC endpoint.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "s3"
+   ],
+   "h": "046317d3",
+   "updated": "2026-12-12"
+  },
+  "q-0592": {
+   "simple": "Il NAT gateway (zonale) sta in una **subnet pubblica**; le subnet private mandano 0.0.0.0/0 al **NAT della propria AZ**. Uno per AZ evita il punto unico.",
+   "kw": [
+    {
+     "t": "No connection from the internet may reach the servers",
+     "m": "NAT"
+    },
+    {
+     "t": "keeps working if one Availability Zone fails",
+     "m": "uno per AZ"
+    }
+   ],
+   "req": "Uscita verso internet gestita e resistente alla caduta di un'AZ.",
+   "why": "NAT gateway in una subnet pubblica di ogni AZ + route per AZ.",
+   "no": {
+    "1": "Elastic IP sui server li rendono raggiungibili.",
+    "2": "I gateway endpoint raggiungono solo S3 e DynamoDB.",
+    "3": "Un NAT in una subnet privata non ha uscita."
+   },
+   "rule": "HA egress → zonal NAT gateway in a public subnet of each AZ + per-AZ routes.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "c7ab0757",
+   "updated": "2026-12-12"
+  },
+  "q-0021": {
+   "simple": "Il minimo privilegio tra livelli: il security group del database accetta la porta 3306 solo dal **security group dell'app**; il web tier accetta 443 da internet.",
+   "kw": [
+    {
+     "t": "least privilege",
+     "m": "regole strette"
+    },
+    {
+     "t": "each in its own security group",
+     "m": "riferimenti tra SG"
+    }
+   ],
+   "req": "Regole minime che mantengono funzionante l'app a tre livelli.",
+   "why": "DB: 3306 dal SG dell'app; Web: 443 da internet.",
+   "no": {
+    "1": "Il database aperto a internet è un rischio grave.",
+    "3": "L'app aperta a tutto viola il minimo privilegio.",
+    "4": "Un database in subnet pubblica è esposto."
+   },
+   "rule": "Tiered security → reference the upstream tier's security group as the source.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "fbf71a15",
+   "updated": "2026-12-12"
+  },
+  "q-0099": {
+   "simple": "Un **security group nuovo** non ha regole in entrata (niente entra) e una regola in uscita che **permette tutto**. Il security group *default* in più accetta il traffico dai membri dello stesso gruppo.",
+   "kw": [
+    {
+     "t": "new (non-default) security group",
+     "m": "gruppo nuovo"
+    },
+    {
+     "t": "without adding or removing any rules",
+     "m": "regole di default"
+    }
+   ],
+   "req": "Conoscere le regole iniziali di un security group nuovo.",
+   "why": "Nessun traffico in entrata; tutto il traffico in uscita.",
+   "no": {
+    "1": "In entrata non è permesso nulla.",
+    "3": "In uscita è tutto permesso.",
+    "4": "Questa regola vale per il security group default, non per uno nuovo."
+   },
+   "rule": "New security group → no inbound, all outbound allowed.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "33520200",
+   "updated": "2026-12-12"
+  },
+  "q-0100": {
+   "simple": "Le regole di una **NACL** si valutano in ordine **crescente di numero** e vale la **prima che corrisponde**. La 100 (allow 443) arriva prima della 200 (deny): l'attaccante passa.",
+   "kw": [
+    {
+     "t": "inbound rule 100: ALLOW TCP 443",
+     "m": "prima regola"
+    },
+    {
+     "t": "inbound rule 200: DENY",
+     "m": "troppo tardi"
+    }
+   ],
+   "req": "Capire se la regola deny blocca l'attaccante.",
+   "why": "Viene accettato: la regola 100 corrisponde per prima.",
+   "no": {
+    "1": "Nelle NACL non vince il deny, vince la prima regola.",
+    "2": "Non vince il CIDR più specifico.",
+    "3": "I security group non hanno regole deny."
+   },
+   "rule": "NACL rules: lowest number first, first match wins → put deny rules before allows.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "17025353",
+   "updated": "2026-12-12"
+  },
+  "q-0101": {
+   "simple": "Una **NACL custom** nuova ha solo la regola finale `*` che **nega tutto**: finché non si aggiungono regole, non passa nulla. La NACL default invece permette tutto.",
+   "kw": [
+    {
+     "t": "new custom network ACL",
+     "m": "NACL custom"
+    },
+    {
+     "t": "forgets to add any rules",
+     "m": "solo il deny finale"
+    }
+   ],
+   "req": "Capire cosa succede al traffico con una NACL custom vuota.",
+   "why": "Tutto il traffico in entrata e in uscita è negato.",
+   "no": {
+    "0": "Questo vale per la NACL default, non per una custom.",
+    "2": "Anche l'uscita è negata.",
+    "3": "Non c'è un'eccezione per il traffico del VPC."
+   },
+   "rule": "New custom NACL denies everything; the default NACL allows everything.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "4584d584",
+   "updated": "2026-12-12"
+  },
+  "q-0276": {
+   "simple": "I **security group sono stateful**: la risposta a una richiesta in entrata ammessa esce comunque, anche senza regole in uscita. Il server però non può più aprire connessioni sue.",
+   "kw": [
+    {
+     "t": "removes all outbound rules",
+     "m": "nessuna uscita"
+    },
+    {
+     "t": "HTTPS requests from users",
+     "m": "risposte"
+    }
+   ],
+   "req": "Capire se le richieste HTTPS funzionano senza regole in uscita.",
+   "why": "Funzionano: le risposte sono permesse automaticamente.",
+   "no": {
+    "1": "Le porte effimere servono alle NACL, non ai security group.",
+    "2": "La NACL permette già tutto.",
+    "3": "Nei security group non serve una regola in uscita per le risposte."
+   },
+   "rule": "Security groups are stateful: return traffic is allowed automatically.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "8ba2ada7",
+   "updated": "2026-12-12"
+  },
+  "q-0277": {
+   "simple": "Usare il **security group dell'ALB** come sorgente: le istanze accettano il traffico dai nodi del load balancer qualunque sia il loro IP, anche quando l'ALB scala.",
+   "kw": [
+    {
+     "t": "accept HTTP traffic only from the load balancer",
+     "m": "sorgente = ALB"
+    },
+    {
+     "t": "keep working as the load balancer scales",
+     "m": "IP che cambiano"
+    }
+   ],
+   "req": "Accettare traffico solo dall'ALB, anche quando scala.",
+   "why": "Porta 80 consentita solo dal security group dell'ALB.",
+   "no": {
+    "0": "Aperto a tutti viola il requisito.",
+    "1": "Gli IP dell'ALB cambiano nel tempo.",
+    "3": "Una NACL sulle subnet è più larga e difficile da mantenere."
+   },
+   "rule": "Instances reachable only from the ALB → allow the ALB's security group as source.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc",
+    "elb"
+   ],
+   "h": "20834241",
+   "updated": "2026-12-12"
+  },
+  "q-0278": {
+   "simple": "Le **NACL** lavorano sulla **subnet**, sono **stateless** (il ritorno va permesso esplicitamente) e hanno regole allow e deny valutate dal numero più basso, fermandosi alla prima.",
+   "kw": [
+    {
+     "t": "statements about network ACLs",
+     "m": "caratteristiche NACL"
+    },
+    {
+     "t": "compares security groups and network ACLs",
+     "m": "confronto SG/NACL"
+    }
+   ],
+   "req": "Riconoscere le due affermazioni vere sulle NACL.",
+   "why": "Stateless; regole valutate dal numero più basso.",
+   "no": {
+    "0": "Le NACL hanno anche regole deny.",
+    "2": "Le NACL si applicano alle subnet, non alle interfacce.",
+    "4": "Le NACL si fermano alla prima regola che corrisponde."
+   },
+   "rule": "NACL = subnet level, stateless, allow+deny, ordered rules; SG = ENI level, stateful, allow only.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "f05a6553",
+   "updated": "2026-12-12"
+  },
+  "q-0376": {
+   "simple": "Non si può referenziare il **security group di un VPC peer in un'altra Region**: in quel caso si usa il **CIDR** del VPC peer. Il riferimento tra account funziona solo nella stessa Region.",
+   "kw": [
+    {
+     "t": "eu-west-1",
+     "m": "Region diversa"
+    },
+    {
+     "t": "references the application's security group ID",
+     "m": "riferimento non permesso"
+    },
+    {
+     "t": "rule is rejected",
+     "m": "limite del peering"
+    }
+   ],
+   "req": "Consentire MySQL dai server dell'app in un'altra Region.",
+   "why": "Permettere la porta 3306 dal CIDR del VPC dell'applicazione.",
+   "no": {
+    "0": "Il prefisso dell'account vale solo nella stessa Region.",
+    "2": "Le NACL non referenziano security group.",
+    "3": "Le route servono, ma non abilitano il riferimento tra Region."
+   },
+   "rule": "Inter-Region peering → reference the peer VPC CIDR, not its security group.",
+   "cmp": [
+    "k-006",
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "844d0aec",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
