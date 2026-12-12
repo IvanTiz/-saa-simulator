@@ -21354,6 +21354,665 @@
    ],
    "h": "1a58ccb1",
    "updated": "2026-12-12"
+  },
+  "q-0073": {
+   "simple": "I **gateway VPC endpoint** per DynamoDB e S3 sono **gratuiti**: il traffico va al servizio tramite la route table, senza passare dal NAT gateway e senza i suoi costi di elaborazione.",
+   "kw": [
+    {
+     "t": "all of this traffic currently goes through a NAT gateway",
+     "m": "costo NAT"
+    },
+    {
+     "t": "reduces cost the MOST",
+     "m": "endpoint gratuito"
+    }
+   ],
+   "req": "Ridurre il costo del traffico verso DynamoDB (reduces cost the MOST).",
+   "why": "Un gateway VPC endpoint per DynamoDB.",
+   "no": {
+    "0": "Un secondo NAT gateway aggiunge costi.",
+    "2": "Subnet pubbliche espongono le istanze.",
+    "3": "Gli interface endpoint si pagano a ore e a GB."
+   },
+   "rule": "S3/DynamoDB traffic through NAT is costly → gateway VPC endpoint (free).",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "dynamodb"
+   ],
+   "h": "3428754e",
+   "updated": "2026-12-12"
+  },
+  "q-0103": {
+   "simple": "I **gateway endpoint** funzionano solo per traffico che nasce **nel VPC**. Da on-premises serve un **interface endpoint** per S3: ha IP privati nelle subnet, raggiungibili via Direct Connect o VPN.",
+   "kw": [
+    {
+     "t": "On-premises servers must upload large files to Amazon S3",
+     "m": "origine on-premises"
+    },
+    {
+     "t": "private IP addresses over Direct Connect",
+     "m": "interface endpoint"
+    },
+    {
+     "t": "does not want to run proxy servers",
+     "m": "niente proxy"
+    }
+   ],
+   "req": "Caricare in S3 da on-premises con IP privati su Direct Connect.",
+   "why": "Un interface VPC endpoint per S3.",
+   "no": {
+    "0": "Il gateway endpoint non è raggiungibile da on-premises.",
+    "2": "Un NAT gateway non serve il traffico in arrivo da on-premises.",
+    "3": "Transfer Acceleration usa endpoint pubblici."
+   },
+   "rule": "Private S3 access from on-premises over DX/VPN → interface VPC endpoint (PrivateLink).",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "s3",
+    "direct-connect"
+   ],
+   "h": "de71b687",
+   "updated": "2026-12-12"
+  },
+  "q-0229": {
+   "simple": "Il traffico **tra AZ** nella stessa Region si paga per GB in entrambe le direzioni; quello **nella stessa AZ** su IP privati è gratuito. Da tenere presente per architetture molto chiacchierone.",
+   "kw": [
+    {
+     "t": "different Availability Zones of the same Region",
+     "m": "traffico tra AZ"
+    },
+    {
+     "t": "how AWS charges for this traffic",
+     "m": "costo"
+    }
+   ],
+   "req": "Sapere come si paga il traffico tra AZ.",
+   "why": "Il traffico tra AZ si paga; nella stessa AZ su IP privati è gratis.",
+   "no": {
+    "0": "Il traffico tra AZ non è gratuito.",
+    "2": "Non si paga solo l'uscita verso internet.",
+    "3": "Gli IP privati non rendono gratuito il traffico tra AZ."
+   },
+   "rule": "Data transfer: inter-AZ is charged per GB each way; same-AZ over private IPs is free.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "a8fb2144",
+   "updated": "2026-12-12"
+  },
+  "q-0230": {
+   "simple": "**Direct Connect** è una fibra dedicata: prestazioni costanti, ma tempi lunghi per attivarla e **nessuna cifratura di default**. La **VPN** passa su internet con IPsec: si attiva in fretta, ma le prestazioni variano.",
+   "kw": [
+    {
+     "t": "performance, encryption and lead time",
+     "m": "compromessi"
+    },
+    {
+     "t": "1 Gbps AWS Direct Connect connection",
+     "m": "linea dedicata"
+    },
+    {
+     "t": "Site-to-Site VPN over the internet",
+     "m": "IPsec su internet"
+    }
+   ],
+   "req": "Capire i compromessi tra Direct Connect e VPN.",
+   "why": "DX dà prestazioni costanti ma richiede più tempo per l'attivazione.",
+   "no": {
+    "0": "Una VPN su internet non ha banda dedicata.",
+    "2": "Direct Connect non è cifrato di default.",
+    "3": "La VPN non richiede un cross-connect fisico."
+   },
+   "rule": "DX = consistent, private, slow to provision, not encrypted by default; VPN = quick, encrypted, internet-variable.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "direct-connect",
+    "site-to-site-vpn"
+   ],
+   "h": "665b9027",
+   "updated": "2026-12-12"
+  },
+  "q-0231": {
+   "simple": "Un **VPC di uscita centralizzato** con i NAT gateway, raggiunto dagli altri VPC tramite **Transit Gateway**, riduce il numero di NAT e centralizza il controllo dell'uscita. Il peering non permette di usare il NAT di un altro VPC.",
+   "kw": [
+    {
+     "t": "each one has its own NAT gateways",
+     "m": "NAT moltiplicati"
+    },
+    {
+     "t": "centralized control of outbound internet traffic",
+     "m": "uscita centrale"
+    }
+   ],
+   "req": "Meno NAT gateway e controllo centrale dell'uscita.",
+   "why": "Un VPC di uscita condiviso con NAT, raggiunto via Transit Gateway.",
+   "no": {
+    "0": "Una route all'internet gateway da subnet private non funziona e toglie il controllo.",
+    "2": "Il peering non permette l'edge-to-edge routing verso un NAT.",
+    "3": "Togliere internet blocca le patch."
+   },
+   "rule": "Centralized internet egress for many VPCs → egress VPC with NAT via Transit Gateway.",
+   "cmp": [
+    "k-011",
+    "k-005"
+   ],
+   "gl": [
+    "transit-gateway",
+    "vpc"
+   ],
+   "h": "0aa984c4",
+   "updated": "2026-12-12"
+  },
+  "q-0253": {
+   "simple": "Il **VPC peering non è transitivo**: A collegato a B e B collegato a C non significa A collegato a C. Serve un peering A–C, oppure un **Transit Gateway** per molti VPC.",
+   "kw": [
+    {
+     "t": "VPC A is peered with VPC B, and VPC B is peered with VPC C",
+     "m": "catena di peering"
+    },
+    {
+     "t": "cannot reach any instance in VPC C",
+     "m": "non transitivo"
+    }
+   ],
+   "req": "Capire perché A non raggiunge C.",
+   "why": "Il peering non è transitivo: A deve avere un peering con C.",
+   "no": {
+    "1": "Il DNS non è il problema.",
+    "2": "Il peering funziona anche nella stessa Region.",
+    "3": "Un NAT in B non inoltra il traffico del peering."
+   },
+   "rule": "VPC peering is not transitive → direct peering or Transit Gateway.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc",
+    "transit-gateway"
+   ],
+   "h": "1a124909",
+   "updated": "2026-12-12"
+  },
+  "q-0254": {
+   "simple": "Il **VPC peering** funziona anche tra account e Region, ma richiede **CIDR non sovrapposti**. Poi servono le route da entrambe le parti e i security group adeguati.",
+   "kw": [
+    {
+     "t": "IP addressing of both VPCs",
+     "m": "CIDR"
+    },
+    {
+     "t": "acquired company's AWS account",
+     "m": "cross-account"
+    }
+   ],
+   "req": "Il requisito per creare un peering.",
+   "why": "I VPC non devono avere CIDR sovrapposti.",
+   "no": {
+    "0": "Il peering funziona anche tra account diversi.",
+    "2": "Il peering funziona anche tra Region.",
+    "3": "Le NACL non devono essere uguali."
+   },
+   "rule": "VPC peering requirement → non-overlapping CIDR blocks.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "dc4fd16d",
+   "updated": "2026-12-12"
+  },
+  "q-0255": {
+   "simple": "Le **route table del Transit Gateway** separano gli ambienti: produzione e sviluppo hanno route table diverse con le sole route verso shared services. Tutto in un punto.",
+   "kw": [
+    {
+     "t": "production and development must never communicate",
+     "m": "segmentazione"
+    },
+    {
+     "t": "manage this centrally in one place",
+     "m": "route table TGW"
+    },
+    {
+     "t": "MOST manageable",
+     "m": "gestione semplice"
+    }
+   ],
+   "req": "Isolare produzione e sviluppo in modo centralizzato (MOST manageable).",
+   "why": "Route table separate per prod e dev, con sole route verso shared services.",
+   "no": {
+    "1": "I security group non bloccano il routing tra VPC.",
+    "2": "Un Transit Gateway per VPC complica tutto.",
+    "3": "NACL in ogni VPC sono difficili da mantenere."
+   },
+   "rule": "Segment environments on one Transit Gateway → separate TGW route tables (associations/propagations).",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "transit-gateway"
+   ],
+   "h": "04fa6058",
+   "updated": "2026-12-12"
+  },
+  "q-0300": {
+   "simple": "Il modello di **massima resilienza** di Direct Connect usa connessioni separate su **dispositivi diversi** in **più location**: cade un dispositivo, una connessione o un'intera location, e il collegamento resta.",
+   "kw": [
+    {
+     "t": "MOST resilient Direct Connect design",
+     "m": "massima resilienza"
+    },
+    {
+     "t": "an entire Direct Connect location fails",
+     "m": "più location"
+    },
+    {
+     "t": "Cost is a secondary concern",
+     "m": "costo accettato"
+    }
+   ],
+   "req": "La progettazione Direct Connect più resiliente (MOST resilient).",
+   "why": "Dispositivi separati in due o più location DX.",
+   "no": {
+    "0": "La VPN di backup è più economica ma meno prevedibile.",
+    "1": "Un solo dispositivo in una location è un punto unico.",
+    "3": "Una porta più veloce non aggiunge resilienza."
+   },
+   "rule": "Maximum DX resiliency → separate devices in two or more DX locations.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "direct-connect"
+   ],
+   "h": "cca59aca",
+   "updated": "2026-12-12"
+  },
+  "q-0309": {
+   "simple": "Una **endpoint policy** sul VPC endpoint limita cosa si può raggiungere da lì: per esempio solo gli ARN dei bucket aziendali. Riduce il rischio di esfiltrazione verso altri bucket.",
+   "kw": [
+    {
+     "t": "can access only the company's own buckets",
+     "m": "filtro sulle risorse"
+    },
+    {
+     "t": "data exfiltration",
+     "m": "rischio"
+    },
+    {
+     "t": "through this endpoint",
+     "m": "endpoint policy"
+    }
+   ],
+   "req": "Limitare l'endpoint ai soli bucket dell'azienda.",
+   "why": "Una VPC endpoint policy che consente solo quei bucket.",
+   "no": {
+    "0": "Le route puntano all'intera prefix list di S3, non a bucket.",
+    "1": "I gateway endpoint non hanno security group.",
+    "3": "Un NAT gateway non filtra i nomi dei bucket."
+   },
+   "rule": "Restrict which buckets a VPC endpoint can reach → VPC endpoint policy.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "s3"
+   ],
+   "h": "386cd71f",
+   "updated": "2026-12-12"
+  },
+  "q-0396": {
+   "simple": "Per due soli VPC che si parlano molto, il **VPC peering** costa meno: niente costi orari, si pagano solo i dati tra AZ o Region. Il Transit Gateway fa pagare ogni attachment e ogni GB.",
+   "kw": [
+    {
+     "t": "about 300 TB of data every month",
+     "m": "tanto traffico"
+    },
+    {
+     "t": "does not need transitive routing",
+     "m": "niente hub"
+    },
+    {
+     "t": "lowest cost",
+     "m": "peering"
+    }
+   ],
+   "req": "La connessione privata più economica tra due VPC.",
+   "why": "Una VPC peering connection.",
+   "no": {
+    "0": "Il Transit Gateway costa per attachment e per GB.",
+    "2": "La VPN aggiunge costi orari e banda limitata.",
+    "3": "NAT e internet costano e non sono privati."
+   },
+   "rule": "Two VPCs, heavy traffic, no transitivity → VPC peering (cheapest).",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "h": "23ea0606",
+   "updated": "2026-12-12"
+  },
+  "q-0421": {
+   "simple": "Un **Resolver inbound endpoint** riceve le query DNS da on-premises (via DX o VPN): il DNS aziendale gli inoltra il dominio e il Resolver del VPC risponde dalla private hosted zone. L'outbound fa il contrario.",
+   "kw": [
+    {
+     "t": "Servers on premises must resolve the names",
+     "m": "query da on-premises"
+    },
+    {
+     "t": "Route 53 private hosted zone",
+     "m": "zona privata"
+    }
+   ],
+   "req": "Far risolvere da on-premises i nomi della private hosted zone.",
+   "why": "Un Route 53 Resolver inbound endpoint e inoltro delle query.",
+   "no": {
+    "0": "Una zona pubblica esporrebbe i nomi interni.",
+    "2": "L'outbound endpoint inoltra dal VPC verso on-premises.",
+    "3": "Copiare i record è lavoro e ritardo in più."
+   },
+   "rule": "On-prem resolving private hosted zone names → Route 53 Resolver inbound endpoint.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "route53"
+   ],
+   "h": "0d14f079",
+   "updated": "2026-12-12"
+  },
+  "q-0472": {
+   "simple": "**AWS Verified Access** dà accesso alle applicazioni **senza VPN**: ogni richiesta viene valutata in base all'identità dell'utente e allo stato di sicurezza del dispositivo.",
+   "kw": [
+    {
+     "t": "without a VPN client",
+     "m": "niente VPN"
+    },
+    {
+     "t": "based on the user's identity and device security posture",
+     "m": "zero trust"
+    }
+   ],
+   "req": "Accesso alle app interne senza VPN, per identità e dispositivo.",
+   "why": "AWS Verified Access davanti alle applicazioni.",
+   "no": {
+    "0": "Client VPN richiede sempre un client VPN.",
+    "2": "La Site-to-Site collega reti, non persone.",
+    "3": "Una lista di IP non verifica identità né dispositivo."
+   },
+   "rule": "App access without VPN based on identity and device → AWS Verified Access.",
+   "cmp": [
+    "k-017"
+   ],
+   "h": "94495f6f",
+   "updated": "2026-12-12"
+  },
+  "q-0473": {
+   "simple": "**AWS Client VPN** è una VPN gestita **per singoli utenti**: client OpenVPN sul portatile, traffico cifrato in TLS, scala da sola. Site-to-Site e Direct Connect collegano reti, non persone.",
+   "kw": [
+    {
+     "t": "work from home",
+     "m": "accesso remoto"
+    },
+    {
+     "t": "client-based VPN service",
+     "m": "Client VPN"
+    },
+    {
+     "t": "instead of running its own VPN servers",
+     "m": "gestito"
+    }
+   ],
+   "req": "Una VPN gestita per 300 sviluppatori da casa.",
+   "why": "AWS Client VPN con endpoint associato al VPC.",
+   "no": {
+    "0": "La Site-to-Site collega reti, non portatili.",
+    "2": "Direct Connect collega sedi, non portatili.",
+    "3": "Un NAT gateway non accetta connessioni in entrata."
+   },
+   "rule": "Remote users' laptops into VPCs, managed → AWS Client VPN.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "client-vpn"
+   ],
+   "h": "91b1e452",
+   "updated": "2026-12-12"
+  },
+  "q-0487": {
+   "simple": "Due Transit Gateway in Region diverse si collegano con un **peering attachment**: traffico privato sulla rete AWS, cifrato tra Region, senza centinaia di peering tra VPC.",
+   "kw": [
+    {
+     "t": "transit gateway in us-east-1",
+     "m": "hub regionali"
+    },
+    {
+     "t": "encrypted traffic between Regions",
+     "m": "peering TGW cifrato"
+    },
+    {
+     "t": "without creating hundreds of VPC peering connections",
+     "m": "niente mesh"
+    }
+   ],
+   "req": "Collegare due hub regionali in modo privato e cifrato.",
+   "why": "Un transit gateway peering attachment.",
+   "no": {
+    "0": "Un mesh di peering tra 50 VPC è ingestibile.",
+    "2": "Una VPN aggiunge tunnel e limiti di banda.",
+    "3": "Un Transit Gateway è regionale e non si estende su più Region."
+   },
+   "rule": "Connect Transit Gateways across Regions → transit gateway peering attachment.",
+   "cmp": [
+    "k-011"
+   ],
+   "gl": [
+    "transit-gateway"
+   ],
+   "h": "66002413",
+   "updated": "2026-12-12"
+  },
+  "q-0493": {
+   "simple": "Per S3 dalla stessa Region il **gateway endpoint** è **gratuito**. Gli interface endpoint si pagano a ore e a GB e servono soprattutto per accessi da on-premises o da altre Region.",
+   "kw": [
+    {
+     "t": "No on-premises systems or other Regions need to use the endpoint",
+     "m": "gateway basta"
+    },
+    {
+     "t": "lowest cost",
+     "m": "gratuito"
+    }
+   ],
+   "req": "Accesso privato a S3 al costo più basso.",
+   "why": "Un gateway VPC endpoint per S3 nelle route table.",
+   "no": {
+    "0": "Gli interface endpoint costano a ore e a GB.",
+    "2": "I NAT gateway hanno costi orari e di elaborazione.",
+    "3": "PrivateLink è a pagamento e qui non serve."
+   },
+   "rule": "Private S3 access from the same Region at no cost → gateway VPC endpoint.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "s3"
+   ],
+   "h": "01bceca3",
+   "updated": "2026-12-12"
+  },
+  "q-0510": {
+   "simple": "**AWS Cloud WAN** costruisce una rete globale unica (VPC, filiali, data center) da un **core network policy**: segmenti come produzione e sviluppo e Region in cui sono disponibili.",
+   "kw": [
+    {
+     "t": "eight AWS Regions and 40 branch offices",
+     "m": "rete globale"
+    },
+    {
+     "t": "central policy document that defines segments",
+     "m": "core network policy"
+    }
+   ],
+   "req": "Una rete globale definita da una policy centrale.",
+   "why": "AWS Cloud WAN con una core network policy.",
+   "no": {
+    "1": "Il peering tra tutti i VPC è ingestibile.",
+    "2": "Un Direct Connect gateway collega link DX ai VPC.",
+    "3": "Global Accelerator migliora il traffico degli utenti, non la rete privata."
+   },
+   "rule": "Global network from one policy with segments → AWS Cloud WAN.",
+   "cmp": [
+    "k-011"
+   ],
+   "h": "8607aaa9",
+   "updated": "2026-12-12"
+  },
+  "q-0536": {
+   "simple": "Un **gateway endpoint** per S3 raggiunge solo i bucket **della sua Region**. Per bucket in un'altra Region serve un altro percorso di rete.",
+   "kw": [
+    {
+     "t": "every request to a bucket in us-east-1 times out",
+     "m": "Region diversa"
+    },
+    {
+     "t": "gateway VPC endpoint",
+     "m": "solo stessa Region"
+    }
+   ],
+   "req": "Capire perché le richieste verso us-east-1 vanno in timeout.",
+   "why": "Il gateway endpoint per S3 serve solo i bucket della sua Region.",
+   "no": {
+    "1": "La policy di default concede accesso pieno.",
+    "2": "Non si può aggiungere la prefix list di un'altra Region.",
+    "3": "Una bucket policy non rende raggiungibile un endpoint di un'altra Region."
+   },
+   "rule": "S3 gateway endpoints reach only buckets in the same Region.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "vpc",
+    "s3"
+   ],
+   "h": "cd9c17ee",
+   "updated": "2026-12-12"
+  },
+  "q-0537": {
+   "simple": "L'agente SSM apre lui le connessioni verso Systems Manager. Senza internet servono gli **interface endpoint** per **ssm, ssmmessages ed ec2messages**, con HTTPS in uscita verso di essi.",
+   "kw": [
+    {
+     "t": "no internet gateway and no NAT gateway",
+     "m": "nessuna uscita"
+    },
+    {
+     "t": "don't appear as managed nodes",
+     "m": "agente isolato"
+    },
+    {
+     "t": "Session Manager",
+     "m": "Systems Manager"
+    }
+   ],
+   "req": "Gestire con Session Manager istanze senza accesso a internet.",
+   "why": "Interface endpoint per ssm, ssmmessages ed ec2messages.",
+   "no": {
+    "1": "I gateway endpoint esistono solo per S3 e DynamoDB.",
+    "2": "Session Manager non usa porte in entrata.",
+    "3": "Gli Elastic IP richiedono un percorso verso internet."
+   },
+   "rule": "Session Manager without internet → interface endpoints for ssm, ssmmessages, ec2messages.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "systems-manager",
+    "vpc"
+   ],
+   "h": "ab219055",
+   "updated": "2026-12-12"
+  },
+  "q-0581": {
+   "simple": "Un **interface endpoint** (PrivateLink) per SNS mette interfacce con IP privati nelle subnet: le istanze pubblicano su SNS senza internet, e nessuna istanza diventa raggiungibile.",
+   "kw": [
+    {
+     "t": "never crosses the public internet",
+     "m": "rete AWS"
+    },
+    {
+     "t": "no instance becomes reachable from outside the VPC",
+     "m": "niente esposizione"
+    },
+    {
+     "t": "MOST secure",
+     "m": "PrivateLink"
+    }
+   ],
+   "req": "Pubblicare su SNS senza internet e senza esporre istanze (MOST secure).",
+   "why": "Un interface VPC endpoint per Amazon SNS.",
+   "no": {
+    "1": "Un NAT gateway manda il traffico su internet.",
+    "2": "I gateway endpoint esistono solo per S3 e DynamoDB.",
+    "3": "Un proxy pubblico è esposto e va mantenuto."
+   },
+   "rule": "Private access to SNS and most AWS services → interface VPC endpoint (PrivateLink).",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "sns",
+    "vpc"
+   ],
+   "h": "eac23f9c",
+   "updated": "2026-12-12"
+  },
+  "q-0586": {
+   "simple": "Un **gateway endpoint** per DynamoDB tiene il traffico sulla rete AWS, e la sua **endpoint policy** può consentire solo la tabella dell'applicazione: un limite in più anche se la policy IAM è troppo larga.",
+   "kw": [
+    {
+     "t": "must stay on the AWS network",
+     "m": "endpoint"
+    },
+    {
+     "t": "may reach only the application's own table",
+     "m": "endpoint policy"
+    },
+    {
+     "t": "even if an IAM policy is too broad",
+     "m": "difesa in profondità"
+    }
+   ],
+   "req": "Traffico privato e accesso limitato a una sola tabella.",
+   "why": "Gateway endpoint per DynamoDB con endpoint policy sulla tabella.",
+   "no": {
+    "1": "Il NAT passa da internet e non limita le tabelle.",
+    "2": "Le NACL si applicano alle subnet, non alle tabelle.",
+    "3": "La cifratura non controlla percorso né tabelle raggiungibili."
+   },
+   "rule": "Private DynamoDB access limited to one table → gateway endpoint + endpoint policy.",
+   "cmp": [
+    "k-005"
+   ],
+   "gl": [
+    "dynamodb",
+    "vpc"
+   ],
+   "h": "2f3da556",
+   "updated": "2026-12-12"
   }
  },
  "glossary": {
