@@ -16,6 +16,10 @@ BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.jso
 LONGEST_REF = max((u for q in BANK for u in q["refs"]), key=len)
 
 
+NEED_JS = """(() => { const t = document.querySelector('#qMulti');
+    return t.classList.contains('hide') ? 1 : (t.textContent.includes('three') ? 3 : 2); })()"""
+
+
 async def main() -> int:
     failures = []
     async with async_playwright() as p:
@@ -30,8 +34,7 @@ async def main() -> int:
             await page.wait_for_function("!document.querySelector('#goPrac').disabled")
             await page.tap("#goPrac")
             for n in range(8):
-                multi = not await page.evaluate("document.querySelector('#qMulti').classList.contains('hide')")
-                need = 2 if multi else 1
+                need = await page.evaluate(NEED_JS)  # 1, 2 or 3 answers (Choose three: spec 024)
                 for idx in range(need):
                     opts = await page.query_selector_all("#opts .opt")
                     await opts[idx + 1].tap()
@@ -62,7 +65,7 @@ async def main() -> int:
 
             # 360 px: the 'Fonte' row of EVERY question must fit inside the explanation box.
             await page.set_viewport_size({"width": 360, "height": 780})
-            need = 1 if await page.evaluate("document.querySelector('#qMulti').classList.contains('hide')") else 2
+            need = await page.evaluate(NEED_JS)
             opts = await page.query_selector_all("#opts .opt")
             for idx in range(need):
                 await opts[idx].tap()

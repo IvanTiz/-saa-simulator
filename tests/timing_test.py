@@ -26,8 +26,9 @@ async def visible(page, sel):
 
 async def answer_current(page):
     multi = await visible(page, "#qMulti")
+    need = (3 if "three" in await page.text_content("#qMulti") else 2) if multi else 1  # Choose three: spec 024
     opts = await page.query_selector_all("#opts .opt")
-    for i in range(2 if multi else 1):
+    for i in range(need):
         await opts[i].tap()
 
 
