@@ -307,13 +307,13 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T056 Rendere obbligatoria la spiegazione per tutte le domande in `tools/study_check.py` (ERROR se manca), a contenuti completi.
-- [ ] T057 [P] Aggiornare `CLAUDE.md`:
+- [X] T057 [P] Aggiornare `CLAUDE.md`:
   - struttura: `study/`, `study.js` e i 3 strumenti nuovi;
   - comandi: `study_check`, `study_stamp`, `patterns`, `study_expl_test`;
   - deroga alla regola sulla lingua (traduzione solo nella spiegazione);
   - regola sul fuori scope (`outscope` in `guide.json`; AWS CDK fuori scope);
   - campo `pat`.
-- [ ] T058 [P] Aggiornare `docs/SPEC.md` (spiegazione di studio, classificazione, pattern) e `docs/QUESTION-GUIDE.md` (come si scrive una spiegazione di studio: sezioni, segnaposto, lunghezze, `pat`).
+- [X] T058 [P] Aggiornare `docs/SPEC.md` (spiegazione di studio, classificazione, pattern) e `docs/QUESTION-GUIDE.md` (come si scrive una spiegazione di studio: sezioni, segnaposto, lunghezze, `pat`).
 - [ ] T059 Eseguire la suite completa di CLAUDE.md più `tests/study_expl_test.py`, poi `study_stamp.py`, `lesson_stamp.py` e `check_refs.py`. Fare la prova a mano: esame completo e ripasso di un argomento. Commit, poi chiedere all'utente se fare merge e push.
 
 ---
