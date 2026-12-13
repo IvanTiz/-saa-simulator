@@ -1,0 +1,149 @@
+{
+ "id": "q-0557",
+ "h": "046317d3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Gateway endpoint per S3",
+ "topics": "Backup verso S3 senza NAT né Internet",
+ "tr": {
+  "q": "Un'azienda esegue istanze EC2 in subnet private di una VPC senza NAT gateway né internet gateway. Ogni notte le istanze devono scrivere file di backup in un bucket Amazon S3 nella stessa regione. Il team di sicurezza chiede che il traffico resti sulla rete AWS, e il team finanziario vuole evitare i costi di elaborazione dati del NAT gateway. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Aggiungere un NAT gateway in una subnet pubblica e instradare le subnet private",
+   "Collegare un Elastic IP a ogni istanza e aggiungere un internet gateway",
+   "Creare un gateway VPC endpoint per S3 e aggiornare le route table",
+   "Configurare una AWS Site-to-Site VPN e mandare i backup tramite il data center"
+  ]
+ },
+ "ok": {
+  "why": "{2}: il gateway endpoint aggiunge una rotta con la prefix list di S3 alle route table scelte, così le istanze raggiungono S3 in privato senza internet gateway né NAT, e senza costi aggiuntivi.",
+  "req": [
+   [
+    "Verso S3",
+    "Gateway endpoint"
+   ],
+   [
+    "Rete AWS",
+    "Privato"
+   ],
+   [
+    "Niente costi NAT",
+    "Gratuito"
+   ]
+  ],
+  "schema": "subnet privata: pl-s3 → vpce (gateway)\nistanze → S3 (rete AWS, nessun costo di endpoint)",
+  "example": "Il team crea l'endpoint e lo associa alle route table. I backup notturni vanno in S3 senza NAT.",
+  "note": "I gateway endpoint esistono solo per S3 e DynamoDB."
+ },
+ "an": {
+  "kw": [
+   [
+    "no NAT gateway and no internet gateway",
+    "niente NAT né IGW",
+    "Endpoint"
+   ],
+   [
+    "traffic to stay on the AWS network",
+    "traffico sulla rete AWS",
+    "Privato"
+   ],
+   [
+    "avoid NAT gateway data processing charges",
+    "evitare i costi NAT",
+    "Gratuito"
+   ]
+  ],
+  "attr": [
+   "**Same Region**: gateway endpoint valido."
+  ],
+  "verbs": "\"Write backup files to S3\": accesso privato a S3.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "S3/DynamoDB, gratis"
+   ],
+   [
+    "NAT",
+    "A pagamento"
+   ]
+  ],
+  "steps": [
+   "S3.",
+   "Privato.",
+   "Gratis.",
+   "Gateway endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Rete AWS privata",
+    "Niente costi NAT"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "No: endpoint pubblico",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Costi on prem"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un NAT gateway aggiunge costi orari e di elaborazione.",
+   "1": "{1} Elastic IP e internet gateway mandano il traffico all'endpoint pubblico ed espongono le istanze.",
+   "3": "{3} Una VPN verso il data center aggiunge latenza, costi e uscita on prem."
+  },
+  "deep": {
+   "0": "Costoso. **Il punto da ricordare:** S3 privato → gateway endpoint.",
+   "1": "Espone. **Il punto da ricordare:** privato.",
+   "3": "Giro inutile. **Il punto da ricordare:** endpoint."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint",
+    "Servizi",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Gateway endpoint",
+     "Solo S3 e DynamoDB",
+     "Gratuito, via route table"
+    ],
+    [
+     "Interface endpoint",
+     "Molti servizi AWS e PrivateLink",
+     "Orario + per GB"
+    ],
+    [
+     "NAT gateway",
+     "Qualsiasi destinazione Internet",
+     "Orario + per GB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze private verso S3 senza NAT** → gateway VPC endpoint."
+ ],
+ "tree": "Servizio AWS da subnet private?\n├── S3 / DynamoDB → gateway endpoint (gratis)\n└── Altri → interface endpoint",
+ "traps": [
+  "**NAT** costa.",
+  "**IGW** espone."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "S3 privato → gateway endpoint\nGratuito\nSolo S3 e DynamoDB"
+}

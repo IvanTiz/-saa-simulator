@@ -1,0 +1,158 @@
+{
+ "id": "q-0947",
+ "h": "ad2579b4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "NAT instance per un ambiente di sviluppo",
+ "topics": "Quando conviene rinunciare al NAT gateway",
+ "tr": {
+  "q": "Una piccola VPC di sviluppo ha quattro istanze EC2 in una subnet privata. Scaricano aggiornamenti del sistema operativo da Internet circa una volta a settimana, poche centinaia di MB in tutto. L'ambiente è usato solo dagli sviluppatori, e un disservizio di qualche ora è accettabile. Il team può gestire un'istanza in più. Quale opzione dà alle istanze l'accesso a Internet in uscita nel modo PIÙ conveniente?",
+  "o": [
+   "Una NAT instance su una piccola istanza EC2 in una subnet pubblica",
+   "Un NAT gateway in ogni Availability Zone della VPC",
+   "Una rotta all'internet gateway nella route table della subnet privata",
+   "Un gateway VPC endpoint per i siti di aggiornamento del sistema operativo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un NAT gateway è gestito e HA ma si paga a ora più a GB, il che domina il costo per un carico minimo e raro. Una NAT instance costa solo l'istanza, adatta a un ambiente di sviluppo che accetta disservizi.",
+  "req": [
+   [
+    "Traffico minimo",
+    "Costo orario conta"
+   ],
+   [
+    "Disservizi accettati",
+    "Niente HA"
+   ],
+   [
+    "Team disponibile",
+    "Gestione possibile"
+   ]
+  ],
+  "schema": "subnet privata: 0.0.0.0/0 → NAT instance\n   (t4g.nano in subnet pubblica)\n   source/destination check disattivato\ncosto: solo l'istanza",
+  "example": "Il team usa una t4g.nano come NAT instance. Il costo mensile è di pochi dollari.",
+  "note": "La NAT instance richiede di disattivare il source/destination check."
+ },
+ "an": {
+  "kw": [
+   [
+    "about once a week, a few hundred MB in total",
+    "una volta a settimana, poche centinaia di MB",
+    "Traffico minimo"
+   ],
+   [
+    "an outage of a few hours is acceptable",
+    "disservizio accettabile",
+    "Niente HA"
+   ],
+   [
+    "The team can manage one more instance",
+    "il team può gestire un'istanza",
+    "NAT instance"
+   ]
+  ],
+  "attr": [
+   "**Development**: requisiti bassi."
+  ],
+  "verbs": "\"MOST cost-effectively\": costo minimo.",
+  "impl": [
+   [
+    "NAT gateway",
+    "Gestito, orario + GB"
+   ],
+   [
+    "NAT instance",
+    "Solo l'istanza"
+   ]
+  ],
+  "steps": [
+   "Poco traffico.",
+   "Niente HA.",
+   "Gestibile.",
+   "NAT instance."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: niente IP pubblici",
+     "—"
+    ],
+    "3": [
+     "No: solo S3/DynamoDB",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} NAT gateway in ogni AZ moltiplicano il costo orario.",
+   "2": "{2} Una rotta all'IGW non funziona per istanze senza IP pubblico.",
+   "3": "{3} I gateway endpoint esistono solo per S3 e DynamoDB."
+  },
+  "deep": {
+   "1": "Costoso. **Il punto da ricordare:** dev economico → NAT instance.",
+   "2": "Non funziona. **Il punto da ricordare:** private → NAT.",
+   "3": "Non esiste. **Il punto da ricordare:** endpoint = servizi AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione di uscita",
+    "Costo",
+    "HA"
+   ],
+   "rows": [
+    [
+     "NAT gateway per AZ",
+     "Orario + per GB",
+     "Sì"
+    ],
+    [
+     "NAT gateway regionale",
+     "Orario + per GB",
+     "Sì, automatica"
+    ],
+    [
+     "NAT instance",
+     "Solo l'istanza",
+     "No, da gestire"
+    ],
+    [
+     "Gateway endpoint S3/DynamoDB",
+     "Gratuito",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Uscita minima in sviluppo, disservizi accettati** → NAT instance piccola."
+ ],
+ "tree": "NAT?\n├── Produzione, HA → NAT gateway\n└── Sviluppo, poco traffico → NAT instance",
+ "traps": [
+  "**NAT per AZ** costa.",
+  "**IGW** senza IP pubblici."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
+   "NAT gateway e NAT instance"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html",
+   "NAT instance"
+  ]
+ ],
+ "sum": "Dev con poco traffico → NAT instance\nProduzione → NAT gateway\nSrc/dst check off"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "q-0901",
+ "h": "853a196f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "VPC sharing per ridurre VPC e NAT",
+ "topics": "Una VPC centrale per tanti account",
+ "tr": {
+  "q": "Un'azienda ha 12 account applicativi in AWS Organizations, e ogni account ha la sua VPC con i suoi NAT gateway in tre Availability Zone. Un team di rete centrale vuole gestire una sola VPC per tutte le applicazioni e ridurre i costi, mentre ogni team applicativo continua ad avviare e possedere le proprie risorse nel suo account. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Condividere le subnet di una VPC centrale con gli account tramite AWS RAM",
+   "Fare peering tra ogni VPC applicativa e una VPC centrale e instradare tramite i suoi NAT gateway",
+   "Creare un utente IAM per team nell'account di rete così che distribuiscano nella sua VPC",
+   "Collegare tutte le VPC a un transit gateway e tenere i NAT gateway in ogni account"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con VPC sharing il proprietario condivide le subnet con gli altri account; i partecipanti avviano e possiedono le risorse nelle subnet condivise, mentre il proprietario gestisce VPC, route table e NAT gateway. Servono meno VPC e meno NAT.",
+  "req": [
+   [
+    "Una VPC centrale",
+    "Proprietario"
+   ],
+   [
+    "Risorse negli account dei team",
+    "Partecipanti"
+   ],
+   [
+    "Ridurre i costi",
+    "Meno NAT gateway"
+   ]
+  ],
+  "schema": "Prima: 12 VPC × 3 NAT = 36 NAT\nDopo: 1 VPC centrale × 3 NAT\n   subnet condivise con RAM → 12 account",
+  "example": "I team spostano le istanze nelle subnet condivise. Il numero di NAT gateway passa da 36 a 3.",
+  "note": "Il peering non è transitivo per l'uscita tramite NAT."
+ },
+ "an": {
+  "kw": [
+   [
+    "each account runs its own VPC with its own NAT gateways",
+    "ogni account con VPC e NAT propri",
+    "Costi"
+   ],
+   [
+    "manage one VPC for all applications and reduce costs",
+    "una VPC per tutti e ridurre i costi",
+    "VPC sharing"
+   ],
+   [
+    "keeps launching and owning its own resources in its account",
+    "risorse nel proprio account",
+    "Partecipanti"
+   ]
+  ],
+  "attr": [
+   "**Reduce costs**: meno NAT."
+  ],
+  "verbs": "\"Manage one VPC\": condividere le subnet.",
+  "impl": [
+   [
+    "VPC sharing",
+    "Una VPC, più account"
+   ],
+   [
+    "TGW",
+    "Più VPC collegate"
+   ]
+  ],
+  "steps": [
+   "Una VPC.",
+   "Subnet condivise.",
+   "RAM.",
+   "Meno NAT."
+  ],
+  "matrix": {
+   "cols": [
+    "Una VPC",
+    "Meno NAT"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: peering non transitivo"
+    ],
+    "2": [
+     "Sì",
+     "Sì, ma senza separazione"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il peering non è transitivo per l'uscita Internet tramite un NAT gateway.",
+   "2": "{2} Utenti IAM in un solo account eliminano la separazione tra account.",
+   "3": "{3} Un transit gateway mantiene ogni NAT e aggiunge costi di attachment."
+  },
+  "deep": {
+   "1": "Non funziona. **Il punto da ricordare:** una VPC per tutti → VPC sharing.",
+   "2": "Perde l'isolamento. **Il punto da ricordare:** account separati.",
+   "3": "Più costi. **Il punto da ricordare:** meno VPC."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione di uscita",
+    "Costo",
+    "HA"
+   ],
+   "rows": [
+    [
+     "NAT gateway per AZ",
+     "Orario + per GB",
+     "Sì"
+    ],
+    [
+     "NAT gateway regionale",
+     "Orario + per GB",
+     "Sì, automatica"
+    ],
+    [
+     "NAT instance",
+     "Solo l'istanza",
+     "No, da gestire"
+    ],
+    [
+     "Gateway endpoint S3/DynamoDB",
+     "Gratuito",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una VPC centrale per molti account, meno NAT** → VPC sharing con AWS RAM."
+ ],
+ "tree": "Molti account?\n├── Stessa VPC → VPC sharing\n└── VPC separate → TGW (+ NAT centralizzato)",
+ "traps": [
+  "**Peering** non transitivo.",
+  "**TGW** tiene i NAT."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+   "VPC sharing"
+  ],
+  [
+   "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html",
+   "AWS RAM"
+  ]
+ ],
+ "sum": "Una VPC per tutti → VPC sharing\nMeno NAT\nRAM"
+}

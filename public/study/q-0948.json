@@ -1,0 +1,154 @@
+{
+ "id": "q-0948",
+ "h": "0810af6f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Source/destination check della NAT instance",
+ "topics": "Perché la NAT instance non inoltra",
+ "tr": {
+  "q": "Per ridurre i costi in una VPC di test, un team ha sostituito il NAT gateway con una NAT instance avviata da una AMI Amazon Linux in una subnet pubblica. Il team ha configurato IP forwarding e masquerading sull'istanza e ha puntato la route table privata verso di essa. Le istanze della subnet privata non raggiungono ancora Internet. La NAT instance ha un IP pubblico e il suo security group permette il traffico. Qual è la causa PIÙ probabile?",
+  "o": [
+   "Il source/destination check è ancora attivo sulla NAT instance",
+   "La subnet privata ha bisogno di una propria rotta all'internet gateway",
+   "Una NAT instance deve girare nella stessa subnet delle istanze private",
+   "Le istanze private hanno bisogno di IP pubblici per usare una NAT instance"
+  ]
+ },
+ "ok": {
+  "why": "{0}: per default ogni istanza EC2 verifica di essere origine o destinazione del traffico. Una NAT instance inoltra traffico di altre istanze, quindi il controllo va disattivato, altrimenti il traffico viene scartato.",
+  "req": [
+   [
+    "Inoltro di traffico altrui",
+    "Check disattivato"
+   ],
+   [
+    "Forwarding configurato",
+    "Non basta"
+   ],
+   [
+    "Rotta e SG ok",
+    "Resta il check"
+   ]
+  ],
+  "schema": "privata → NAT instance (src/dst check ON)\n   → traffico scartato ✗\nsrc/dst check OFF → inoltro → IGW → Internet ✓",
+  "example": "Il team disattiva il source/destination check sulla NAT instance. Le istanze private raggiungono Internet.",
+  "note": "La rotta privata punta alla NAT instance, non all'IGW."
+ },
+ "an": {
+  "kw": [
+   [
+    "configured IP forwarding and masquerading",
+    "IP forwarding e masquerading",
+    "Lato OS ok"
+   ],
+   [
+    "still cannot reach the internet",
+    "non raggiungono Internet",
+    "Diagnosi"
+   ],
+   [
+    "its security group allows the traffic",
+    "il SG permette il traffico",
+    "Resta il check"
+   ]
+  ],
+  "attr": [
+   "**NAT instance**: un'istanza che inoltra."
+  ],
+  "verbs": "\"MOST likely cause\": impostazione EC2.",
+  "impl": [
+   [
+    "Src/dst check ON",
+    "Default, scarta l'inoltro"
+   ],
+   [
+    "Src/dst check OFF",
+    "Necessario per NAT"
+   ]
+  ],
+  "steps": [
+   "OS ok.",
+   "Rotte ok.",
+   "Check attivo.",
+   "Disattivalo."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il problema",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Inoltro scartato"
+    ],
+    "1": [
+     "No",
+     "Rotta privata → NAT"
+    ],
+    "2": [
+     "No",
+     "NAT in subnet pubblica"
+    ],
+    "3": [
+     "No",
+     "Non servono IP pubblici"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La route table privata deve puntare alla NAT instance, non all'IGW.",
+   "2": "{2} La NAT instance deve stare in una subnet pubblica.",
+   "3": "{3} Le istanze private non hanno bisogno di IP pubblici."
+  },
+  "deep": {
+   "1": "Sbagliato. **Il punto da ricordare:** NAT instance → src/dst check off.",
+   "2": "Sbagliato. **Il punto da ricordare:** subnet pubblica.",
+   "3": "Sbagliato. **Il punto da ricordare:** private restano private."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione di uscita",
+    "Costo",
+    "HA"
+   ],
+   "rows": [
+    [
+     "NAT gateway per AZ",
+     "Orario + per GB",
+     "Sì"
+    ],
+    [
+     "NAT gateway regionale",
+     "Orario + per GB",
+     "Sì, automatica"
+    ],
+    [
+     "NAT instance",
+     "Solo l'istanza",
+     "No, da gestire"
+    ],
+    [
+     "Gateway endpoint S3/DynamoDB",
+     "Gratuito",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NAT instance che non inoltra** → disattivare il source/destination check."
+ ],
+ "tree": "NAT instance non funziona?\n├── Src/dst check disattivato?\n├── In subnet pubblica con IP pubblico?\n└── Rotta privata → NAT instance?",
+ "traps": [
+  "**Rotta privata all'IGW**.",
+  "**IP pubblici** non servono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html",
+   "NAT instance"
+  ]
+ ],
+ "sum": "NAT instance → src/dst check off\nSubnet pubblica\nRotta privata → NAT"
+}

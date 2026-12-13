@@ -1,0 +1,157 @@
+{
+ "id": "q-0096",
+ "h": "6d416235",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Subnet in più AZ nella stessa VPC",
+ "topics": "La VPC è regionale, la subnet è in una AZ",
+ "tr": {
+  "q": "Un'azienda sposta un'applicazione per i clienti dal suo data center ad AWS e costruisce il livello web in una nuova VPC. Il business chiede che il livello web continui a funzionare se un'intera Availability Zone si guasta, e il team di rete sta disegnando la VPC. Cosa deve includere il solutions architect nel design?",
+  "o": [
+   "Subnet in due o più AZ, con istanze in ognuna",
+   "Una seconda VPC in un'altra AZ, in peering con la prima",
+   "Una sola subnet che copre due Availability Zone",
+   "Una VPC per AZ, collegate tramite AWS Transit Gateway"
+  ]
+ },
+ "ok": {
+  "why": "{0}: una VPC è regionale e copre tutte le AZ, mentre ogni subnet vive in una sola AZ. L'alta disponibilità viene da subnet e istanze in più AZ della stessa VPC.",
+  "req": [
+   [
+    "Guasto di una AZ",
+    "Più AZ"
+   ],
+   [
+    "Una VPC",
+    "Regionale"
+   ],
+   [
+    "Subnet",
+    "Una per AZ"
+   ]
+  ],
+  "schema": "VPC (regionale)\n  subnet web AZ-a ── istanze\n  subnet web AZ-b ── istanze\n  ALB sulle due subnet",
+  "example": "Il team crea una subnet per AZ e un ALB su entrambe. Un guasto in AZ-a non ferma il sito.",
+  "note": "Una subnet non può coprire più AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "keep running if an entire Availability Zone fails",
+    "funzionare se una AZ cade",
+    "Più AZ"
+   ],
+   [
+    "new VPC",
+    "nuova VPC",
+    "Regionale"
+   ],
+   [
+    "drawing the VPC design",
+    "disegna la VPC",
+    "Subnet per AZ"
+   ]
+  ],
+  "attr": [
+   "**Entire AZ**: ridondanza tra AZ."
+  ],
+  "verbs": "\"What should be included\": subnet per AZ.",
+  "impl": [
+   [
+    "VPC",
+    "Tutte le AZ"
+   ],
+   [
+    "Subnet",
+    "Una AZ"
+   ]
+  ],
+  "steps": [
+   "VPC regionale.",
+   "Subnet per AZ.",
+   "Istanze in ognuna.",
+   "HA."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Subnet per AZ"
+    ],
+    "1": [
+     "No",
+     "VPC già multi-AZ"
+    ],
+    "2": [
+     "No",
+     "Una subnet = una AZ"
+    ],
+    "3": [
+     "No",
+     "Complessità inutile"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una VPC non è legata a una AZ: non serve una seconda VPC.",
+   "2": "{2} Una subnet non può coprire più AZ.",
+   "3": "{3} Una VPC per AZ aggiunge complessità inutile."
+  },
+  "deep": {
+   "1": "Concetto sbagliato. **Il punto da ricordare:** VPC = regione.",
+   "2": "Impossibile. **Il punto da ricordare:** subnet = AZ.",
+   "3": "Eccessivo. **Il punto da ricordare:** una VPC basta."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto VPC",
+    "Regola"
+   ],
+   "rows": [
+    [
+     "VPC",
+     "Regionale, su tutte le AZ"
+    ],
+    [
+     "Subnet",
+     "Una sola AZ"
+    ],
+    [
+     "IP riservati",
+     "5 per subnet"
+    ],
+    [
+     "CIDR secondario",
+     "Aggiunge indirizzi senza toccare le risorse"
+    ],
+    [
+     "VPC sharing (RAM)",
+     "Subnet condivise con altri account"
+    ],
+    [
+     "VPC Block Public Access",
+     "Blocca IGW in modo autorevole"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HA in una VPC** → subnet e istanze in più AZ."
+ ],
+ "tree": "Ambito?\n├── VPC → regione\n└── Subnet → una AZ",
+ "traps": [
+  "**Subnet** non attraversano AZ.",
+  "**VPC** non è per AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html",
+   "Subnet"
+  ]
+ ],
+ "sum": "VPC = regione\nSubnet = AZ\nHA = subnet in più AZ"
+}

@@ -1,0 +1,161 @@
+{
+ "id": "q-0420",
+ "h": "1ea2b568",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "NAT gateway regionale",
+ "topics": "Uscita IPv4 multi-AZ senza subnet pubbliche",
+ "tr": {
+  "q": "Un'azienda crea molte nuove VPC per carichi in subnet private su tre Availability Zone. Ogni carico ha bisogno di accesso IPv4 in uscita verso Internet. Nelle VPC più vecchie il team doveva creare un NAT gateway e una subnet pubblica in ogni AZ e tenere allineate le route table, il che ha causato disservizi quando si aggiungeva una AZ. L'azienda vuole un accesso in uscita altamente disponibile con il minimo di configurazione e senza subnet pubbliche. Cosa va usato?",
+  "o": [
+   "Un NAT gateway zonale in una subnet pubblica, condiviso da tutte le AZ",
+   "Un NAT gateway regionale per ogni VPC",
+   "Un egress-only internet gateway per ogni VPC",
+   "NAT instance in un Auto Scaling group in ogni AZ"
+  ]
+ },
+ "ok": {
+  "why": "{1} si estende in automatico alle AZ in cui girano i carichi, offrendo alta disponibilità automatica, e non ha bisogno di una subnet pubblica.",
+  "req": [
+   [
+    "Uscita IPv4",
+    "NAT"
+   ],
+   [
+    "Tre AZ, HA",
+    "Regionale"
+   ],
+   [
+    "Niente subnet pubbliche",
+    "NAT regionale"
+   ],
+   [
+    "Minima configurazione",
+    "Un NAT per VPC"
+   ]
+  ],
+  "schema": "VPC: subnet private in AZ-a, AZ-b, AZ-c\n  0.0.0.0/0 → NAT gateway regionale\n  il NAT si estende alle AZ in uso\n  nessuna subnet pubblica",
+  "example": "Il team aggiunge una quarta AZ e il NAT regionale la copre da solo, senza nuove route table.",
+  "note": "I NAT gateway regionali sono disponibili dal 21 novembre 2025."
+ },
+ "an": {
+  "kw": [
+   [
+    "highly available outbound access with the least setup and no public subnets",
+    "uscita HA, minima configurazione, niente subnet pubbliche",
+    "NAT regionale"
+   ],
+   [
+    "outbound IPv4 internet access",
+    "uscita IPv4",
+    "NAT"
+   ],
+   [
+    "caused outages when an AZ was added",
+    "disservizi aggiungendo una AZ",
+    "Espansione automatica"
+   ]
+  ],
+  "attr": [
+   "**No public subnets**: esclude il NAT zonale."
+  ],
+  "verbs": "\"Highly available ... least setup\": NAT regionale.",
+  "impl": [
+   [
+    "NAT zonale",
+    "Uno per AZ, subnet pubblica"
+   ],
+   [
+    "NAT regionale",
+    "Uno per VPC, si espande"
+   ]
+  ],
+  "steps": [
+   "IPv4.",
+   "HA.",
+   "Niente subnet pubbliche.",
+   "NAT regionale."
+  ],
+  "matrix": {
+   "cols": [
+    "HA automatica",
+    "Senza subnet pubbliche"
+   ],
+   "rows": {
+    "0": [
+     "No: una AZ",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: solo IPv6",
+     "Sì"
+    ],
+    "3": [
+     "Da gestire",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un NAT gateway zonale lavora in una sola AZ ed è un singolo punto di guasto.",
+   "2": "{2} L'egress-only internet gateway funziona solo per IPv6.",
+   "3": "{3} Le NAT instance vanno aggiornate, scalate e monitorate."
+  },
+  "deep": {
+   "0": "SPOF. **Il punto da ricordare:** HA senza subnet pubbliche → NAT regionale.",
+   "2": "IPv6. **Il punto da ricordare:** IPv4 → NAT.",
+   "3": "Onere. **Il punto da ricordare:** gestito."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Uscita IPv4 HA senza subnet pubbliche e con minima configurazione** → NAT gateway regionale."
+ ],
+ "tree": "NAT?\n├── Regionale → una per VPC, multi-AZ automatico\n└── Zonale → una per AZ, in subnet pubblica",
+ "traps": [
+  "**Zonale condiviso** = SPOF.",
+  "**Egress-only** = IPv6."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/WhatsNew.html",
+   "Novità di Amazon VPC"
+  ]
+ ],
+ "sum": "NAT regionale = multi-AZ automatico\nNiente subnet pubbliche\nDal 21/11/2025"
+}

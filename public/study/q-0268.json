@@ -1,0 +1,161 @@
+{
+ "id": "q-0268",
+ "h": "c39f086f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CIDR IPv4 secondario",
+ "topics": "Più indirizzi senza toccare le risorse esistenti",
+ "tr": {
+  "q": "Una VPC è stata creata anni fa con un CIDR /24 per una piccola applicazione, che da allora è cresciuta, e la VPC sta finendo gli indirizzi IPv4 privati. L'azienda vuole più indirizzi per nuove subnet con la MINORE interruzione per le risorse già in esecuzione. Cosa va fatto?",
+  "o": [
+   "Ridimensionare il CIDR primario della VPC a /16",
+   "Creare una nuova VPC e migrare ogni istanza",
+   "Attivare IPv6 e togliere il CIDR IPv4 dalla VPC",
+   "Associare un CIDR IPv4 secondario e aggiungere subnet"
+  ]
+ },
+ "ok": {
+  "why": "{3}: si possono associare CIDR IPv4 aggiuntivi a una VPC esistente e creare nuove subnet, senza toccare le risorse in esecuzione.",
+  "req": [
+   [
+    "Indirizzi finiti",
+    "Più CIDR"
+   ],
+   [
+    "Nuove subnet",
+    "Nel CIDR secondario"
+   ],
+   [
+    "Minima interruzione",
+    "Niente migrazione"
+   ]
+  ],
+  "schema": "VPC\n  CIDR primario 10.0.0.0/24 (pieno)\n  + CIDR secondario 10.1.0.0/20\n  → nuove subnet in 10.1.x.x",
+  "example": "Il team associa un secondo CIDR e crea nuove subnet. Le istanze esistenti non si accorgono di nulla.",
+  "note": "Il CIDR primario non si cambia né si toglie."
+ },
+ "an": {
+  "kw": [
+   [
+    "running out of private IPv4 addresses",
+    "finendo gli IPv4",
+    "Più indirizzi"
+   ],
+   [
+    "more addresses for new subnets",
+    "indirizzi per nuove subnet",
+    "CIDR secondario"
+   ],
+   [
+    "LEAST disruption",
+    "MINORE interruzione",
+    "Nessuna migrazione"
+   ]
+  ],
+  "attr": [
+   "**Already running**: niente da toccare."
+  ],
+  "verbs": "\"Wants more addresses\": estendere la VPC.",
+  "impl": [
+   [
+    "CIDR primario",
+    "Fisso"
+   ],
+   [
+    "CIDR secondario",
+    "Aggiungibile"
+   ]
+  ],
+  "steps": [
+   "Pieno.",
+   "Aggiungi CIDR.",
+   "Nuove subnet.",
+   "Nessuna interruzione."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Senza interruzione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: serve IPv4",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il CIDR primario non si può ridimensionare.",
+   "1": "{1} Una nuova VPC con migrazione causa molta interruzione.",
+   "2": "{2} Una VPC deve mantenere un CIDR IPv4."
+  },
+  "deep": {
+   "0": "Non ammesso. **Il punto da ricordare:** più IP → CIDR secondario.",
+   "1": "Troppo invasivo. **Il punto da ricordare:** minima interruzione.",
+   "2": "Non ammesso. **Il punto da ricordare:** IPv4 obbligatorio."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto VPC",
+    "Regola"
+   ],
+   "rows": [
+    [
+     "VPC",
+     "Regionale, su tutte le AZ"
+    ],
+    [
+     "Subnet",
+     "Una sola AZ"
+    ],
+    [
+     "IP riservati",
+     "5 per subnet"
+    ],
+    [
+     "CIDR secondario",
+     "Aggiunge indirizzi senza toccare le risorse"
+    ],
+    [
+     "VPC sharing (RAM)",
+     "Subnet condivise con altri account"
+    ],
+    [
+     "VPC Block Public Access",
+     "Blocca IGW in modo autorevole"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**VPC senza indirizzi** → associa un CIDR IPv4 secondario e crea nuove subnet."
+ ],
+ "tree": "VPC piena?\n├── Più IPv4 → CIDR secondario\n└── Molti indirizzi → anche IPv6 dual-stack",
+ "traps": [
+  "**Primario** non si ridimensiona.",
+  "**IPv4** obbligatorio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html",
+   "CIDR delle VPC"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/add-ipv4-cidr.html",
+   "Aggiungere un CIDR IPv4"
+  ]
+ ],
+ "sum": "VPC piena → CIDR secondario\nNuove subnet\nPrimario fisso"
+}

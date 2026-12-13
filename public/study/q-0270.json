@@ -1,0 +1,161 @@
+{
+ "id": "q-0270",
+ "h": "61c7686d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "NAT gateway pubblico in una subnet pubblica",
+ "topics": "Perché le istanze private non escono",
+ "tr": {
+  "q": "Un nuovo ingegnere ha costruito una VPC per un ambiente di test. Le istanze in una subnet privata non riescono a raggiungere Internet per scaricare aggiornamenti. La loro route table manda 0.0.0.0/0 a un NAT gateway pubblico, ma quel NAT gateway è stato creato in una subnet privata la cui route table non ha rotte verso l'internet gateway. Cosa risolve?",
+  "o": [
+   "Aggiungere un Elastic IP a ogni istanza privata",
+   "Permettere 0.0.0.0/0 nel security group del NAT gateway",
+   "Creare il NAT gateway in una subnet pubblica",
+   "Cambiare il NAT gateway in un NAT gateway privato"
+  ]
+ },
+ "ok": {
+  "why": "{2}: un NAT gateway pubblico (zonale) va creato in una subnet pubblica con rotta all'internet gateway e ha un Elastic IP; le subnet private instradano 0.0.0.0/0 verso di esso.",
+  "req": [
+   [
+    "NAT pubblico",
+    "Subnet pubblica"
+   ],
+   [
+    "Rotta all'IGW",
+    "Uscita"
+   ],
+   [
+    "Subnet private",
+    "Rotta al NAT"
+   ]
+  ],
+  "schema": "subnet privata: 0.0.0.0/0 → NAT\nNAT (subnet pubblica): 0.0.0.0/0 → IGW\n→ Internet",
+  "example": "Il team ricrea il NAT gateway nella subnet pubblica e aggiorna la rotta. Gli aggiornamenti si scaricano.",
+  "note": "Un NAT gateway regionale (dal 21/11/2025) non richiede una subnet pubblica."
+ },
+ "an": {
+  "kw": [
+   [
+    "created in a private subnet whose route table has no route to the internet gateway",
+    "NAT in una subnet privata senza IGW",
+    "Errore"
+   ],
+   [
+    "cannot reach the internet",
+    "non raggiungono Internet",
+    "Uscita"
+   ],
+   [
+    "public NAT gateway",
+    "NAT gateway pubblico",
+    "Subnet pubblica"
+   ]
+  ],
+  "attr": [
+   "**Public NAT in private subnet**: l'errore."
+  ],
+  "verbs": "\"What fixes this\": posizione del NAT.",
+  "impl": [
+   [
+    "NAT pubblico",
+    "In subnet pubblica"
+   ],
+   [
+    "NAT privato",
+    "Verso altre reti private"
+   ]
+  ],
+  "steps": [
+   "NAT nel posto sbagliato.",
+   "Subnet pubblica.",
+   "Rotta all'IGW.",
+   "Funziona."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Espone le istanze"
+    ],
+    "1": [
+     "No",
+     "Niente SG sul NAT"
+    ],
+    "2": [
+     "Sì",
+     "Percorso all'IGW"
+    ],
+    "3": [
+     "No",
+     "Niente Internet"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Elastic IP sulle istanze le renderebbe pubbliche e non sistemano il NAT.",
+   "1": "{1} I NAT gateway non hanno security group.",
+   "3": "{3} Un NAT gateway privato non raggiunge Internet."
+  },
+  "deep": {
+   "0": "Espone. **Il punto da ricordare:** NAT pubblico in subnet pubblica.",
+   "1": "Non esiste. **Il punto da ricordare:** NAT senza SG.",
+   "3": "Peggiora. **Il punto da ricordare:** privato = reti private."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NAT gateway pubblico (zonale)** → va in una subnet pubblica con rotta all'IGW."
+ ],
+ "tree": "Istanze private senza Internet?\n├── NAT in subnet pubblica?\n├── Rotta privata → NAT?\n└── Rotta pubblica → IGW?",
+ "traps": [
+  "**NAT** non ha SG.",
+  "**NAT privato** non esce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+   "NAT gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html",
+   "Basi del NAT gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ]
+ ],
+ "sum": "NAT pubblico → subnet pubblica\nRotta all'IGW\nNiente SG sul NAT"
+}

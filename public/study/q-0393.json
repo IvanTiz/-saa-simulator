@@ -1,0 +1,157 @@
+{
+ "id": "q-0393",
+ "h": "4414a54e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda in VPC verso Internet tramite NAT",
+ "topics": "Perché le chiamate all'API esterna vanno in timeout",
+ "tr": {
+  "q": "Un'azienda collega una funzione AWS Lambda alla sua VPC così che possa interrogare un database Amazon RDS in subnet private. La funzione deve anche chiamare un'API di pagamento di terze parti su Internet. Dopo il cambio, ogni chiamata all'API va in timeout. La funzione usa le subnet private; la VPC ha anche subnet pubbliche e un internet gateway. Cosa deve fare un solutions architect?",
+  "o": [
+   "Collegare la funzione alle subnet pubbliche della VPC",
+   "Instradare le subnet private tramite un NAT gateway in una subnet pubblica",
+   "Creare un interface VPC endpoint per l'API del fornitore di pagamenti",
+   "Aggiungere una rotta 0.0.0.0/0 all'internet gateway nelle subnet private"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una funzione Lambda collegata a una VPC raggiunge Internet solo tramite la VPC, quindi le sue subnet private hanno bisogno di una rotta verso un NAT gateway in una subnet pubblica, che usa l'internet gateway.",
+  "req": [
+   [
+    "RDS privato",
+    "Subnet private"
+   ],
+   [
+    "API su Internet",
+    "NAT"
+   ],
+   [
+    "Timeout",
+    "Manca l'uscita"
+   ]
+  ],
+  "schema": "Lambda (subnet private) → RDS ✓\nLambda → 0.0.0.0/0 → NAT (subnet pubblica) → IGW → API",
+  "example": "Il team aggiunge il NAT gateway e la rotta. La funzione legge RDS e chiama l'API di pagamento.",
+  "note": "Una Lambda in una subnet pubblica non ha comunque accesso a Internet."
+ },
+ "an": {
+  "kw": [
+   [
+    "connects an AWS Lambda function to its VPC",
+    "Lambda collegata alla VPC",
+    "Uscita via VPC"
+   ],
+   [
+    "call a third-party payment API on the internet",
+    "API esterna su Internet",
+    "NAT"
+   ],
+   [
+    "every API call times out",
+    "ogni chiamata va in timeout",
+    "Manca l'uscita"
+   ]
+  ],
+  "attr": [
+   "**Times out**: nessun percorso verso Internet."
+  ],
+  "verbs": "\"What should be done\": uscita dalla VPC.",
+  "impl": [
+   [
+    "Lambda fuori VPC",
+    "Internet sì, RDS privato no"
+   ],
+   [
+    "Lambda in VPC",
+    "Internet solo con NAT"
+   ]
+  ],
+  "steps": [
+   "Lambda in VPC.",
+   "Subnet private.",
+   "NAT.",
+   "Rotta."
+  ],
+  "matrix": {
+   "cols": [
+    "Internet",
+    "RDS privato"
+   ],
+   "rows": {
+    "0": [
+     "No: niente IP pubblico",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: solo servizi AWS/PrivateLink",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Collegare la funzione a una subnet pubblica non le dà accesso a Internet.",
+   "2": "{2} Gli interface endpoint raggiungono servizi AWS e PrivateLink, non un'API Internet qualsiasi.",
+   "3": "{3} Una rotta all'IGW rende pubbliche le subnet, ma la funzione resta senza Internet."
+  },
+  "deep": {
+   "0": "Niente IP pubblico. **Il punto da ricordare:** Lambda in VPC → NAT.",
+   "2": "Non per API qualsiasi. **Il punto da ricordare:** Internet → NAT.",
+   "3": "Non funziona. **Il punto da ricordare:** NAT."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda in VPC che deve uscire su Internet** → subnet private con rotta a un NAT gateway."
+ ],
+ "tree": "Lambda in VPC?\n├── Servizi AWS → VPC endpoint\n└── Internet → NAT gateway",
+ "traps": [
+  "**Subnet pubblica** non basta a Lambda.",
+  "**Endpoint** non per API esterne."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html",
+   "Lambda in VPC verso Internet"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ]
+ ],
+ "sum": "Lambda in VPC → NAT per Internet\nSubnet pubblica non basta\nEndpoint = servizi AWS"
+}

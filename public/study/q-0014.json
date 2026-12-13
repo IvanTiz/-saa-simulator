@@ -1,0 +1,157 @@
+{
+ "id": "q-0014",
+ "h": "7a8ef05e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Un NAT gateway per AZ",
+ "topics": "Uscita verso Internet che sopravvive a una AZ",
+ "tr": {
+  "q": "Un'azienda esegue istanze EC2 IPv4 in subnet private in due Availability Zone. Ogni notte le istanze devono scaricare patch del sistema operativo da Internet. Le istanze non devono essere raggiungibili da Internet, e il design delle patch deve continuare a funzionare se una AZ si guasta. Quale design altamente disponibile deve realizzare un solutions architect?",
+  "o": [
+   "Un NAT gateway per AZ, usato dalle subnet della sua AZ",
+   "Un NAT gateway in una sola subnet pubblica, condiviso da entrambe le AZ",
+   "Una rotta dalle subnet private all'internet gateway",
+   "Un egress-only internet gateway collegato alla VPC"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un NAT gateway è ridondante solo nella sua AZ, quindi l'alta disponibilità richiede un NAT per AZ, con ogni subnet privata instradata al NAT della propria AZ.",
+  "req": [
+   [
+    "Uscita verso Internet",
+    "NAT"
+   ],
+   [
+    "Non raggiungibili",
+    "Subnet private"
+   ],
+   [
+    "Guasto di una AZ",
+    "Un NAT per AZ"
+   ]
+  ],
+  "schema": "AZ-a: subnet privata → NAT-a (subnet pubblica a)\nAZ-b: subnet privata → NAT-b (subnet pubblica b)\nAZ-a cade → AZ-b continua",
+  "example": "Il team crea due NAT gateway e due route table. Un guasto in AZ-a non ferma le patch in AZ-b.",
+  "note": "Dal 21/11/2025 un NAT gateway regionale dà anch'esso disponibilità multi-AZ senza subnet pubbliche."
+ },
+ "an": {
+  "kw": [
+   [
+    "download operating system patches from the internet",
+    "scaricare patch da Internet",
+    "NAT"
+   ],
+   [
+    "must not be reachable from the internet",
+    "non raggiungibili da Internet",
+    "Subnet private"
+   ],
+   [
+    "keep working if one Availability Zone fails",
+    "funzionare se una AZ cade",
+    "Un NAT per AZ"
+   ]
+  ],
+  "attr": [
+   "**Two AZs**: un NAT zonale non basta."
+  ],
+  "verbs": "\"Highly available design\": niente dipendenze tra AZ.",
+  "impl": [
+   [
+    "NAT zonale",
+    "Ridondante nella sua AZ"
+   ],
+   [
+    "NAT regionale",
+    "Si estende alle AZ in uso"
+   ]
+  ],
+  "steps": [
+   "Uscita.",
+   "Private.",
+   "HA.",
+   "Un NAT per AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo uscita",
+    "Sopravvive alla AZ"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: subnet pubblica",
+     "—"
+    ],
+    "3": [
+     "Solo IPv6",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un NAT gateway zonale condiviso dipende da una sola AZ.",
+   "2": "{2} Una rotta all'internet gateway rende pubblica la subnet.",
+   "3": "{3} L'egress-only internet gateway è solo per IPv6."
+  },
+  "deep": {
+   "1": "SPOF. **Il punto da ricordare:** NAT zonale → uno per AZ.",
+   "2": "Espone. **Il punto da ricordare:** privato → NAT.",
+   "3": "IPv6. **Il punto da ricordare:** IPv4 → NAT."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Uscita IPv4 HA da subnet private** → un NAT gateway per AZ (o un NAT gateway regionale)."
+ ],
+ "tree": "Uscita da subnet private?\n├── IPv4 → NAT (per AZ o regionale)\n└── IPv6 → egress-only IGW",
+ "traps": [
+  "**NAT condiviso** = SPOF.",
+  "**Egress-only** solo IPv6."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+   "NAT gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ]
+ ],
+ "sum": "NAT zonale → uno per AZ\nNAT regionale → multi-AZ\nIPv6 → egress-only"
+}

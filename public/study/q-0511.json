@@ -1,0 +1,161 @@
+{
+ "id": "q-0511",
+ "h": "b8e10e9c",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Amazon VPC Lattice",
+ "topics": "Servizi tra VPC con CIDR sovrapposti",
+ "tr": {
+  "q": "Un'azienda ha microservizi in 15 VPC di più account AWS. Alcune VPC usano CIDR sovrapposti. L'azienda vuole che i servizi si scoprano e si chiamino via HTTP, e vuole evitare di gestire VPC peering, route table del transit gateway o load balancer aggiuntivi tra le VPC. Quale servizio AWS deve consigliare un solutions architect?",
+  "o": [
+   "Amazon VPC Lattice con una service network",
+   "Connessioni VPC peering tra ogni VPC",
+   "AWS Transit Gateway con una sola route table",
+   "AWS Site-to-Site VPN tra ogni coppia di VPC"
+  ]
+ },
+ "ok": {
+  "why": "{0} collega servizi tra più VPC e account tramite una service network e supporta CIDR sovrapposti.",
+  "req": [
+   [
+    "15 VPC, più account",
+    "Service network"
+   ],
+   [
+    "CIDR sovrapposti",
+    "Lattice"
+   ],
+   [
+    "Niente peering né TGW",
+    "Livello applicativo"
+   ],
+   [
+    "HTTP",
+    "Servizi"
+   ]
+  ],
+  "schema": "service network\n  ├─ VPC A (10.0.0.0/16)\n  ├─ VPC B (10.0.0.0/16, sovrapposto)\n  └─ servizi registrati → chiamate HTTP per nome",
+  "example": "I team registrano i servizi nella service network. Due VPC con lo stesso CIDR si chiamano senza problemi.",
+  "note": "Il peering non funziona con CIDR sovrapposti."
+ },
+ "an": {
+  "kw": [
+   [
+    "Some of the VPCs use overlapping CIDR ranges",
+    "CIDR sovrapposti",
+    "Lattice"
+   ],
+   [
+    "discover and call each other over HTTP",
+    "scoprirsi e chiamarsi via HTTP",
+    "Service network"
+   ],
+   [
+    "avoid managing VPC peering connections, transit gateway route tables or extra load balancers",
+    "niente peering, TGW o load balancer",
+    "Lattice"
+   ]
+  ],
+  "attr": [
+   "**Overlapping**: esclude il routing di rete."
+  ],
+  "verbs": "\"Discover and call each other\": rete di servizi.",
+  "impl": [
+   [
+    "VPC Lattice",
+    "Livello applicativo"
+   ],
+   [
+    "Peering / TGW",
+    "Livello di rete"
+   ]
+  ],
+  "steps": [
+   "Più VPC.",
+   "CIDR sovrapposti.",
+   "HTTP.",
+   "VPC Lattice."
+  ],
+  "matrix": {
+   "cols": [
+    "CIDR sovrapposti",
+    "Senza gestire rotte"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Non si crea peering tra VPC con CIDR sovrapposti, e le rotte vanno gestite.",
+   "2": "{2} Un transit gateway richiede rotte tra VPC senza sovrapposizioni.",
+   "3": "{3} La Site-to-Site VPN serve per reti remote e richiede rotte non sovrapposte."
+  },
+  "deep": {
+   "1": "Impossibile. **Il punto da ricordare:** CIDR sovrapposti → Lattice.",
+   "2": "Rotte. **Il punto da ricordare:** livello applicativo.",
+   "3": "Fuori tema. **Il punto da ricordare:** servizi tra VPC."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Reachability Analyzer",
+     "Un percorso: cosa lo blocca"
+    ],
+    [
+     "Network Access Analyzer",
+     "Accessi non voluti in generale"
+    ],
+    [
+     "IPAM",
+     "Pianificare e allocare CIDR"
+    ],
+    [
+     "VPC Lattice",
+     "Servizi tra VPC e account, anche CIDR sovrapposti"
+    ],
+    [
+     "Flow Logs",
+     "Traffico avvenuto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizi HTTP tra molte VPC e account, anche con CIDR sovrapposti** → VPC Lattice."
+ ],
+ "tree": "Collegare VPC?\n├── Rete completa → TGW / peering\n└── Servizio a servizio → VPC Lattice / PrivateLink",
+ "traps": [
+  "**Peering** non con CIDR sovrapposti.",
+  "**TGW** = rotte."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc-lattice/latest/ug/what-is-vpc-lattice.html",
+   "Amazon VPC Lattice"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+   "Basi del VPC peering"
+  ]
+ ],
+ "sum": "Servizi tra VPC → Lattice\nCIDR sovrapposti ok\nNiente rotte"
+}

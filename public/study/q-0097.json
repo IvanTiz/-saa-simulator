@@ -1,0 +1,153 @@
+{
+ "id": "q-0097",
+ "h": "3f41c27e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Rotta verso l'internet gateway",
+ "topics": "Perché un'istanza con IP pubblico non è raggiungibile",
+ "tr": {
+  "q": "Uno sviluppatore ha avviato un'istanza EC2 con un IPv4 pubblico in una subnet appena creata. L'istanza non è raggiungibile da Internet, anche se security group e network ACL permettono HTTPS, e un internet gateway è collegato alla VPC. L'applicazione funziona correttamente. Qual è la causa PIÙ probabile?",
+  "o": [
+   "La route table della subnet non ha una rotta 0.0.0.0/0 verso l'internet gateway",
+   "L'istanza ha bisogno di un Elastic IP invece di un IPv4 pubblico",
+   "La VPC ha bisogno di un NAT gateway per il traffico in ingresso",
+   "Il security group deve permettere anche le porte effimere in ingresso"
+  ]
+ },
+ "ok": {
+  "why": "{0}: una subnet è pubblica solo se la sua route table manda il traffico Internet a un internet gateway. Le nuove subnet usano la main route table, che per default ha solo la rotta locale.",
+  "req": [
+   [
+    "IP pubblico presente",
+    "Non è l'indirizzo"
+   ],
+   [
+    "IGW collegato",
+    "Manca la rotta"
+   ],
+   [
+    "SG e NACL ok",
+    "Il problema è il routing"
+   ]
+  ],
+  "schema": "route table della subnet\n  10.0.0.0/16 → local\n  0.0.0.0/0 → igw-123  ← mancava\n→ subnet pubblica",
+  "example": "Il team aggiunge la rotta 0.0.0.0/0 all'IGW nella route table della subnet. L'istanza diventa raggiungibile.",
+  "note": "I security group sono stateful: le risposte sono permesse in automatico."
+ },
+ "an": {
+  "kw": [
+   [
+    "newly created subnet",
+    "subnet appena creata",
+    "Main route table"
+   ],
+   [
+    "an internet gateway is attached to the VPC",
+    "IGW collegato",
+    "Manca la rotta"
+   ],
+   [
+    "MOST likely cause",
+    "causa più probabile",
+    "Routing"
+   ]
+  ],
+  "attr": [
+   "**Newly created**: usa la main route table."
+  ],
+  "verbs": "\"MOST likely cause\": diagnosi.",
+  "impl": [
+   [
+    "IGW collegato",
+    "Necessario"
+   ],
+   [
+    "Rotta 0.0.0.0/0",
+    "Anche necessaria"
+   ]
+  ],
+  "steps": [
+   "IP ok.",
+   "SG/NACL ok.",
+   "Manca la rotta.",
+   "Aggiungi 0.0.0.0/0 → IGW."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il problema",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Manca la rotta"
+    ],
+    "1": [
+     "No",
+     "Un IP pubblico basta"
+    ],
+    "2": [
+     "No",
+     "NAT è solo in uscita"
+    ],
+    "3": [
+     "No",
+     "SG stateful"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un IPv4 pubblico automatico basta per la raggiungibilità.",
+   "2": "{2} Un NAT gateway gestisce solo traffico in uscita.",
+   "3": "{3} I security group sono stateful: non servono regole per le porte effimere."
+  },
+  "deep": {
+   "1": "Non serve. **Il punto da ricordare:** pubblica = rotta all'IGW.",
+   "2": "Direzione sbagliata. **Il punto da ricordare:** NAT = uscita.",
+   "3": "Stateful. **Il punto da ricordare:** NACL = stateless."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Subnet pubblica** → rotta 0.0.0.0/0 verso l'internet gateway nella sua route table."
+ ],
+ "tree": "Istanza pubblica non raggiungibile?\n├── IGW collegato?\n├── Rotta 0.0.0.0/0 → IGW?\n└── IP pubblico, SG, NACL?",
+ "traps": [
+  "**IGW collegato** non basta.",
+  "**SG** è stateful."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html",
+   "Internet gateway"
+  ]
+ ],
+ "sum": "Pubblica = rotta all'IGW\nNuova subnet → main route table\nSG stateful"
+}

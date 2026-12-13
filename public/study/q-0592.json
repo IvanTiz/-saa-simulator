@@ -1,0 +1,163 @@
+{
+ "id": "q-0592",
+ "h": "c7ab0757",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "NAT gateway in subnet pubbliche di ogni AZ",
+ "topics": "Uscita gestita che sopravvive a una AZ",
+ "tr": {
+  "q": "Un'azienda esegue server applicativi in subnet private di una VPC su due Availability Zone. I server devono scaricare patch del sistema operativo da Internet. Nessuna connessione da Internet deve raggiungerli. Il team vuole una soluzione gestita che continui a funzionare se una AZ si guasta. Quale combinazione di passi deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Aggiungere in ogni route table privata una rotta 0.0.0.0/0 al NAT gateway della sua zona",
+   "Assegnare Elastic IP ai server e instradare tramite l'internet gateway",
+   "Creare un gateway VPC endpoint così che i server raggiungano Internet in privato",
+   "Creare un NAT gateway in ogni subnet privata accanto ai server applicativi",
+   "Creare un NAT gateway in una subnet pubblica di ogni Availability Zone"
+  ]
+ },
+ "ok": {
+  "why": "{4}: un NAT gateway deve stare in una subnet pubblica con rotta all'internet gateway, e uno per AZ evita il singolo punto di guasto. {0}: ogni subnet privata manda 0.0.0.0/0 al NAT della propria zona.",
+  "req": [
+   [
+    "Uscita gestita",
+    "NAT gateway"
+   ],
+   [
+    "Guasto di una AZ",
+    "Uno per AZ"
+   ],
+   [
+    "Niente ingressi",
+    "Subnet private"
+   ]
+  ],
+  "schema": "AZ-a: privata → NAT-a (pubblica a) → IGW\nAZ-b: privata → NAT-b (pubblica b) → IGW",
+  "example": "Il team crea due NAT in subnet pubbliche e una route table privata per AZ. Il guasto di una AZ non ferma le patch dell'altra.",
+  "note": "I gateway endpoint raggiungono solo S3 e DynamoDB."
+ },
+ "an": {
+  "kw": [
+   [
+    "download operating system patches from the internet",
+    "scaricare patch da Internet",
+    "NAT"
+   ],
+   [
+    "No connection from the internet may reach the servers",
+    "nessuna connessione da Internet",
+    "Privato"
+   ],
+   [
+    "keeps working if one Availability Zone fails",
+    "funziona se una AZ cade",
+    "Uno per AZ"
+   ]
+  ],
+  "attr": [
+   "**Managed**: NAT gateway, non instance."
+  ],
+  "verbs": "\"Which combination\": posizione + rotte.",
+  "impl": [
+   [
+    "NAT in subnet pubblica",
+    "Percorso all'IGW"
+   ],
+   [
+    "Rotta per zona",
+    "Niente dipendenze tra AZ"
+   ]
+  ],
+  "steps": [
+   "NAT per AZ.",
+   "Subnet pubbliche.",
+   "Rotte per zona.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona",
+    "HA"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Espone i server",
+     "—"
+    ],
+    "2": [
+     "No: solo S3/DynamoDB",
+     "—"
+    ],
+    "3": [
+     "No: niente IGW",
+     "—"
+    ],
+    "4": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Elastic IP renderebbero i server raggiungibili da Internet.",
+   "2": "{2} I gateway endpoint raggiungono solo S3 e DynamoDB.",
+   "3": "{3} Un NAT gateway in una subnet privata non ha un percorso verso Internet."
+  },
+  "deep": {
+   "1": "Espone. **Il punto da ricordare:** privati → NAT.",
+   "2": "Non Internet. **Il punto da ricordare:** endpoint = servizi AWS.",
+   "3": "Posizione sbagliata. **Il punto da ricordare:** NAT in subnet pubblica."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione di uscita",
+    "Costo",
+    "HA"
+   ],
+   "rows": [
+    [
+     "NAT gateway per AZ",
+     "Orario + per GB",
+     "Sì"
+    ],
+    [
+     "NAT gateway regionale",
+     "Orario + per GB",
+     "Sì, automatica"
+    ],
+    [
+     "NAT instance",
+     "Solo l'istanza",
+     "No, da gestire"
+    ],
+    [
+     "Gateway endpoint S3/DynamoDB",
+     "Gratuito",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Uscita HA da subnet private** → NAT gateway in una subnet pubblica per AZ + rotte per zona."
+ ],
+ "tree": "NAT zonale HA?\n├── Un NAT per AZ, in subnet pubblica\n└── Ogni subnet privata → NAT della sua AZ",
+ "traps": [
+  "**NAT in subnet privata**.",
+  "**Gateway endpoint** non è Internet."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+   "NAT gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html",
+   "Scenari del NAT gateway"
+  ]
+ ],
+ "sum": "NAT per AZ in subnet pubblica\nRotte per zona\nEndpoint ≠ Internet"
+}

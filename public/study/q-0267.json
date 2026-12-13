@@ -1,0 +1,153 @@
+{
+ "id": "q-0267",
+ "h": "7da0661a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Egress-only internet gateway",
+ "topics": "Uscita IPv6 senza connessioni in ingresso",
+ "tr": {
+  "q": "Un'azienda si prepara alla crescita e vuole evitare di finire gli indirizzi IPv4, quindi adotta IPv6 in una VPC dual-stack. Le istanze in subnet private devono avviare connessioni IPv6 in uscita verso Internet per scaricare aggiornamenti, ma non devono accettare connessioni IPv6 avviate da Internet. Cosa va usato?",
+  "o": [
+   "Un NAT gateway in una subnet pubblica",
+   "Un internet gateway con una rotta ::/0",
+   "Un egress-only internet gateway",
+   "Un virtual private gateway con route propagation"
+  ]
+ },
+ "ok": {
+  "why": "{2} permette il traffico IPv6 in uscita e le risposte, ma blocca le connessioni avviate da Internet. Gli IPv6 sono globalmente unici, quindi non si usa il NAT.",
+  "req": [
+   [
+    "IPv6 in uscita",
+    "Egress-only"
+   ],
+   [
+    "Niente ingressi",
+    "Blocco delle connessioni avviate fuori"
+   ],
+   [
+    "Subnet private",
+    "Rotta ::/0 → EIGW"
+   ]
+  ],
+  "schema": "subnet privata: ::/0 → egress-only IGW\nistanza → Internet ✓ (e risposte)\nInternet → istanza ✗",
+  "example": "Il team aggiunge la rotta ::/0 verso l'EIGW. Le istanze scaricano aggiornamenti in IPv6 e nessuno può collegarsi a loro.",
+  "note": "Per IPv4 si usa il NAT gateway."
+ },
+ "an": {
+  "kw": [
+   [
+    "outbound IPv6 connections",
+    "connessioni IPv6 in uscita",
+    "Egress-only"
+   ],
+   [
+    "must not accept IPv6 connections initiated from the internet",
+    "non accettare connessioni da Internet",
+    "Blocco"
+   ],
+   [
+    "dual-stack VPC",
+    "VPC dual-stack",
+    "IPv6"
+   ]
+  ],
+  "attr": [
+   "**IPv6**: niente NAT."
+  ],
+  "verbs": "\"Initiate outbound ... but must not accept\": solo uscita.",
+  "impl": [
+   [
+    "Egress-only IGW",
+    "IPv6 solo uscita"
+   ],
+   [
+    "NAT gateway",
+    "IPv4 solo uscita"
+   ]
+  ],
+  "steps": [
+   "IPv6.",
+   "Uscita.",
+   "Niente ingressi.",
+   "Egress-only IGW."
+  ],
+  "matrix": {
+   "cols": [
+    "Uscita IPv6",
+    "Blocca gli ingressi"
+   ],
+   "rows": {
+    "0": [
+     "No: IPv4",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: VPN",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il NAT gateway è per IPv4.",
+   "1": "{1} Un internet gateway con ::/0 permette anche le connessioni in ingresso.",
+   "3": "{3} Il virtual private gateway è per VPN e Direct Connect."
+  },
+  "deep": {
+   "0": "IPv4. **Il punto da ricordare:** IPv6 solo uscita → EIGW.",
+   "1": "Bidirezionale. **Il punto da ricordare:** egress-only.",
+   "3": "Ibrido. **Il punto da ricordare:** Internet."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IPv6 solo in uscita da subnet private** → egress-only internet gateway."
+ ],
+ "tree": "Uscita da subnet private?\n├── IPv4 → NAT gateway\n└── IPv6 → egress-only IGW",
+ "traps": [
+  "**NAT** non per IPv6.",
+  "**IGW** permette gli ingressi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html",
+   "Egress-only internet gateway"
+  ]
+ ],
+ "sum": "IPv6 solo uscita → EIGW\nIPv4 → NAT\nIGW = bidirezionale"
+}

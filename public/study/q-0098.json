@@ -1,0 +1,153 @@
+{
+ "id": "q-0098",
+ "h": "18f6213a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Elastic IP",
+ "topics": "IPv4 pubblico fisso e spostabile",
+ "tr": {
+  "q": "Una piccola azienda esegue un web server legacy su una sola istanza EC2, e i partner hanno messo il suo IPv4 pubblico in allow-list nei firewall. Un'istanza di riserva è pronta in caso di guasto della principale. L'azienda ha bisogno di un IPv4 pubblico fisso che si possa spostare in fretta sull'istanza di riserva. Cosa va usato?",
+  "o": [
+   "Un Elastic IP",
+   "Un IP pubblico assegnato in automatico",
+   "Un IP privato con un NAT gateway",
+   "Un internet gateway per istanza"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un IPv4 pubblico statico che si può spostare tra istanze.",
+  "req": [
+   [
+    "IP fisso",
+    "Statico"
+   ],
+   [
+    "Allow-list dei partner",
+    "Non deve cambiare"
+   ],
+   [
+    "Spostabile",
+    "Riassociazione"
+   ]
+  ],
+  "schema": "Elastic IP 203.0.113.10\n  → istanza principale\nguasto → riassocia all'istanza di riserva",
+  "example": "In caso di guasto il team riassocia l'Elastic IP all'istanza di riserva. I firewall dei partner non cambiano.",
+  "note": "Gli IP pubblici automatici cambiano allo stop."
+ },
+ "an": {
+  "kw": [
+   [
+    "allow-list its public IPv4 address",
+    "IP in allow-list",
+    "Fisso"
+   ],
+   [
+    "fixed public IPv4 address",
+    "IPv4 pubblico fisso",
+    "Elastic IP"
+   ],
+   [
+    "moved to the standby instance quickly",
+    "spostato sulla riserva",
+    "Riassociazione"
+   ]
+  ],
+  "attr": [
+   "**Partners' firewalls**: l'IP non deve cambiare."
+  ],
+  "verbs": "\"Needs a fixed ... that can be moved\": Elastic IP.",
+  "impl": [
+   [
+    "Elastic IP",
+    "Statico, spostabile"
+   ],
+   [
+    "IP automatico",
+    "Cambia allo stop"
+   ]
+  ],
+  "steps": [
+   "Fisso.",
+   "Pubblico.",
+   "Spostabile.",
+   "Elastic IP."
+  ],
+  "matrix": {
+   "cols": [
+    "Fisso",
+    "Spostabile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "—: privato",
+     "—"
+    ],
+    "3": [
+     "—: uno per VPC",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Gli IP pubblici automatici cambiano quando l'istanza si ferma.",
+   "2": "{2} Un IP privato con NAT non è un indirizzo pubblico in ingresso.",
+   "3": "{3} Un internet gateway è uno per VPC e non è un indirizzo."
+  },
+  "deep": {
+   "1": "Cambia. **Il punto da ricordare:** fisso → Elastic IP.",
+   "2": "Solo uscita. **Il punto da ricordare:** ingresso pubblico.",
+   "3": "Inventato. **Il punto da ricordare:** IGW = uno per VPC."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IPv4 pubblico fisso e spostabile** → Elastic IP."
+ ],
+ "tree": "IP pubblico?\n├── Fisso → Elastic IP\n└── Qualsiasi → IP automatico",
+ "traps": [
+  "**IP automatico** cambia.",
+  "**IGW** non è un IP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html",
+   "Elastic IP"
+  ]
+ ],
+ "sum": "IP fisso → Elastic IP\nRiassociabile\nAutomatico cambia"
+}
