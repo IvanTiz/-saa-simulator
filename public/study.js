@@ -2,7 +2,7 @@
    studyHTML(q, it, S, L, ctx): q = question, it = session item ({o, sel}) or null, S = study JSON,
    L = option letters, ctx = {dn, task, topic} labels for the header. Options are cited in S only as {i}
    (original index), rendered here with the letter shown in the session. */
-import {esc, md} from "./learn.js";
+import {esc, md, dgImg} from "./learn.js";
 
 export function studyHTML(q, it, S, L, ctx = {}) {
   const order = it && Array.isArray(it.o) ? it.o : q.options.map((_, i) => i);  // session order of the options
@@ -39,8 +39,12 @@ export function studyHTML(q, it, S, L, ctx = {}) {
   const s1 = `<p>${esc(S.tr.q)}</p><ul class="sto">${order.map(k => `<li><b>${lt(k)}</b> · ${esc(S.tr.o[k])}</li>`).join("")}</ul>`;
   // 2 correct answer
   const ok = S.ok;
+  // T063: diagram of the question's exam pattern (public/diagrams/<id>.png); the ASCII schema stays below, closed
+  const dgm = ctx.pat ? dgImg(ctx.pat, ctx.patReq) : "";
   const s2 = `<p>${t(ok.why)}</p>${table(["Requisito", "Come lo soddisfa"], ok.req)}`
-    + `<h4>Schema</h4>${pre(ok.schema)}<h4>Esempio pratico</h4><p>${t(ok.example)}</p>`
+    + (dgm ? `<h4>Schema</h4>${dgm}<details class="sts sub"><summary>Schema testuale di questa domanda</summary><div class="stb">${pre(ok.schema)}</div></details>`
+           : `<h4>Schema</h4>${pre(ok.schema)}`)
+    + `<h4>Esempio pratico</h4><p>${t(ok.example)}</p>`
     + (ok.note ? `<p class="stn"><b>Nota:</b> ${t(ok.note)}</p>` : "");
   // 3 guided analysis
   const an = S.an, wrongK = order.filter(k => !right.includes(k));

@@ -13,6 +13,13 @@ commit `85e7e15bc387468a1c77376dbf6541007c214603` (2026-12-07), distribuito con 
 Non sono stati usati: `exam-reviews/` (log personali), il PDF della exam guide incluso nel repository, le note "fast learn".
 Ogni fatto è stato ricontrollato sulla documentazione AWS ufficiale; eventuali errori sono di questo progetto, non del repository originale.
 
+## Diagrammi dei pattern d'esame (spec 027)
+Le immagini in `public/diagrams/` (una per pattern) sono disegnate per questo progetto con la libreria Python
+[diagrams](https://github.com/mingrammer/diagrams) (licenza MIT, usata solo per generarle con `tools/pattern_diagrams.py`)
+e contengono le **AWS Architecture Icons** che la libreria include. AWS permette a clienti e partner di usare queste icone
+"to create architecture diagrams" (https://aws.amazon.com/architecture/icons/). Le icone restano di AWS; i nomi
+dei servizi sono marchi di Amazon.com, Inc. o delle sue affiliate. Il simulatore non è affiliato ad AWS.
+
 ## Licenza del repository originale
 
 ```
