@@ -267,7 +267,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in US1, si chiude con un commit e un rilascio periodico con il sì dell'utente, e aggiorna la riga di avanzamento nella memoria. L'ordine è quello di research R10: domini 1 e 2 prima, poi 3, poi 4.
 
-- [ ] T038 [US3] Spiegazioni di `sec` (48), in `public/study/`.
+- [X] T038 [US3] Spiegazioni di `sec` (48), in `public/study/`.
 - [ ] T039 [US3] Spiegazioni di `iam` (47), in `public/study/`.
 - [ ] T040 [US3] Spiegazioni di `sgnacl` (16) e `conn` (33), in `public/study/`.
 - [ ] T041 [US3] Spiegazioni di `msg`, prima metà (36), in `public/study/`.

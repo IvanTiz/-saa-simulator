@@ -1,0 +1,149 @@
+{
+ "id": "q-0106",
+ "h": "904c59e6",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Chiavi KMS multi-Region",
+ "topics": "Decifrare dati copiati in un'altra regione senza dipendere dalla regione d'origine",
+ "tr": {
+  "q": "Un'applicazione in eu-west-1 cifra i dati con una customer managed key di AWS KMS e copia i dati cifrati in eu-central-1 per il disaster recovery, come chiede il piano di continuità dell'azienda. Durante un guasto della regione, la copia deve essere decifrabile in eu-central-1 senza chiamate a eu-west-1. Cosa va usato?",
+  "o": [
+   "Un grant KMS che permette a eu-central-1 di usare la chiave di eu-west-1",
+   "Chiavi multi-Region di AWS KMS",
+   "La rotazione automatica della chiave di eu-west-1",
+   "Una AWS managed key in eu-central-1"
+  ]
+ },
+ "ok": {
+  "why": "Le chiavi KMS sono regionali. {1} crea chiavi collegate in più regioni con lo stesso key ID e lo stesso materiale: il ciphertext prodotto in eu-west-1 si decifra con la replica in eu-central-1, senza chiamare la regione d'origine.",
+  "req": [
+   [
+    "Copia in eu-central-1",
+    "Replica della chiave in eu-central-1"
+   ],
+   [
+    "Decifrare senza eu-west-1",
+    "Stesso materiale della chiave nella replica"
+   ],
+   [
+    "Guasto regionale",
+    "Ogni replica funziona da sola"
+   ]
+  ],
+  "schema": "eu-west-1                  eu-central-1\nmrk-1234 (primaria) ═════▶ mrk-1234 (replica)\n   │ cifra                     │ decifra\n   ▼                           ▼\n dati ──── copia ─────────▶ dati",
+  "example": "Il team crea una chiave multi-Region primaria in eu-west-1 e una replica in eu-central-1. L'applicazione di DR in Germania decifra le copie con la replica anche se l'Irlanda non risponde.",
+  "note": "Ogni replica ha la sua key policy e si gestisce in modo indipendente."
+ },
+ "an": {
+  "kw": [
+   [
+    "copies the encrypted data to eu-central-1",
+    "copia i dati cifrati in eu-central-1",
+    "Serve la chiave anche lì"
+   ],
+   [
+    "decryptable in eu-central-1 without any call to eu-west-1",
+    "decifrabile senza chiamate a eu-west-1",
+    "Multi-Region keys"
+   ],
+   [
+    "Regional outage",
+    "guasto della regione",
+    "La regione d'origine non c'è"
+   ]
+  ],
+  "attr": [
+   "**Without any call**: un grant userebbe comunque la chiave di eu-west-1."
+  ],
+  "verbs": "\"Must be decryptable\": serve lo stesso materiale della chiave nell'altra regione.",
+  "impl": [
+   [
+    "Chiave regionale",
+    "Esiste e funziona in una sola regione"
+   ],
+   [
+    "Chiave multi-Region",
+    "Primaria + repliche con lo stesso key ID e materiale"
+   ]
+  ],
+  "steps": [
+   "Le chiavi KMS normali non escono dalla regione.",
+   "Il DR non può dipendere dalla regione guasta.",
+   "Serve la stessa chiave nell'altra regione.",
+   "Risposta: chiavi multi-Region."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona senza eu-west-1",
+    "Decifra il ciphertext originale"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì, se eu-west-1 risponde"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Non c'entra"
+    ],
+    "3": [
+     "Sì",
+     "No: chiave diversa"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un grant dà permessi, ma la chiave resta in eu-west-1: con la regione ferma non si decifra.",
+   "2": "{2} La rotazione cambia il materiale nel tempo, non lo porta in un'altra regione.",
+   "3": "{3} Una chiave diversa non può decifrare il ciphertext prodotto da un'altra chiave."
+  },
+  "deep": {
+   "0": "Il grant risolve l'accesso, non la dipendenza regionale. **Il punto da ricordare:** grant = permesso, non copia.",
+   "2": "La rotazione è una funzione di sicurezza, non di DR. **Il punto da ricordare:** rotazione ≠ replica.",
+   "3": "Ogni chiave ha il suo materiale. **Il punto da ricordare:** decifri solo con la stessa chiave (o la sua replica multi-Region)."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Cosa risolve"
+   ],
+   "rows": [
+    [
+     "Grant",
+     "Permessi su una chiave esistente"
+    ],
+    [
+     "Rotazione",
+     "Cambio periodico del materiale"
+    ],
+    [
+     "Multi-Region key",
+     "Stessa chiave in più regioni"
+    ],
+    [
+     "Ricifrare nella regione di destinazione",
+     "Alternativa: decifra e ricifra durante la copia"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Decifrare in un'altra regione senza la regione d'origine** → chiavi KMS multi-Region."
+ ],
+ "tree": "Ciphertext da usare in più regioni?\n├── Sì → multi-Region key\n└── No → chiave regionale",
+ "traps": [
+  "**Grant**: dà accesso ma dipende ancora dalla regione d'origine.",
+  "**Rotazione** non ha nulla a che fare con le regioni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html",
+   "Chiavi multi-Region"
+  ]
+ ],
+ "sum": "Chiavi KMS = regionali\nDR cross-Region → multi-Region key\nGrant = permesso, non copia"
+}

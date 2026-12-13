@@ -1,0 +1,149 @@
+{
+ "id": "q-0304",
+ "h": "300c88ec",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Condividere uno snapshot EBS cifrato: copia con customer managed key",
+ "topics": "Perché le AWS managed key impediscono la condivisione tra account",
+ "tr": {
+  "q": "Un'azienda deve condividere uno snapshot EBS cifrato con un account AWS di un auditor esterno. Lo snapshot è stato creato da un volume cifrato con la AWS managed key predefinita aws/ebs. Quando il team prova a condividerlo, l'operazione non è possibile. Cosa va fatto prima?",
+  "o": [
+   "Rendere lo snapshot pubblico solo per poco tempo",
+   "Copiarlo con una customer managed key, poi condividerlo",
+   "Disattivare la cifratura del volume EBS originale",
+   "Dare all'altro account l'accesso alla chiave aws/ebs"
+  ]
+ },
+ "ok": {
+  "why": "La key policy di una AWS managed key non si può modificare, quindi l'altro account non potrà mai usarla. Con {1} lo snapshot viene ricifrato con una chiave tua: nella sua key policy autorizzi l'account dell'auditor e poi condividi la copia.",
+  "req": [
+   [
+    "Snapshot cifrato con aws/ebs",
+    "Non condivisibile così com'è"
+   ],
+   [
+    "Account esterno",
+    "Va autorizzato nella key policy"
+   ],
+   [
+    "Dati sempre cifrati",
+    "La copia resta cifrata con la nuova chiave"
+   ]
+  ],
+  "schema": "snapshot (aws/ebs) ──copy──▶ snapshot (CMK)\n                                │\n   key policy CMK: + account auditor\n                                │ share\n                                ▼\n                       account auditor",
+  "example": "Il team copia lo snapshot scegliendo la chiave audit-key, aggiunge l'account dell'auditor alla key policy e condivide la copia. L'auditor crea un volume dalla copia, cifrandolo se vuole con una sua chiave.",
+  "note": "Gli snapshot cifrati non si possono mai rendere pubblici."
+ },
+ "an": {
+  "kw": [
+   [
+    "external auditor",
+    "auditor esterno",
+    "Condivisione tra account"
+   ],
+   [
+    "default AWS managed key aws/ebs",
+    "AWS managed key predefinita aws/ebs",
+    "Policy non modificabile"
+   ],
+   [
+    "the operation is not possible",
+    "l'operazione non è possibile",
+    "Limite delle AWS managed key"
+   ]
+  ],
+  "attr": [
+   "**AWS managed key**: la sua key policy la gestisce AWS e non si cambia."
+  ],
+  "verbs": "\"What must be done first\": un passo che renda possibile la condivisione.",
+  "impl": [
+   [
+    "AWS managed key",
+    "Usabile solo nell'account che la possiede"
+   ],
+   [
+    "Customer managed key",
+    "Key policy modificabile, condivisibile con altri account"
+   ]
+  ],
+  "steps": [
+   "Il blocco viene dalla chiave aws/ebs.",
+   "La sua policy non si può modificare.",
+   "Serve ricifrare con una chiave tua.",
+   "Copia con customer managed key, poi condividi."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Dati protetti"
+   ],
+   "rows": {
+    "0": [
+     "No: cifrato non può essere pubblico",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: la cifratura non si toglie",
+     "No"
+    ],
+    "3": [
+     "No: policy non modificabile",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Uno snapshot cifrato non può diventare pubblico, e comunque esporrebbe i dati a tutti.",
+   "2": "{2} La cifratura di un volume EBS non si può disattivare, e lo snapshot esistente resterebbe cifrato.",
+   "3": "{3} La key policy delle AWS managed key non si può modificare."
+  },
+  "deep": {
+   "0": "Pubblico è il contrario di sicuro. **Il punto da ricordare:** snapshot cifrato = mai pubblico.",
+   "2": "Togliere la cifratura sembra la via facile, ma non esiste. **Il punto da ricordare:** cifrato resta cifrato; si cambia chiave con una copia.",
+   "3": "Sembra la soluzione naturale. **Il punto da ricordare:** AWS managed key = niente accessi tra account."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di snapshot",
+    "Condivisibile con un account",
+    "Pubblico"
+   ],
+   "rows": [
+    [
+     "Non cifrato",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "Cifrato con AWS managed key",
+     "No",
+     "No"
+    ],
+    [
+     "Cifrato con customer managed key",
+     "Sì, con la key policy",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Condividere snapshot cifrato con aws/ebs** → copia con customer managed key, autorizza l'account, condividi."
+ ],
+ "tree": "Snapshot da condividere?\n├── Non cifrato → condividi\n└── Cifrato\n    ├── CMK → key policy + condividi\n    └── aws/ebs → copia con CMK, poi condividi",
+ "traps": [
+  "**Concedere aws/ebs** non è possibile.",
+  "**Snapshot pubblico** vale solo per quelli non cifrati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modifying-snapshot-permissions.html",
+   "Condividere uno snapshot EBS"
+  ]
+ ],
+ "sum": "aws/ebs → non condivisibile\nCopia con CMK → condividi\nCifrato ≠ pubblico"
+}

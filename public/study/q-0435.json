@@ -1,0 +1,158 @@
+{
+ "id": "q-0435",
+ "h": "9e2d5ab0",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "KMS con custom key store su AWS CloudHSM",
+ "topics": "HSM single-tenant del cliente mantenendo l'integrazione di KMS con i servizi",
+ "tr": {
+  "q": "Una banca vuole cifrare i dati in Amazon S3, Amazon EBS e Amazon RDS con chiavi AWS KMS, così che le integrazioni con i servizi AWS continuino a funzionare. Un regolatore però chiede esplicitamente che il materiale delle chiavi sia protetto in hardware security module single-tenant posseduti e gestiti dalla banca. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Chiavi KMS nel key store standard con rotazione automatica",
+   "Chiavi KMS in un key store AWS CloudHSM (un custom key store)",
+   "AWS managed key per ogni servizio, protette da key policy",
+   "Cifratura lato client con chiavi conservate in una cassaforte on premises"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un custom key store collegato a un cluster CloudHSM della banca, con HSM single-tenant. Le chiavi KMS create lì si usano come le altre con S3, EBS e RDS, ma il materiale resta negli HSM della banca.",
+  "req": [
+   [
+    "Integrazione con S3, EBS, RDS",
+    "Chiavi KMS normali per i servizi"
+   ],
+   [
+    "HSM single-tenant della banca",
+    "Cluster CloudHSM collegato"
+   ],
+   [
+    "Requisito esplicito del regolatore",
+    "Caso d'uso previsto per i custom key store"
+   ]
+  ],
+  "schema": "S3 / EBS / RDS ──▶ KMS (chiave nel custom key store)\n                        │\n                        ▼\n              cluster CloudHSM della banca\n              (HSM single-tenant, AZ-1 + AZ-2)",
+  "example": "La banca crea un cluster CloudHSM con due HSM, lo collega a KMS come custom key store e crea lì le chiavi. Nella console di RDS sceglie una di queste chiavi come qualsiasi altra chiave KMS.",
+  "note": "AWS consiglia i custom key store solo quando una norma lo impone: costano di più e la disponibilità dipende dal cluster."
+ },
+ "an": {
+  "kw": [
+   [
+    "the AWS service integrations keep working",
+    "le integrazioni con i servizi restano",
+    "Serve KMS"
+   ],
+   [
+    "single-tenant hardware security modules",
+    "HSM single-tenant",
+    "CloudHSM"
+   ],
+   [
+    "that the bank owns and manages",
+    "posseduti e gestiti dalla banca",
+    "Custom key store"
+   ]
+  ],
+  "attr": [
+   "**Keep working**: CloudHSM da solo non si integra con S3, EBS e RDS."
+  ],
+  "verbs": "\"Explicitly requires\": la norma impone l'HSM dedicato, l'architettura impone KMS. Servono entrambi.",
+  "impl": [
+   [
+    "Key store standard",
+    "HSM di KMS, multi-tenant"
+   ],
+   [
+    "CloudHSM key store",
+    "Chiavi KMS con materiale nel tuo cluster CloudHSM"
+   ],
+   [
+    "External key store",
+    "Materiale in un gestore di chiavi fuori AWS"
+   ]
+  ],
+  "steps": [
+   "Requisito 1: integrazione con i servizi → KMS.",
+   "Requisito 2: HSM single-tenant della banca → CloudHSM.",
+   "Il custom key store li unisce.",
+   "Le altre opzioni ne soddisfano al massimo uno."
+  ],
+  "matrix": {
+   "cols": [
+    "Integrazione con i servizi",
+    "HSM single-tenant della banca"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Forse, fuori AWS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il key store standard usa gli HSM multi-tenant di KMS.",
+   "2": "{2} Le AWS managed key sono gestite da AWS, non dalla banca.",
+   "3": "{3} La cifratura lato client rompe l'integrazione con S3, EBS e RDS."
+  },
+  "deep": {
+   "0": "Gli HSM di KMS sono certificati, ma condivisi. **Il punto da ricordare:** single-tenant + KMS → custom key store.",
+   "2": "La key policy non cambia chi possiede gli HSM. **Il punto da ricordare:** AWS managed = controllo di AWS.",
+   "3": "Soddisfa il controllo ma non l'integrazione. **Il punto da ricordare:** servizi AWS → chiavi KMS."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Dove sta il materiale",
+    "Integrazione KMS"
+   ],
+   "rows": [
+    [
+     "KMS standard",
+     "HSM di KMS (multi-tenant)",
+     "Sì"
+    ],
+    [
+     "CloudHSM key store",
+     "Tuo cluster CloudHSM",
+     "Sì"
+    ],
+    [
+     "External key store",
+     "Tuo gestore fuori AWS",
+     "Sì"
+    ],
+    [
+     "CloudHSM da solo",
+     "Tuo cluster CloudHSM",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Integrazione KMS + HSM single-tenant imposti dalla norma** → KMS con CloudHSM key store."
+ ],
+ "tree": "Servono le integrazioni KMS?\n├── No → CloudHSM da solo\n└── Sì → HSM dedicati obbligatori?\n    ├── Sì → custom key store (CloudHSM)\n    └── No → KMS standard",
+ "traps": [
+  "**CloudHSM da solo** non si integra con S3/EBS/RDS.",
+  "**KMS standard** non è single-tenant."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html",
+   "Key store di KMS"
+  ]
+ ],
+ "sum": "KMS + HSM dedicato → CloudHSM key store\nSolo HSM → CloudHSM\nSolo integrazione → KMS"
+}

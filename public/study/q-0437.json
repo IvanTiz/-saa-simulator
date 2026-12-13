@@ -1,0 +1,154 @@
+{
+ "id": "q-0437",
+ "h": "3fd53399",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Validazione DNS di ACM per il rinnovo automatico",
+ "topics": "Perché i certificati validati via email possono scadere",
+ "tr": {
+  "q": "Un'azienda usa certificati pubblici di AWS Certificate Manager (ACM) sui suoi Application Load Balancer. L'anno scorso un certificato validato via email è scaduto perché nessuno ha risposto alla mail di rinnovo, e il sito è rimasto fermo per ore. Il dominio è ospitato in Amazon Route 53. Come può l'azienda assicurarsi che i certificati futuri si rinnovino in automatico?",
+  "o": [
+   "Importare certificati di terze parti in ACM e rinnovarli ogni anno",
+   "Richiedere i certificati con validazione DNS e lasciare i record CNAME",
+   "Creare una regola EventBridge che chieda un nuovo certificato ACM ogni anno",
+   "Usare AWS Private CA per emettere i certificati pubblici del dominio"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} ACM fornisce un record CNAME che usa per verificare il dominio a ogni rinnovo. Finché il certificato è in uso e il CNAME resta in Route 53, ACM lo rinnova da solo senza email.",
+  "req": [
+   [
+    "Rinnovo automatico",
+    "Managed renewal con validazione DNS"
+   ],
+   [
+    "Niente email",
+    "Nessuna risposta umana necessaria"
+   ],
+   [
+    "Dominio in Route 53",
+    "Il CNAME si crea con un clic dalla console ACM"
+   ]
+  ],
+  "schema": "ACM ──controlla──▶ CNAME in Route 53\n  │                (_abc.example.com)\n  │ presente e cert in uso?\n  ▼\nrinnovo automatico ──▶ ALB (stesso ARN)",
+  "example": "Il team richiede un nuovo certificato con validazione DNS e clicca \"Create records in Route 53\". Sostituisce il vecchio certificato nel listener. I rinnovi successivi avvengono senza interventi.",
+  "note": "Il certificato rinnovato mantiene lo stesso ARN, quindi il listener non va toccato."
+ },
+ "an": {
+  "kw": [
+   [
+    "validated by email expired",
+    "validato via email è scaduto",
+    "Il problema"
+   ],
+   [
+    "nobody answered the renewal email",
+    "nessuno ha risposto alla mail",
+    "Validazione manuale"
+   ],
+   [
+    "renew automatically",
+    "rinnovarsi in automatico",
+    "Validazione DNS"
+   ],
+   [
+    "hosted in Amazon Route 53",
+    "ospitato in Route 53",
+    "CNAME facile"
+   ]
+  ],
+  "attr": [
+   "**Email**: la validazione via email richiede un'azione umana a ogni rinnovo."
+  ],
+  "verbs": "\"Make sure ... renew automatically\": togli il passo manuale.",
+  "impl": [
+   [
+    "Validazione email",
+    "Serve rispondere alla mail a ogni rinnovo"
+   ],
+   [
+    "Validazione DNS",
+    "Rinnovo automatico finché il CNAME resta"
+   ]
+  ],
+  "steps": [
+   "La causa è la validazione via email.",
+   "La validazione DNS non richiede persone.",
+   "Il dominio è già in Route 53.",
+   "Risposta: validazione DNS."
+  ],
+  "matrix": {
+   "cols": [
+    "Rinnovo automatico",
+    "Certificato pubblico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: serve validare e redistribuire",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: privato"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I certificati importati non vengono rinnovati da ACM.",
+   "2": "{2} Un certificato nuovo ogni anno richiede comunque validazione e sostituzione nel listener.",
+   "3": "{3} Private CA emette certificati privati, non attendibili dai browser per un sito pubblico."
+  },
+  "deep": {
+   "0": "Torna al problema del rinnovo manuale. **Il punto da ricordare:** importato = rinnovo tuo.",
+   "2": "Automatizza la richiesta, non la validazione. **Il punto da ricordare:** il rinnovo gestito c'è già, basta il DNS.",
+   "3": "Private CA è per nomi interni. **Il punto da ricordare:** sito pubblico → ACM pubblico."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo di validazione",
+    "Rinnovo",
+    "Rischio"
+   ],
+   "rows": [
+    [
+     "DNS",
+     "Automatico se il CNAME resta",
+     "Basso"
+    ],
+    [
+     "Email",
+     "Serve una risposta umana",
+     "Scadenza se nessuno risponde"
+    ],
+    [
+     "Certificato importato",
+     "Manuale",
+     "Scadenza se dimenticato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Certificati ACM che devono rinnovarsi da soli** → validazione DNS e CNAME lasciato al suo posto."
+ ],
+ "tree": "Validazione del certificato ACM?\n├── DNS → rinnovo automatico\n└── Email → serve una persona",
+ "traps": [
+  "**Certificati importati** non si rinnovano da soli.",
+  "**Private CA** non è attendibile per un sito pubblico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html",
+   "Validazione DNS in ACM"
+  ]
+ ],
+ "sum": "Validazione DNS → rinnovo automatico\nEmail → rischio di scadenza\nImportato → rinnovo tuo"
+}

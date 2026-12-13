@@ -1,0 +1,158 @@
+{
+ "id": "q-0543",
+ "h": "fd3e9f99",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Parametro advanced di Parameter Store (fino a 8 KB)",
+ "topics": "Limiti di dimensione dei tier standard e advanced",
+ "tr": {
+  "q": "Un'azienda conserva la configurazione delle applicazioni in parametri standard di AWS Systems Manager Parameter Store. Un nuovo documento di configurazione per un'applicazione è di 6 KB, e la chiamata PutParameter fallisce perché il valore è troppo grande. L'azienda vuole tenere il valore in Parameter Store, cifrato, e leggerlo con le stesse chiamate API degli altri parametri. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare il parametro nel tier advanced, che supporta valori fino a 8 KB, come SecureString.",
+   "Dividere il documento in due parametri standard da 3 KB e unirli nell'applicazione.",
+   "Comprimere il documento con GZIP e salvarlo invece come SecureString in un parametro standard.",
+   "Salvare il documento in AWS Secrets Manager e dare all'applicazione kms:Decrypt sulla chiave."
+  ]
+ },
+ "ok": {
+  "why": "I parametri standard accettano fino a 4 KB, quelli advanced fino a 8 KB. {0} risolve il limite senza cambiare API né logica dell'applicazione, e SecureString lo tiene cifrato con KMS.",
+  "req": [
+   [
+    "Valore di 6 KB",
+    "Tier advanced (max 8 KB)"
+   ],
+   [
+    "Cifrato",
+    "SecureString"
+   ],
+   [
+    "Stessa API",
+    "GetParameter come per gli altri"
+   ]
+  ],
+  "schema": "standard: ≤ 4 KB  (gratuito)\nadvanced: ≤ 8 KB  (a pagamento, policy)\n\ndocumento 6 KB → advanced SecureString",
+  "example": "Il team crea /app/orders/config come SecureString nel tier advanced. L'applicazione la legge con la stessa GetParameter con decifratura che usa per tutto il resto.",
+  "note": "I parametri advanced hanno un costo mensile per parametro e per le chiamate API ad alta velocità."
+ },
+ "an": {
+  "kw": [
+   [
+    "6 KB",
+    "6 KB",
+    "Oltre il limite standard"
+   ],
+   [
+    "the value is too large",
+    "il valore è troppo grande",
+    "Limite di 4 KB"
+   ],
+   [
+    "keep the value in Parameter Store, encrypted",
+    "tenere il valore in Parameter Store, cifrato",
+    "Advanced SecureString"
+   ],
+   [
+    "same API calls as the other parameters",
+    "stesse chiamate API",
+    "Niente Secrets Manager"
+   ]
+  ],
+  "attr": [
+   "**Same API calls**: esclude il passaggio a un altro servizio."
+  ],
+  "verbs": "\"Keep the value in Parameter Store\": la soluzione resta nel servizio.",
+  "impl": [
+   [
+    "Tier standard",
+    "Fino a 4 KB, gratuito, senza policy"
+   ],
+   [
+    "Tier advanced",
+    "Fino a 8 KB, a pagamento, con parameter policy"
+   ]
+  ],
+  "steps": [
+   "6 KB supera i 4 KB dello standard.",
+   "Advanced arriva a 8 KB.",
+   "SecureString per la cifratura.",
+   "Nessun cambio di API."
+  ],
+  "matrix": {
+   "cols": [
+    "Accetta 6 KB",
+    "Stessa API, nessun trucco"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: logica di unione"
+    ],
+    "2": [
+     "Forse",
+     "No: compressione fragile"
+    ],
+    "3": [
+     "Sì",
+     "No: altra API"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Dividere il valore aggiunge logica all'applicazione e rende fragile ogni aggiornamento.",
+   "2": "{2} La compressione è un trucco fragile: non garantisce di restare sotto 4 KB e richiede codice in più.",
+   "3": "{3} Secrets Manager obbliga l'applicazione a usare un'altra API."
+  },
+  "deep": {
+   "1": "Funziona, ma è un workaround. **Il punto da ricordare:** limite di dimensione → tier advanced.",
+   "2": "Dipende dal contenuto. **Il punto da ricordare:** non affidarti alla compressione per un limite.",
+   "3": "Secrets Manager accetta valori più grandi, ma cambia l'interfaccia. **Il punto da ricordare:** stessa API → resta in Parameter Store."
+  },
+  "cmp": {
+   "cols": [
+    "Tier",
+    "Dimensione max",
+    "Policy",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "4 KB",
+     "No",
+     "Gratuito"
+    ],
+    [
+     "Advanced",
+     "8 KB",
+     "Sì",
+     "A pagamento"
+    ],
+    [
+     "Secrets Manager (confronto)",
+     "64 KB",
+     "Rotazione",
+     "Per segreto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Parametro oltre 4 KB in Parameter Store** → tier advanced (fino a 8 KB)."
+ ],
+ "tree": "Valore del parametro?\n├── ≤ 4 KB → standard\n├── ≤ 8 KB → advanced\n└── più grande → S3 o Secrets Manager",
+ "traps": [
+  "**Dividere il valore** è un workaround fragile.",
+  "**Secrets Manager** cambia l'API."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html",
+   "Parametri standard e advanced"
+  ]
+ ],
+ "sum": "Standard ≤ 4 KB\nAdvanced ≤ 8 KB + policy\nSecureString = cifrato con KMS"
+}

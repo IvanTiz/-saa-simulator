@@ -1,0 +1,153 @@
+{
+ "id": "q-0956",
+ "h": "606aa7f0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Introdurre un managed rule group in modalità Count",
+ "topics": "Provare le regole WAF senza bloccare clienti veri",
+ "tr": {
+  "q": "Un negozio online vuole aggiungere il managed rule group SQL database di AWS alla web ACL di AWS WAF del suo Application Load Balancer, perché i log mostrano tentativi di SQL injection. La pagina di ricerca manda query string insolite, e il team teme che richieste legittime vengano bloccate in un giorno di vendite. Come deve introdurre il rule group il team?",
+  "o": [
+   "Aggiungere il rule group con le azioni delle regole forzate a Count e controllare prima i log",
+   "Aggiungere il rule group con azione Block e creare un'eccezione dopo ogni reclamo di un cliente",
+   "Mettere il rule group in una web ACL separata collegata solo alla distribuzione CloudFront",
+   "Aspettare che AWS Shield Advanced impari il traffico e crei regole contro la SQL injection"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} le richieste che corrispondono vengono contate e registrate ma non bloccate. Dopo aver letto i log e aggiunto esclusioni o scope-down per la pagina di ricerca, il team passa le regole a Block.",
+  "req": [
+   [
+    "Non bloccare richieste legittime",
+    "Azione Count durante la prova"
+   ],
+   [
+    "Capire l'effetto sulla ricerca",
+    "Log di WAF con le regole che corrispondono"
+   ],
+   [
+    "Protezione dall'SQLi",
+    "Passaggio a Block dopo la prova"
+   ]
+  ],
+  "schema": "Fase 1: rule group in Count\n   │ log: quali richieste corrispondono?\n   ▼\nFase 2: esclusioni per /search\n   ▼\nFase 3: Block",
+  "example": "Il team aggiunge il gruppo con override a Count e attiva i log di WAF. Dopo una settimana vede che una regola colpisce le ricerche con apostrofi, aggiunge uno scope-down che esclude /search da quella regola e passa a Block.",
+  "note": "Le etichette che WAF aggiunge alle richieste aiutano a scrivere regole più precise."
+ },
+ "an": {
+  "kw": [
+   [
+    "unusual query strings",
+    "query string insolite",
+    "Rischio di falsi positivi"
+   ],
+   [
+    "legitimate requests could be blocked",
+    "richieste legittime bloccate",
+    "Prima Count"
+   ],
+   [
+    "How should the team introduce the rule group",
+    "come introdurre il rule group",
+    "Processo di prova"
+   ]
+  ],
+  "attr": [
+   "**Busy sales day**: un falso positivo costa caro."
+  ],
+  "verbs": "\"Introduce\": la domanda riguarda il modo di attivare, non il servizio.",
+  "impl": [
+   [
+    "Count",
+    "Conta e registra, non blocca"
+   ],
+   [
+    "Scope-down / esclusioni",
+    "Restringono dove si applica una regola"
+   ]
+  ],
+  "steps": [
+   "Il rischio è il falso positivo.",
+   "WAF permette di provare con Count.",
+   "Si leggono i log e si aggiungono esclusioni.",
+   "Poi si passa a Block."
+  ],
+  "matrix": {
+   "cols": [
+    "Evita falsi positivi",
+    "Protegge l'ALB"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì, dopo la prova"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No"
+    ],
+    "3": [
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Bloccare subito rischia di rifiutare clienti veri proprio nel giorno di vendite.",
+   "2": "{2} Una web ACL su CloudFront non protegge un ALB raggiungibile direttamente.",
+   "3": "{3} Shield Advanced si occupa di DDoS e non scrive regole contro la SQL injection."
+  },
+  "deep": {
+   "1": "Si impara dai reclami, cioè dai clienti persi. **Il punto da ricordare:** prima Count, poi Block.",
+   "2": "Sposta la protezione altrove. **Il punto da ricordare:** proteggi la risorsa raggiungibile.",
+   "3": "Shield non è un WAF che impara. **Il punto da ricordare:** Shield = DDoS."
+  },
+  "cmp": {
+   "cols": [
+    "Azione WAF",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Allow",
+     "Lascia passare"
+    ],
+    [
+     "Block",
+     "Rifiuta (403)"
+    ],
+    [
+     "Count",
+     "Registra e continua"
+    ],
+    [
+     "CAPTCHA / Challenge",
+     "Verifica che sia una persona o un browser"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nuove regole WAF con rischio di falsi positivi** → prima Count, poi Block."
+ ],
+ "tree": "Nuovo rule group?\n├── Rischio di falsi positivi → Count + log\n│   └── esclusioni → Block\n└── Rischio basso → Block",
+ "traps": [
+  "**Block subito** rischia clienti bloccati.",
+  "**Shield Advanced** non crea regole SQLi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html",
+   "Provare una web ACL"
+  ],
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html",
+   "Managed rule groups per caso d'uso"
+  ]
+ ],
+ "sum": "Prima Count + log\nPoi esclusioni\nPoi Block"
+}

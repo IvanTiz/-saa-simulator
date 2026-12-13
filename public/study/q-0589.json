@@ -1,0 +1,158 @@
+{
+ "id": "q-0589",
+ "h": "2541ee9d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS WAF: managed rule group SQL database + regola rate-based",
+ "topics": "Due protezioni gestite per due problemi diversi sull'ALB",
+ "tr": {
+  "q": "Un negozio online gira dietro un Application Load Balancer. I log mostrano tentativi di SQL injection nelle query string. Un singolo bot a volte manda migliaia di richieste al minuto da un solo indirizzo IP e rallenta il checkout. Il team vuole protezioni gestite e nessuna modifica al codice. Quale combinazione di azioni deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Associare una web ACL di AWS WAF che usa il managed rule group SQL database",
+   "Attivare Amazon GuardDuty per bloccare le richieste di SQL injection sull'ALB",
+   "Aggiungere alla web ACL una regola rate-based che blocca gli IP oltre un limite",
+   "Aggiungere regole deny per il bot al security group del load balancer",
+   "Aggiungere una regola di network ACL che ispezioni le query string per comandi SQL"
+  ]
+ },
+ "ok": {
+  "why": "Due problemi, due regole nella stessa web ACL sull'ALB. {0} blocca i pattern comuni di SQL injection. {2} blocca l'IP che supera il limite di richieste nella finestra di valutazione.",
+  "req": [
+   [
+    "SQL injection nelle query string",
+    "Managed rule group SQL database"
+   ],
+   [
+    "Un bot con migliaia di richieste da un IP",
+    "Regola rate-based"
+   ],
+   [
+    "Gestito, nessun codice",
+    "AWS WAF sull'ALB"
+   ]
+  ],
+  "schema": "Richiesta ──▶ ALB + web ACL\n               ├── SQL database rules → Block SQLi\n               ├── rate-based (per IP) → Block bot\n               └── altrimenti → EC2",
+  "example": "Il team crea una web ACL con il gruppo SQL database e una regola rate-based da 1.000 richieste per IP, e la associa all'ALB. Il checkout torna veloce e i tentativi SQLi finiscono nei log come bloccati.",
+  "note": "Prima di bloccare conviene provare le regole in modalità Count."
+ },
+ "an": {
+  "kw": [
+   [
+    "SQL injection attempts in query strings",
+    "SQL injection nelle query string",
+    "Managed rule group"
+   ],
+   [
+    "thousands of requests per minute from one IP address",
+    "migliaia di richieste da un IP",
+    "Rate-based"
+   ],
+   [
+    "managed protections and no changes to the application code",
+    "protezioni gestite senza codice",
+    "AWS WAF"
+   ]
+  ],
+  "attr": [
+   "**Query strings**: serve un servizio che legge il contenuto HTTP."
+  ],
+  "verbs": "\"Which combination\": una risposta per ogni problema.",
+  "impl": [
+   [
+    "SQL database rule group",
+    "Pattern di SQL injection in URI, query, body"
+   ],
+   [
+    "Rate-based rule",
+    "Limite di richieste per IP"
+   ]
+  ],
+  "steps": [
+   "Problema 1: SQLi → regola gestita WAF.",
+   "Problema 2: troppe richieste da un IP → rate-based.",
+   "SG, NACL e GuardDuty non leggono HTTP.",
+   "Due regole WAF."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve SQLi",
+    "Risolve il bot"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No: rileva",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: solo allow"
+    ],
+    "4": [
+     "No: non legge HTTP",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} GuardDuty rileva minacce, non filtra richieste web.",
+   "3": "{3} I security group hanno solo regole allow: non si può negare un IP.",
+   "4": "{4} Le network ACL filtrano IP, porta e protocollo e non leggono le query string."
+  },
+  "deep": {
+   "1": "GuardDuty è rilevamento. **Il punto da ricordare:** bloccare HTTP → WAF.",
+   "3": "I SG non hanno deny. **Il punto da ricordare:** SG = solo allow.",
+   "4": "Le NACL lavorano a Layer 3/4. **Il punto da ricordare:** contenuto HTTP → WAF."
+  },
+  "cmp": {
+   "cols": [
+    "Problema",
+    "Regola WAF"
+   ],
+   "rows": [
+    [
+     "SQL injection",
+     "SQL database / Core rule set"
+    ],
+    [
+     "Troppe richieste da un IP",
+     "Rate-based"
+    ],
+    [
+     "Bot automatici",
+     "Bot Control"
+    ],
+    [
+     "Paesi non serviti",
+     "Geo match"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SQLi + un IP troppo attivo** → web ACL con managed rule group SQL + regola rate-based."
+ ],
+ "tree": "Attacco HTTP?\n├── SQLi/XSS → managed rule group\n└── Volume da un IP → rate-based",
+ "traps": [
+  "**Security group** non hanno regole deny.",
+  "**NACL** non leggono le query string."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html",
+   "Managed rule groups per caso d'uso"
+  ],
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html",
+   "Regole rate-based"
+  ]
+ ],
+ "sum": "SQLi → managed rule group\nVolume per IP → rate-based\nSG = solo allow"
+}

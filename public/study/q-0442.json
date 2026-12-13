@@ -1,0 +1,153 @@
+{
+ "id": "q-0442",
+ "h": "b7a402ac",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Periodo di rotazione personalizzato di una chiave KMS",
+ "topics": "Rotazione automatica da 90 a 2.560 giorni senza cambiare applicazioni",
+ "tr": {
+  "q": "Un'azienda cifra i suoi dati con una customer managed key di AWS KMS con rotazione automatica attiva. Un nuovo standard interno chiede nuovo materiale della chiave ogni 6 mesi invece che ogni anno, e l'azienda non vuole cambiare applicazioni, alias né ricifrare i dati esistenti. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare una nuova chiave KMS ogni 6 mesi e spostarci l'alias",
+   "Impostare un periodo di rotazione personalizzato di 180 giorni sulla chiave esistente",
+   "Ricifrare tutti i dati con una nuova data key ogni 6 mesi",
+   "Sostituire la chiave con una nuova chiave multi-Region che ruota più spesso"
+  ]
+ },
+ "ok": {
+  "why": "La rotazione automatica ha un periodo predefinito di 365 giorni, ma si può impostare un valore tra 90 e 2.560 giorni. Con {1} la chiave mantiene lo stesso ID e KMS conserva il materiale precedente, quindi i dati vecchi si decifrano senza modifiche.",
+  "req": [
+   [
+    "Nuovo materiale ogni 6 mesi",
+    "Rotation period di 180 giorni"
+   ],
+   [
+    "Nessun cambio di applicazioni o alias",
+    "Stessa chiave, stesso ID"
+   ],
+   [
+    "Nessuna ricifratura",
+    "KMS conserva il materiale precedente"
+   ]
+  ],
+  "schema": "chiave app-key (stesso key ID)\n  materiale v1 ── 180 giorni ──▶ v2 ──▶ v3\n  nuovi dati → ultima versione\n  dati vecchi → versione con cui sono\n                stati cifrati (conservata)",
+  "example": "Il team esegue EnableKeyRotation sulla chiave con RotationPeriodInDays 180. Da quel momento KMS crea nuovo materiale ogni 6 mesi, e i dati del 2025 restano leggibili.",
+  "note": "Si può anche ruotare su richiesta in qualsiasi momento, entro un numero massimo di rotazioni manuali."
+ },
+ "an": {
+  "kw": [
+   [
+    "new key material every 6 months",
+    "nuovo materiale ogni 6 mesi",
+    "180 giorni"
+   ],
+   [
+    "does not want to change applications, aliases or re-encrypt",
+    "non cambiare applicazioni, alias né ricifrare",
+    "Stessa chiave"
+   ],
+   [
+    "automatic key rotation turned on",
+    "rotazione automatica attiva",
+    "Si modifica solo il periodo"
+   ]
+  ],
+  "attr": [
+   "**Instead of every year**: un anno è il valore predefinito, non un limite."
+  ],
+  "verbs": "\"Does not want to change\": la soluzione deve agire solo sulla chiave.",
+  "impl": [
+   [
+    "Rotazione automatica",
+    "Periodo da 90 a 2.560 giorni, predefinito 365"
+   ],
+   [
+    "Rotazione manuale",
+    "Nuova chiave e spostamento dell'alias"
+   ]
+  ],
+  "steps": [
+   "Servono 6 mesi invece di 12.",
+   "La rotazione automatica accetta periodi personalizzati.",
+   "180 giorni rientra nei limiti.",
+   "Nessun cambio a applicazioni o dati."
+  ],
+  "matrix": {
+   "cols": [
+    "Nuovo materiale ogni 6 mesi",
+    "Nessuna modifica"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: rotazione manuale"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: la chiave KMS resta uguale",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Nuove chiavi e spostamento dell'alias sono la rotazione manuale, con più lavoro e rischi.",
+   "2": "{2} Ricifrare con nuove data key non cambia il materiale della chiave KMS.",
+   "3": "{3} Le chiavi multi-Region non ruotano più spesso, e cambiare chiave richiede modifiche."
+  },
+  "deep": {
+   "0": "Era la soluzione prima dei periodi personalizzati. **Il punto da ricordare:** periodo diverso da un anno → rotation period.",
+   "2": "Data key e chiave KMS sono livelli diversi. **Il punto da ricordare:** data key ≠ key material della chiave KMS.",
+   "3": "Multi-Region non c'entra con la frequenza. **Il punto da ricordare:** multi-Region = più regioni."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Stessa chiave",
+    "Lavoro"
+   ],
+   "rows": [
+    [
+     "Rotazione automatica (periodo personalizzato)",
+     "Sì",
+     "Nessuno"
+    ],
+    [
+     "Rotazione su richiesta",
+     "Sì",
+     "Un comando"
+    ],
+    [
+     "Rotazione manuale (nuova chiave + alias)",
+     "No",
+     "Alto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rotazione più frequente di un anno senza modifiche** → rotation period personalizzato (90–2.560 giorni)."
+ ],
+ "tree": "Rotazione della chiave KMS?\n├── Ogni anno → automatica predefinita\n├── Altro periodo → rotation period\n└── Subito → rotazione su richiesta",
+ "traps": [
+  "**Un anno** è il valore predefinito, non l'unico.",
+  "**Ricifrare i dati** non ruota la chiave KMS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html",
+   "Attivare la rotazione automatica"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+   "Rotazione delle chiavi KMS"
+  ]
+ ],
+ "sum": "Rotazione: 90–2.560 giorni\nStesso key ID, materiale vecchio conservato\nAlias nuovo = rotazione manuale"
+}

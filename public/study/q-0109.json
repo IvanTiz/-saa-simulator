@@ -1,0 +1,149 @@
+{
+ "id": "q-0109",
+ "h": "e33d3003",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Firewall Manager per policy di sicurezza centralizzate",
+ "topics": "Applicare WAF, Shield Advanced e security group a tutta l'organizzazione",
+ "tr": {
+  "q": "Un'azienda è cresciuta in fretta con le acquisizioni. Usa AWS Organizations con più di 100 account, e ogni settimana ne nascono di nuovi. Il team di sicurezza deve distribuire e imporre in modo centralizzato regole AWS WAF, protezioni Shield Advanced e policy dei security group in tutti gli account, e i nuovi account devono essere protetti in automatico. Cosa va usato?",
+  "o": [
+   "AWS Firewall Manager",
+   "AWS Config",
+   "AWS Network Firewall",
+   "IAM Identity Center"
+  ]
+ },
+ "ok": {
+  "why": "{0} gestisce da un account amministratore le policy di WAF, Shield Advanced, security group, Network Firewall e DNS Firewall per tutta l'organizzazione. Quando nasce un account o una risorsa nuova nel perimetro della policy, la protezione si applica da sola.",
+  "req": [
+   [
+    "Più di 100 account",
+    "Policy a livello di Organizations"
+   ],
+   [
+    "WAF, Shield, security group",
+    "Tipi di policy di Firewall Manager"
+   ],
+   [
+    "Nuovi account protetti in automatico",
+    "Applicazione automatica alle risorse nuove"
+   ]
+  ],
+  "schema": "Account admin di Firewall Manager\n        │ policy WAF / Shield / SG\n        ▼\n  AWS Organizations (100+ account)\n   ├── account A ✓\n   ├── account B ✓\n   └── account nuovo → protetto da solo",
+  "example": "Il team crea una policy WAF con le regole aziendali per tutti gli ALB e una policy Shield Advanced per le distribuzioni CloudFront. Un account creato lunedì riceve le stesse protezioni appena lancia il suo primo ALB.",
+  "note": "Firewall Manager richiede Organizations e AWS Config attivo negli account."
+ },
+ "an": {
+  "kw": [
+   [
+    "more than 100 accounts",
+    "più di 100 account",
+    "Gestione centralizzata"
+   ],
+   [
+    "centrally deploy and enforce AWS WAF rules",
+    "distribuire e imporre regole WAF in modo centralizzato",
+    "Firewall Manager"
+   ],
+   [
+    "new accounts must be protected automatically",
+    "nuovi account protetti in automatico",
+    "Policy automatiche"
+   ]
+  ],
+  "attr": [
+   "**Enforce**: non basta controllare, bisogna applicare le regole."
+  ],
+  "verbs": "\"Centrally deploy and enforce\": un servizio che distribuisce policy di sicurezza su molti account.",
+  "impl": [
+   [
+    "Firewall Manager",
+    "Policy centrali su WAF, Shield, SG, Network Firewall, DNS Firewall"
+   ],
+   [
+    "Config",
+    "Valuta la conformità, non distribuisce firewall"
+   ]
+  ],
+  "steps": [
+   "Molti account e nuovi ogni settimana.",
+   "Servizi da gestire: WAF, Shield, security group.",
+   "Firewall Manager li copre tutti.",
+   "Gli altri non distribuiscono policy di firewall."
+  ],
+  "matrix": {
+   "cols": [
+    "Distribuisce WAF/Shield/SG",
+    "Copre account nuovi"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: valuta",
+     "—"
+    ],
+    "2": [
+     "No: è un firewall di VPC",
+     "No"
+    ],
+    "3": [
+     "No: identità",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Config rileva configurazioni non conformi, ma non distribuisce regole WAF o Shield.",
+   "2": "{2} Network Firewall è un firewall di rete per una VPC, non un gestore di policy su più servizi.",
+   "3": "{3} IAM Identity Center gestisce l'accesso delle persone agli account."
+  },
+  "deep": {
+   "1": "Config è il servizio della conformità, per questo attira. **Il punto da ricordare:** imporre policy di firewall su molti account → Firewall Manager.",
+   "2": "Il nome è simile. **Il punto da ricordare:** Network Firewall = il firewall; Firewall Manager = chi lo distribuisce.",
+   "3": "Identity Center è centrale, ma per gli accessi. **Il punto da ricordare:** accessi → Identity Center."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "Firewall Manager",
+     "Policy di sicurezza su tutta l'organizzazione"
+    ],
+    [
+     "Network Firewall",
+     "Firewall stateful in una VPC"
+    ],
+    [
+     "AWS WAF",
+     "Filtro HTTP su una risorsa"
+    ],
+    [
+     "AWS Config",
+     "Valutazione della conformità"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**WAF / Shield / security group su molti account, anche nuovi** → Firewall Manager."
+ ],
+ "tree": "Regole di sicurezza da applicare...\n├── a una risorsa → WAF / SG\n└── a tutta l'organizzazione → Firewall Manager",
+ "traps": [
+  "**Network Firewall** e **Firewall Manager** sono servizi diversi.",
+  "**Config** controlla, non distribuisce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html",
+   "AWS Firewall Manager"
+  ]
+ ],
+ "sum": "Policy su tutta l'org → Firewall Manager\nFirewall di VPC → Network Firewall\nConformità → Config"
+}

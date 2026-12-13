@@ -1,0 +1,162 @@
+{
+ "id": "q-0006",
+ "h": "6ad9f235",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Secrets Manager con rotazione automatica delle credenziali RDS",
+ "topics": "Conservare e ruotare le credenziali di database",
+ "tr": {
+  "q": "Un'applicazione su Amazon EC2 si collega a un database Amazon RDS for MySQL e la password è salvata in chiaro in un file di configurazione su ogni istanza. Dopo un audit, il team di sicurezza vuole credenziali conservate in modo sicuro, lette dall'applicazione a runtime e ruotate automaticamente ogni 30 giorni senza downtime. Cosa va usato?",
+  "o": [
+   "AWS Secrets Manager con rotazione automatica",
+   "Un parametro standard di Systems Manager Parameter Store",
+   "Un oggetto S3 cifrato letto all'avvio",
+   "Variabili d'ambiente nello user data di EC2"
+  ]
+ },
+ "ok": {
+  "why": "{0} conserva il segreto cifrato con KMS, lo restituisce all'applicazione con una chiamata API e lo ruota da solo con una pianificazione. Per RDS esistono funzioni di rotazione pronte che aggiornano insieme database e segreto.",
+  "req": [
+   [
+    "Conservazione sicura",
+    "Segreto cifrato con KMS, accesso con IAM"
+   ],
+   [
+    "Lettura a runtime",
+    "GetSecretValue dall'applicazione"
+   ],
+   [
+    "Rotazione ogni 30 giorni",
+    "Pianificazione di rotazione automatica"
+   ],
+   [
+    "Senza downtime",
+    "Strategia di rotazione che tiene valida la versione corrente"
+   ]
+  ],
+  "schema": "App EC2 ──GetSecretValue──▶ Secrets Manager\n                                  │ ogni 30 giorni\n                                  ▼\n                           Lambda di rotazione\n                                  │\n                                  ▼\n                          RDS MySQL: nuova password",
+  "example": "Il team crea il segreto prod/db con utente e password, attiva la rotazione ogni 30 giorni e cambia il codice perché legga il segreto a ogni connessione. Il file di configurazione con la password viene eliminato dalle istanze.",
+  "note": "Il ruolo IAM dell'istanza deve poter leggere solo quel segreto."
+ },
+ "an": {
+  "kw": [
+   [
+    "plain text in a configuration file",
+    "in chiaro in un file di configurazione",
+    "Il problema da eliminare"
+   ],
+   [
+    "retrieved by the application at runtime",
+    "lette dall'applicazione a runtime",
+    "Chiamata API, non file"
+   ],
+   [
+    "rotated automatically every 30 days without downtime",
+    "ruotate ogni 30 giorni senza downtime",
+    "Rotazione nativa: Secrets Manager"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: la rotazione deve avvenire senza script tuoi."
+  ],
+  "verbs": "\"Rotated automatically\": è la funzione che distingue Secrets Manager da Parameter Store.",
+  "impl": [
+   [
+    "Secrets Manager",
+    "Segreti cifrati, rotazione pianificata, integrazione con RDS"
+   ],
+   [
+    "Parameter Store",
+    "Configurazione e segreti SecureString, nessuna rotazione nativa"
+   ]
+  ],
+  "steps": [
+   "Il requisito decisivo è la rotazione automatica.",
+   "Solo Secrets Manager la offre in modo nativo.",
+   "S3 e user data non ruotano nulla e restano poco sicuri.",
+   "Risposta: Secrets Manager."
+  ],
+  "matrix": {
+   "cols": [
+    "Sicuro",
+    "Lettura a runtime",
+    "Rotazione automatica"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Solo con SecureString",
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Solo all'avvio",
+     "No"
+    ],
+    "3": [
+     "No: visibile nello user data",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un parametro standard non ha rotazione nativa: servirebbe uno script tuo.",
+   "2": "{2} Un oggetto letto all'avvio non segue le rotazioni e nessuno lo ruota.",
+   "3": "{3} Lo user data è leggibile da chi accede all'istanza e non si ruota."
+  },
+  "deep": {
+   "1": "Parameter Store è economico e sembra adatto ai segreti. **Il punto da ricordare:** rotazione automatica → Secrets Manager.",
+   "2": "Cifrare il file non risolve rotazione e lettura a runtime. **Il punto da ricordare:** i segreti si leggono da un servizio, non da un file.",
+   "3": "Lo user data non è un posto per i segreti. **Il punto da ricordare:** mai password nello user data."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Rotazione nativa",
+    "Costo",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "Secrets Manager",
+     "Sì",
+     "Per segreto e per chiamate",
+     "Password di database, chiavi API"
+    ],
+    [
+     "Parameter Store standard",
+     "No",
+     "Gratuito",
+     "Configurazione"
+    ],
+    [
+     "Parameter Store SecureString",
+     "No",
+     "Gratuito (standard)",
+     "Segreti senza rotazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Credenziali con rotazione automatica** → Secrets Manager."
+ ],
+ "tree": "Il segreto va ruotato in automatico?\n├── Sì → Secrets Manager\n└── No → Parameter Store SecureString",
+ "traps": [
+  "**Parameter Store** conserva segreti cifrati ma non li ruota.",
+  "**Cifrare il file** non sostituisce un servizio di segreti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+   "Rotazione in Secrets Manager"
+  ]
+ ],
+ "sum": "Rotazione automatica → Secrets Manager\nSolo conservare → Parameter Store\nMai password in file o user data"
+}

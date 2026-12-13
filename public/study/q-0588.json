@@ -1,0 +1,162 @@
+{
+ "id": "q-0588",
+ "h": "364b9698",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "SSE-KMS predefinito con customer managed key e rotazione automatica",
+ "topics": "Controllo della chiave, audit in CloudTrail e rotazione annuale",
+ "tr": {
+  "q": "Un'azienda sanitaria conserva referti dei pazienti in un bucket Amazon S3. Gli auditor chiedono cifratura at rest con una chiave controllata dall'azienda. Ogni uso della chiave deve comparire in AWS CloudTrail, e il materiale della chiave deve essere ruotato ogni anno senza modifiche all'applicazione. Gli upload arrivano da un'applicazione che usa l'AWS SDK. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Impostare SSE-KMS con una customer managed key come cifratura predefinita del bucket",
+   "Impostare SSE-S3 come cifratura predefinita del bucket e attivare i server access log di S3",
+   "Creare una nuova chiave KMS ogni anno e ricaricare a mano tutti gli oggetti esistenti",
+   "Attivare la rotazione automatica sulla customer managed key di AWS KMS",
+   "Usare SSE-C e conservare le chiavi in AWS Secrets Manager con rotazione"
+  ]
+ },
+ "ok": {
+  "why": "{0} dà all'azienda il controllo della key policy e registra in CloudTrail ogni chiamata di cifratura e decifratura. {3} ruota il materiale ogni anno per impostazione predefinita, e gli oggetti vecchi restano leggibili senza toccare l'applicazione.",
+  "req": [
+   [
+    "Chiave controllata dall'azienda",
+    "Customer managed key"
+   ],
+   [
+    "Ogni uso in CloudTrail",
+    "Chiamate KMS registrate"
+   ],
+   [
+    "Rotazione annuale senza modifiche",
+    "Rotazione automatica (predefinita 365 giorni)"
+   ]
+  ],
+  "schema": "SDK ──PUT──▶ bucket (default: SSE-KMS, CMK)\n                  │\n                  ▼\n             KMS: CMK\n               ├── rotazione ogni anno\n               └── CloudTrail: ogni uso",
+  "example": "Il team imposta SSE-KMS con la chiave reports-key come cifratura predefinita e attiva la rotazione. L'applicazione non cambia, e in CloudTrail compaiono le chiamate GenerateDataKey e Decrypt.",
+  "note": "Con S3 Bucket Keys le chiamate a KMS si riducono, ma restano visibili in CloudTrail a livello di bucket."
+ },
+ "an": {
+  "kw": [
+   [
+    "a key that the company controls",
+    "una chiave controllata dall'azienda",
+    "Customer managed key"
+   ],
+   [
+    "Every use of the key must appear in AWS CloudTrail",
+    "ogni uso in CloudTrail",
+    "KMS"
+   ],
+   [
+    "rotated every year without changes to the application",
+    "ruotato ogni anno senza modifiche",
+    "Rotazione automatica"
+   ]
+  ],
+  "attr": [
+   "**Every year**: è il periodo predefinito della rotazione automatica."
+  ],
+  "verbs": "\"Without changes to the application\": cifratura predefinita del bucket e rotazione gestita.",
+  "impl": [
+   [
+    "Default encryption del bucket",
+    "Applica SSE-KMS a ogni upload"
+   ],
+   [
+    "Rotazione automatica",
+    "Nuovo materiale, stessa chiave"
+   ]
+  ],
+  "steps": [
+   "Controllo + audit → SSE-KMS con CMK.",
+   "Rotazione annuale → rotazione automatica.",
+   "SSE-S3 e SSE-C non soddisfano audit o semplicità.",
+   "Ricaricare oggetti è manuale."
+  ],
+  "matrix": {
+   "cols": [
+    "Controllo + audit",
+    "Rotazione senza modifiche"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Serve la rotazione"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "No: manuale"
+    ],
+    "3": [
+     "Serve SSE-KMS",
+     "Sì"
+    ],
+    "4": [
+     "No: chiave a ogni richiesta",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le chiavi di SSE-S3 sono gestite da S3 e il loro uso non compare per chiave in CloudTrail.",
+   "2": "{2} Ricaricare gli oggetti ogni anno è il lavoro manuale che la rotazione automatica evita.",
+   "4": "{4} SSE-C obbliga l'applicazione a mandare la chiave in ogni richiesta."
+  },
+  "deep": {
+   "1": "I server access log registrano richieste a S3, non l'uso della chiave. **Il punto da ricordare:** audit della chiave → KMS + CloudTrail.",
+   "2": "Era necessario prima della rotazione automatica. **Il punto da ricordare:** rotazione gestita = nessuna ricifratura.",
+   "4": "Cambierebbe l'applicazione. **Il punto da ricordare:** SSE-C = chiave in ogni richiesta."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Controllo",
+    "Audit in CloudTrail",
+    "Rotazione"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "No",
+     "No per chiave",
+     "Gestita da S3"
+    ],
+    [
+     "SSE-KMS + CMK",
+     "Sì",
+     "Sì",
+     "Automatica, configurabile"
+    ],
+    [
+     "SSE-C",
+     "Sì, fuori AWS",
+     "No",
+     "Tua"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Controllo + audit + rotazione annuale in S3** → SSE-KMS con CMK + rotazione automatica."
+ ],
+ "tree": "Cifratura S3?\n├── Controllo e audit → SSE-KMS (CMK)\n│   └── + rotazione automatica\n└── Nessun requisito → SSE-S3",
+ "traps": [
+  "**Server access log** non registrano l'uso della chiave.",
+  "**Ricaricare gli oggetti** non serve con la rotazione automatica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS in Amazon S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+   "Rotazione delle chiavi KMS"
+  ]
+ ],
+ "sum": "SSE-KMS + CMK = controllo + audit\nRotazione automatica = ogni anno\nSSE-S3 = niente audit per chiave"
+}

@@ -1,0 +1,163 @@
+{
+ "id": "q-0957",
+ "h": "25b5ec45",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Evento ACM Certificate Approaching Expiration in EventBridge",
+ "topics": "Avvisi di scadenza per certificati importati in ACM",
+ "tr": {
+  "q": "Un'azienda usa un certificato extended validation di un'autorità di terze parti sui suoi Application Load Balancer, importato in AWS Certificate Manager in tre regioni. L'anno scorso è scaduto senza che nessuno se ne accorgesse e il sito è rimasto fermo per ore. Il team deve ricevere un avviso settimane prima della scadenza per rinnovare e reimportare il certificato. Quale soluzione soddisfa l'esigenza con il MINOR onere operativo?",
+  "o": [
+   "Una regola EventBridge sugli eventi ACM di certificato vicino alla scadenza",
+   "Passare il listener a un certificato pubblico ACM con sola validazione email",
+   "Uno script pianificato su EC2 che controlli la scadenza di ogni certificato",
+   "La registrazione dei listener ALB in AWS Config con una revisione manuale settimanale"
+  ]
+ },
+ "ok": {
+  "why": "ACM non rinnova i certificati importati, ma emette ogni giorno l'evento Certificate Approaching Expiration in EventBridge, per default da 45 giorni prima. Con {0} una regola manda l'avviso via SNS, senza codice.",
+  "req": [
+   [
+    "Avviso settimane prima",
+    "Evento da 45 giorni prima (configurabile)"
+   ],
+   [
+    "Certificato importato in tre regioni",
+    "Regola EventBridge in ogni regione"
+   ],
+   [
+    "Minor onere",
+    "Evento nativo di ACM"
+   ]
+  ],
+  "schema": "ACM (certificato importato)\n  │ ogni giorno da 45 gg prima\n  ▼\nEventBridge: Approaching Expiration\n  │ regola\n  ▼\nSNS → email al team",
+  "example": "In ognuna delle tre regioni il team crea una regola EventBridge sugli eventi ACM Certificate Approaching Expiration, con un topic SNS come target. A 45 giorni dalla scadenza arriva la prima email.",
+  "note": "ACM non emette certificati extended validation, per questo resta il certificato di terze parti."
+ },
+ "an": {
+  "kw": [
+   [
+    "extended validation certificate from a third-party certificate authority",
+    "certificato EV di terze parti",
+    "Non sostituibile con ACM"
+   ],
+   [
+    "imported into AWS Certificate Manager in three Regions",
+    "importato in ACM in tre regioni",
+    "Niente rinnovo automatico"
+   ],
+   [
+    "alerted weeks before expiry",
+    "avviso settimane prima",
+    "Evento di scadenza"
+   ],
+   [
+    "LEAST operational overhead",
+    "minor onere operativo",
+    "EventBridge"
+   ]
+  ],
+  "attr": [
+   "**Extended validation**: ACM non li emette, quindi l'import resta."
+  ],
+  "verbs": "\"Must be alerted\": serve un avviso, non il rinnovo.",
+  "impl": [
+   [
+    "Certificato importato",
+    "ACM non lo rinnova"
+   ],
+   [
+    "Evento di scadenza",
+    "Emesso ogni giorno in EventBridge prima della scadenza"
+   ]
+  ],
+  "steps": [
+   "Il certificato EV non può diventare ACM.",
+   "Serve solo un avviso.",
+   "ACM emette già eventi di scadenza.",
+   "Regola EventBridge + SNS."
+  ],
+  "matrix": {
+   "cols": [
+    "Avvisa prima della scadenza",
+    "Basso onere",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "—",
+     "—",
+     "No: ACM non emette EV"
+    ],
+    "2": [
+     "Sì",
+     "No: script da mantenere",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} ACM non emette certificati extended validation, quindi non può sostituire quello attuale.",
+   "2": "{2} Uno script su EC2 va scritto e mantenuto.",
+   "3": "{3} Config registra configurazioni, non scadenze dei certificati, e la revisione manuale è soggetta a errori."
+  },
+  "deep": {
+   "1": "Il rinnovo automatico di ACM sembra la soluzione. **Il punto da ricordare:** EV → terze parti; importato → avvisi.",
+   "2": "Funziona, ma è codice tuo. **Il punto da ricordare:** evento nativo > script.",
+   "3": "Manuale e non mirato. **Il punto da ricordare:** scadenze → evento ACM."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di certificato",
+    "Rinnovo",
+    "Avviso"
+   ],
+   "rows": [
+    [
+     "ACM pubblico (DNS)",
+     "Automatico",
+     "Non necessario"
+    ],
+    [
+     "ACM pubblico (email)",
+     "Serve risposta",
+     "Eventi ACM"
+    ],
+    [
+     "Importato",
+     "Manuale",
+     "Eventi ACM in EventBridge"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Certificato importato in ACM da tenere d'occhio** → regola EventBridge sull'evento Approaching Expiration."
+ ],
+ "tree": "Certificato in ACM?\n├── Emesso da ACM → rinnovo automatico\n└── Importato → evento di scadenza + SNS",
+ "traps": [
+  "**ACM non emette EV**: non puoi sostituirlo.",
+  "**Config** non segue le scadenze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html",
+   "Eventi di ACM"
+  ],
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html",
+   "Importare certificati in ACM"
+  ]
+ ],
+ "sum": "Importato → niente rinnovo\nAvviso → evento ACM + EventBridge\nEV → solo terze parti"
+}

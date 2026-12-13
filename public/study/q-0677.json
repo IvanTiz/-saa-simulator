@@ -1,0 +1,158 @@
+{
+ "id": "q-0677",
+ "h": "3a111c37",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS WAF: geo match + regola rate-based",
+ "topics": "Bloccare paesi non serviti e limitare le richieste per IP",
+ "tr": {
+  "q": "Un sito di biglietteria su Amazon CloudFront vende solo a clienti di due paesi. Durante le vendite, bot di altri paesi e singoli indirizzi IP mandano migliaia di richieste al minuto e rallentano l'origine. L'azienda vuole bloccare il traffico degli altri paesi e limitare quante richieste può mandare un singolo IP. Quale combinazione di regole AWS WAF va aggiunta? (Scegline due.)",
+  "o": [
+   "Una regola geo match che blocca le richieste di tutti gli altri paesi",
+   "Una regola rate-based che limita il numero di richieste di ogni indirizzo IP",
+   "Una regola size constraint che blocca i body più grandi di 8 KB",
+   "Una regola IP set che permette solo gli indirizzi IP dei clienti noti",
+   "Un rule group SQL injection che ispeziona la query string di ogni richiesta"
+  ]
+ },
+ "ok": {
+  "why": "{0} blocca le richieste in base al paese d'origine: qui gli altri paesi non sono clienti. {1} conta le richieste per IP in una finestra di tempo e blocca chi supera il limite.",
+  "req": [
+   [
+    "Bloccare gli altri paesi",
+    "Geo match"
+   ],
+   [
+    "Limitare le richieste per IP",
+    "Rate-based"
+   ],
+   [
+    "Su CloudFront",
+    "Web ACL globale"
+   ]
+  ],
+  "schema": "Richiesta ──▶ CloudFront + web ACL\n  ├── paese non servito? → Block (geo)\n  ├── IP oltre il limite? → Block (rate)\n  └── altrimenti → origine",
+  "example": "Il team aggiunge una regola geo match che blocca tutto tranne i due paesi e una rate-based a 500 richieste per IP. Durante la vendita successiva l'origine resta stabile.",
+  "note": "Anche CloudFront ha le restrizioni geografiche native; in WAF si combinano con le altre regole."
+ },
+ "an": {
+  "kw": [
+   [
+    "sells only to customers in two countries",
+    "vende solo in due paesi",
+    "Geo match"
+   ],
+   [
+    "block traffic from other countries",
+    "bloccare gli altri paesi",
+    "Geo match"
+   ],
+   [
+    "limit how many requests a single IP can send",
+    "limitare le richieste per IP",
+    "Rate-based"
+   ]
+  ],
+  "attr": [
+   "**Only ... two countries**: qui il blocco geografico non colpisce clienti veri."
+  ],
+  "verbs": "\"Block ... and limit\": due verbi, due regole.",
+  "impl": [
+   [
+    "Geo match",
+    "Confronta il paese d'origine"
+   ],
+   [
+    "Rate-based",
+    "Conta le richieste per IP"
+   ]
+  ],
+  "steps": [
+   "Requisito 1: paesi → geo match.",
+   "Requisito 2: limite per IP → rate-based.",
+   "Size, SQLi e IP set non rispondono a questi requisiti.",
+   "Due regole."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca altri paesi",
+    "Limita per IP"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: IP dei clienti sconosciuti"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} La dimensione del body non c'entra con il volume delle richieste.",
+   "3": "{3} Gli IP dei clienti non sono noti: una lista di indirizzi consentiti non è praticabile.",
+   "4": "{4} Le regole SQL injection proteggono da un attacco diverso."
+  },
+  "deep": {
+   "2": "Le richieste dei bot possono essere piccole. **Il punto da ricordare:** volume → rate-based.",
+   "3": "Un allow list funziona solo per IP noti, come uffici o partner. **Il punto da ricordare:** clienti pubblici → niente allow list.",
+   "4": "Nessun segnale di SQLi nel testo. **Il punto da ricordare:** rispondi al problema descritto."
+  },
+  "cmp": {
+   "cols": [
+    "Regola",
+    "Quando usarla"
+   ],
+   "rows": [
+    [
+     "Geo match",
+     "Il servizio è solo per alcuni paesi"
+    ],
+    [
+     "Rate-based",
+     "Un IP manda troppe richieste"
+    ],
+    [
+     "IP set (allow)",
+     "Client noti, come partner"
+    ],
+    [
+     "Size constraint",
+     "Payload troppo grandi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare paesi non serviti + limitare per IP** → geo match + rate-based."
+ ],
+ "tree": "Cosa filtri?\n├── Paese → geo match\n├── Volume per IP → rate-based\n└── IP noti → IP set",
+ "traps": [
+  "**IP set allow** richiede IP noti.",
+  "**Size constraint** non limita il volume."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html",
+   "AWS WAF"
+  ],
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html",
+   "Regole rate-based"
+  ]
+ ],
+ "sum": "Paesi → geo match\nVolume per IP → rate-based\nIP noti → IP set"
+}

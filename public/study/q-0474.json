@@ -1,0 +1,149 @@
+{
+ "id": "q-0474",
+ "h": "fc3497b7",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Condizione kms:ViaService nella key policy",
+ "topics": "Limitare l'uso di una chiave alle richieste che arrivano da un servizio AWS",
+ "tr": {
+  "q": "Un'azienda usa una customer managed key di AWS KMS per cifrare volumi Amazon EBS. Il team di sicurezza ha scoperto che un ruolo IAM autorizzato a usare la chiave può anche chiamare kms:Decrypt direttamente da script, fuori da Amazon EBS. Il team vuole che quel ruolo possa usare la chiave solo per richieste che passano da Amazon EBS. Cosa deve aggiungere un solutions architect alla key policy?",
+  "o": [
+   "Una condizione kms:ViaService per il servizio EBS nella regione",
+   "Una condizione aws:SourceIp con il CIDR della VPC",
+   "Una condizione kms:EncryptionAlgorithm che permetta solo chiavi simmetriche",
+   "Una condizione aws:MultiFactorAuthPresent sul ruolo"
+  ]
+ },
+ "ok": {
+  "why": "{0} permette l'uso della chiave solo quando la richiesta arriva a KMS tramite il servizio indicato. Le chiamate di EBS passano, quelle dirette dagli script no.",
+  "req": [
+   [
+    "Solo tramite EBS",
+    "kms:ViaService = ec2.<regione>.amazonaws.com"
+   ],
+   [
+    "Bloccare gli script",
+    "Le chiamate dirette non hanno ViaService"
+   ],
+   [
+    "Nella key policy",
+    "Condizione sull'istruzione del ruolo"
+   ]
+  ],
+  "schema": "Ruolo ──▶ EBS ──▶ KMS   ViaService = ec2 ✓\nRuolo ──▶ KMS (script)  ViaService assente ✗",
+  "example": "Il team aggiunge all'istruzione che autorizza il ruolo la condizione StringEquals kms:ViaService ec2.eu-west-1.amazonaws.com. Le istanze continuano ad avviarsi con volumi cifrati, mentre il Decrypt da script riceve AccessDenied.",
+  "note": "Per EBS il valore di ViaService è il servizio EC2 della regione."
+ },
+ "an": {
+  "kw": [
+   [
+    "outside of Amazon EBS",
+    "fuori da Amazon EBS",
+    "Chiamate dirette da bloccare"
+   ],
+   [
+    "only for requests that come through Amazon EBS",
+    "solo per richieste da Amazon EBS",
+    "kms:ViaService"
+   ],
+   [
+    "add to the key policy",
+    "aggiungere alla key policy",
+    "Condizione"
+   ]
+  ],
+  "attr": [
+   "**Come through**: il percorso della richiesta, non chi la fa né da dove."
+  ],
+  "verbs": "\"Usable ... only for requests that come through\": una condizione sul servizio intermedio.",
+  "impl": [
+   [
+    "kms:ViaService",
+    "Servizio AWS che inoltra la richiesta a KMS"
+   ],
+   [
+    "kms:CallerAccount",
+    "Account del chiamante"
+   ]
+  ],
+  "steps": [
+   "Il ruolo è lo stesso in entrambi i casi.",
+   "Cambia il percorso: via EBS o diretto.",
+   "kms:ViaService distingue il percorso.",
+   "Le altre condizioni non lo fanno."
+  ],
+  "matrix": {
+   "cols": [
+    "Distingue EBS dagli script",
+    "Adatta all'uso di servizio"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: stessa VPC",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No: login umano"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Script e istanze sono nella stessa VPC: l'IP non distingue le richieste di EBS da quelle degli script.",
+   "2": "{2} La condizione sull'algoritmo non dice da dove arriva la richiesta.",
+   "3": "{3} L'MFA riguarda l'accesso delle persone, non l'uso di una chiave da parte di un servizio."
+  },
+  "deep": {
+   "1": "Le condizioni di rete sono comuni, ma qui non separano i due casi. **Il punto da ricordare:** percorso via servizio → ViaService.",
+   "2": "Distrattore tecnico. **Il punto da ricordare:** algoritmo ≠ percorso.",
+   "3": "L'MFA bloccherebbe anche EBS. **Il punto da ricordare:** MFA = persone."
+  },
+  "cmp": {
+   "cols": [
+    "Condizione",
+    "Cosa controlla"
+   ],
+   "rows": [
+    [
+     "kms:ViaService",
+     "Servizio AWS che inoltra la richiesta"
+    ],
+    [
+     "kms:CallerAccount",
+     "Account del chiamante"
+    ],
+    [
+     "kms:EncryptionContext",
+     "Contesto di cifratura della richiesta"
+    ],
+    [
+     "aws:SourceIp",
+     "IP d'origine della richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Chiave usabile solo tramite un servizio AWS** → condizione kms:ViaService."
+ ],
+ "tree": "Limitare una chiave KMS per...\n├── servizio intermedio → kms:ViaService\n├── account → kms:CallerAccount\n└── contesto → kms:EncryptionContext",
+ "traps": [
+  "**aws:SourceIp** non distingue richieste nella stessa VPC.",
+  "**MFA** non si applica ai servizi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html",
+   "Condizioni di KMS"
+  ]
+ ],
+ "sum": "Solo via servizio → kms:ViaService\nEBS → ec2.<regione>\nIP e MFA non bastano"
+}

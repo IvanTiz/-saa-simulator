@@ -1,0 +1,158 @@
+{
+ "id": "q-0367",
+ "h": "e51a6271",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route 53 Resolver DNS Firewall",
+ "topics": "Bloccare la risoluzione DNS di domini malevoli in tutte le VPC",
+ "tr": {
+  "q": "Un'azienda esegue centinaia di istanze Amazon EC2 in diverse VPC. Una revisione di sicurezza scopre che istanze compromesse potrebbero risolvere i nomi di server di comando e controllo noti ed esfiltrare dati con query DNS. Il team vuole bloccare la risoluzione DNS di una lista di domini malevoli che mantiene, per tutte le VPC, senza distribuire né gestire appliance DNS. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Web ACL di AWS WAF con un rule group che elenca i domini malevoli",
+   "Rule group di Route 53 Resolver DNS Firewall associati a ogni VPC",
+   "Regole deny nelle network ACL per gli intervalli IP dietro i domini malevoli",
+   "Analisi di Amazon GuardDuty dei log DNS generati in ogni VPC"
+  ]
+ },
+ "ok": {
+  "why": "{1} filtra le query DNS in uscita che passano dal Route 53 Resolver della VPC. Un rule group con la lista di domini blocca la risoluzione, e lo stesso rule group si associa a tutte le VPC senza appliance.",
+  "req": [
+   [
+    "Lista di domini propria",
+    "Domain list nel rule group"
+   ],
+   [
+    "Bloccare la risoluzione",
+    "Azione Block della regola"
+   ],
+   [
+    "Tutte le VPC",
+    "Associazione del rule group a ogni VPC"
+   ],
+   [
+    "Nessuna appliance",
+    "Funzione gestita del Resolver"
+   ]
+  ],
+  "schema": "EC2 ──query DNS──▶ Route 53 Resolver (VPC)\n                      │ DNS Firewall\n            ┌─────────┴─────────┐\n            ▼                   ▼\n   dominio in lista       altro dominio\n   → BLOCK (NXDOMAIN)     → risolto",
+  "example": "Il team crea una domain list con i domini C2, un rule group con azione Block e lo associa alle VPC. Con Firewall Manager lo stesso rule group si applica anche alle VPC dei nuovi account.",
+  "note": "Esistono anche liste di domini gestite da AWS per malware e botnet."
+ },
+ "an": {
+  "kw": [
+   [
+    "resolve the domain names of known command-and-control servers",
+    "risolvere i nomi dei server C2",
+    "Il pericolo è nel DNS"
+   ],
+   [
+    "exfiltrate data through DNS queries",
+    "esfiltrare dati con query DNS",
+    "Filtro sulle query"
+   ],
+   [
+    "block DNS resolution of a list of malicious domains",
+    "bloccare la risoluzione di una lista di domini",
+    "DNS Firewall"
+   ],
+   [
+    "without deploying or managing any DNS appliances",
+    "senza appliance DNS",
+    "Funzione gestita"
+   ]
+  ],
+  "attr": [
+   "**DNS resolution**: il filtro va messo dove si risolvono i nomi."
+  ],
+  "verbs": "\"Block DNS resolution\": prevenzione sulle query, non rilevamento.",
+  "impl": [
+   [
+    "Domain list",
+    "Elenco di domini propri o gestiti da AWS"
+   ],
+   [
+    "Rule group",
+    "Regole con azione Allow, Block o Alert, associate alle VPC"
+   ]
+  ],
+  "steps": [
+   "Il problema sono le query DNS.",
+   "Serve bloccarle, non solo vederle.",
+   "WAF e NACL non leggono le query DNS.",
+   "Risposta: DNS Firewall."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca query DNS",
+    "Usa nomi di dominio"
+   ],
+   "rows": {
+    "0": [
+     "No: solo HTTP",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: solo IP"
+    ],
+    "3": [
+     "No: rileva",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} WAF ispeziona richieste HTTP(S) verso applicazioni web, non le query DNS delle istanze.",
+   "2": "{2} Le NACL filtrano IP e non conoscono i domini; gli IP dietro ai domini malevoli cambiano spesso.",
+   "3": "{3} GuardDuty rileva le query sospette ma non le blocca."
+  },
+  "deep": {
+   "0": "WAF ha liste di regole, ma per il web. **Il punto da ricordare:** DNS → DNS Firewall.",
+   "2": "Bloccare IP è fragile contro domini che cambiano indirizzo. **Il punto da ricordare:** blocca il nome, non l'IP.",
+   "3": "Rilevare non basta se il requisito è bloccare. **Il punto da ricordare:** GuardDuty = rileva."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Cosa filtra"
+   ],
+   "rows": [
+    [
+     "DNS Firewall",
+     "Query DNS in uscita dalla VPC"
+    ],
+    [
+     "Network Firewall",
+     "Pacchetti e domini nel traffico (Host/SNI)"
+    ],
+    [
+     "AWS WAF",
+     "Richieste HTTP verso le applicazioni"
+    ],
+    [
+     "Network ACL",
+     "IP e porte nelle subnet"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare la risoluzione di domini malevoli** → Route 53 Resolver DNS Firewall."
+ ],
+ "tree": "Dove fermi il dominio malevolo?\n├── Nella risoluzione DNS → DNS Firewall\n├── Nella connessione → Network Firewall\n└── Solo segnalare → GuardDuty",
+ "traps": [
+  "**GuardDuty** vede le query ma non le blocca.",
+  "**NACL** non conoscono i nomi di dominio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html",
+   "Route 53 Resolver DNS Firewall"
+  ]
+ ],
+ "sum": "Query DNS malevole → DNS Firewall\nRilevare → GuardDuty\nHTTP → WAF"
+}

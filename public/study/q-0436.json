@@ -1,0 +1,163 @@
+{
+ "id": "q-0436",
+ "h": "4f303fcd",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Chiave KMS con materiale importato (BYOK)",
+ "topics": "Generare le chiavi on premises, scadenza e rimozione immediata del materiale",
+ "tr": {
+  "q": "La policy di sicurezza di un'azienda chiede che le chiavi di cifratura siano generate nell'infrastruttura di chiavi on premises dell'azienda, non da AWS. Le chiavi devono però essere usate tramite AWS KMS per i workload su AWS. La policy chiede anche che al materiale si possa dare una scadenza e lo si possa rimuovere subito da AWS, per poi renderlo di nuovo disponibile in seguito. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una chiave KMS con materiale importato (bring your own key)",
+   "Una chiave KMS con rotazione automatica ogni 90 giorni",
+   "Una chiave KMS multi-Region replicata in una seconda regione di backup",
+   "Una AWS managed key con una key policy restrittiva"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} crei una chiave KMS senza materiale e importi il tuo, generato on premises. Al materiale importato puoi dare una scadenza o cancellarlo subito, e poi reimportare lo stesso materiale per riattivare la chiave.",
+  "req": [
+   [
+    "Materiale generato on premises",
+    "Origin EXTERNAL + importazione"
+   ],
+   [
+    "Uso tramite KMS",
+    "Chiave KMS normale per i servizi"
+   ],
+   [
+    "Scadenza",
+    "Expiration del materiale importato"
+   ],
+   [
+    "Rimozione immediata e ritorno",
+    "DeleteImportedKeyMaterial + nuova importazione"
+   ]
+  ],
+  "schema": "HSM on premises ──genera──▶ materiale\n        │ cifrato con la wrapping key di KMS\n        ▼\nKMS: chiave (origin EXTERNAL)\n   ├── scadenza opzionale\n   ├── cancella subito il materiale\n   └── reimporta → chiave di nuovo usabile",
+  "example": "Il team crea una chiave con origin EXTERNAL, scarica wrapping key e token, cifra il materiale nell'HSM aziendale e lo importa con scadenza a un anno. In un'emergenza cancella il materiale: i dati restano illeggibili finché non lo reimporta.",
+  "note": "Il materiale reimportato deve essere esattamente lo stesso, altrimenti i dati cifrati prima non si decifrano."
+ },
+ "an": {
+  "kw": [
+   [
+    "generated in the company's own on-premises key infrastructure",
+    "generate nell'infrastruttura on premises",
+    "BYOK"
+   ],
+   [
+    "used through AWS KMS",
+    "usate tramite KMS",
+    "Chiave KMS"
+   ],
+   [
+    "given an expiration time",
+    "dare una scadenza",
+    "Materiale importato"
+   ],
+   [
+    "removed from AWS immediately",
+    "rimosso subito da AWS",
+    "DeleteImportedKeyMaterial"
+   ]
+  ],
+  "attr": [
+   "**Immediately**: eliminare la chiave intera richiede 7–30 giorni, cancellare il materiale importato no."
+  ],
+  "verbs": "\"Made available again later\": serve un'operazione reversibile, cioè la reimportazione.",
+  "impl": [
+   [
+    "Origin AWS_KMS",
+    "Materiale generato da KMS"
+   ],
+   [
+    "Origin EXTERNAL",
+    "Materiale importato dal cliente"
+   ]
+  ],
+  "steps": [
+   "Il materiale deve nascere on premises.",
+   "Deve poter scadere ed essere tolto subito.",
+   "Solo il materiale importato lo permette.",
+   "Rotazione, multi-Region e AWS managed usano materiale di KMS."
+  ],
+  "matrix": {
+   "cols": [
+    "Materiale on premises",
+    "Scadenza e rimozione immediata"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La rotazione automatica usa materiale generato da KMS e non dà scadenza né rimozione immediata.",
+   "2": "{2} Una chiave multi-Region usa materiale di KMS; serve a un altro problema.",
+   "3": "{3} Le AWS managed key sono generate e gestite da AWS."
+  },
+  "deep": {
+   "1": "La rotazione è sicurezza, non provenienza. **Il punto da ricordare:** chiave generata da te → materiale importato.",
+   "2": "Multi-Region risolve il DR. **Il punto da ricordare:** multi-Region ≠ BYOK.",
+   "3": "La key policy non cambia chi genera la chiave. **Il punto da ricordare:** AWS managed = generata da AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Chi genera il materiale",
+    "Rimozione immediata"
+   ],
+   "rows": [
+    [
+     "KMS standard",
+     "KMS",
+     "No (7–30 giorni)"
+    ],
+    [
+     "Materiale importato",
+     "Il cliente",
+     "Sì, e si reimporta"
+    ],
+    [
+     "CloudHSM key store",
+     "Il cluster CloudHSM",
+     "No"
+    ],
+    [
+     "External key store",
+     "Gestore di chiavi esterno",
+     "Sì, scollegando il gestore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Chiavi generate on premises, con scadenza e rimozione immediata** → KMS con materiale importato (BYOK)."
+ ],
+ "tree": "Chi genera il materiale?\n├── KMS → chiave standard\n└── Tu → materiale importato\n    (scadenza, cancella, reimporta)",
+ "traps": [
+  "**Eliminare la chiave** richiede 7–30 giorni; il materiale importato si toglie subito.",
+  "**Rotazione** non cambia l'origine del materiale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html",
+   "Materiale importato in KMS"
+  ]
+ ],
+ "sum": "Chiave tua → BYOK\nScadenza + rimozione immediata\nReimporta lo stesso materiale"
+}

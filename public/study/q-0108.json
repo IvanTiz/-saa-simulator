@@ -1,0 +1,163 @@
+{
+ "id": "q-0108",
+ "h": "6d040cf6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Inspector per CVE ed esposizione di rete",
+ "topics": "Gestione automatica delle vulnerabilità su EC2, ECR e Lambda",
+ "tr": {
+  "q": "Un'azienda esegue centinaia di istanze Amazon EC2, conserva immagini container in Amazon ECR e ha molte funzioni AWS Lambda mantenute da team diversi. Il team di sicurezza deve trovare vulnerabilità software (CVE) ed esposizioni di rete non volute su tutte queste risorse, in modo continuo e automatico, senza installare server di scansione. Cosa va usato?",
+  "o": [
+   "Amazon GuardDuty",
+   "Amazon Inspector",
+   "Amazon Macie",
+   "AWS Shield"
+  ]
+ },
+ "ok": {
+  "why": "{1} scopre da solo istanze EC2, immagini ECR e funzioni Lambda e le scansiona di continuo per CVE note. Per EC2 calcola anche la raggiungibilità di rete, cioè le porte esposte senza volerlo.",
+  "req": [
+   [
+    "CVE",
+    "Scansione delle vulnerabilità software"
+   ],
+   [
+    "Esposizione di rete",
+    "Findings di network reachability"
+   ],
+   [
+    "EC2, ECR, Lambda",
+    "Copertura nativa"
+   ],
+   [
+    "Senza server di scansione",
+    "Servizio gestito"
+   ]
+  ],
+  "schema": "EC2  ─┐\nECR  ─┼──▶ Inspector ──▶ findings CVE\nLambda┘      (continuo)   + porte esposte\n                 │\n                 ▼\n          Security Hub / EventBridge",
+  "example": "Il team attiva Inspector per l'organizzazione. Quando esce una nuova CVE su una libreria usata da 40 funzioni Lambda, Inspector crea i findings senza nuove scansioni manuali.",
+  "note": "Per EC2 Inspector usa l'agente SSM o la scansione senza agente."
+ },
+ "an": {
+  "kw": [
+   [
+    "software vulnerabilities (CVEs)",
+    "vulnerabilità software (CVE)",
+    "Inspector"
+   ],
+   [
+    "unintended network exposure",
+    "esposizione di rete non voluta",
+    "Network reachability"
+   ],
+   [
+    "continuously and automatically",
+    "continuo e automatico",
+    "Scansione continua"
+   ],
+   [
+    "without installing scanning servers",
+    "senza server di scansione",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**CVEs**: la parola chiave che porta a Inspector."
+  ],
+  "verbs": "\"Find software vulnerabilities\": gestione delle vulnerabilità, non rilevamento di minacce.",
+  "impl": [
+   [
+    "Inspector",
+    "Vulnerabilità ed esposizione di EC2, ECR, Lambda"
+   ],
+   [
+    "GuardDuty",
+    "Attività malevole dai log"
+   ]
+  ],
+  "steps": [
+   "CVE ed esposizione di rete.",
+   "Su EC2, ECR e Lambda.",
+   "È la definizione di Inspector.",
+   "Gli altri servizi fanno altro."
+  ],
+  "matrix": {
+   "cols": [
+    "Trova CVE",
+    "Copre EC2/ECR/Lambda"
+   ],
+   "rows": {
+    "0": [
+     "No: minacce",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: dati in S3",
+     "No"
+    ],
+    "3": [
+     "No: DDoS",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} GuardDuty rileva comportamenti malevoli dai log, non vulnerabilità del software.",
+   "2": "{2} Macie trova dati sensibili in S3.",
+   "3": "{3} Shield protegge dai DDoS."
+  },
+  "deep": {
+   "0": "La coppia GuardDuty/Inspector è la confusione più comune. **Il punto da ricordare:** comportamento → GuardDuty; vulnerabilità → Inspector.",
+   "2": "Macie è sui dati. **Il punto da ricordare:** Macie = S3.",
+   "3": "Shield è sulla disponibilità. **Il punto da ricordare:** Shield = DDoS."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Cosa trova",
+    "Dove"
+   ],
+   "rows": [
+    [
+     "Inspector",
+     "CVE ed esposizione di rete",
+     "EC2, ECR, Lambda"
+    ],
+    [
+     "GuardDuty",
+     "Minacce e comportamenti anomali",
+     "Account, rete, workload"
+    ],
+    [
+     "Macie",
+     "Dati sensibili",
+     "S3"
+    ],
+    [
+     "Shield",
+     "Attacchi DDoS",
+     "Edge e risorse pubbliche"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**CVE, vulnerabilità del software, porte esposte** → Inspector."
+ ],
+ "tree": "Il problema è nel software?\n├── Sì → Inspector\n└── No, è un comportamento → GuardDuty",
+ "traps": [
+  "**GuardDuty** rileva attività, non CVE.",
+  "**Shield** non c'entra con le vulnerabilità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html",
+   "Amazon Inspector"
+  ]
+ ],
+ "sum": "CVE → Inspector\nMinacce → GuardDuty\nPII → Macie\nDDoS → Shield"
+}

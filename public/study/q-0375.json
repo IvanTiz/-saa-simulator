@@ -1,0 +1,154 @@
+{
+ "id": "q-0375",
+ "h": "2f931bfb",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "DSSE-KMS: doppio livello di cifratura lato server",
+ "topics": "Cifratura a due livelli in S3 con chiavi KMS",
+ "tr": {
+  "q": "Un fornitore della pubblica amministrazione conserva file sensibili in Amazon S3. Una nuova norma chiede che i dati at rest siano protetti da due livelli indipendenti di cifratura, e l'azienda deve mantenere il controllo delle chiavi in AWS KMS. Vuole una soluzione gestita lato server e non vuole mantenere librerie di cifratura lato client. Quale opzione soddisfa i requisiti?",
+  "o": [
+   "SSE-KMS con una customer managed key e S3 Bucket Keys attivi",
+   "Cifratura predefinita SSE-S3 con S3 Object Lock attivo",
+   "Cifratura lato server a doppio livello con chiavi KMS (DSSE-KMS)",
+   "SSE-C con le chiavi fornite in ogni richiesta di upload"
+  ]
+ },
+ "ok": {
+  "why": "{2} applica ai dati due livelli indipendenti di cifratura AES-256, con chiavi sotto il controllo del cliente in KMS. È gestito da S3 lato server, quindi non servono librerie sul client.",
+  "req": [
+   [
+    "Due livelli indipendenti",
+    "Doppia cifratura di DSSE-KMS"
+   ],
+   [
+    "Chiavi in KMS sotto controllo",
+    "Customer managed key"
+   ],
+   [
+    "Gestito lato server",
+    "S3 cifra e decifra"
+   ]
+  ],
+  "schema": "PUT oggetto ──▶ S3\n                 ├── livello 1: AES-256\n                 └── livello 2: AES-256\n                      chiavi da KMS (tue)\n                 ▼\n           oggetto con doppia cifratura",
+  "example": "Il team imposta DSSE-KMS come cifratura predefinita del bucket con la chiave gov-key. Ogni nuovo oggetto riceve due livelli di cifratura senza cambi nel codice di upload.",
+  "note": "DSSE-KMS costa più di SSE-KMS e non supporta gli S3 Bucket Keys."
+ },
+ "an": {
+  "kw": [
+   [
+    "two independent layers of encryption",
+    "due livelli indipendenti di cifratura",
+    "DSSE-KMS"
+   ],
+   [
+    "keep control of its encryption keys in AWS KMS",
+    "controllo delle chiavi in KMS",
+    "Chiavi KMS"
+   ],
+   [
+    "managed, server-side solution",
+    "soluzione gestita lato server",
+    "Niente client-side"
+   ]
+  ],
+  "attr": [
+   "**Two independent layers**: il requisito che solo DSSE-KMS soddisfa lato server."
+  ],
+  "verbs": "\"Requires ... two independent layers\": un requisito normativo preciso, non una preferenza.",
+  "impl": [
+   [
+    "SSE-KMS",
+    "Un livello di cifratura con chiave KMS"
+   ],
+   [
+    "DSSE-KMS",
+    "Due livelli di cifratura con chiavi KMS"
+   ]
+  ],
+  "steps": [
+   "Il requisito è la doppia cifratura.",
+   "Deve essere lato server con chiavi KMS.",
+   "SSE-KMS, SSE-S3 e SSE-C fanno un solo livello.",
+   "Risposta: DSSE-KMS."
+  ],
+  "matrix": {
+   "cols": [
+    "Due livelli",
+    "Chiavi in KMS"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: fuori KMS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} SSE-KMS applica un solo livello; i Bucket Keys riducono i costi, non aggiungono cifratura.",
+   "1": "{1} SSE-S3 usa chiavi gestite da S3, e Object Lock protegge dalla cancellazione, non cifra.",
+   "3": "{3} SSE-C usa chiavi gestite fuori da KMS e applica un solo livello."
+  },
+  "deep": {
+   "0": "Bucket Keys aggiunge una chiave a livello di bucket, ma non un secondo livello di cifratura. **Il punto da ricordare:** Bucket Keys = meno chiamate KMS.",
+   "1": "Object Lock è retention (WORM). **Il punto da ricordare:** Object Lock ≠ cifratura.",
+   "3": "SSE-C toglie il controllo a KMS. **Il punto da ricordare:** chiavi in KMS → SSE-KMS o DSSE-KMS."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Livelli",
+    "Chiavi"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "1",
+     "S3"
+    ],
+    [
+     "SSE-KMS",
+     "1",
+     "KMS"
+    ],
+    [
+     "DSSE-KMS",
+     "2",
+     "KMS"
+    ],
+    [
+     "SSE-C",
+     "1",
+     "Cliente, fuori AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Due livelli di cifratura lato server con KMS** → DSSE-KMS."
+ ],
+ "tree": "Cifratura S3 lato server?\n├── Due livelli richiesti → DSSE-KMS\n├── Controllo chiave → SSE-KMS\n└── Nessun requisito → SSE-S3",
+ "traps": [
+  "**Bucket Keys** non sono un secondo livello.",
+  "**Object Lock** protegge dalla cancellazione, non cifra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html",
+   "DSSE-KMS in S3"
+  ]
+ ],
+ "sum": "Due livelli → DSSE-KMS\nUn livello + controllo → SSE-KMS\nObject Lock = WORM"
+}
