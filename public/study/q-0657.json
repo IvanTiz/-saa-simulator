@@ -1,0 +1,149 @@
+{
+ "id": "q-0657",
+ "h": "1bf50485",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Minimo di 30 giorni prima di passare a IA",
+ "topics": "Perché una regola di Lifecycle viene rifiutata",
+ "tr": {
+  "q": "Un team scrive una configurazione di Lifecycle S3 con una regola che sposta tutti gli oggetti in S3 Standard-IA 7 giorni dopo la creazione e in S3 Glacier Flexible Retrieval dopo 90 giorni, per abbassare i costi dei log. La configurazione viene rifiutata al salvataggio. Cosa deve cambiare il team per avere la regola valida PIÙ conveniente?",
+  "o": [
+   "Passare a S3 Standard-IA a 30 giorni o dopo, perché è il minimo per quella transizione",
+   "Passare direttamente a S3 Glacier Deep Archive a 7 giorni, perché le classi IA non sono ammesse",
+   "Togliere la transizione a Glacier, perché una regola non può contenere due transizioni",
+   "Attivare il versioning sul bucket, perché le regole di Lifecycle richiedono un bucket con versioning"
+  ]
+ },
+ "ok": {
+  "why": "Le regole di Lifecycle non possono spostare oggetti in Standard-IA o One Zone-IA prima di 30 giorni nella classe attuale, quindi 7 giorni viene rifiutato. {0} è l'opzione valida più economica.",
+  "req": [
+   [
+    "Rifiutata",
+    "7 giorni < 30"
+   ],
+   [
+    "Valida",
+    "≥ 30 giorni"
+   ],
+   [
+    "Più conveniente",
+    "Proprio 30"
+   ]
+  ],
+  "schema": "Standard → IA a 7 giorni ✗ (minimo 30)\nStandard → IA a 30 giorni ✓\n→ Glacier Flexible a 90 giorni ✓",
+  "example": "Il team cambia 7 in 30 e la configurazione si salva. La seconda transizione resta a 90 giorni.",
+  "note": "Una regola può avere più transizioni e funziona anche senza versioning."
+ },
+ "an": {
+  "kw": [
+   [
+    "transitions all objects to S3 Standard-IA 7 days after creation",
+    "IA dopo 7 giorni",
+    "Sotto il minimo"
+   ],
+   [
+    "The configuration is rejected",
+    "rifiutata",
+    "Regola non valida"
+   ],
+   [
+    "MOST cost-effective valid rule",
+    "regola valida più conveniente",
+    "30 giorni"
+   ]
+  ],
+  "attr": [
+   "**Rejected**: un vincolo di validazione."
+  ],
+  "verbs": "\"What should the team change\": correggere il valore.",
+  "impl": [
+   [
+    "Verso IA",
+    "Minimo 30 giorni"
+   ],
+   [
+    "Verso Glacier",
+    "Nessun minimo di età"
+   ]
+  ],
+  "steps": [
+   "7 giorni.",
+   "Minimo 30.",
+   "Cambia a 30.",
+   "Valida."
+  ],
+  "matrix": {
+   "cols": [
+    "Valida",
+    "Mantiene la scelta del team"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "—: falso",
+     "—"
+    ],
+    "3": [
+     "—: falso",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Spostare tutto in Deep Archive a 7 giorni cambia i tempi di recupero scelti dal team.",
+   "2": "{2} Una regola può contenere più transizioni.",
+   "3": "{3} Lifecycle funziona anche su bucket senza versioning."
+  },
+  "deep": {
+   "1": "Cambia il requisito. **Il punto da ricordare:** IA ≥ 30 giorni.",
+   "2": "Falso. **Il punto da ricordare:** più transizioni ok.",
+   "3": "Falso. **Il punto da ricordare:** versioning non richiesto."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di Lifecycle",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Verso IA / One Zone-IA",
+     "Almeno 30 giorni"
+    ],
+    [
+     "Filtro And (prefisso + tag)",
+     "Devono valere tutti"
+    ],
+    [
+     "Scadenza non correnti",
+     "Pulisce le versioni vecchie"
+    ],
+    [
+     "Abort multipart incompleti",
+     "Pulisce le parti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Transizione a IA o One Zone-IA** → almeno 30 giorni dopo la creazione."
+ ],
+ "tree": "Lifecycle rifiutato?\n└── IA prima di 30 giorni? → porta a 30",
+ "traps": [
+  "**Più transizioni** sono ammesse.",
+  "**Versioning** non serve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html",
+   "Transizioni di Lifecycle"
+  ]
+ ],
+ "sum": "IA ≥ 30 giorni\nPiù transizioni ok\nVersioning non serve"
+}

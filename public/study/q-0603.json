@@ -1,0 +1,164 @@
+{
+ "id": "q-0603",
+ "h": "28a764fe",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Versioning + scadenza delle versioni non correnti",
+ "topics": "Recupero per 30 giorni senza bloccare le cancellazioni",
+ "tr": {
+  "q": "Un team di design conserva file di progetto in un bucket Amazon S3. Gli utenti a volte sovrascrivono o cancellano file per errore e chiedono la versione precedente giorni dopo. L'azienda vuole ripristinare qualsiasi file sovrascritto o cancellato per 30 giorni. Gli utenti devono comunque poter cancellare file, e l'azienda non vuole pagare copie vecchie oltre il necessario. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Configurare Cross-Region Replication verso un secondo bucket in un'altra regione",
+   "Aggiungere una regola di Lifecycle che fa scadere le versioni non correnti dopo 30 giorni",
+   "Attivare S3 Object Lock in compliance mode con una conservazione di 30 giorni",
+   "Attivare Requester Pays così che gli utenti paghino le proprie copie vecchie",
+   "Attivare S3 Versioning sul bucket dei file di progetto"
+  ]
+ },
+ "ok": {
+  "why": "{4}: una sovrascrittura crea una nuova versione e una cancellazione aggiunge un delete marker, quindi le versioni precedenti restano recuperabili. {1} toglie le copie vecchie quando non servono più.",
+  "req": [
+   [
+    "Recuperare per 30 giorni",
+    "Versioning"
+   ],
+   [
+    "Utenti possono cancellare",
+    "Niente Object Lock"
+   ],
+   [
+    "Niente copie oltre il necessario",
+    "Scadenza non correnti"
+   ]
+  ],
+  "schema": "Versioning ON\noverwrite/delete → versione precedente conservata\nLifecycle: non correnti scadono a 30 giorni",
+  "example": "Un utente cancella un file per errore; dopo 10 giorni il team lo ripristina. Le versioni più vecchie di 30 giorni spariscono da sole.",
+  "note": "Il delete marker si rimuove per ripristinare il file."
+ },
+ "an": {
+  "kw": [
+   [
+    "overwrite or delete files by mistake",
+    "sovrascrivono o cancellano per errore",
+    "Versioning"
+   ],
+   [
+    "Users must still be able to delete files",
+    "gli utenti devono poter cancellare",
+    "Niente Object Lock"
+   ],
+   [
+    "does not want to pay for old copies kept longer than needed",
+    "niente copie oltre il necessario",
+    "Scadenza non correnti"
+   ]
+  ],
+  "attr": [
+   "**Still be able to delete**: esclude la compliance mode."
+  ],
+  "verbs": "\"Which combination\": protezione + pulizia.",
+  "impl": [
+   [
+    "Versioning",
+    "Versioni precedenti"
+   ],
+   [
+    "NoncurrentVersionExpiration",
+    "Pulizia dopo N giorni"
+   ]
+  ],
+  "steps": [
+   "Versioning.",
+   "30 giorni.",
+   "Scadenza.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Recupero 30 giorni",
+    "Cancellazioni permesse",
+    "Costo controllato"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "—",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "Sì",
+     "—"
+    ],
+    "4": [
+     "Sì",
+     "Sì",
+     "Da sola no"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La replica aggiunge una copia e costi, non un modo di recuperare versioni vecchie.",
+   "2": "{2} La compliance mode impedisce agli utenti di cancellare versioni nel periodo.",
+   "3": "{3} Requester Pays cambia chi paga richieste e trasferimento."
+  },
+  "deep": {
+   "0": "Copia ≠ versioni. **Il punto da ricordare:** errori → versioning.",
+   "2": "Troppo rigido. **Il punto da ricordare:** cancellazioni permesse.",
+   "3": "Fuori tema. **Il punto da ricordare:** chi paga ≠ storage."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di Lifecycle",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Verso IA / One Zone-IA",
+     "Almeno 30 giorni"
+    ],
+    [
+     "Filtro And (prefisso + tag)",
+     "Devono valere tutti"
+    ],
+    [
+     "Scadenza non correnti",
+     "Pulisce le versioni vecchie"
+    ],
+    [
+     "Abort multipart incompleti",
+     "Pulisce le parti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Recuperare errori per N giorni senza costi infiniti** → Versioning + scadenza delle non correnti."
+ ],
+ "tree": "Recupero da errori?\n├── Versioning\n└── + scadenza non correnti dopo N giorni",
+ "traps": [
+  "**Compliance** blocca le cancellazioni.",
+  "**CRR** non dà versioni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+   "S3 Versioning"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html",
+   "Esempi di Lifecycle"
+  ]
+ ],
+ "sum": "Errori → versioning\nPulizia → scadenza non correnti\nCompliance blocca tutto"
+}

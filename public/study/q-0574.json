@@ -1,0 +1,163 @@
+{
+ "id": "q-0574",
+ "h": "43ed3861",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Intelligent-Tiering senza livelli archive",
+ "topics": "Cosa succede quando si rilegge un oggetto dopo 100 giorni",
+ "tr": {
+  "q": "Una società media conserva 300 TB di clip video in S3 Intelligent-Tiering. La maggior parte delle clip è popolare per qualche settimana e poi ignorata per mesi. Alcune clip vecchie tornano di colpo popolari quando esce una notizia collegata, e i redattori devono aprirle subito. I livelli archive di Intelligent-Tiering non sono mai stati attivati. Cosa succede quando si richiede di nuovo una clip che nessuno legge da 100 giorni?",
+  "o": [
+   "Viene servita in millisecondi, senza costo di recupero, e torna in Frequent Access",
+   "Va prima ripristinata, il che richiede da 3 a 5 ore e aggiunge un costo di recupero per GB",
+   "Viene servita in millisecondi, ma si applica un costo di recupero per GB come in S3 Standard-IA",
+   "Viene servita in millisecondi e poi resta fatturata alla tariffa Archive Instant Access"
+  ]
+ },
+ "ok": {
+  "why": "{0}: senza livelli opzionali, dopo 90 giorni la clip è in Archive Instant Access, che serve in millisecondi. Alla lettura torna in Frequent Access, e Intelligent-Tiering non fa pagare il recupero.",
+  "req": [
+   [
+    "100 giorni",
+    "Archive Instant Access"
+   ],
+   [
+    "Livelli archive non attivi",
+    "Niente restore"
+   ],
+   [
+    "Aprire subito",
+    "ms"
+   ]
+  ],
+  "schema": "giorno 30 → Infrequent\ngiorno 90 → Archive Instant (ms)\ngiorno 100: GET → ms, nessun costo di recupero\n         → torna in Frequent",
+  "example": "Una clip di mesi fa diventa virale. I redattori la aprono subito e la bolletta non mostra costi di recupero.",
+  "note": "Il restore di ore esiste solo nei livelli opzionali Archive e Deep Archive Access."
+ },
+ "an": {
+  "kw": [
+   [
+    "archive tiers of Intelligent-Tiering were never activated",
+    "livelli archive mai attivati",
+    "Niente restore"
+   ],
+   [
+    "nobody has read for 100 days",
+    "100 giorni senza letture",
+    "Archive Instant"
+   ],
+   [
+    "must open them at once",
+    "aprirle subito",
+    "ms"
+   ]
+  ],
+  "attr": [
+   "**Never activated**: l'indizio decisivo."
+  ],
+  "verbs": "\"What happens\": comportamento dei livelli.",
+  "impl": [
+   [
+    "Livelli automatici",
+    "Tutti in ms"
+   ],
+   [
+    "Livelli opzionali",
+    "Restore asincrono"
+   ]
+  ],
+  "steps": [
+   "100 giorni.",
+   "Archive Instant.",
+   "Lettura in ms.",
+   "Torna Frequent."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Livelli automatici in ms"
+    ],
+    "1": [
+     "No",
+     "Solo nei livelli opzionali"
+    ],
+    "2": [
+     "No",
+     "È Standard-IA"
+    ],
+    "3": [
+     "No",
+     "Torna Frequent"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il restore di ore avviene solo nei livelli opzionali, non attivati.",
+   "2": "{2} Il costo di recupero per GB è di Standard-IA, non di Intelligent-Tiering.",
+   "3": "{3} Dopo la lettura l'oggetto torna in Frequent Access."
+  },
+  "deep": {
+   "1": "Livelli non attivi. **Il punto da ricordare:** base = ms.",
+   "2": "Altra classe. **Il punto da ricordare:** niente recupero a pagamento.",
+   "3": "Falso. **Il punto da ricordare:** letto → Frequent."
+  },
+  "cmp": {
+   "cols": [
+    "Livello Intelligent-Tiering",
+    "Dopo",
+    "Accesso"
+   ],
+   "rows": [
+    [
+     "Frequent",
+     "—",
+     "ms"
+    ],
+    [
+     "Infrequent",
+     "30 giorni",
+     "ms"
+    ],
+    [
+     "Archive Instant",
+     "90 giorni",
+     "ms"
+    ],
+    [
+     "Archive Access (opzionale)",
+     "≥ 90 giorni",
+     "Restore"
+    ],
+    [
+     "Deep Archive Access (opzionale)",
+     "≥ 180 giorni",
+     "Restore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Intelligent-Tiering senza livelli opzionali** → sempre ms, nessun costo di recupero."
+ ],
+ "tree": "Oggetto letto dopo mesi?\n├── Livelli base → ms, torna Frequent\n└── Livelli opzionali → restore",
+ "traps": [
+  "**Restore** solo con i livelli opzionali.",
+  "**Nessun costo di recupero**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+   "Intelligent-Tiering"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ]
+ ],
+ "sum": "Livelli base → ms\nNessun costo di recupero\nLetto → torna Frequent"
+}

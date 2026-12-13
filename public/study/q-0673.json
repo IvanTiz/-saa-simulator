@@ -1,0 +1,153 @@
+{
+ "id": "q-0673",
+ "h": "7c21dd5c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Filtro And nelle regole di Lifecycle",
+ "topics": "Prefisso e tag devono valere insieme",
+ "tr": {
+  "q": "Un bucket ha una regola di Lifecycle S3 il cui filtro è un And del prefisso logs/ e del tag retention=short, con un'azione di scadenza dopo 30 giorni. Quali oggetti cancella la regola dopo 30 giorni?",
+  "o": [
+   "Gli oggetti la cui chiave inizia con logs/ e che hanno anche il tag retention=short",
+   "Tutti gli oggetti sotto logs/, e anche ogni oggetto del bucket con il tag retention=short",
+   "Solo gli oggetti sotto logs/ senza alcun tag, perché i tag disattivano il prefisso",
+   "Tutti gli oggetti del bucket, perché l'azione di scadenza ignora il filtro della regola"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con un filtro And, un oggetto deve rispettare tutte le condizioni: la chiave deve iniziare con il prefisso e l'oggetto deve avere tutti i tag indicati.",
+  "req": [
+   [
+    "Filtro And",
+    "Tutte le condizioni"
+   ],
+   [
+    "Prefisso logs/",
+    "Chiave"
+   ],
+   [
+    "Tag retention=short",
+    "Tag"
+   ]
+  ],
+  "schema": "logs/a.gz + retention=short → cancellato\nlogs/b.gz senza tag → resta\ndata/c.gz + retention=short → resta",
+  "example": "Il team tagga solo i log di debug con retention=short. Gli altri log sotto logs/ restano.",
+  "note": "Per condizioni in OR servono regole separate."
+ },
+ "an": {
+  "kw": [
+   [
+    "an And of the prefix logs/ and the tag retention=short",
+    "And di prefisso e tag",
+    "Tutte le condizioni"
+   ],
+   [
+    "expiration action after 30 days",
+    "scadenza dopo 30 giorni",
+    "Azione"
+   ],
+   [
+    "Which objects does the rule delete",
+    "quali oggetti cancella",
+    "Filtro"
+   ]
+  ],
+  "attr": [
+   "**And**: intersezione, non unione."
+  ],
+  "verbs": "\"Which objects\": logica del filtro.",
+  "impl": [
+   [
+    "And",
+    "Tutte le condizioni"
+   ],
+   [
+    "Regole separate",
+    "Effetto OR"
+   ]
+  ],
+  "steps": [
+   "And.",
+   "Prefisso.",
+   "E tag.",
+   "Intersezione."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Intersezione"
+    ],
+    "1": [
+     "No",
+     "Sarebbe un OR"
+    ],
+    "2": [
+     "No",
+     "Inventato"
+    ],
+    "3": [
+     "No",
+     "Il filtro vale"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Descrive un OR: con And servono entrambe le condizioni.",
+   "2": "{2} I tag non disattivano il prefisso.",
+   "3": "{3} L'azione vale solo per gli oggetti che corrispondono al filtro."
+  },
+  "deep": {
+   "1": "Confonde And e OR. **Il punto da ricordare:** And = tutte.",
+   "2": "Inventato. **Il punto da ricordare:** si combinano.",
+   "3": "Falso. **Il punto da ricordare:** filtro = ambito."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di Lifecycle",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Verso IA / One Zone-IA",
+     "Almeno 30 giorni"
+    ],
+    [
+     "Filtro And (prefisso + tag)",
+     "Devono valere tutti"
+    ],
+    [
+     "Scadenza non correnti",
+     "Pulisce le versioni vecchie"
+    ],
+    [
+     "Abort multipart incompleti",
+     "Pulisce le parti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Filtro And di Lifecycle** → l'oggetto deve soddisfare prefisso E tutti i tag."
+ ],
+ "tree": "Filtro Lifecycle?\n├── And → tutte le condizioni\n└── OR → più regole",
+ "traps": [
+  "**And** non è un'unione.",
+  "**Filtro** limita l'azione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+   "S3 Lifecycle"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html",
+   "Esempi di Lifecycle"
+  ]
+ ],
+ "sum": "And = prefisso + tag\nIntersezione\nOR → più regole"
+}

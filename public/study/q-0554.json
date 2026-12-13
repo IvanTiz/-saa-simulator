@@ -1,0 +1,153 @@
+{
+ "id": "q-0554",
+ "h": "2edc87f0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Transfer Acceleration + multipart per upload da più continenti",
+ "topics": "Il percorso più rapido senza infrastruttura",
+ "tr": {
+  "q": "Una startup di analisi sportiva raccoglie telemetria delle partite da stadi in Europa, Asia e Sud America. Ogni stadio produce circa 300 GB di file per ogni giornata ed è collegato a Internet in fibra. Il team di analisi in us-east-1 ha bisogno di tutti i file in un unico bucket Amazon S3 centrale con il minor ritardo possibile, e la startup non vuole gestire infrastruttura aggiuntiva. Quale approccio deve scegliere l'architetto?",
+  "o": [
+   "Caricare i file su istanze EC2 in regioni vicine e copiare gli snapshot EBS in us-east-1",
+   "Attivare S3 Transfer Acceleration sul bucket centrale e usare upload multipart",
+   "Ordinare un dispositivo AWS Snowball Edge per ogni stadio e spedirlo dopo ogni giornata",
+   "Caricare in un bucket in ogni regione vicina e replicarlo nel bucket centrale con CRR"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i dati entrano nella rete AWS all'edge location più vicina e viaggiano fino al bucket su un percorso ottimizzato, senza nulla da gestire; il multipart aggiunge parallelismo per i file grandi.",
+  "req": [
+   [
+    "Stadi su più continenti",
+    "Edge vicini"
+   ],
+   [
+    "Ritardo minimo",
+    "Upload diretto accelerato"
+   ],
+   [
+    "Nessuna infrastruttura",
+    "Funzione del bucket"
+   ],
+   [
+    "File grandi",
+    "Multipart"
+   ]
+  ],
+  "schema": "Stadio (Asia) → edge vicino → rete AWS → bucket us-east-1\nmultipart: parti in parallelo",
+  "example": "Ogni stadio carica con lo strumento S3 sull'endpoint accelerato. I file arrivano nel bucket centrale poco dopo la partita.",
+  "note": "Snowball Edge non è più disponibile per i nuovi clienti."
+ },
+ "an": {
+  "kw": [
+   [
+    "stadiums in Europe, Asia, and South America",
+    "stadi su tre continenti",
+    "Distanza"
+   ],
+   [
+    "one central Amazon S3 bucket with the shortest possible delay",
+    "un bucket centrale, minimo ritardo",
+    "Upload diretto"
+   ],
+   [
+    "does not want to run any extra infrastructure",
+    "nessuna infrastruttura",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Fiber**: la rete c'è, serve un percorso migliore."
+  ],
+  "verbs": "\"Shortest possible delay\": niente passaggi intermedi.",
+  "impl": [
+   [
+    "Transfer Acceleration",
+    "Edge + backbone AWS"
+   ],
+   [
+    "CRR",
+    "Secondo passaggio"
+   ]
+  ],
+  "steps": [
+   "Lontani.",
+   "Diretti al bucket.",
+   "Senza infrastruttura.",
+   "Acceleration + multipart."
+  ],
+  "matrix": {
+   "cols": [
+    "Ritardo minimo",
+    "Senza infrastruttura"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: giorni",
+     "No"
+    ],
+    "3": [
+     "No: due passaggi",
+     "Più bucket"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EC2 e snapshot aggiungono infrastruttura e passaggi di copia.",
+   "2": "{2} I dispositivi Snowball Edge richiedono giorni di spedizione e non sono più disponibili per i nuovi clienti.",
+   "3": "{3} Bucket regionali più CRR aggiungono un secondo passaggio e più bucket da gestire."
+  },
+  "deep": {
+   "0": "Complicato. **Il punto da ricordare:** upload lontani → Acceleration.",
+   "2": "Lento e ritirato. **Il punto da ricordare:** rete buona → online.",
+   "3": "Più lento. **Il punto da ricordare:** diretto al bucket."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Ritardo",
+    "Infrastruttura"
+   ],
+   "rows": [
+    [
+     "Transfer Acceleration",
+     "Minimo",
+     "Nessuna"
+    ],
+    [
+     "Bucket regionali + CRR",
+     "Due passaggi",
+     "Più bucket"
+    ],
+    [
+     "Dispositivi fisici",
+     "Giorni",
+     "Logistica"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Upload grandi da più continenti verso un bucket, senza infrastruttura** → Transfer Acceleration + multipart."
+ ],
+ "tree": "Upload da lontano?\n├── Rete buona → Acceleration + multipart\n└── Rete scarsa, TB enormi → trasferimento offline",
+ "traps": [
+  "**CRR** aggiunge un passaggio.",
+  "**Snowball Edge** non per i nuovi clienti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+   "Transfer Acceleration"
+  ]
+ ],
+ "sum": "Lontani → Transfer Acceleration\nGrandi → multipart\nDiretto al bucket"
+}
