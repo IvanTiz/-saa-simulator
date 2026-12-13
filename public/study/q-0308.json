@@ -1,0 +1,149 @@
+{
+ "id": "q-0308",
+ "h": "2ab0c3be",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "rds.force_ssl per imporre TLS",
+ "topics": "Rifiutare le connessioni non cifrate a PostgreSQL",
+ "tr": {
+  "q": "Un'azienda sanitaria conserva cartelle cliniche in Amazon RDS for PostgreSQL, a cui si collegano diverse applicazioni interne. Una nuova regola di compliance chiede che ogni connessione client al database sia cifrata in transito, e che le connessioni senza SSL/TLS siano rifiutate dal database stesso. Cosa va configurato?",
+  "o": [
+   "Impostare rds.force_ssl a 1 nel DB parameter group",
+   "Attivare la cifratura at rest con una chiave KMS",
+   "Permettere solo la porta 5432 nel security group",
+   "Attivare l'IAM database authentication"
+  ]
+ },
+ "ok": {
+  "why": "{0} fa rifiutare all'istanza PostgreSQL le connessioni che non usano SSL/TLS. È il database stesso a imporre la cifratura in transito.",
+  "req": [
+   [
+    "Cifrato in transito",
+    "TLS obbligatorio"
+   ],
+   [
+    "Rifiuto dal database",
+    "Parametro rds.force_ssl"
+   ],
+   [
+    "Più applicazioni",
+    "Vale per tutti i client"
+   ]
+  ],
+  "schema": "Client senza TLS ──▶ RDS PostgreSQL (rds.force_ssl=1) ✗\nClient con TLS    ──▶ RDS PostgreSQL ✓",
+  "example": "Il team imposta rds.force_ssl=1 in un parameter group personalizzato e lo applica. Un client senza sslmode=require riceve un errore di connessione.",
+  "note": "Per MySQL si usa require_secure_transport."
+ },
+ "an": {
+  "kw": [
+   [
+    "encrypted in transit",
+    "cifrata in transito",
+    "TLS"
+   ],
+   [
+    "rejected by the database itself",
+    "rifiutate dal database",
+    "rds.force_ssl"
+   ],
+   [
+    "Amazon RDS for PostgreSQL",
+    "RDS for PostgreSQL",
+    "Parametro"
+   ]
+  ],
+  "attr": [
+   "**In transit**: la cifratura at rest non c'entra."
+  ],
+  "verbs": "\"Must be rejected\": il database deve imporre TLS.",
+  "impl": [
+   [
+    "rds.force_ssl",
+    "PostgreSQL rifiuta le connessioni senza TLS"
+   ],
+   [
+    "Cifratura at rest",
+    "Protegge i dati salvati"
+   ]
+  ],
+  "steps": [
+   "In transito.",
+   "Il DB rifiuta.",
+   "Parameter group.",
+   "rds.force_ssl=1."
+  ],
+  "matrix": {
+   "cols": [
+    "Impone TLS",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Parametro del motore"
+    ],
+    "1": [
+     "No",
+     "At rest"
+    ],
+    "2": [
+     "No",
+     "Porta, non cifratura"
+    ],
+    "3": [
+     "No",
+     "Autenticazione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La cifratura at rest protegge i dati salvati, non le connessioni.",
+   "2": "{2} Un security group filtra la porta, non impone TLS.",
+   "3": "{3} L'autenticazione IAM richiede TLS per sé, ma non obbliga tutti i client."
+  },
+  "deep": {
+   "1": "At rest ≠ in transit. **Il punto da ricordare:** TLS obbligatorio → parametro.",
+   "2": "Rete, non cifratura. **Il punto da ricordare:** SG = porte.",
+   "3": "Identità, non cifratura generale. **Il punto da ricordare:** force_ssl."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione RDS",
+    "Cosa protegge"
+   ],
+   "rows": [
+    [
+     "rds.force_ssl / require_secure_transport",
+     "Dati in transito"
+    ],
+    [
+     "Cifratura KMS",
+     "Dati at rest"
+    ],
+    [
+     "Security group",
+     "Chi raggiunge la porta"
+    ],
+    [
+     "IAM DB auth",
+     "Chi si autentica"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**PostgreSQL deve rifiutare connessioni senza TLS** → rds.force_ssl = 1."
+ ],
+ "tree": "Cifratura RDS?\n├── In transito obbligatoria → rds.force_ssl\n└── At rest → KMS alla creazione",
+ "traps": [
+  "**At rest** non è in transito.",
+  "**Security group** non impone TLS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html",
+   "SSL con RDS for PostgreSQL"
+  ]
+ ],
+ "sum": "TLS obbligatorio → rds.force_ssl\nMySQL → require_secure_transport\nAt rest = KMS"
+}

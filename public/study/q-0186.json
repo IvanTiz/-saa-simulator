@@ -1,0 +1,154 @@
+{
+ "id": "q-0186",
+ "h": "62ba91e9",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Migrazione eterogenea: Schema Conversion + DMS con CDC",
+ "topics": "Da Oracle ad Aurora PostgreSQL con breve cutover",
+ "tr": {
+  "q": "Un'azienda migra il suo database Oracle on premises ad Amazon Aurora PostgreSQL. Il database contiene stored procedure e altro codice da convertire in PostgreSQL. L'applicazione deve continuare a funzionare durante la migrazione, con solo una breve finestra di cutover. Quale combinazione di servizi AWS va usata? (Scegline due.)",
+  "o": [
+   "AWS SCT o DMS Schema Conversion per lo schema",
+   "AWS DMS con replica continua (CDC)",
+   "AWS DataSync per copiare i file dati di Oracle",
+   "AWS Application Migration Service per il server DB",
+   "S3 Cross-Region Replication degli export del database"
+  ]
+ },
+ "ok": {
+  "why": "Una migrazione eterogenea richiede {0} per convertire schema e codice, e {1} per caricare i dati e mantenere sincronizzati origine e destinazione con il change data capture fino al cutover.",
+  "req": [
+   [
+    "Codice Oracle da convertire",
+    "SCT / DMS Schema Conversion"
+   ],
+   [
+    "App attiva durante la migrazione",
+    "DMS full load + CDC"
+   ],
+   [
+    "Cutover breve",
+    "Destinazione sempre allineata"
+   ]
+  ],
+  "schema": "Oracle ──SCT/Schema Conversion──▶ schema Aurora PG\nOracle ──DMS full load + CDC──▶ Aurora PG\n          cutover: ferma le scritture, punta l'app",
+  "example": "Il team converte schema e procedure, avvia un task DMS full load + CDC e, quando il ritardo è zero, sposta l'applicazione in una finestra di 15 minuti.",
+  "note": "Per migrazioni omogenee (stesso motore) basta DMS o gli strumenti nativi."
+ },
+ "an": {
+  "kw": [
+   [
+    "Oracle database to Amazon Aurora PostgreSQL",
+    "da Oracle ad Aurora PostgreSQL",
+    "Eterogenea"
+   ],
+   [
+    "stored procedures and other database code",
+    "stored procedure e codice",
+    "Schema Conversion"
+   ],
+   [
+    "keep running during the migration",
+    "funzionare durante la migrazione",
+    "CDC"
+   ]
+  ],
+  "attr": [
+   "**Short cutover window**: serve replica continua."
+  ],
+  "verbs": "\"Which combination\": conversione + replica.",
+  "impl": [
+   [
+    "Schema Conversion",
+    "Converte schema e codice tra motori"
+   ],
+   [
+    "DMS CDC",
+    "Replica continua dei cambiamenti"
+   ]
+  ],
+  "steps": [
+   "Motore diverso → converti.",
+   "App attiva → CDC.",
+   "Cutover breve.",
+   "SCT + DMS."
+  ],
+  "matrix": {
+   "cols": [
+    "Converte il codice",
+    "Replica continua"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Replica il server, non cambia motore"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} DataSync copia file, non converte né replica un database.",
+   "3": "{3} Application Migration Service sposta il server così com'è, senza cambiare motore.",
+   "4": "{4} Replicare export su S3 non è una migrazione con CDC."
+  },
+  "deep": {
+   "2": "Strumento per file. **Il punto da ricordare:** database → DMS.",
+   "3": "Rehost, non replatform. **Il punto da ricordare:** cambio di motore → SCT + DMS.",
+   "4": "Fuori tema. **Il punto da ricordare:** cutover breve → CDC."
+  },
+  "cmp": {
+   "cols": [
+    "Migrazione DB",
+    "Strumenti"
+   ],
+   "rows": [
+    [
+     "Omogenea (stesso motore)",
+     "DMS o strumenti nativi"
+    ],
+    [
+     "Eterogenea",
+     "Schema Conversion + DMS"
+    ],
+    [
+     "Con app attiva",
+     "Full load + CDC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Migrazione DB con cambio di motore e app attiva** → Schema Conversion + DMS con CDC."
+ ],
+ "tree": "Migrare un DB?\n├── Stesso motore → DMS / nativi\n└── Motore diverso → Schema Conversion + DMS (CDC)",
+ "traps": [
+  "**DataSync** è per file.",
+  "**MGN** non cambia motore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
+   "AWS SCT"
+  ],
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+   "AWS DMS"
+  ]
+ ],
+ "sum": "Cambio motore → Schema Conversion\nDati + CDC → DMS\nCutover breve"
+}

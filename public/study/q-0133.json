@@ -1,0 +1,154 @@
+{
+ "id": "q-0133",
+ "h": "c6e60765",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Promuovere la read replica tra regioni",
+ "topics": "Rendere scrivibile la replica nella regione di DR",
+ "tr": {
+  "q": "Un'azienda usa una read replica di Amazon RDS for MySQL in una seconda regione come parte del suo piano di DR. Un grave guasto rende la regione primaria indisponibile per molte ore, e il management decide di far girare la produzione dalla regione di DR. Cosa va fatto perché la replica accetti scritture?",
+  "o": [
+   "Niente, la replica diventa scrivibile in automatico",
+   "Promuovere la replica e puntarci l'applicazione",
+   "Riavviare la replica con failover verso l'altra AZ",
+   "Attivare Multi-AZ sulla replica e fare failover verso di essa"
+  ]
+ },
+ "ok": {
+  "why": "Le read replica tra regioni vanno promosse (a mano o con uno script). Con {1} la replica diventa un'istanza autonoma con il suo endpoint, e l'applicazione va puntata lì.",
+  "req": [
+   [
+    "Accettare scritture",
+    "Promozione"
+   ],
+   [
+    "Regione primaria giù",
+    "Replica in DR"
+   ],
+   [
+    "Applicazione",
+    "Nuovo endpoint"
+   ]
+  ],
+  "schema": "Regione primaria ✗\nRegione DR: read replica\n   promote → istanza autonoma (scrivibile)\n   app → nuovo endpoint",
+  "example": "Il team promuove la replica dalla console; dopo qualche minuto è scrivibile e l'applicazione viene aggiornata con il nuovo endpoint.",
+  "note": "Aurora Global Database offre un failover tra regioni gestito."
+ },
+ "an": {
+  "kw": [
+   [
+    "read replica in a second Region",
+    "read replica in una seconda regione",
+    "Promozione"
+   ],
+   [
+    "run production from the DR Region",
+    "produzione dalla regione di DR",
+    "Failover manuale"
+   ],
+   [
+    "accept writes",
+    "accettare scritture",
+    "Promote"
+   ]
+  ],
+  "attr": [
+   "**Read replica**: per definizione non scrive finché non è promossa."
+  ],
+  "verbs": "\"Make the replica accept writes\": promozione.",
+  "impl": [
+   [
+    "Promote",
+    "Rompe la replica, istanza autonoma"
+   ],
+   [
+    "Reboot with failover",
+    "Vale per Multi-AZ, non per le repliche"
+   ]
+  ],
+  "steps": [
+   "Replica in sola lettura.",
+   "Serve promuoverla.",
+   "Nuovo endpoint.",
+   "App puntata lì."
+  ],
+  "matrix": {
+   "cols": [
+    "Rende scrivibile",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Serve promozione"
+    ],
+    "1": [
+     "Sì",
+     "Promote"
+    ],
+    "2": [
+     "No",
+     "Riguarda Multi-AZ"
+    ],
+    "3": [
+     "No",
+     "Non promuove"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le read replica non diventano scrivibili da sole.",
+   "2": "{2} Il reboot con failover vale per il Multi-AZ, non per promuovere una replica.",
+   "3": "{3} Attivare Multi-AZ non rende scrivibile una replica."
+  },
+  "deep": {
+   "0": "Serve un'azione. **Il punto da ricordare:** replica → promote.",
+   "2": "Confonde HA e repliche. **Il punto da ricordare:** reboot failover = Multi-AZ.",
+   "3": "Ordine sbagliato. **Il punto da ricordare:** prima promote."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ, stesso endpoint",
+     "No: lo standby non serve letture"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili",
+     "Sì"
+    ],
+    [
+     "Read replica",
+     "Scalare le letture, asincrona",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s",
+     "Sì, nelle regioni secondarie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rendere scrivibile una read replica RDS** → promote + cambio di endpoint."
+ ],
+ "tree": "Replica da usare in scrittura?\n├── RDS → promote (manuale)\n└── Aurora Global → failover gestito",
+ "traps": [
+  "**Nessuna promozione automatica** per RDS.",
+  "**Reboot con failover** è Multi-AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html",
+   "Promuovere una read replica"
+  ]
+ ],
+ "sum": "Replica → promote\nNuovo endpoint\nAurora Global = gestito"
+}

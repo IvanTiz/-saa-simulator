@@ -1,0 +1,163 @@
+{
+ "id": "q-0046",
+ "h": "56e86213",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora Replicas e reader endpoint",
+ "topics": "Spostare le query di report fuori dal writer",
+ "tr": {
+  "q": "Un'azienda esegue l'applicazione per i clienti su un cluster Amazon Aurora PostgreSQL con una sola istanza writer. Ogni pomeriggio gli analisti eseguono query di report pesanti sullo stesso database, e in quel periodo l'applicazione rallenta e alcune transazioni vanno in timeout. L'azienda vuole isolare il carico dei report con il MINOR numero di modifiche ad applicazione e database. Cosa va fatto?",
+  "o": [
+   "Aumentare la classe d'istanza del writer",
+   "Aggiungere Aurora Replicas e usare il reader endpoint",
+   "Attivare Multi-AZ per l'istanza writer",
+   "Esportare ogni notte i dati su S3 per i report"
+  ]
+ },
+ "ok": {
+  "why": "Le Aurora Replicas condividono lo storage del cluster e servono le letture. Con {1} gli analisti si collegano al reader endpoint, che bilancia tra le repliche, e il writer resta libero.",
+  "req": [
+   [
+    "Isolare i report",
+    "Repliche per le letture"
+   ],
+   [
+    "Poche modifiche",
+    "Solo l'endpoint dei report"
+   ],
+   [
+    "Dati aggiornati",
+    "Storage condiviso, ritardo minimo"
+   ]
+  ],
+  "schema": "App ──▶ cluster endpoint ──▶ writer\nAnalisti ──▶ reader endpoint ──▶ replica 1, replica 2\n        (stesso volume del cluster)",
+  "example": "Il team aggiunge due Aurora Replicas e dà agli analisti il reader endpoint. Il pomeriggio l'applicazione resta veloce.",
+  "note": "Le Aurora Replicas sono anche target di failover."
+ },
+ "an": {
+  "kw": [
+   [
+    "single writer instance",
+    "una sola istanza writer",
+    "Tutto su un nodo"
+   ],
+   [
+    "heavy reporting queries",
+    "query di report pesanti",
+    "Letture da spostare"
+   ],
+   [
+    "isolate the reporting load",
+    "isolare il carico dei report",
+    "Replicas"
+   ],
+   [
+    "LEAST changes",
+    "MINOR modifiche",
+    "Reader endpoint"
+   ]
+  ],
+  "attr": [
+   "**Isolate**: carichi separati su istanze separate."
+  ],
+  "verbs": "\"Isolate the reporting load\": letture su repliche.",
+  "impl": [
+   [
+    "Reader endpoint",
+    "Bilancia le letture tra le repliche"
+   ],
+   [
+    "Cluster endpoint",
+    "Punta sempre al writer"
+   ]
+  ],
+  "steps": [
+   "Report pesanti sul writer.",
+   "Spostarli.",
+   "Aurora Replicas.",
+   "Reader endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Isola i report",
+    "Poche modifiche"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: report su dati vecchi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un writer più grande condivide ancora il carico con i report.",
+   "2": "{2} In Aurora la disponibilità viene da repliche in altre AZ; non isola i report.",
+   "3": "{3} Un export notturno cambia il processo dei report e i dati sono vecchi."
+  },
+  "deep": {
+   "0": "Più capacità, stesso conflitto. **Il punto da ricordare:** separa letture e scritture.",
+   "2": "Disponibilità ≠ prestazioni. **Il punto da ricordare:** letture → replicas.",
+   "3": "Troppi cambi. **Il punto da ricordare:** reader endpoint = minima modifica."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ, stesso endpoint",
+     "No: lo standby non serve letture"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili",
+     "Sì"
+    ],
+    [
+     "Read replica",
+     "Scalare le letture, asincrona",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s",
+     "Sì, nelle regioni secondarie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Report pesanti su Aurora** → Aurora Replicas + reader endpoint."
+ ],
+ "tree": "Letture pesanti?\n├── Aurora → replicas + reader endpoint\n└── RDS → read replica",
+ "traps": [
+  "**Writer più grande** non isola.",
+  "**Export notturno** dà dati vecchi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+   "Endpoint di Aurora"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html",
+   "Replica in Aurora"
+  ]
+ ],
+ "sum": "Letture → Aurora Replicas\nReader endpoint\nStorage condiviso"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0938",
+ "h": "b3772315",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Volume di cluster Aurora che cresce da solo",
+ "topics": "Nessuno storage da allocare, paghi l'usato",
+ "tr": {
+  "q": "Una startup sceglie un database relazionale per una nuova applicazione compatibile con MySQL. I dati possono restare sotto 50 GiB o arrivare a diversi TiB entro un anno, e nessuno sa prevederlo. Il team non vuole ridimensionare né allocare storage, e vuole pagare solo lo storage che i dati usano davvero. Quale opzione soddisfa i requisiti nel modo PIÙ conveniente?",
+  "o": [
+   "Amazon Aurora MySQL, il cui volume di cluster cresce in automatico con i dati",
+   "Amazon RDS for MySQL con 4 TiB di gp3 allocati dal primo giorno",
+   "MySQL su un'istanza EC2 con un volume EBS ridimensionato dal team ogni mese",
+   "Amazon RDS for MySQL con uno standby Multi-AZ per contenere i dati in più"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il volume di un cluster Aurora cresce da solo man mano che si aggiungono dati, e si paga lo storage usato. Non si alloca niente in anticipo.",
+  "req": [
+   [
+    "Crescita imprevedibile",
+    "Volume automatico"
+   ],
+   [
+    "Niente allocazione",
+    "Aurora"
+   ],
+   [
+    "Pagare l'usato",
+    "Fatturazione sull'usato"
+   ],
+   [
+    "Compatibile MySQL",
+    "Aurora MySQL"
+   ]
+  ],
+  "schema": "Aurora cluster volume\n  50 GiB ──▶ 500 GiB ──▶ 3 TiB\n  cresce da solo, paghi i GiB usati",
+  "example": "La startup parte con pochi GiB. Quando il prodotto cresce il volume arriva a qualche TiB senza alcun intervento.",
+  "note": "RDS ha Storage Auto Scaling, ma paghi lo storage allocato."
+ },
+ "an": {
+  "kw": [
+   [
+    "nobody can predict it",
+    "nessuno sa prevederlo",
+    "Crescita automatica"
+   ],
+   [
+    "does not want to resize or provision storage",
+    "non vuole allocare storage",
+    "Aurora"
+   ],
+   [
+    "pay only for the storage the data actually uses",
+    "pagare lo storage usato",
+    "Cluster volume"
+   ]
+  ],
+  "attr": [
+   "**Actually uses**: fatturazione sull'usato."
+  ],
+  "verbs": "\"Pay only for ... uses\": nessuna allocazione.",
+  "impl": [
+   [
+    "Aurora",
+    "Volume che cresce, paghi l'usato"
+   ],
+   [
+    "RDS",
+    "Storage allocato"
+   ]
+  ],
+  "steps": [
+   "Crescita ignota.",
+   "Niente allocazione.",
+   "Paghi l'usato.",
+   "Aurora."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente allocazione",
+    "Paghi l'usato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: 4 TiB"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Allocare 4 TiB dal primo giorno paga spazio inutilizzato.",
+   "2": "{2} Ridimensionare EBS a mano è proprio la gestione che il team vuole evitare.",
+   "3": "{3} Uno standby Multi-AZ è una copia sincrona per la disponibilità, non aggiunge capacità."
+  },
+  "deep": {
+   "1": "Spreco. **Il punto da ricordare:** paghi l'usato → Aurora.",
+   "2": "Lavoro manuale. **Il punto da ricordare:** gestito > EC2.",
+   "3": "HA ≠ capacità. **Il punto da ricordare:** standby = copia."
+  },
+  "cmp": {
+   "cols": [
+    "Storage del DB",
+    "Crescita"
+   ],
+   "rows": [
+    [
+     "RDS con Storage Auto Scaling",
+     "Automatica fino a una soglia"
+    ],
+    [
+     "Aurora cluster volume",
+     "Automatica, paghi l'usato"
+    ],
+    [
+     "RDS con storage fisso",
+     "Manuale, paghi l'allocato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DB relazionale con crescita ignota, pagare l'usato** → Aurora (cluster volume automatico)."
+ ],
+ "tree": "Storage relazionale?\n├── Paghi l'usato → Aurora\n└── RDS → Storage Auto Scaling",
+ "traps": [
+  "**Multi-AZ** non aggiunge capacità.",
+  "**4 TiB subito** = spreco."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html",
+   "Storage di Aurora"
+  ]
+ ],
+ "sum": "Aurora = volume automatico\nPaghi l'usato\nStandby ≠ capacità"
+}

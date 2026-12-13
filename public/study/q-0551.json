@@ -1,0 +1,154 @@
+{
+ "id": "q-0551",
+ "h": "b72cf905",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Snapshot e cancellazione per un DB usato pochi giorni al trimestre",
+ "topics": "Perché fermare RDS non basta per lunghi periodi",
+ "tr": {
+  "q": "Un team usa una grande istanza Amazon RDS for PostgreSQL solo per tre giorni di riconciliazione a fine trimestre. Il resto del tempo nessuno si collega. Oggi il team ferma l'istanza dopo ogni riconciliazione, ma la bolletta mostra comunque settimane di ore d'istanza ogni trimestre. I dati vanno conservati tra un'esecuzione e l'altra. Qual è l'approccio PIÙ conveniente?",
+  "o": [
+   "Fare uno snapshot manuale dopo ogni esecuzione, cancellare l'istanza e ripristinarla dallo snapshot prima della successiva.",
+   "Continuare a fermare l'istanza dopo ogni esecuzione e attivare Performance Insights per verificare che nessuno si colleghi.",
+   "Comprare una Reserved Instance di tre anni per la classe dell'istanza, così che le ore in esecuzione costino meno.",
+   "Convertire l'istanza in un deployment Multi-AZ e fermare solo lo standby tra le esecuzioni trimestrali."
+  ]
+ },
+ "ok": {
+  "why": "Un'istanza ferma riparte da sola dopo 7 giorni, e da ferma paga comunque lo storage. Con {0} si pagano solo lo snapshot e i giorni di esecuzione.",
+  "req": [
+   [
+    "Tre giorni al trimestre",
+    "Istanza solo quando serve"
+   ],
+   [
+    "Dati conservati",
+    "Snapshot manuale"
+   ],
+   [
+    "Ore pagate per settimane",
+    "Lo stop dura al massimo 7 giorni"
+   ]
+  ],
+  "schema": "Fine trimestre: restore → 3 giorni di lavoro\n  → snapshot manuale → delete\nResto del trimestre: paghi solo lo snapshot",
+  "example": "Il team automatizza: snapshot e cancellazione a fine riconciliazione, restore dallo snapshot il giorno prima della successiva. Le ore d'istanza scendono da settimane a tre giorni.",
+  "note": "Lo stop è utile solo per pause brevi, fino a 7 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "only for a three-day data reconciliation at the end of each quarter",
+    "tre giorni a fine trimestre",
+    "Uso raro"
+   ],
+   [
+    "still shows weeks of instance hours",
+    "settimane di ore d'istanza",
+    "Riavvio dopo 7 giorni"
+   ],
+   [
+    "The data must be kept between runs",
+    "dati conservati tra le esecuzioni",
+    "Snapshot"
+   ],
+   [
+    "MOST cost-effective",
+    "PIÙ conveniente",
+    "Delete + restore"
+   ]
+  ],
+  "attr": [
+   "**Weeks of instance hours**: lo stop non regge mesi."
+  ],
+  "verbs": "\"MOST cost-effective\": pagare solo i giorni di uso.",
+  "impl": [
+   [
+    "Stop RDS",
+    "Massimo 7 giorni, poi riparte"
+   ],
+   [
+    "Snapshot + delete",
+    "Nessuna ora d'istanza, solo storage dello snapshot"
+   ]
+  ],
+  "steps": [
+   "Lo stop dura 7 giorni.",
+   "Poi l'istanza riparte.",
+   "Snapshot e cancellazione.",
+   "Restore prima dell'uso."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente ore inutili",
+    "Dati conservati"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No: paga tutto il trimestre",
+     "Sì"
+    ],
+    "3": [
+     "No: costa di più",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Performance Insights non riduce i costi, e lo stop riparte dopo 7 giorni.",
+   "2": "{2} Una RI paga l'istanza per tutto il trimestre.",
+   "3": "{3} Multi-AZ aggiunge uno standby e costa di più."
+  },
+  "deep": {
+   "1": "Osservare non è risparmiare. **Il punto da ricordare:** lunghi periodi → snapshot + delete.",
+   "2": "Paga ore inutili. **Il punto da ricordare:** RI = uso costante.",
+   "3": "Più costi. **Il punto da ricordare:** Multi-AZ = HA."
+  },
+  "cmp": {
+   "cols": [
+    "Uso del DB",
+    "Leva di costo"
+   ],
+   "rows": [
+    [
+     "Pochi giorni al trimestre/mese",
+     "Snapshot + cancellazione, poi restore"
+    ],
+    [
+     "Solo in orario",
+     "Stop programmato (max 7 giorni)"
+    ],
+    [
+     "24/7 stabile",
+     "Reserved Instances"
+    ],
+    [
+     "Imprevedibile",
+     "Aurora Serverless v2"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DB usato pochi giorni a lunghi intervalli** → snapshot + cancellazione, restore prima dell'uso."
+ ],
+ "tree": "Pausa del DB?\n├── ≤ 7 giorni → stop\n└── Settimane o mesi → snapshot + delete",
+ "traps": [
+  "**Lo stop** dura al massimo 7 giorni.",
+  "**RI** paga tutto il periodo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html",
+   "Fermare un'istanza RDS"
+  ]
+ ],
+ "sum": "Pausa lunga → snapshot + delete\nStop = max 7 giorni\nRI = uso costante"
+}

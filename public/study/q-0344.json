@@ -1,0 +1,154 @@
+{
+ "id": "q-0344",
+ "h": "0a9b49b0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora Auto Scaling delle repliche",
+ "topics": "Capacità di lettura che segue la domanda",
+ "tr": {
+  "q": "Un cluster Amazon Aurora PostgreSQL serve una dashboard di report il cui traffico di lettura varia molto durante il giorno, da pochi utenti di notte a centinaia durante la chiusura di fine mese. Il team vuole che la capacità di lettura segua la domanda in automatico, senza pagare repliche inattive di notte né ridimensionare a mano. Cosa va configurato?",
+  "o": [
+   "Aurora Auto Scaling delle repliche",
+   "Una classe d'istanza writer più grande",
+   "Multi-AZ sull'istanza writer",
+   "RDS Proxy davanti al writer"
+  ]
+ },
+ "ok": {
+  "why": "{0} aggiunge o toglie Aurora Replicas con una policy di scaling, per esempio sulla CPU media delle repliche, e il reader endpoint distribuisce le connessioni.",
+  "req": [
+   [
+    "Letture variabili",
+    "Repliche che cambiano numero"
+   ],
+   [
+    "Niente repliche inattive",
+    "Scale in automatico"
+   ],
+   [
+    "Niente lavoro manuale",
+    "Policy di scaling"
+   ]
+  ],
+  "schema": "Policy: CPU media repliche ~60%\nnotte:        1 replica\nfine mese:    6 repliche\nreader endpoint → bilancia",
+  "example": "Il team imposta da 1 a 8 repliche con target CPU 60%. A fine mese le repliche salgono a 6, poi tornano a 1.",
+  "note": "Le repliche aggiunte da Auto Scaling usano il reader endpoint in automatico."
+ },
+ "an": {
+  "kw": [
+   [
+    "read traffic varies widely",
+    "letture molto variabili",
+    "Auto Scaling"
+   ],
+   [
+    "follow demand automatically",
+    "seguire la domanda",
+    "Policy"
+   ],
+   [
+    "without paying for idle replicas at night",
+    "senza repliche inattive di notte",
+    "Scale in"
+   ]
+  ],
+  "attr": [
+   "**Read capacity**: si scalano le repliche, non il writer."
+  ],
+  "verbs": "\"Follow demand automatically\": scaling delle repliche.",
+  "impl": [
+   [
+    "Aurora Auto Scaling",
+    "Numero di repliche secondo una metrica"
+   ],
+   [
+    "Writer più grande",
+    "Capacità fissa"
+   ]
+  ],
+  "steps": [
+   "Letture variabili.",
+   "Repliche elastiche.",
+   "Policy di scaling.",
+   "Aurora Auto Scaling."
+  ],
+  "matrix": {
+   "cols": [
+    "Capacità di lettura elastica",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Repliche variabili"
+    ],
+    "1": [
+     "No",
+     "Fissa e sul writer"
+    ],
+    "2": [
+     "No",
+     "Disponibilità"
+    ],
+    "3": [
+     "No",
+     "Connessioni, non capacità"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un writer più grande non aggiunge capacità di lettura in modo elastico.",
+   "2": "{2} Multi-AZ riguarda la disponibilità, non le letture.",
+   "3": "{3} RDS Proxy gestisce le connessioni, non aggiunge capacità."
+  },
+  "deep": {
+   "1": "Fisso e costoso. **Il punto da ricordare:** letture variabili → repliche elastiche.",
+   "2": "Altro scopo. **Il punto da ricordare:** Multi-AZ = HA.",
+   "3": "Altro problema. **Il punto da ricordare:** Proxy = pool."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ",
+     "No"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili su 3 AZ",
+     "Sì"
+    ],
+    [
+     "Read replica / Aurora Replica",
+     "Scalare le letture, target di failover in Aurora",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Letture Aurora variabili** → Aurora Auto Scaling delle repliche + reader endpoint."
+ ],
+ "tree": "Capacità Aurora variabile?\n├── Letture → Auto Scaling delle repliche\n└── Tutto il cluster → Serverless v2",
+ "traps": [
+  "**Writer più grande** è fisso.",
+  "**RDS Proxy** non aggiunge letture."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html",
+   "Aurora Auto Scaling"
+  ]
+ ],
+ "sum": "Letture variabili → Auto Scaling repliche\nReader endpoint\nWriter più grande = fisso"
+}

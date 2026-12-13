@@ -1,0 +1,149 @@
+{
+ "id": "q-0238",
+ "h": "bf24002c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Fermare RDS fuori orario con una pianificazione",
+ "topics": "Non pagare le ore d'istanza quando il database è inattivo",
+ "tr": {
+  "q": "Un'azienda esegue un database di reportistica su Amazon RDS for MySQL. Si usa solo in orario d'ufficio, circa 8 ore per giorno feriale, ed è inattivo di notte e nel fine settimana. L'azienda vuole ridurre il costo di questo database con il minimo sforzo, senza cambiare motore né applicazione. Cosa va fatto?",
+  "o": [
+   "Fermare l'istanza fuori orario con una pianificazione",
+   "Comprare una Reserved Instance di 3 anni per l'istanza",
+   "Passare a un deployment Multi-AZ con due istanze più piccole",
+   "Aggiungere read replica e ridimensionare il primario"
+  ]
+ },
+ "ok": {
+  "why": "Un'istanza RDS ferma paga lo storage ma non le ore d'istanza. Con {0} l'azienda paga il calcolo solo per circa 40 ore a settimana.",
+  "req": [
+   [
+    "Uso solo in orario",
+    "Stop programmato"
+   ],
+   [
+    "Minimo sforzo",
+    "Pianificazione automatica"
+   ],
+   [
+    "Niente cambi",
+    "Stesso motore e app"
+   ]
+  ],
+  "schema": "lun-ven 08:00 → start\nlun-ven 18:00 → stop\nweekend: fermo\npaghi: storage sempre, istanza ~40 h/settimana",
+  "example": "Il team usa Instance Scheduler on AWS (o EventBridge Scheduler) per avviare l'istanza alle 8 e fermarla alle 18. Il costo di calcolo scende di circa due terzi.",
+  "note": "RDS riavvia da solo un'istanza ferma dopo 7 giorni: la pianificazione la rifermerà."
+ },
+ "an": {
+  "kw": [
+   [
+    "about 8 hours per weekday",
+    "circa 8 ore per giorno feriale",
+    "Stop fuori orario"
+   ],
+   [
+    "sits idle at night and on weekends",
+    "inattivo notte e weekend",
+    "Non pagare le ore"
+   ],
+   [
+    "with the least effort",
+    "minimo sforzo",
+    "Pianificazione"
+   ]
+  ],
+  "attr": [
+   "**Idle**: le ore d'istanza sono sprecate."
+  ],
+  "verbs": "\"Reduce the cost\": non pagare l'inattività.",
+  "impl": [
+   [
+    "Stop RDS",
+    "Niente ore d'istanza, storage pagato"
+   ],
+   [
+    "Reserved Instance",
+    "Sconto per uso costante"
+   ]
+  ],
+  "steps": [
+   "Uso solo in orario.",
+   "Fermare quando non serve.",
+   "Pianificazione.",
+   "Stop programmato."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Senza cambi"
+   ],
+   "rows": {
+    "0": [
+     "Sì, molto",
+     "Sì"
+    ],
+    "1": [
+     "Sì, ma paga anche l'inattività",
+     "Sì"
+    ],
+    "2": [
+     "No: più istanze",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una RI sconta un'istanza che resta accesa anche quando non serve: meno conveniente per 40 ore a settimana.",
+   "2": "{2} Multi-AZ aggiunge uno standby e quindi costi.",
+   "3": "{3} Le read replica aggiungono istanze."
+  },
+  "deep": {
+   "1": "Sconto su ore inutili. **Il punto da ricordare:** uso in orario → stop.",
+   "2": "Più costi. **Il punto da ricordare:** Multi-AZ = HA.",
+   "3": "Più costi. **Il punto da ricordare:** repliche = letture."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo DB",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Stop programmato (max 7 giorni)",
+     "Uso solo in orario"
+    ],
+    [
+     "Reserved Instances / Database Savings Plans",
+     "Uso costante 24/7"
+    ],
+    [
+     "Aurora Serverless v2 (fino a 0 ACU)",
+     "Uso imprevedibile o raro"
+    ],
+    [
+     "Aurora I/O-Optimized",
+     "I/O oltre ~25% della bolletta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DB usato solo in orario** → stop programmato (o Aurora Serverless v2)."
+ ],
+ "tree": "Uso del DB?\n├── Solo in orario → stop programmato\n├── 24/7 → RI / Savings Plans\n└── Imprevedibile → Serverless v2",
+ "traps": [
+  "**RI** paga anche le ore inattive.",
+  "**Stop max 7 giorni** poi riparte."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html",
+   "Fermare un'istanza RDS"
+  ]
+ ],
+ "sum": "In orario → stop programmato\nMax 7 giorni fermo\n24/7 → RI"
+}

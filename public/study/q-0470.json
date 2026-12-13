@@ -1,0 +1,145 @@
+{
+ "id": "q-0470",
+ "h": "479935b1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Password master gestita da RDS in Secrets Manager",
+ "topics": "Rotazione automatica senza funzioni Lambda proprie",
+ "tr": {
+  "q": "Un'azienda crea molte istanze Amazon RDS for MySQL. Gli sviluppatori tengono spesso la password dell'utente master negli script, e raramente viene cambiata. Il team di sicurezza vuole che la password master sia generata e conservata in AWS Secrets Manager e ruotata in automatico, senza scrivere né mantenere funzioni Lambda di rotazione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Salvare la password in Parameter Store come parametro SecureString",
+   "Lasciare che RDS gestisca la password master in Secrets Manager",
+   "Attivare l'IAM database authentication e tenere la password",
+   "Cifrare le istanze DB con una customer managed key di KMS"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} RDS genera la password, la conserva come segreto in Secrets Manager, ne gestisce le impostazioni e la ruota ogni sette giorni per default, senza funzioni di rotazione personalizzate.",
+  "req": [
+   [
+    "Password generata e conservata",
+    "RDS + Secrets Manager"
+   ],
+   [
+    "Rotazione automatica",
+    "Ogni 7 giorni (default)"
+   ],
+   [
+    "Niente Lambda di rotazione",
+    "Gestita da RDS"
+   ]
+  ],
+  "schema": "Creazione RDS: manage master password = sì\n   RDS genera la password\n   → segreto in Secrets Manager\n   → rotazione automatica (7 giorni)",
+  "example": "Il team attiva l'opzione su tutte le nuove istanze. Gli sviluppatori leggono la password dal segreto, e nessuno scrive più funzioni di rotazione.",
+  "note": "Si può scegliere la chiave KMS del segreto."
+ },
+ "an": {
+  "kw": [
+   [
+    "master user password in scripts",
+    "password master negli script",
+    "Da eliminare"
+   ],
+   [
+    "generated and stored in AWS Secrets Manager",
+    "generata e conservata in Secrets Manager",
+    "Gestita da RDS"
+   ],
+   [
+    "without writing or maintaining any rotation Lambda functions",
+    "senza funzioni Lambda di rotazione",
+    "Rotazione gestita"
+   ]
+  ],
+  "attr": [
+   "**Without ... Lambda**: la rotazione deve essere integrata."
+  ],
+  "verbs": "\"Generated, stored, rotated\": gestione completa della password.",
+  "impl": [
+   [
+    "RDS managed master password",
+    "RDS + Secrets Manager, rotazione integrata"
+   ],
+   [
+    "Rotazione con Lambda",
+    "Funzione da mantenere"
+   ]
+  ],
+  "steps": [
+   "Password negli script.",
+   "Secrets Manager.",
+   "Niente Lambda.",
+   "Gestita da RDS."
+  ],
+  "matrix": {
+   "cols": [
+    "Ruota in automatico",
+    "Senza Lambda propria"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: la password resta",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I parametri SecureString non ruotano da soli.",
+   "2": "{2} L'IAM authentication aggiunge login con token, ma la password master resta non gestita.",
+   "3": "{3} La cifratura at rest non protegge né ruota la password."
+  },
+  "deep": {
+   "0": "Niente rotazione. **Il punto da ricordare:** master password → gestita da RDS.",
+   "2": "Risolve un altro problema. **Il punto da ricordare:** la master password esiste comunque.",
+   "3": "Fuori tema. **Il punto da ricordare:** KMS ≠ password."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione per la password master",
+    "Rotazione"
+   ],
+   "rows": [
+    [
+     "Gestita da RDS in Secrets Manager",
+     "Automatica, nessun codice"
+    ],
+    [
+     "Segreto con rotazione Lambda",
+     "Automatica, codice da mantenere"
+    ],
+    [
+     "Parameter Store SecureString",
+     "Nessuna"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Password master RDS ruotata senza codice** → password gestita da RDS in Secrets Manager."
+ ],
+ "tree": "Password master?\n├── Gestita da RDS → Secrets Manager integrato\n└── Altre credenziali → Secrets Manager + rotazione",
+ "traps": [
+  "**SecureString** non ruota.",
+  "**IAM auth** non gestisce la master password."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html",
+   "Password gestite da RDS"
+  ]
+ ],
+ "sum": "Master password → gestita da RDS\nRotazione ogni 7 giorni\nNiente Lambda"
+}

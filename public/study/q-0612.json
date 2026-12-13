@@ -1,0 +1,158 @@
+{
+ "id": "q-0612",
+ "h": "eed8153a",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "RDS Proxy per Lambda + read replica per i report",
+ "topics": "Due problemi diversi sullo stesso database",
+ "tr": {
+  "q": "Un'API gira su AWS Lambda e interroga un'istanza Amazon RDS for MySQL. Durante i picchi migliaia di istanze di funzione aprono nuove connessioni, e il database raggiunge il limite di connessioni. Allo stesso tempo, gli analisti eseguono ogni ora query di report pesanti sullo stesso database e rallentano l'API. Quale combinazione di azioni deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Mandare le query di report all'istanza standby Multi-AZ",
+   "Creare una read replica e puntarci lo strumento di report",
+   "Alzare max_connections nel parameter group al valore più alto",
+   "Attivare DynamoDB Streams per copiare i dati per i report",
+   "Mettere Amazon RDS Proxy tra le funzioni e l'istanza DB"
+  ]
+ },
+ "ok": {
+  "why": "{4} raccoglie e condivide le connessioni, così i picchi di Lambda non esauriscono il limite. {1} serve le query di report e toglie quel carico dal primario.",
+  "req": [
+   [
+    "Troppe connessioni da Lambda",
+    "RDS Proxy"
+   ],
+   [
+    "Report pesanti",
+    "Read replica"
+   ],
+   [
+    "API veloce",
+    "Primario libero"
+   ]
+  ],
+  "schema": "Lambda × N ──▶ RDS Proxy ──▶ primario\nAnalisti ──▶ read replica\n(primario: solo l'API)",
+  "example": "Il team mette il proxy davanti al primario e punta lo strumento di report alla replica. I picchi non saturano più le connessioni e l'API non rallenta più a ogni ora.",
+  "note": "Lo standby del Multi-AZ DB instance non serve letture."
+ },
+ "an": {
+  "kw": [
+   [
+    "thousands of concurrent function instances open new connections",
+    "migliaia di funzioni aprono connessioni",
+    "RDS Proxy"
+   ],
+   [
+    "heavy reporting queries",
+    "query di report pesanti",
+    "Read replica"
+   ],
+   [
+    "slow down the API",
+    "rallentano l'API",
+    "Separare i carichi"
+   ]
+  ],
+  "attr": [
+   "**Same database**: due problemi, due soluzioni."
+  ],
+  "verbs": "\"Which combination\": connessioni e letture.",
+  "impl": [
+   [
+    "RDS Proxy",
+    "Pool di connessioni"
+   ],
+   [
+    "Read replica",
+    "Letture separate"
+   ]
+  ],
+  "steps": [
+   "Connessioni → proxy.",
+   "Report → replica.",
+   "Standby non legge.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve le connessioni",
+    "Toglie i report"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: standby non legge"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No: usa più memoria",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: è per DynamoDB"
+    ],
+    "4": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lo standby di un Multi-AZ DB instance non serve letture.",
+   "2": "{2} Alzare max_connections usa più memoria e non risolve le tempeste di connessioni.",
+   "3": "{3} DynamoDB Streams riguarda le tabelle DynamoDB, non RDS."
+  },
+  "deep": {
+   "0": "Trappola ricorrente. **Il punto da ricordare:** standby = failover.",
+   "2": "Sposta il limite. **Il punto da ricordare:** Lambda + RDS → Proxy.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** Streams = DynamoDB."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "Multi-AZ DB instance",
+     "Failover tra AZ, standby non leggibile"
+    ],
+    [
+     "Aurora Replica",
+     "Letture + target di failover"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s"
+    ],
+    [
+     "RDS Proxy",
+     "Pool di connessioni, failover più rapido"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda che saturano le connessioni + report pesanti** → RDS Proxy + read replica."
+ ],
+ "tree": "Problemi sul DB?\n├── Connessioni → RDS Proxy\n└── Letture pesanti → read replica",
+ "traps": [
+  "**Standby Multi-AZ** non legge.",
+  "**max_connections** non risolve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+   "RDS Proxy"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "Read replica"
+  ]
+ ],
+ "sum": "Connessioni → RDS Proxy\nReport → read replica\nStandby non legge"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0339",
+ "h": "635ad2f7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora MySQL Backtrack",
+ "topics": "Riavvolgere il cluster dopo un errore senza ripristino",
+ "tr": {
+  "q": "Uno sviluppatore ha eseguito 20 minuti fa un UPDATE sbagliato su un cluster di produzione Amazon Aurora MySQL, cambiando migliaia di righe. Il team vuole riportare il cluster allo stato subito prima dell'errore il più in fretta possibile, senza ripristinare da un backup. Backtrack è attivo sul cluster. Cosa va fatto?",
+  "o": [
+   "Eseguire il backtrack del cluster a un momento prima dell'UPDATE",
+   "Ripristinare un nuovo cluster dall'ultimo snapshot",
+   "Promuovere una Aurora Replica a writer",
+   "Fare failover sulla regione secondaria di Aurora Global"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Backtrack riavvolge il cluster a un momento preciso senza ripristinare da un backup, molto più in fretta di un PITR. Repliche e regioni secondarie contengono già la modifica sbagliata.",
+  "req": [
+   [
+    "Tornare a prima dell'errore",
+    "Riavvolgimento"
+   ],
+   [
+    "Il più in fretta",
+    "Nessun nuovo cluster"
+   ],
+   [
+    "Niente backup",
+    "Backtrack"
+   ]
+  ],
+  "schema": "10:00 ─── 10:40 UPDATE sbagliato ─── 11:00\n           ◀── backtrack a 10:39 ──\nstesso cluster, stesso endpoint",
+  "example": "Il team esegue il backtrack a 10:39. In pochi minuti il cluster torna allo stato precedente, sullo stesso endpoint.",
+  "note": "Backtrack esiste solo per Aurora MySQL e va attivato con una finestra massima."
+ },
+ "an": {
+  "kw": [
+   [
+    "faulty UPDATE statement",
+    "UPDATE sbagliato",
+    "Errore logico"
+   ],
+   [
+    "as fast as possible, without restoring from a backup",
+    "in fretta, senza backup",
+    "Backtrack"
+   ],
+   [
+    "Backtrack is enabled",
+    "Backtrack è attivo",
+    "Indizio diretto"
+   ]
+  ],
+  "attr": [
+   "**Without restoring**: esclude PITR e snapshot."
+  ],
+  "verbs": "\"Return the cluster to the state just before\": riavvolgere.",
+  "impl": [
+   [
+    "Backtrack",
+    "Riavvolge lo stesso cluster"
+   ],
+   [
+    "PITR",
+    "Nuovo cluster da backup e log"
+   ]
+  ],
+  "steps": [
+   "Errore logico.",
+   "Repliche già corrotte.",
+   "Backtrack attivo.",
+   "Riavvolgi."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie l'errore",
+    "Veloce senza backup"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì, con perdita dopo lo snapshot",
+     "No"
+    ],
+    "2": [
+     "No: contiene l'errore",
+     "—"
+    ],
+    "3": [
+     "No: contiene l'errore",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Ripristinare da snapshot crea un nuovo cluster, è più lento e perde i dati dopo lo snapshot.",
+   "2": "{2} Le repliche hanno già ricevuto l'UPDATE sbagliato.",
+   "3": "{3} Anche la regione secondaria contiene già la modifica."
+  },
+  "deep": {
+   "1": "Lento. **Il punto da ricordare:** errore recente → Backtrack.",
+   "2": "La replica copia l'errore. **Il punto da ricordare:** HA ≠ backup.",
+   "3": "Idem. **Il punto da ricordare:** replica = stesso errore."
+  },
+  "cmp": {
+   "cols": [
+    "Recupero",
+    "Velocità",
+    "Risultato"
+   ],
+   "rows": [
+    [
+     "Backtrack (Aurora MySQL)",
+     "Minuti",
+     "Stesso cluster riavvolto"
+    ],
+    [
+     "PITR",
+     "Più lento",
+     "Nuovo cluster"
+    ],
+    [
+     "Clone",
+     "Rapido",
+     "Copia per indagini"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errore logico recente su Aurora MySQL con Backtrack** → backtrack del cluster."
+ ],
+ "tree": "Errore nei dati?\n├── Aurora MySQL + Backtrack → riavvolgi\n└── Altri → PITR su nuovo cluster",
+ "traps": [
+  "**Repliche** contengono l'errore.",
+  "**Snapshot** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html",
+   "Aurora Backtrack"
+  ]
+ ],
+ "sum": "Errore recente → Backtrack\nStesso cluster\nSolo Aurora MySQL"
+}

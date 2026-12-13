@@ -1,0 +1,150 @@
+{
+ "id": "q-0701",
+ "h": "c7420046",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Parameter group personalizzato e parametri statici",
+ "topics": "Default non modificabile e riavvio per i parametri statici",
+ "tr": {
+  "q": "Un DBA deve cambiare max_connections e un parametro statico su un'istanza Amazon RDS for MySQL che usa il DB parameter group di default. La modifica deve restare dopo i riavvii futuri. Quali affermazioni sono corrette? (Scegline due.)",
+  "o": [
+   "Va creato un parameter group personalizzato, perché quello di default non si può modificare",
+   "Le modifiche ai parametri statici hanno effetto solo dopo il riavvio dell'istanza",
+   "Le modifiche ai parametri si applicano modificando il file my.cnf via SSH sull'host",
+   "I parametri statici si applicano subito appena si salva il parameter group",
+   "Il parameter group si può cambiare solo alla creazione dell'istanza"
+  ]
+ },
+ "ok": {
+  "why": "{0}: i parameter group di default non si modificano, quindi si crea un gruppo personalizzato e lo si associa all'istanza. {1}: i parametri dinamici possono applicarsi subito, quelli statici solo dopo il riavvio (stato pending-reboot).",
+  "req": [
+   [
+    "Gruppo di default",
+    "Non modificabile"
+   ],
+   [
+    "Parametro statico",
+    "Serve un riavvio"
+   ],
+   [
+    "Resta dopo i riavvii",
+    "Parameter group, non sessione"
+   ]
+  ],
+  "schema": "default (non modificabile)\ncustom group: max_connections + parametro statico\n   → associa all'istanza → pending-reboot\n   → riavvio → attivo",
+  "example": "Il DBA copia il gruppo di default, cambia i due parametri, lo associa all'istanza e la riavvia nella finestra di manutenzione.",
+  "note": "Il nuovo gruppo associato si applica del tutto dopo il riavvio."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses the default DB parameter group",
+    "usa il gruppo di default",
+    "Non modificabile"
+   ],
+   [
+    "a static parameter",
+    "un parametro statico",
+    "Riavvio"
+   ],
+   [
+    "must survive future restarts",
+    "restare dopo i riavvii",
+    "Parameter group"
+   ]
+  ],
+  "attr": [
+   "**Static**: effetto solo dopo il riavvio."
+  ],
+  "verbs": "\"Which statements are correct\": regole dei parameter group.",
+  "impl": [
+   [
+    "Parametro dinamico",
+    "Può applicarsi subito"
+   ],
+   [
+    "Parametro statico",
+    "Dopo il riavvio"
+   ]
+  ],
+  "steps": [
+   "Default non modificabile.",
+   "Gruppo personalizzato.",
+   "Associa.",
+   "Riavvia per gli statici."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Default bloccato"
+    ],
+    "1": [
+     "Sì",
+     "pending-reboot"
+    ],
+    "2": [
+     "No",
+     "Niente SSH in RDS"
+    ],
+    "3": [
+     "No",
+     "Solo i dinamici"
+    ],
+    "4": [
+     "No",
+     "Si cambia anche dopo"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} RDS non dà accesso SSH all'host.",
+   "3": "{3} Solo i parametri dinamici possono applicarsi subito.",
+   "4": "{4} Il parameter group di un'istanza esistente si può cambiare."
+  },
+  "deep": {
+   "2": "Servizio gestito. **Il punto da ricordare:** RDS → parameter group.",
+   "3": "Confonde statici e dinamici. **Il punto da ricordare:** statico = riavvio.",
+   "4": "Falso. **Il punto da ricordare:** modify instance."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di parametro",
+    "Quando ha effetto"
+   ],
+   "rows": [
+    [
+     "Dinamico",
+     "Subito (default della console)"
+    ],
+    [
+     "Statico",
+     "Dopo il riavvio manuale"
+    ],
+    [
+     "Nuovo gruppo associato",
+     "Dopo il riavvio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cambiare parametri RDS** → parameter group personalizzato; gli statici richiedono un riavvio."
+ ],
+ "tree": "Parametro RDS?\n├── Gruppo di default → crea un custom\n├── Dinamico → subito\n└── Statico → riavvio",
+ "traps": [
+  "**SSH** non esiste in RDS.",
+  "**Statici** non sono immediati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/parameter-groups-overview.html",
+   "Parameter group di RDS"
+  ]
+ ],
+ "sum": "Default non modificabile\nStatico = riavvio\nNiente SSH"
+}

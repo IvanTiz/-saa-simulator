@@ -1,0 +1,145 @@
+{
+ "id": "q-0682",
+ "h": "0914075e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Istanza di replica DMS Multi-AZ",
+ "topics": "Replica continua che sopravvive al guasto di una AZ",
+ "tr": {
+  "q": "Un'azienda replica il suo database Oracle on premises su Amazon RDS con AWS DMS, con replica continua per diverse settimane prima del cutover. La settimana scorsa un guasto della AZ dell'istanza di replica ha fermato la replica per ore. L'azienda vuole che la replica sia altamente disponibile durante la migrazione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Usare un'istanza di replica Multi-AZ per il task DMS",
+   "Creare un secondo task DMS su un'altra istanza nella stessa AZ",
+   "Fare snapshot orari del volume dell'istanza di replica",
+   "Eseguire l'istanza di replica DMS su un'istanza EC2 Spot"
+  ]
+ },
+ "ok": {
+  "why": "{0} ha uno standby sincrono in un'altra AZ e fa failover in automatico: la replica continua dopo il guasto di una AZ.",
+  "req": [
+   [
+    "Settimane di replica",
+    "Disponibilità continua"
+   ],
+   [
+    "Guasto di AZ",
+    "Standby in altra AZ"
+   ],
+   [
+    "Automatico",
+    "Failover Multi-AZ"
+   ]
+  ],
+  "schema": "Oracle ──▶ DMS (AZ-a, primaria) ──▶ RDS\n             │ sincrono\n           DMS (AZ-b, standby) ← failover",
+  "example": "Il team modifica l'istanza di replica in Multi-AZ. Un nuovo guasto di AZ causa solo un breve failover, e il task riprende da solo.",
+  "note": "Multi-AZ si sceglie alla creazione o con una modifica dell'istanza di replica."
+ },
+ "an": {
+  "kw": [
+   [
+    "outage of the replication instance's Availability Zone",
+    "guasto della AZ dell'istanza di replica",
+    "Multi-AZ"
+   ],
+   [
+    "replication to be highly available during the migration",
+    "replica altamente disponibile",
+    "Standby"
+   ],
+   [
+    "ongoing replication for several weeks",
+    "replica continua per settimane",
+    "Lunga durata"
+   ]
+  ],
+  "attr": [
+   "**Several weeks**: il rischio di guasti è reale."
+  ],
+  "verbs": "\"Highly available\": ridondanza tra AZ.",
+  "impl": [
+   [
+    "Single-AZ",
+    "Il guasto ferma la replica"
+   ],
+   [
+    "Multi-AZ",
+    "Failover automatico"
+   ]
+  ],
+  "steps": [
+   "Guasto di AZ.",
+   "Serve un'altra AZ.",
+   "Failover automatico.",
+   "Multi-AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Sopravvive al guasto di AZ",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: stessa AZ",
+     "—"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Interrompibile"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una seconda istanza nella stessa AZ condivide lo stesso guasto.",
+   "2": "{2} Gli snapshot non tengono attiva la replica.",
+   "3": "{3} Spot non è un'opzione di DMS e può essere interrotto."
+  },
+  "deep": {
+   "1": "Stesso punto di guasto. **Il punto da ricordare:** HA = altra AZ.",
+   "2": "Backup ≠ HA. **Il punto da ricordare:** Multi-AZ.",
+   "3": "Meno affidabile. **Il punto da ricordare:** Spot = interruzioni."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione DMS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Istanza Multi-AZ",
+     "Standby sincrono, failover automatico"
+    ],
+    [
+     "Istanza Single-AZ",
+     "Il guasto ferma il task"
+    ],
+    [
+     "DMS Serverless",
+     "Capacità gestita, anche Multi-AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Replica DMS lunga e affidabile** → istanza di replica Multi-AZ."
+ ],
+ "tree": "Replica DMS fragile?\n└── Multi-AZ sull'istanza di replica",
+ "traps": [
+  "**Stessa AZ** non è HA.",
+  "**Spot** non è un'opzione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+   "AWS DMS"
+  ]
+ ],
+ "sum": "DMS HA → Multi-AZ\nStandby sincrono\nStessa AZ = stesso guasto"
+}

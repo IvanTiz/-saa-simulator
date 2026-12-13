@@ -1,0 +1,149 @@
+{
+ "id": "q-0659",
+ "h": "62bd26fa",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Aurora custom endpoint",
+ "topics": "Mandare un carico solo a un sottoinsieme di repliche",
+ "tr": {
+  "q": "Un cluster Aurora MySQL ha un writer e quattro Aurora Replicas: due db.r6g.large servono l'applicazione web, e due db.r6g.4xlarge sono state aggiunte per query di analisi pesanti. Usando il reader endpoint, le query di analisi a volte finiscono sulle repliche piccole e rallentano l'applicazione web. Come deve un solutions architect instradare le query di analisi solo verso le repliche grandi?",
+  "o": [
+   "Creare un Aurora custom endpoint con solo le due repliche grandi e usarlo per l'analisi",
+   "Usare il cluster endpoint per l'analisi, così le query vanno sempre al writer",
+   "Creare un secondo cluster con Aurora global database ed eseguire lì l'analisi",
+   "Dare una priorità di failover più bassa alle repliche piccole, così il reader endpoint le salta"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un custom endpoint bilancia le connessioni su un insieme scelto di istanze. L'analisi usa solo le repliche grandi, mentre l'app continua con il reader endpoint o un altro custom endpoint.",
+  "req": [
+   [
+    "Solo le repliche grandi",
+    "Sottoinsieme di istanze"
+   ],
+   [
+    "App web protetta",
+    "Carichi separati"
+   ],
+   [
+    "Stesso cluster",
+    "Custom endpoint"
+   ]
+  ],
+  "schema": "custom endpoint \"analytics\" ──▶ 4xlarge-1, 4xlarge-2\ncustom endpoint \"web\"       ──▶ large-1, large-2\ncluster endpoint            ──▶ writer",
+  "example": "Il team crea l'endpoint analytics con le due repliche grandi e lo configura nello strumento BI. Le query pesanti non toccano più le repliche dell'app.",
+  "note": "Il reader endpoint bilancia su tutte le repliche."
+ },
+ "an": {
+  "kw": [
+   [
+    "Using the reader endpoint",
+    "Usando il reader endpoint",
+    "Tutte le repliche"
+   ],
+   [
+    "analytics queries sometimes land on the small replicas",
+    "l'analisi finisce sulle piccole",
+    "Serve un sottoinsieme"
+   ],
+   [
+    "route the analytics queries only to the large replicas",
+    "solo verso le grandi",
+    "Custom endpoint"
+   ]
+  ],
+  "attr": [
+   "**Only to the large replicas**: scelta delle istanze."
+  ],
+  "verbs": "\"Route ... only to\": endpoint su misura.",
+  "impl": [
+   [
+    "Reader endpoint",
+    "Tutte le repliche"
+   ],
+   [
+    "Custom endpoint",
+    "Le istanze che scegli"
+   ]
+  ],
+  "steps": [
+   "Repliche diverse.",
+   "Carichi diversi.",
+   "Sottoinsieme.",
+   "Custom endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo repliche grandi",
+    "Protegge l'app"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: va al writer",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Costo e complessità"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il cluster endpoint manda le query al writer.",
+   "2": "{2} Il global database serve per l'uso tra regioni.",
+   "3": "{3} La priorità di failover non cambia il bilanciamento del reader endpoint."
+  },
+  "deep": {
+   "1": "Peggio: carica il writer. **Il punto da ricordare:** sottoinsieme → custom endpoint.",
+   "2": "Eccessivo. **Il punto da ricordare:** global = multi-Region.",
+   "3": "Tier = failover. **Il punto da ricordare:** non è routing."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint Aurora",
+    "Verso"
+   ],
+   "rows": [
+    [
+     "Cluster (writer)",
+     "Istanza writer"
+    ],
+    [
+     "Reader",
+     "Tutte le repliche"
+    ],
+    [
+     "Custom",
+     "Istanze scelte"
+    ],
+    [
+     "Instance",
+     "Una sola istanza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Carico verso alcune repliche Aurora** → custom endpoint."
+ ],
+ "tree": "Endpoint Aurora?\n├── Scritture → cluster\n├── Letture generiche → reader\n└── Sottoinsieme → custom",
+ "traps": [
+  "**Priorità di failover** non instrada.",
+  "**Cluster endpoint** = writer."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
+   "Endpoint di Aurora"
+  ]
+ ],
+ "sum": "Sottoinsieme → custom endpoint\nReader = tutte\nCluster = writer"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "q-0668",
+ "h": "402cb8d3",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Prerequisiti di DMS CDC da MySQL: binlog in formato ROW",
+ "topics": "Perché il task di CDC non parte",
+ "tr": {
+  "q": "Un'azienda migra un database MySQL autogestito dal suo data center ad Amazon Aurora MySQL con AWS DMS, con full load seguito da replica continua fino al cutover. Il full load funziona, ma il task di change data capture (CDC) non parte sull'origine. Quali impostazioni dell'origine servono per il CDC da MySQL? (Scegline due.)",
+  "o": [
+   "Binary logging attivo sul database di origine",
+   "Il parametro binlog_format impostato a ROW",
+   "Il database di origine dietro un Network Load Balancer",
+   "Il general query log attivo sul database di origine",
+   "Multi-AZ attivo sul cluster Aurora di destinazione prima del full load"
+  ]
+ },
+ "ok": {
+  "why": "DMS legge i cambiamenti di MySQL dal binary log: serve {0}, con {1}, e una conservazione sufficiente perché DMS possa leggerlo.",
+  "req": [
+   [
+    "CDC da MySQL",
+    "Binary log"
+   ],
+   [
+    "Formato richiesto",
+    "ROW"
+   ],
+   [
+    "Il full load funziona",
+    "Manca solo il log"
+   ]
+  ],
+  "schema": "MySQL (log_bin=ON, binlog_format=ROW)\n   └─ binlog ──▶ DMS CDC ──▶ Aurora MySQL",
+  "example": "Il DBA attiva il binary log, imposta binlog_format=ROW e riavvia. Il task CDC parte e mantiene allineata Aurora fino al cutover.",
+  "note": "Serve anche una conservazione del binlog sufficiente."
+ },
+ "an": {
+  "kw": [
+   [
+    "change data capture (CDC) task fails to start on the source",
+    "il CDC non parte sull'origine",
+    "Prerequisiti"
+   ],
+   [
+    "Which source settings must be in place for CDC from MySQL",
+    "impostazioni dell'origine per CDC",
+    "Binlog"
+   ],
+   [
+    "full load followed by ongoing replication",
+    "full load poi replica continua",
+    "CDC"
+   ]
+  ],
+  "attr": [
+   "**Source settings**: si guarda l'origine."
+  ],
+  "verbs": "\"Must be in place\": prerequisiti.",
+  "impl": [
+   [
+    "Binary log",
+    "Registro dei cambiamenti"
+   ],
+   [
+    "Formato ROW",
+    "Righe modificate, non istruzioni"
+   ]
+  ],
+  "steps": [
+   "CDC.",
+   "Da MySQL.",
+   "Binary log.",
+   "Formato ROW."
+  ],
+  "matrix": {
+   "cols": [
+    "Richiesto per CDC",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Fonte dei cambiamenti"
+    ],
+    "1": [
+     "Sì",
+     "Formato richiesto"
+    ],
+    "2": [
+     "No",
+     "Rete, non log"
+    ],
+    "3": [
+     "No",
+     "Log diverso"
+    ],
+    "4": [
+     "No",
+     "Destinazione"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un load balancer non è un requisito del CDC.",
+   "3": "{3} Il general query log non è quello che legge DMS.",
+   "4": "{4} Multi-AZ sulla destinazione non c'entra con il CDC."
+  },
+  "deep": {
+   "2": "Fuori tema. **Il punto da ricordare:** CDC MySQL = binlog ROW.",
+   "3": "Log sbagliato. **Il punto da ricordare:** binary log.",
+   "4": "Lato sbagliato. **Il punto da ricordare:** il CDC si configura sull'origine."
+  },
+  "cmp": {
+   "cols": [
+    "Migrazione DB",
+    "Strumento"
+   ],
+   "rows": [
+    [
+     "Stesso motore, fermo accettato",
+     "Backup/restore nativo"
+    ],
+    [
+     "Stesso motore, app attiva",
+     "DMS full load + CDC"
+    ],
+    [
+     "Motore diverso",
+     "DMS Schema Conversion / SCT + DMS"
+    ],
+    [
+     "Valutare lo sforzo",
+     "Assessment report"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DMS CDC da MySQL** → binary log attivo + binlog_format=ROW."
+ ],
+ "tree": "CDC da MySQL non parte?\n└── binlog attivo? formato ROW? conservazione?",
+ "traps": [
+  "**General query log** non serve.",
+  "**Multi-AZ** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.MySQL.html",
+   "MySQL come origine DMS"
+  ],
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+   "AWS DMS"
+  ]
+ ],
+ "sum": "CDC MySQL → binlog\nbinlog_format = ROW\nSi configura l'origine"
+}

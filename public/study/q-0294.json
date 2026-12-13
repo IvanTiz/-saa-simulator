@@ -1,0 +1,154 @@
+{
+ "id": "q-0294",
+ "h": "65c0e8ae",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora Replica in un'altra AZ come target di failover",
+ "topics": "Ridurre il tempo di failover di un cluster con un solo writer",
+ "tr": {
+  "q": "Un cluster Amazon Aurora MySQL esegue un'applicazione di produzione con una sola istanza writer. Durante un recente guasto hardware il database è rimasto indisponibile finché Aurora non ha recuperato il writer nella stessa Availability Zone, e il fermo è durato più di quanto il business accetti. Come si riduce DI PIÙ il tempo di failover?",
+  "o": [
+   "Attivare i backup automatici con PITR",
+   "Aggiungere una Aurora Replica in un'altra AZ",
+   "Aumentare la classe d'istanza del writer",
+   "Attivare la funzione Backtrack"
+  ]
+ },
+ "ok": {
+  "why": "Se il cluster ha Aurora Replicas, durante un guasto Aurora ne promuove una a writer, di solito in meno di 30 secondi. Senza repliche deve ricreare il writer nella stessa AZ, e il servizio resta fermo fino ad allora. Quindi {1}.",
+  "req": [
+   [
+    "Failover rapido",
+    "Replica pronta da promuovere"
+   ],
+   [
+    "Guasto hardware o di AZ",
+    "Replica in un'altra AZ"
+   ],
+   [
+    "Un solo writer oggi",
+    "Aggiungere una replica"
+   ]
+  ],
+  "schema": "Prima: writer (AZ-a) ✗ → Aurora lo ricrea (minuti)\nDopo:  writer (AZ-a) ✗ → replica (AZ-b) promossa (< 30 s)",
+  "example": "Il team aggiunge una Aurora Replica in AZ-b con priorità di failover tier-0. Al guasto successivo il writer passa alla replica in pochi secondi.",
+  "note": "Le repliche servono anche le letture con il reader endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "only a single writer instance",
+    "una sola istanza writer",
+    "Nessun target di failover"
+   ],
+   [
+    "until Aurora recovered the writer",
+    "finché Aurora ha recuperato il writer",
+    "Lento"
+   ],
+   [
+    "failover time be reduced the MOST",
+    "ridurre di più il failover",
+    "Aurora Replica"
+   ]
+  ],
+  "attr": [
+   "**Single writer**: niente da promuovere."
+  ],
+  "verbs": "\"Reduce failover time\": un target pronto.",
+  "impl": [
+   [
+    "Senza repliche",
+    "Il writer viene ricreato"
+   ],
+   [
+    "Con repliche",
+    "Una replica viene promossa"
+   ]
+  ],
+  "steps": [
+   "Un solo writer.",
+   "Failover lento.",
+   "Serve una replica.",
+   "In un'altra AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il failover",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Ripristino dati"
+    ],
+    "1": [
+     "Sì",
+     "Target di failover"
+    ],
+    "2": [
+     "No",
+     "Stesso nodo unico"
+    ],
+    "3": [
+     "No",
+     "Riavvolge dati"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I backup ripristinano i dati, non offrono uno standby.",
+   "2": "{2} Un writer più grande resta un nodo unico.",
+   "3": "{3} Backtrack riavvolge i dati, non dà un nodo di riserva."
+  },
+  "deep": {
+   "0": "Backup ≠ HA. **Il punto da ricordare:** failover → replica.",
+   "2": "Più potente, stesso rischio. **Il punto da ricordare:** HA = ridondanza.",
+   "3": "Fuori tema. **Il punto da ricordare:** Backtrack = errori logici."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ",
+     "No"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili su 3 AZ",
+     "Sì"
+    ],
+    [
+     "Read replica / Aurora Replica",
+     "Scalare le letture, target di failover in Aurora",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Aurora con un solo writer e failover lento** → aggiungi una Aurora Replica in un'altra AZ."
+ ],
+ "tree": "Aurora HA?\n└── Almeno una replica in un'altra AZ",
+ "traps": [
+  "**Backtrack** non è HA.",
+  "**Writer più grande** non è HA."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html",
+   "Alta disponibilità di Aurora"
+  ]
+ ],
+ "sum": "Failover Aurora → replica\nIn un'altra AZ\nSenza replica = ricreazione lenta"
+}
