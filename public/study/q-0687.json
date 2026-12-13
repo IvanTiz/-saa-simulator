@@ -1,0 +1,145 @@
+{
+ "id": "q-0687",
+ "h": "6ff3f157",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Identity provider personalizzato di Transfer Family",
+ "topics": "Gli utenti restano nel database esistente",
+ "tr": {
+  "q": "Un'azienda sposta il servizio SFTP per i partner da un server on premises ad AWS Transfer Family con storage in Amazon S3. Nomi utente e password dei partner stanno in un database interno che deve restare la fonte di verità, e i partner non devono cambiare credenziali. Come deve configurare l'autenticazione un solutions architect?",
+  "o": [
+   "Usare un identity provider personalizzato in Transfer Family basato su una funzione Lambda che controlla il database",
+   "Creare utenti service-managed in Transfer Family e chiedere ai partner di passare alle chiavi SSH",
+   "Creare un utente IAM con access key per ogni partner e condividere le chiavi in modo sicuro",
+   "Usare un user pool di Amazon Cognito e importare i partner dal database ogni notte"
+  ]
+ },
+ "ok": {
+  "why": "{0}: una funzione Lambda (o un metodo API Gateway) autentica ogni login sul sistema di identità esistente e restituisce ruolo IAM e home directory, così i partner tengono le loro credenziali.",
+  "req": [
+   [
+    "Database fonte di verità",
+    "Provider personalizzato"
+   ],
+   [
+    "Stesse credenziali",
+    "Verifica sul database"
+   ],
+   [
+    "SFTP verso S3",
+    "Transfer Family"
+   ]
+  ],
+  "schema": "Partner ──SFTP──▶ Transfer Family\n   └─ login → Lambda → database utenti\n      ← ruolo IAM + home directory",
+  "example": "La Lambda verifica la password sul database interno e restituisce il ruolo con accesso alla cartella del partner nel bucket.",
+  "note": "Transfer Family supporta anche identità di AWS Directory Service."
+ },
+ "an": {
+  "kw": [
+   [
+    "existing in-house user database that must remain the source of truth",
+    "database interno fonte di verità",
+    "Provider personalizzato"
+   ],
+   [
+    "must not have to change their credentials",
+    "non cambiare credenziali",
+    "Stesse password"
+   ],
+   [
+    "AWS Transfer Family",
+    "Transfer Family",
+    "SFTP gestito"
+   ]
+  ],
+  "attr": [
+   "**Source of truth**: niente copie degli utenti."
+  ],
+  "verbs": "\"Configure authentication\": provider d'identità.",
+  "impl": [
+   [
+    "Service-managed",
+    "Utenti in Transfer Family"
+   ],
+   [
+    "Custom IdP",
+    "Lambda o API Gateway"
+   ]
+  ],
+  "steps": [
+   "Database esistente.",
+   "Credenziali invariate.",
+   "Lambda.",
+   "Custom IdP."
+  ],
+  "matrix": {
+   "cols": [
+    "Database fonte di verità",
+    "Credenziali invariate"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: copia notturna",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Gli utenti service-managed duplicano gli utenti e cambiano le credenziali.",
+   "2": "{2} Le access key IAM cambiano il protocollo e aggiungono chiavi a lungo termine.",
+   "3": "{3} Transfer Family non usa direttamente i user pool di Cognito come provider d'identità."
+  },
+  "deep": {
+   "1": "Duplicazione. **Il punto da ricordare:** IdP esistente → custom.",
+   "2": "Cattiva pratica. **Il punto da ricordare:** niente chiavi ai partner.",
+   "3": "Non supportato. **Il punto da ricordare:** Lambda / API Gateway."
+  },
+  "cmp": {
+   "cols": [
+    "Identità in Transfer Family",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Service-managed",
+     "Utenti e chiavi SSH nel servizio"
+    ],
+    [
+     "AWS Directory Service",
+     "Utenti AD"
+    ],
+    [
+     "Custom IdP (Lambda / API Gateway)",
+     "Qualsiasi sistema esistente"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SFTP gestito con utenti in un database esistente** → custom identity provider (Lambda) di Transfer Family."
+ ],
+ "tree": "Dove stanno gli utenti?\n├── Nel servizio → service-managed\n├── In AD → Directory Service\n└── Altrove → custom IdP",
+ "traps": [
+  "**Cognito** non è un IdP diretto.",
+  "**Access key** ai partner."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+   "AWS Transfer Family"
+  ]
+ ],
+ "sum": "Utenti esistenti → custom IdP\nLambda verifica\nCredenziali invariate"
+}

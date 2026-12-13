@@ -1,0 +1,149 @@
+{
+ "id": "q-0178",
+ "h": "ba77d261",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS Elastic throughput",
+ "topics": "Throughput che segue il carico, pagato all'uso",
+ "tr": {
+  "q": "Un'applicazione Linux conserva file multimediali su Amazon EFS. Le esigenze di throughput sono a picchi e difficili da prevedere, da quasi zero di notte a picchi di diversi GB al secondo di giorno. L'azienda vuole che il throughput scali in automatico con il carico e di pagare solo il throughput usato. Quale configurazione va scelta?",
+  "o": [
+   "Modalità di throughput Elastic",
+   "Modalità Provisioned dimensionata per il picco",
+   "Modalità Bursting",
+   "Modalità di prestazioni Max I/O"
+  ]
+ },
+ "ok": {
+  "why": "{0} scala in automatico con il carico e fattura il throughput usato; AWS la consiglia per carichi a picchi o imprevedibili.",
+  "req": [
+   [
+    "Picchi imprevedibili",
+    "Scala da solo"
+   ],
+   [
+    "Paghi l'uso",
+    "Elastic"
+   ],
+   [
+    "GB/s di giorno",
+    "Throughput alto"
+   ]
+  ],
+  "schema": "notte: ~0 MB/s → paghi poco\ngiorno: picchi di GB/s → EFS scala\nElastic: fatturato a consumo",
+  "example": "Il team passa a Elastic throughput. I picchi diurni non rallentano e di notte il costo scende.",
+  "note": "Max I/O è una modalità di prestazioni (legacy), non di throughput."
+ },
+ "an": {
+  "kw": [
+   [
+    "spiky and hard to predict",
+    "a picchi e imprevedibile",
+    "Elastic"
+   ],
+   [
+    "scale automatically with the workload",
+    "scalare con il carico",
+    "Elastic"
+   ],
+   [
+    "pay only for the throughput it uses",
+    "pagare il throughput usato",
+    "Elastic"
+   ]
+  ],
+  "attr": [
+   "**Almost nothing at night**: Provisioned sprecherebbe."
+  ],
+  "verbs": "\"Scale automatically\": throughput elastico.",
+  "impl": [
+   [
+    "Elastic",
+    "Scala, paghi l'uso"
+   ],
+   [
+    "Provisioned",
+    "Fisso, paghi sempre"
+   ]
+  ],
+  "steps": [
+   "Picchi.",
+   "Imprevedibili.",
+   "Paghi l'uso.",
+   "Elastic."
+  ],
+  "matrix": {
+   "cols": [
+    "Scala da solo",
+    "Paghi l'uso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Con la dimensione",
+     "—"
+    ],
+    "3": [
+     "—: non è throughput",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Provisioned è fisso e si paga anche da inattivo.",
+   "2": "{2} Bursting scala con la quantità di dati salvati, non con il carico.",
+   "3": "{3} Max I/O è una modalità di prestazioni, non di throughput."
+  },
+  "deep": {
+   "1": "Spreco. **Il punto da ricordare:** imprevedibile → Elastic.",
+   "2": "Legato allo storage. **Il punto da ricordare:** pochi dati = poco throughput.",
+   "3": "Altra impostazione. **Il punto da ricordare:** throughput ≠ performance mode."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Elastic throughput",
+     "Scala e paghi l'uso"
+    ],
+    [
+     "Lifecycle → IA / Archive",
+     "File non letti più economici"
+    ],
+    [
+     "One Zone",
+     "Una AZ, costo più basso"
+    ],
+    [
+     "Replica",
+     "Copia in altra regione, RPO ~15 min"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Throughput EFS a picchi imprevedibili** → Elastic throughput."
+ ],
+ "tree": "Throughput EFS?\n├── Imprevedibile → Elastic\n├── Costante e alto → Provisioned\n└── Proporzionale ai dati → Bursting",
+ "traps": [
+  "**Max I/O** non è throughput.",
+  "**Bursting** dipende dai dati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/performance.html",
+   "Prestazioni di EFS"
+  ]
+ ],
+ "sum": "Picchi → Elastic\nProvisioned = fisso\nBursting = per dimensione"
+}

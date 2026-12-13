@@ -1,0 +1,149 @@
+{
+ "id": "q-0456",
+ "h": "61317735",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "FSx for Lustre scratch",
+ "topics": "File system temporaneo per job brevi",
+ "tr": {
+  "q": "Un laboratorio di ricerca esegue ogni settimana una breve simulazione su centinaia di istanze EC2 per due giorni. Il job legge dati di input collegati da Amazon S3, ha bisogno di throughput molto alto e scrive i risultati in S3 alla fine. I dati sul file system non devono sopravvivere a un guasto hardware. Quale tipo di deployment di Amazon FSx for Lustre è il PIÙ conveniente?",
+  "o": [
+   "Un file system scratch creato per ogni job",
+   "Un file system persistent sempre attivo",
+   "Un file system persistent con backup giornalieri su S3",
+   "Un file system persistent su storage SSD per il job"
+  ]
+ },
+ "ok": {
+  "why": "{0}: i file system scratch sono pensati per storage temporaneo ed elaborazioni brevi, con throughput alto e senza replica dei dati. Uno per job, con risultati salvati in S3, è il più economico.",
+  "req": [
+   [
+    "Due giorni a settimana",
+    "Temporaneo"
+   ],
+   [
+    "Dati non da proteggere",
+    "Scratch"
+   ],
+   [
+    "Input e output in S3",
+    "Durabilità altrove"
+   ]
+  ],
+  "schema": "lunedì: crea scratch ← S3 (input)\n2 giorni di simulazione\nmercoledì: export → S3, elimina il file system",
+  "example": "Uno script crea il file system scratch, lancia il job, esporta i risultati e lo cancella. Si paga solo per due giorni.",
+  "note": "Persistent sostituisce i componenti guasti, e costa di più."
+ },
+ "an": {
+  "kw": [
+   [
+    "runs a short simulation every week",
+    "simulazione breve settimanale",
+    "Temporaneo"
+   ],
+   [
+    "does not need to survive a hardware failure",
+    "non deve sopravvivere a un guasto",
+    "Scratch"
+   ],
+   [
+    "writes results back to S3",
+    "risultati in S3",
+    "Durabilità in S3"
+   ]
+  ],
+  "attr": [
+   "**MOST cost-effective**: niente funzioni di durabilità."
+  ],
+  "verbs": "\"Which deployment type\": scratch o persistent.",
+  "impl": [
+   [
+    "Scratch",
+    "Temporaneo, senza replica"
+   ],
+   [
+    "Persistent",
+    "Lungo periodo, componenti sostituiti"
+   ]
+  ],
+  "steps": [
+   "Breve.",
+   "Non durevole.",
+   "Per job.",
+   "Scratch."
+  ],
+  "matrix": {
+   "cols": [
+    "Economico",
+    "Adatto al job breve"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: sempre attivo",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un persistent sempre attivo paga anche i cinque giorni senza job.",
+   "2": "{2} Backup e persistenza non servono.",
+   "3": "{3} Un persistent per job paga comunque funzioni di durabilità inutili."
+  },
+  "deep": {
+   "1": "Spreco. **Il punto da ricordare:** job breve → scratch.",
+   "2": "Paga ciò che non serve. **Il punto da ricordare:** dati in S3.",
+   "3": "Più caro. **Il punto da ricordare:** scratch = temporaneo."
+  },
+  "cmp": {
+   "cols": [
+    "FSx for Lustre",
+    "Uso",
+    "Dati dopo un guasto"
+   ],
+   "rows": [
+    [
+     "Scratch",
+     "Elaborazioni brevi",
+     "Non replicati"
+    ],
+    [
+     "Persistent",
+     "Lungo periodo",
+     "Componenti sostituiti"
+    ],
+    [
+     "Data repository S3",
+     "Input e output",
+     "Durevoli in S3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Job HPC brevi con dati in S3** → FSx for Lustre scratch, creato per job."
+ ],
+ "tree": "FSx for Lustre?\n├── Temporaneo → scratch\n└── Lungo periodo → persistent",
+ "traps": [
+  "**Persistent** costa di più.",
+  "**Backup** inutili qui."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/LustreGuide/using-fsx-lustre.html",
+   "Tipi di deployment"
+  ]
+ ],
+ "sum": "Job breve → scratch\nDurabilità in S3\nPersistent = lungo periodo"
+}

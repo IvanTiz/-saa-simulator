@@ -1,0 +1,149 @@
+{
+ "id": "q-0228",
+ "h": "335d9037",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS One Zone",
+ "topics": "Risparmiare su dati ricreabili",
+ "tr": {
+  "q": "Un'azienda rivede il costo degli ambienti non di produzione. Un team di sviluppo conserva artefatti di build e dati di test su Amazon EFS. I dati non sono critici: si possono ricreare, e il team accetta di perderli se una Availability Zone si guasta. L'azienda vuole ridurre il costo di questo file system. Cosa va fatto?",
+  "o": [
+   "Usare lo storage EFS One Zone",
+   "Usare EFS Max I/O",
+   "Attivare Elastic throughput",
+   "Passare a Provisioned throughput"
+  ]
+ },
+ "ok": {
+  "why": "{0} conserva i dati in una sola AZ a un costo più basso dello storage regionale (multi-AZ).",
+  "req": [
+   [
+    "Dati ricreabili",
+    "Resilienza ridotta accettabile"
+   ],
+   [
+    "Perdita di una AZ accettata",
+    "One Zone"
+   ],
+   [
+    "Ridurre il costo",
+    "Prezzo più basso"
+   ]
+  ],
+  "schema": "EFS Regional: dati su più AZ (€€)\nEFS One Zone: dati in una AZ (€)\n→ ok per artefatti di build ricreabili",
+  "example": "Il team crea un file system One Zone nella stessa AZ dei build server. Il costo di storage scende di circa la metà.",
+  "note": "Le istanze in altre AZ pagano il traffico tra AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "can be recreated",
+    "si possono ricreare",
+    "One Zone"
+   ],
+   [
+    "tolerate losing it if an Availability Zone fails",
+    "accetta di perderli",
+    "One Zone"
+   ],
+   [
+    "reduce the cost of this file system",
+    "ridurre il costo",
+    "Prezzo più basso"
+   ]
+  ],
+  "attr": [
+   "**Non-production**: rischio accettabile."
+  ],
+  "verbs": "\"Reduce the cost\": classe di storage più economica.",
+  "impl": [
+   [
+    "Regional",
+    "Multi-AZ"
+   ],
+   [
+    "One Zone",
+    "Una AZ, più economico"
+   ]
+  ],
+  "steps": [
+   "Ricreabile.",
+   "Rischio ok.",
+   "Una AZ.",
+   "One Zone."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce lo storage",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Una AZ"
+    ],
+    "1": [
+     "No",
+     "Prestazioni"
+    ],
+    "2": [
+     "No",
+     "Throughput"
+    ],
+    "3": [
+     "No",
+     "Più costoso"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Max I/O è una modalità di prestazioni, non riduce i costi.",
+   "2": "{2} Elastic throughput riguarda il throughput, non lo storage.",
+   "3": "{3} Provisioned throughput aggiunge costi."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** ricreabile → One Zone.",
+   "2": "Altra voce. **Il punto da ricordare:** storage ≠ throughput.",
+   "3": "Più caro. **Il punto da ricordare:** One Zone."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Elastic throughput",
+     "Scala e paghi l'uso"
+    ],
+    [
+     "Lifecycle → IA / Archive",
+     "File non letti più economici"
+    ],
+    [
+     "One Zone",
+     "Una AZ, costo più basso"
+    ],
+    [
+     "Replica",
+     "Copia in altra regione, RPO ~15 min"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati EFS ricreabili, perdita di AZ accettata** → EFS One Zone."
+ ],
+ "tree": "Costo EFS?\n├── Ricreabile → One Zone\n└── File freddi → IA",
+ "traps": [
+  "**Throughput** ≠ storage.",
+  "**Max I/O** non risparmia."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+   "Funzioni di EFS"
+  ]
+ ],
+ "sum": "Ricreabile → EFS One Zone\nUna AZ\nPiù economico"
+}

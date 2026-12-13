@@ -1,0 +1,158 @@
+{
+ "id": "q-0625",
+ "h": "1a58ccb1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS IA per i file freddi + One Zone per la cache ricreabile",
+ "topics": "Due leve di costo su EFS",
+ "tr": {
+  "q": "Un'azienda conserva 30 TB in un file system Amazon EFS con classe Standard su più Availability Zone. L'analisi mostra che l'80% dei file non si legge dopo il primo mese. Una cache di build separata da 5 TB si ricostruisce in poche ore dal repository del codice. L'azienda vuole ridurre il costo di storage. Quale combinazione di azioni è la PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Usare il lifecycle management per spostare i file in Infrequent Access dopo 30 giorni",
+   "Passare il file system principale a Provisioned Throughput per le letture",
+   "Cambiare la modalità di prestazioni del file system principale in Max I/O",
+   "Usare la replica EFS per copiare la cache di build in una seconda regione",
+   "Spostare la cache di build su un file system che usa lo storage EFS One Zone"
+  ]
+ },
+ "ok": {
+  "why": "{0} sposta i file non letti da un certo periodo nella classe Infrequent Access, più economica. {4}: One Zone costa meno dello storage regionale ed è adatto a dati ricostruibili.",
+  "req": [
+   [
+    "80% freddo dopo un mese",
+    "Lifecycle → IA"
+   ],
+   [
+    "Cache ricostruibile",
+    "One Zone"
+   ],
+   [
+    "Costo di storage",
+    "Due leve"
+   ]
+  ],
+  "schema": "File system principale: Standard ─30 g─▶ IA\nCache di build (5 TB): EFS One Zone",
+  "example": "Il team attiva il lifecycle e ricrea la cache su One Zone. La bolletta EFS scende in modo netto.",
+  "note": "Throughput e modalità di prestazioni non cambiano il prezzo dello storage."
+ },
+ "an": {
+  "kw": [
+   [
+    "80% of the files are not read after the first month",
+    "80% non letto dopo un mese",
+    "IA"
+   ],
+   [
+    "can be rebuilt in a few hours",
+    "si ricostruisce in poche ore",
+    "One Zone"
+   ],
+   [
+    "reduce storage cost",
+    "ridurre il costo di storage",
+    "Due leve"
+   ]
+  ],
+  "attr": [
+   "**Separate build cache**: rischio accettabile."
+  ],
+  "verbs": "\"Which combination\": una leva per dato.",
+  "impl": [
+   [
+    "Lifecycle IA",
+    "File freddi"
+   ],
+   [
+    "One Zone",
+    "Dati ricreabili"
+   ]
+  ],
+  "steps": [
+   "File freddi → IA.",
+   "Cache → One Zone.",
+   "Niente prestazioni.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce lo storage",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Classe IA"
+    ],
+    "1": [
+     "No",
+     "Prestazioni"
+    ],
+    "2": [
+     "No",
+     "Prestazioni"
+    ],
+    "3": [
+     "No",
+     "Copia in più"
+    ],
+    "4": [
+     "Sì",
+     "Una AZ"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Provisioned Throughput cambia le prestazioni, non il prezzo dello storage.",
+   "2": "{2} Max I/O cambia le prestazioni, non il prezzo.",
+   "3": "{3} La replica crea una seconda copia e aggiunge costi."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** freddo → IA.",
+   "2": "Fuori tema. **Il punto da ricordare:** storage ≠ prestazioni.",
+   "3": "Più costi. **Il punto da ricordare:** ricreabile → One Zone."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Mount target per AZ",
+     "Accesso che sopravvive a una AZ"
+    ],
+    [
+     "Access point",
+     "Directory radice e utente POSIX imposti"
+    ],
+    [
+     "Lifecycle → IA → Archive",
+     "File freddi più economici"
+    ],
+    [
+     "One Zone",
+     "Dati ricreabili, costo minore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**EFS: file freddi** → lifecycle IA; **dati ricostruibili** → One Zone."
+ ],
+ "tree": "Costo EFS?\n├── File freddi → IA / Archive\n└── Ricreabili → One Zone",
+ "traps": [
+  "**Max I/O** non risparmia.",
+  "**Replica** costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html",
+   "Lifecycle di EFS"
+  ],
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+   "Funzioni di EFS"
+  ]
+ ],
+ "sum": "Freddo → IA\nRicreabile → One Zone\nPrestazioni ≠ costo"
+}

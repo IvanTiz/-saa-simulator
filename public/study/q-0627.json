@@ -1,0 +1,157 @@
+{
+ "id": "q-0627",
+ "h": "d27e8161",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DataSync da SMB a FSx for Windows con ACL NTFS",
+ "topics": "Copiare metadati, verificare e limitare la banda",
+ "tr": {
+  "q": "Un'azienda sposta 80 TB di share di reparto da un file server Windows on premises ad Amazon FSx for Windows File Server. Le share usano permessi NTFS da mantenere su ogni file e cartella. Il team di rete permette al trasferimento al massimo 500 Mbps in orario di lavoro, e la copia va verificata. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Usare AWS DataSync con una location di origine SMB e una destinazione FSx for Windows File Server, con un limite di banda sul task",
+   "Copiare i file con Robocopy da un'istanza EC2 che monta entrambe le share, e pianificare uno script che controlla gli hash dei file",
+   "Distribuire un S3 File Gateway on premises, copiarci i file e poi caricare gli oggetti S3 in FSx for Windows File Server",
+   "Esportare le share su un file system Amazon EFS via Direct Connect e collegarlo a FSx for Windows File Server"
+  ]
+ },
+ "ok": {
+  "why": "{0}: DataSync copia le share SMB verso FSx for Windows, può copiare metadati come le ACL NTFS, verifica i dati e permette un limite di banda per task.",
+  "req": [
+   [
+    "Permessi NTFS",
+    "Copia dei metadati"
+   ],
+   [
+    "Max 500 Mbps",
+    "Limite di banda"
+   ],
+   [
+    "Verifica",
+    "Inclusa"
+   ],
+   [
+    "Minimo onere",
+    "Gestito"
+   ]
+  ],
+  "schema": "File server Windows ──SMB── agente DataSync\n   ──(≤ 500 Mbps)──▶ FSx for Windows\n   ACL NTFS copiate, dati verificati",
+  "example": "Il team crea un task con origine SMB e destinazione FSx, limite 500 Mbps di giorno. I permessi restano identici.",
+  "note": "Robocopy funziona, ma va costruito e mantenuto."
+ },
+ "an": {
+  "kw": [
+   [
+    "NTFS permissions that must be kept",
+    "permessi NTFS da mantenere",
+    "Metadati"
+   ],
+   [
+    "at most 500 Mbps during business hours",
+    "max 500 Mbps",
+    "Limite di banda"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "DataSync"
+   ]
+  ],
+  "attr": [
+   "**Copy must be verified**: verifica integrata."
+  ],
+  "verbs": "\"Moving ... file shares\": migrazione gestita.",
+  "impl": [
+   [
+    "DataSync",
+    "Gestito, ACL, banda"
+   ],
+   [
+    "Robocopy",
+    "Script"
+   ]
+  ],
+  "steps": [
+   "SMB → FSx.",
+   "ACL.",
+   "Banda.",
+   "DataSync."
+  ],
+  "matrix": {
+   "cols": [
+    "Mantiene le ACL",
+    "Minimo onere"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno script Robocopy funziona ma va costruito e mantenuto.",
+   "2": "{2} Un S3 File Gateway salva oggetti in S3 e perde il percorso diretto verso FSx.",
+   "3": "{3} EFS è NFS e non si collega a FSx for Windows."
+  },
+  "deep": {
+   "1": "Onere. **Il punto da ricordare:** SMB → FSx con DataSync.",
+   "2": "Giro inutile. **Il punto da ricordare:** diretto.",
+   "3": "Inventato. **Il punto da ricordare:** EFS ≠ SMB."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "DataSync",
+     "Copie verificate, limite di banda, metadati NTFS"
+    ],
+    [
+     "S3 File Gateway",
+     "Share con cache, dati in S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache locale"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI con tutto in locale, backup in AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Migrazione SMB verso FSx for Windows con ACL e banda limitata** → DataSync."
+ ],
+ "tree": "Migrare file server?\n├── SMB → FSx Windows con DataSync\n└── NFS → EFS con DataSync",
+ "traps": [
+  "**Robocopy** = script.",
+  "**EFS** non è SMB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "AWS DataSync"
+  ],
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/configure-bandwidth.html",
+   "Limite di banda"
+  ]
+ ],
+ "sum": "SMB → FSx Windows → DataSync\nACL NTFS copiate\nLimite di banda"
+}

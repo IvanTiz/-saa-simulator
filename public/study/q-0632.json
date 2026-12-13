@@ -1,0 +1,170 @@
+{
+ "id": "q-0632",
+ "h": "4cd55577",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Rehost con MGN e lanci di test",
+ "topics": "150 VM in due mesi con cutover sotto l'ora",
+ "tr": {
+  "q": "Un'azienda deve spostare 150 macchine virtuali VMware on premises con applicazioni di business su Amazon EC2 entro due mesi. Le applicazioni non devono cambiare, la finestra di cutover per ognuna è sotto l'ora, e il team vuole fare lanci di test prima del cutover. Quale approccio soddisfa i requisiti con il MINOR sforzo? (Scegline due.)",
+  "o": [
+   "Fare il rehost delle macchine virtuali con AWS Application Migration Service",
+   "Replicare i server in modo continuo e lanciare istanze di test prima del cutover",
+   "Rifattorizzare ogni applicazione in container e distribuirla su Amazon ECS",
+   "Esportare ogni VM come file immagine e importarla a mano in EC2 al cutover",
+   "Ricostruire ogni server su EC2 da zero e reinstallare le applicazioni"
+  ]
+ },
+ "ok": {
+  "why": "{0} sposta server fisici, virtuali e cloud su EC2 così come sono, e {1} è il suo modo di lavorare: replica continua a blocchi, istanze di test, poi un cutover breve.",
+  "req": [
+   [
+    "Applicazioni invariate",
+    "Rehost"
+   ],
+   [
+    "Cutover < 1 ora",
+    "Replica continua"
+   ],
+   [
+    "Test prima",
+    "Lanci di test"
+   ],
+   [
+    "150 VM in due mesi",
+    "Automazione"
+   ]
+  ],
+  "schema": "VM VMware ── agente MGN ──replica continua──▶ AWS\n   lancio di test → verifica\n   cutover (< 1 ora) → EC2",
+  "example": "Il team replica le VM a ondate, prova ogni applicazione con un lancio di test e fa il cutover di sera.",
+  "note": "Refactor e ricostruzione richiedono molto più tempo."
+ },
+ "an": {
+  "kw": [
+   [
+    "150 on-premises VMware virtual machines",
+    "150 VM VMware",
+    "Rehost"
+   ],
+   [
+    "must not be changed",
+    "non devono cambiare",
+    "Lift-and-shift"
+   ],
+   [
+    "run test launches before cutting over",
+    "lanci di test prima",
+    "MGN"
+   ]
+  ],
+  "attr": [
+   "**Within two months**: niente riprogettazione."
+  ],
+  "verbs": "\"Move ... to EC2\": rehost.",
+  "impl": [
+   [
+    "MGN",
+    "Replica + test + cutover"
+   ],
+   [
+    "Export/import manuale",
+    "Lento per tanti server"
+   ]
+  ],
+  "steps": [
+   "Rehost.",
+   "Replica continua.",
+   "Test.",
+   "Cutover breve."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza cambiare le app",
+    "Cutover < 1 ora"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Rifattorizzare in container cambia le applicazioni e richiede molto tempo.",
+   "3": "{3} Un export e import manuale al cutover non sta sotto l'ora per molti server.",
+   "4": "{4} Ricostruire ogni server cambia l'installazione e richiede molto tempo."
+  },
+  "deep": {
+   "2": "Refactor. **Il punto da ricordare:** invariato → rehost.",
+   "3": "Manuale. **Il punto da ricordare:** replica continua.",
+   "4": "Lento. **Il punto da ricordare:** MGN."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia (7 R)",
+    "Significato"
+   ],
+   "rows": [
+    [
+     "Rehost",
+     "Sposta così com'è su EC2"
+    ],
+    [
+     "Replatform",
+     "Piccole ottimizzazioni, es. RDS"
+    ],
+    [
+     "Refactor",
+     "Riprogetta cloud-native"
+    ],
+    [
+     "Repurchase",
+     "Passa a un SaaS"
+    ],
+    [
+     "Retire",
+     "Spegni ciò che non serve"
+    ],
+    [
+     "Retain",
+     "Tieni on prem per ora"
+    ],
+    [
+     "Relocate",
+     "Sposta l'ambiente virtualizzato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molte VM senza cambiare le app, cutover breve** → MGN con replica continua e lanci di test."
+ ],
+ "tree": "Migrare server?\n├── Invariati → rehost (MGN)\n└── Da modernizzare → replatform / refactor",
+ "traps": [
+  "**Import manuale** non scala.",
+  "**Refactor** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html",
+   "Application Migration Service"
+  ]
+ ],
+ "sum": "VM invariate → MGN\nReplica continua\nTest + cutover breve"
+}

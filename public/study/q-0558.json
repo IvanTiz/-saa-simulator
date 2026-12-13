@@ -1,0 +1,149 @@
+{
+ "id": "q-0558",
+ "h": "03574016",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS per upload condivisi tra istanze",
+ "topics": "Una vista coerente dei file dietro un load balancer",
+ "tr": {
+  "q": "Un'applicazione di condivisione foto gira su due istanze EC2 in AZ diverse dietro un Application Load Balancer. Ogni istanza salva le foto caricate sul proprio disco locale, quindi gli utenti vedono gallerie diverse a seconda dell'istanza che risponde. L'applicazione ha bisogno di una vista coerente delle foto, deve restare disponibile se una AZ cade e deve continuare a scalare. Quale design altamente disponibile deve consigliare l'architetto?",
+  "o": [
+   "Attivare le sticky session sul load balancer così gli utenti restano su un'istanza",
+   "Sincronizzare le cartelle di upload tra le istanze ogni 5 minuti con cron",
+   "Spostare l'applicazione su una sola istanza più grande con un volume EBS più grande",
+   "Montare un file system Amazon EFS su tutte le istanze e salvarci gli upload"
+  ]
+ },
+ "ok": {
+  "why": "{3}: EFS è un file system condiviso montabile da molte istanze insieme; con la classe regionale i dati stanno su più AZ, così tutte le istanze vedono le stesse foto e se ne possono aggiungere altre.",
+  "req": [
+   [
+    "Vista coerente",
+    "Storage condiviso"
+   ],
+   [
+    "Guasto di AZ",
+    "Multi-AZ"
+   ],
+   [
+    "Scalare",
+    "Nuove istanze montano lo stesso FS"
+   ]
+  ],
+  "schema": "ALB → EC2 (AZ-a) ─┐\nALB → EC2 (AZ-b) ─┼─▶ EFS /uploads (multi-AZ)\nnuove istanze ────┘",
+  "example": "Il team monta EFS su /uploads in tutte le istanze. Ogni utente vede la stessa galleria, qualunque istanza risponda.",
+  "note": "In alternativa si possono salvare le foto in S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "saves uploaded photos to its own local disk",
+    "salva sul disco locale",
+    "Stato locale"
+   ],
+   [
+    "one consistent view of the photos",
+    "vista coerente",
+    "Storage condiviso"
+   ],
+   [
+    "must keep scaling out",
+    "continuare a scalare",
+    "EFS"
+   ]
+  ],
+  "attr": [
+   "**Different gallery**: stato non condiviso."
+  ],
+  "verbs": "\"Needs one consistent view\": togliere lo stato dalle istanze.",
+  "impl": [
+   [
+    "Disco locale",
+    "Stato per istanza"
+   ],
+   [
+    "EFS",
+    "Stato condiviso"
+   ]
+  ],
+  "steps": [
+   "Stato locale.",
+   "Condividere.",
+   "Multi-AZ.",
+   "EFS."
+  ],
+  "matrix": {
+   "cols": [
+    "Vista coerente",
+    "HA e scala"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Dopo minuti",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le sticky session tengono un utente su un'istanza, ma gli altri vedono gallerie diverse e le foto si perdono con l'istanza.",
+   "1": "{1} Una sincronizzazione con cron lascia minuti di incoerenza e non scala.",
+   "2": "{2} Una sola istanza toglie disponibilità e scalabilità."
+  },
+  "deep": {
+   "0": "Nasconde il problema. **Il punto da ricordare:** stato condiviso → EFS o S3.",
+   "1": "Fragile. **Il punto da ricordare:** niente copie a mano.",
+   "2": "Singolo punto di guasto. **Il punto da ricordare:** HA = più istanze."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS Linux condiviso, multi-AZ"
+    ],
+    [
+     "FSx for Windows",
+     "SMB + AD, deduplica"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Max 16 istanze, una AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze dietro un ALB che devono vedere gli stessi file** → EFS (o S3)."
+ ],
+ "tree": "Stato dei file su più istanze?\n├── File system → EFS\n└── Oggetti → S3",
+ "traps": [
+  "**Sticky session** non condividono i dati.",
+  "**cron** = incoerenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "Amazon EFS"
+  ]
+ ],
+ "sum": "File condivisi → EFS\nStateless instances\nSticky ≠ condivisione"
+}

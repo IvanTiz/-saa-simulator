@@ -1,0 +1,153 @@
+{
+ "id": "q-0398",
+ "h": "fd97338d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS lifecycle verso IA e poi Archive",
+ "topics": "Tre classi di storage nello stesso file system",
+ "tr": {
+  "q": "Un'azienda conserva dati di ricerca su un file system Amazon EFS con Elastic throughput. La maggior parte dei file si legge spesso nel primo mese, di rado nel trimestre successivo, e poi poche volte l'anno o meno, ma tutti i file devono restare disponibili nello stesso file system. Quale configurazione riduce DI PIÙ il costo di storage?",
+  "o": [
+   "Lifecycle management solo verso EFS Infrequent Access",
+   "Lifecycle management verso EFS IA, poi verso EFS Archive",
+   "Passare il file system a Provisioned throughput",
+   "Copiare i file vecchi in S3 Glacier Deep Archive con DataSync"
+  ]
+ },
+ "ok": {
+  "why": "{1}: il lifecycle sposta i file da Standard a Infrequent Access e poi ad Archive, la classe per dati letti poche volte l'anno, supportata sui file system con Elastic throughput.",
+  "req": [
+   [
+    "Primo mese attivo",
+    "Standard"
+   ],
+   [
+    "Trimestre raro",
+    "IA"
+   ],
+   [
+    "Poi quasi mai",
+    "Archive"
+   ],
+   [
+    "Stesso file system",
+    "Lifecycle EFS"
+   ]
+  ],
+  "schema": "EFS Standard ─30 g─▶ EFS IA ─90 g─▶ EFS Archive\nstesso file system, stessi percorsi",
+  "example": "Il team imposta IA dopo 30 giorni e Archive dopo 90. I file più vecchi costano molto meno e restano negli stessi percorsi.",
+  "note": "Archive richiede Elastic throughput."
+ },
+ "an": {
+  "kw": [
+   [
+    "only a few times a year or less",
+    "poche volte l'anno o meno",
+    "Archive"
+   ],
+   [
+    "stay available on the same file system",
+    "stesso file system",
+    "Lifecycle EFS"
+   ],
+   [
+    "uses Elastic throughput",
+    "Elastic throughput",
+    "Archive supportato"
+   ]
+  ],
+  "attr": [
+   "**Reduces ... the MOST**: fino alla classe più fredda."
+  ],
+  "verbs": "\"Reduces storage cost the MOST\": tutte le transizioni.",
+  "impl": [
+   [
+    "Solo IA",
+    "Risparmio parziale"
+   ],
+   [
+    "IA + Archive",
+    "Risparmio massimo"
+   ]
+  ],
+  "steps": [
+   "Tre fasi.",
+   "Tre classi.",
+   "Lifecycle.",
+   "IA poi Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso file system",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Fermarsi a IA lascia i dati più freddi in una classe più cara.",
+   "2": "{2} Provisioned throughput cambia le prestazioni, non il costo di storage.",
+   "3": "{3} Spostare i file su S3 li toglie dal file system."
+  },
+  "deep": {
+   "0": "Mezzo risparmio. **Il punto da ricordare:** molto freddo → Archive.",
+   "2": "Fuori tema. **Il punto da ricordare:** throughput ≠ storage.",
+   "3": "Viola il requisito. **Il punto da ricordare:** stesso FS."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Mount target per AZ",
+     "Accesso che sopravvive a una AZ"
+    ],
+    [
+     "Access point",
+     "Directory radice e utente POSIX imposti"
+    ],
+    [
+     "Lifecycle → IA → Archive",
+     "File freddi più economici"
+    ],
+    [
+     "One Zone",
+     "Dati ricreabili, costo minore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File EFS sempre più freddi nello stesso file system** → lifecycle Standard → IA → Archive."
+ ],
+ "tree": "Classe EFS?\n├── Attivo → Standard\n├── Raro → IA\n└── Poche volte l'anno → Archive",
+ "traps": [
+  "**Solo IA** non è il minimo.",
+  "**S3** toglie i file dal FS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+   "Funzioni di EFS"
+  ]
+ ],
+ "sum": "Standard → IA → Archive\nStesso file system\nArchive con Elastic"
+}

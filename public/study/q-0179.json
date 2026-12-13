@@ -1,0 +1,157 @@
+{
+ "id": "q-0179",
+ "h": "015f4f39",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 File Gateway",
+ "topics": "Share NFS/SMB on premises con dati in S3",
+ "tr": {
+  "q": "Un'applicazione on premises legge e scrive file via NFS e SMB. L'azienda vuole che i dati siano salvati come oggetti in Amazon S3 per durabilità e analisi, mentre gli utenti on premises mantengono un accesso a bassa latenza ai file recenti tramite una cache locale. L'applicazione non deve essere cambiata. Cosa va usato?",
+  "o": [
+   "AWS DataSync con un task pianificato",
+   "AWS Storage Gateway – S3 File Gateway",
+   "Amazon EFS montato via Direct Connect",
+   "Un server SFTP di AWS Transfer Family"
+  ]
+ },
+ "ok": {
+  "why": "{1} presenta share NFS/SMB on premises, tiene in cache locale i dati usati di frequente e salva i file come oggetti in S3.",
+  "req": [
+   [
+    "NFS e SMB",
+    "Share locali"
+   ],
+   [
+    "Oggetti in S3",
+    "File Gateway"
+   ],
+   [
+    "Cache locale",
+    "Bassa latenza"
+   ],
+   [
+    "App invariata",
+    "Stessi protocolli"
+   ]
+  ],
+  "schema": "App on prem ──NFS/SMB──▶ S3 File Gateway (cache)\n   └─ file = oggetti ──▶ S3",
+  "example": "Il gateway monta una share NFS e una SMB sullo stesso bucket. Gli analisti interrogano gli oggetti con Athena.",
+  "note": "EFS conserva file, non oggetti S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "stored as objects in Amazon S3",
+    "salvati come oggetti in S3",
+    "File Gateway"
+   ],
+   [
+    "low-latency access to recently used files through a local cache",
+    "cache locale",
+    "Gateway"
+   ],
+   [
+    "must not be changed",
+    "non deve cambiare",
+    "NFS/SMB"
+   ]
+  ],
+  "attr": [
+   "**Local cache**: il segnale di Storage Gateway."
+  ],
+  "verbs": "\"Stored ... while users keep\": ibrido continuo.",
+  "impl": [
+   [
+    "S3 File Gateway",
+    "Share + cache + S3"
+   ],
+   [
+    "DataSync",
+    "Copia, non accesso continuo"
+   ]
+  ],
+  "steps": [
+   "NFS/SMB.",
+   "S3.",
+   "Cache locale.",
+   "File Gateway."
+  ],
+  "matrix": {
+   "cols": [
+    "Oggetti in S3",
+    "Cache locale"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: protocollo diverso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} DataSync copia i dati ma non offre una share con cache all'applicazione.",
+   "2": "{2} EFS conserva file, non oggetti S3, e non ha cache locale.",
+   "3": "{3} Transfer Family espone SFTP, non NFS/SMB."
+  },
+  "deep": {
+   "0": "Copia, non accesso. **Il punto da ricordare:** share con cache → File Gateway.",
+   "2": "Non S3. **Il punto da ricordare:** oggetti → S3.",
+   "3": "Altro protocollo. **Il punto da ricordare:** app invariata."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio ibrido",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 File Gateway",
+     "NFS/SMB on prem → oggetti S3 con cache"
+    ],
+    [
+     "Tape Gateway",
+     "Nastri virtuali per il software di backup"
+    ],
+    [
+     "DataSync",
+     "Trasferimenti online pianificati e verificati"
+    ],
+    [
+     "Transfer Family",
+     "SFTP/FTPS/AS2 gestiti verso S3 o EFS"
+    ],
+    [
+     "Application Migration Service",
+     "Rehost di server"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Share NFS/SMB on premises con dati in S3 e cache locale** → S3 File Gateway."
+ ],
+ "tree": "Storage Gateway?\n├── File → S3 File Gateway\n├── Nastri → Tape Gateway\n└── Blocchi iSCSI → Volume Gateway",
+ "traps": [
+  "**DataSync** non è accesso continuo.",
+  "**EFS** non è S3."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html",
+   "S3 File Gateway"
+  ]
+ ],
+ "sum": "NFS/SMB → S3 File Gateway\nCache locale\nFile = oggetti"
+}

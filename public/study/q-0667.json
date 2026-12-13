@@ -1,0 +1,153 @@
+{
+ "id": "q-0667",
+ "h": "c5b4dedc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS Regional invece di One Zone per l'HA",
+ "topics": "Quando il risparmio rompe la disponibilità",
+ "tr": {
+  "q": "Un CMS gira su istanze EC2 in tre Availability Zone e condivide i file caricati con Amazon EFS. Per ridurre i costi uno sviluppatore propone di spostare i file su un file system EFS One Zone nella prima AZ. Il business richiede che il sito continui a funzionare e mantenga tutti i file se una AZ si guasta. Quale scelta di storage mantiene il sito altamente disponibile?",
+  "o": [
+   "Tenere un file system EFS Regional con mount target in tutte e tre le AZ",
+   "Usare EFS One Zone nella prima AZ con copie giornaliere di AWS Backup",
+   "Usare EFS One Zone in ogni AZ e sincronizzare i tre con DataSync",
+   "Spostare i file su volumi EBS io2 Multi-Attach nelle tre AZ"
+  ]
+ },
+ "ok": {
+  "why": "{0}: i file system Regional conservano i dati su più AZ e restano disponibili se una cade, con un mount target in ogni AZ.",
+  "req": [
+   [
+    "Guasto di AZ",
+    "Multi-AZ"
+   ],
+   [
+    "Tutti i file",
+    "Nessuna perdita"
+   ],
+   [
+    "Tre AZ",
+    "Mount target per AZ"
+   ]
+  ],
+  "schema": "EFS Regional (dati su più AZ)\n  mount target AZ-a, AZ-b, AZ-c\nAZ-a cade → AZ-b e AZ-c continuano",
+  "example": "Il team rifiuta la proposta One Zone per i file di produzione e la usa solo per una cache ricreabile.",
+  "note": "One Zone va bene solo per dati ricreabili."
+ },
+ "an": {
+  "kw": [
+   [
+    "EFS One Zone file system in the first Availability Zone",
+    "One Zone nella prima AZ",
+    "Rischio"
+   ],
+   [
+    "keeps working and keeps all files if an Availability Zone fails",
+    "funziona e mantiene i file",
+    "Regional"
+   ],
+   [
+    "three Availability Zones",
+    "tre AZ",
+    "Mount target per AZ"
+   ]
+  ],
+  "attr": [
+   "**Keeps all files**: niente perdite."
+  ],
+  "verbs": "\"Keeps the site highly available\": storage multi-AZ.",
+  "impl": [
+   [
+    "Regional",
+    "Più AZ"
+   ],
+   [
+    "One Zone",
+    "Una AZ"
+   ]
+  ],
+  "steps": [
+   "HA richiesta.",
+   "Una AZ non basta.",
+   "Regional.",
+   "Mount target ovunque."
+  ],
+  "matrix": {
+   "cols": [
+    "Sopravvive alla AZ",
+    "Nessuna perdita"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: dall'ultimo backup"
+    ],
+    "2": [
+     "In parte",
+     "No: incoerente"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} One Zone diventa indisponibile se la sua AZ cade, e si perdono i dati dall'ultimo backup.",
+   "2": "{2} Sincronizzare tre file system One Zone non dà un file system condiviso coerente.",
+   "3": "{3} EBS Multi-Attach funziona solo in una AZ."
+  },
+  "deep": {
+   "1": "Backup ≠ HA. **Il punto da ricordare:** HA → Regional.",
+   "2": "Incoerente. **Il punto da ricordare:** un solo FS condiviso.",
+   "3": "Una AZ. **Il punto da ricordare:** multi-AZ → EFS Regional."
+  },
+  "cmp": {
+   "cols": [
+    "File system",
+    "Caso"
+   ],
+   "rows": [
+    [
+     "EFS Regional",
+     "NFS multi-AZ, elastico"
+    ],
+    [
+     "EFS One Zone",
+     "Una AZ, ricreabile"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB sugli stessi volumi, SnapMirror"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Una AZ, max 16 istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File condivisi che devono sopravvivere a una AZ** → EFS Regional con mount target in ogni AZ."
+ ],
+ "tree": "EFS?\n├── Produzione HA → Regional\n└── Ricreabile → One Zone",
+ "traps": [
+  "**One Zone** non è HA.",
+  "**Backup** ≠ HA."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/features.html",
+   "Funzioni di EFS"
+  ],
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html",
+   "Accedere a EFS"
+  ]
+ ],
+ "sum": "HA → EFS Regional\nMount target in ogni AZ\nOne Zone = ricreabili"
+}

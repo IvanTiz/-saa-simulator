@@ -1,0 +1,149 @@
+{
+ "id": "q-0417",
+ "h": "c2dcfbdd",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Un mount target EFS per AZ",
+ "topics": "Perché un guasto di AZ ha tolto l'accesso ai file",
+ "tr": {
+  "q": "Un'azienda esegue un CMS su istanze EC2 in tre Availability Zone. Le istanze condividono file su un file system Amazon EFS con classe di storage regionale. Durante un guasto di AZ, le istanze delle altre AZ hanno perso l'accesso ai file, perché il file system aveva un mount target solo nella AZ guasta. Come deve un solutions architect rendere altamente disponibile l'accesso ai file?",
+  "o": [
+   "Passare il file system a EFS One Zone in ogni AZ",
+   "Creare un mount target in ogni AZ usata dalle istanze",
+   "Aggiungere un secondo file system e replicarlo in un'altra regione",
+   "Montare il file system tramite un'istanza S3 File Gateway"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i file system regionali conservano i dati su più AZ e permettono un mount target per AZ. Ogni istanza monta tramite quello della sua AZ, così la perdita di una AZ non isola le altre.",
+  "req": [
+   [
+    "Dati già multi-AZ",
+    "Regional"
+   ],
+   [
+    "Un solo mount target",
+    "Punto di guasto"
+   ],
+   [
+    "Accesso HA",
+    "Mount target per AZ"
+   ]
+  ],
+  "schema": "EFS (Regional)\n  ├─ mount target AZ-a ◀── istanze AZ-a\n  ├─ mount target AZ-b ◀── istanze AZ-b\n  └─ mount target AZ-c ◀── istanze AZ-c",
+  "example": "Il team aggiunge i mount target in AZ-b e AZ-c. Al guasto successivo solo le istanze di AZ-a si fermano.",
+  "note": "Con il DNS del file system ogni istanza usa il mount target della sua AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "mount target only in the failed AZ",
+    "mount target solo nella AZ guasta",
+    "Punto di guasto"
+   ],
+   [
+    "Regional storage class",
+    "classe regionale",
+    "Dati multi-AZ"
+   ],
+   [
+    "make file access highly available",
+    "accesso altamente disponibile",
+    "Mount target per AZ"
+   ]
+  ],
+  "attr": [
+   "**Lost access**: i dati c'erano, mancava la strada."
+  ],
+  "verbs": "\"Make file access highly available\": punti di accesso per AZ.",
+  "impl": [
+   [
+    "Mount target",
+    "Interfaccia di rete in una AZ"
+   ],
+   [
+    "Regional",
+    "Dati su più AZ"
+   ]
+  ],
+  "steps": [
+   "Dati multi-AZ.",
+   "Accesso da una AZ.",
+   "Un mount target per AZ.",
+   "HA."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Una AZ di dati"
+    ],
+    "1": [
+     "Sì",
+     "Accesso per AZ"
+    ],
+    "2": [
+     "No",
+     "Evento regionale"
+    ],
+    "3": [
+     "No",
+     "Non è EFS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EFS One Zone tiene i dati in una sola AZ.",
+   "2": "{2} La replica tra regioni protegge da eventi regionali, non da un mount target mancante.",
+   "3": "{3} S3 File Gateway è un'appliance davanti a S3, non a EFS."
+  },
+  "deep": {
+   "0": "Peggiora. **Il punto da ricordare:** HA → mount target in ogni AZ.",
+   "2": "Problema diverso. **Il punto da ricordare:** AZ ≠ regione.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** EFS si monta direttamente."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Mount target per AZ",
+     "Accesso che sopravvive a una AZ"
+    ],
+    [
+     "Access point",
+     "Directory radice e utente POSIX imposti"
+    ],
+    [
+     "Lifecycle → IA → Archive",
+     "File freddi più economici"
+    ],
+    [
+     "One Zone",
+     "Dati ricreabili, costo minore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**EFS altamente disponibile** → un mount target in ogni AZ delle istanze."
+ ],
+ "tree": "EFS non raggiungibile in un guasto?\n└── Mount target in ogni AZ",
+ "traps": [
+  "**One Zone** riduce l'HA.",
+  "**Replica** è per le regioni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html",
+   "Accedere a EFS"
+  ]
+ ],
+ "sum": "Mount target in ogni AZ\nDati Regional = multi-AZ\nOne Zone = una AZ"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0663",
+ "h": "598140fc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 File Gateway SMB unito all'Active Directory",
+ "topics": "Stesse unità mappate e permessi AD con dati in S3",
+ "tr": {
+  "q": "Gli utenti Windows di una filiale accedono a una share su un server on premises. L'azienda vuole i file in Amazon S3, con gli utenti che mantengono le unità SMB mappate e i permessi Active Directory, e con i file usati di recente in cache locale. Quale soluzione deve consigliare un solutions architect?",
+  "o": [
+   "Un S3 File Gateway con una share SMB unita al dominio Active Directory dell'azienda",
+   "Un file system Amazon EFS montato sui computer Windows degli utenti via AWS Direct Connect",
+   "AWS Transfer Family con un server SFTP che usa Active Directory per l'autenticazione",
+   "Un bucket S3 montato su ogni computer con Mountpoint for Amazon S3 e utenti IAM"
+  ]
+ },
+ "ok": {
+  "why": "{0}: presenta share SMB basate su S3, tiene in cache i dati recenti e si unisce all'AD, così gli utenti si autenticano con gli account di dominio e i permessi sui file valgono.",
+  "req": [
+   [
+    "SMB mappato",
+    "Share SMB"
+   ],
+   [
+    "Permessi AD",
+    "Join al dominio"
+   ],
+   [
+    "Dati in S3",
+    "File Gateway"
+   ],
+   [
+    "Cache locale",
+    "Gateway in filiale"
+   ]
+  ],
+  "schema": "Utenti Windows ──SMB (AD)──▶ S3 File Gateway (cache)\n   └─▶ S3",
+  "example": "Il gateway si unisce al dominio. Gli utenti riaprono la stessa unità mappata e vedono gli stessi permessi.",
+  "note": "EFS non è supportato sui client Windows."
+ },
+ "an": {
+  "kw": [
+   [
+    "keeping their existing SMB drive mappings",
+    "unità SMB mappate",
+    "Share SMB"
+   ],
+   [
+    "Active Directory permissions",
+    "permessi AD",
+    "Join al dominio"
+   ],
+   [
+    "recently used files cached locally",
+    "cache locale",
+    "Gateway"
+   ]
+  ],
+  "attr": [
+   "**Stored in Amazon S3**: oggetti dietro la share."
+  ],
+  "verbs": "\"Wants the files stored in Amazon S3\": File Gateway.",
+  "impl": [
+   [
+    "File Gateway SMB",
+    "AD + cache + S3"
+   ],
+   [
+    "Transfer Family",
+    "SFTP"
+   ]
+  ],
+  "steps": [
+   "SMB.",
+   "AD.",
+   "Cache.",
+   "File Gateway."
+  ],
+  "matrix": {
+   "cols": [
+    "SMB + AD",
+    "Dati in S3 con cache"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: SFTP",
+     "Sì, senza cache"
+    ],
+    "3": [
+     "No",
+     "Sì, senza cache"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} EFS è NFS e non è supportato sui client Windows.",
+   "2": "{2} SFTP cambia il modo in cui gli utenti accedono ai file.",
+   "3": "{3} Mountpoint for Amazon S3 è un client Linux e non usa l'AD."
+  },
+  "deep": {
+   "1": "Protocollo sbagliato. **Il punto da ricordare:** SMB + S3 → File Gateway.",
+   "2": "Cambia l'accesso. **Il punto da ricordare:** stesse unità.",
+   "3": "Linux. **Il punto da ricordare:** Windows → SMB."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Tape Gateway",
+     "Nastri virtuali verso Glacier"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache"
+    ],
+    [
+     "S3 File Gateway",
+     "Share NFS/SMB con cache, AD"
+    ],
+    [
+     "Transfer Family",
+     "SFTP, FTPS, AS2 gestiti"
+    ],
+    [
+     "Data Transfer Terminal",
+     "Upload fisico da dischi propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Share SMB con AD e dati in S3** → S3 File Gateway unito al dominio."
+ ],
+ "tree": "Share Windows verso il cloud?\n├── Dati in S3 con cache → File Gateway\n└── File system gestito → FSx Windows",
+ "traps": [
+  "**EFS** non su Windows.",
+  "**Mountpoint** è Linux."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html",
+   "S3 File Gateway"
+  ]
+ ],
+ "sum": "SMB + AD + S3 → File Gateway\nCache locale\nEFS ≠ Windows"
+}

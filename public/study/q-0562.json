@@ -1,0 +1,157 @@
+{
+ "id": "q-0562",
+ "h": "3332d4df",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 File Gateway con Lifecycle",
+ "topics": "Più capacità, cache locale e dati vecchi più economici",
+ "tr": {
+  "q": "Uno studio di architettura conserva file CAD su una share SMB on premises. I file nuovi si modificano molto per circa due settimane e poi si aprono di rado. I dischi locali sono quasi pieni. Lo studio vuole più capacità senza cambiare il modo in cui gli utenti aprono i file, accesso a bassa latenza ai file recenti e spostamento automatico dei dati vecchi su storage più economico. Quale soluzione deve proporre l'architetto?",
+  "o": [
+   "Spostare tutti i file in Amazon FSx for Windows File Server e togliere la share locale",
+   "Distribuire Amazon S3 File Gateway con una cache locale e una regola di Lifecycle S3 verso Standard-IA",
+   "Eseguire ogni settimana AWS DataSync per copiare i file vecchi in S3, poi cancellarli in locale",
+   "Comprare più dischi on premises e archiviare i file vecchi su nastro ogni trimestre"
+  ]
+ },
+ "ok": {
+  "why": "{1}: il gateway presenta una share SMB, tiene in cache i dati recenti e salva i file come oggetti in S3 con capacità praticamente illimitata; una regola di Lifecycle sposta gli oggetti vecchi in Standard-IA (dopo almeno 30 giorni).",
+  "req": [
+   [
+    "Stessa share SMB",
+    "File Gateway"
+   ],
+   [
+    "File recenti veloci",
+    "Cache locale"
+   ],
+   [
+    "Capacità",
+    "S3"
+   ],
+   [
+    "Dati vecchi economici",
+    "Lifecycle"
+   ]
+  ],
+  "schema": "Utenti ──SMB──▶ S3 File Gateway (cache file recenti)\n   └─▶ S3 Standard ─30 g─▶ S3 Standard-IA",
+  "example": "Gli utenti aprono la stessa share di prima. I CAD vecchi finiscono in Standard-IA da soli.",
+  "note": "La transizione verso IA richiede almeno 30 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "on-premises SMB file share",
+    "share SMB on premises",
+    "File Gateway"
+   ],
+   [
+    "low-latency access to recent files",
+    "file recenti veloci",
+    "Cache"
+   ],
+   [
+    "automatic movement of older data to cheaper storage",
+    "dati vecchi su storage economico",
+    "Lifecycle"
+   ]
+  ],
+  "attr": [
+   "**Without changing how users open files**: stessa share."
+  ],
+  "verbs": "\"Needs more capacity\": S3 dietro la share.",
+  "impl": [
+   [
+    "File Gateway",
+    "Share + cache"
+   ],
+   [
+    "Lifecycle",
+    "Tiering"
+   ]
+  ],
+  "steps": [
+   "Share SMB.",
+   "Cache.",
+   "S3.",
+   "Lifecycle."
+  ],
+  "matrix": {
+   "cols": [
+    "Cache locale",
+    "Tiering automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: rompe la share"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Spostare tutto in FSx for Windows serve i file recenti sulla WAN, senza cache locale.",
+   "2": "{2} Un job DataSync con cancellazioni locali rompe la share unica che gli utenti usano.",
+   "3": "{3} Dischi e nastri aggiungono capacità ma non un tiering automatico."
+  },
+  "deep": {
+   "0": "Latenza WAN. **Il punto da ricordare:** cache locale → File Gateway.",
+   "2": "Rompe l'esperienza. **Il punto da ricordare:** una sola share.",
+   "3": "Manuale. **Il punto da ricordare:** capacità cloud."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "DataSync",
+     "Copie verificate, limite di banda, metadati NTFS"
+    ],
+    [
+     "S3 File Gateway",
+     "Share con cache, dati in S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache locale"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI con tutto in locale, backup in AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Share SMB piena con file recenti caldi** → S3 File Gateway + Lifecycle S3."
+ ],
+ "tree": "Share on prem piena?\n├── Cache locale + S3 → File Gateway\n└── Tutto nel cloud → FSx",
+ "traps": [
+  "**FSx** senza cache locale.",
+  "**DataSync** rompe la share."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html",
+   "S3 File Gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html",
+   "Transizioni di Lifecycle"
+  ]
+ ],
+ "sum": "Share piena → File Gateway\nCache locale\nLifecycle in S3"
+}
