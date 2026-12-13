@@ -1,0 +1,153 @@
+{
+ "id": "q-0945",
+ "h": "e133c6fc",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPC di ispezione centrale con Gateway Load Balancer",
+ "topics": "Ridurre appliance e licenze mantenendo l'ispezione",
+ "tr": {
+  "q": "Un'azienda ha 40 VPC collegate tramite un transit gateway. Ogni VPC esegue una propria coppia di appliance firewall di terze parti su EC2 per ispezionare il traffico tra VPC e verso internet. Le appliance sono poco usate, e le licenze per 80 istanze sono costose. Quale design riduce di PIÙ i costi continuando a ispezionare tutto il traffico?",
+  "o": [
+   "Una VPC di ispezione centrale con le appliance dietro un Gateway Load Balancer",
+   "Un Network Load Balancer in ogni VPC davanti a una sola appliance",
+   "Security group e network ACL in ogni VPC al posto delle appliance firewall",
+   "VPC peering tra tutte le VPC così che il traffico eviti le appliance"
+  ]
+ },
+ "ok": {
+  "why": "Un Gateway Load Balancer distribuisce il traffico a una flotta di appliance virtuali e le scala come un gruppo. Con {0} una piccola flotta condivisa ispeziona il traffico di tutte le VPC: meno istanze e meno licenze.",
+  "req": [
+   [
+    "Ispezionare tutto",
+    "Tutto il traffico passa dalla VPC di ispezione"
+   ],
+   [
+    "Meno istanze e licenze",
+    "Flotta condivisa"
+   ],
+   [
+    "40 VPC su TGW",
+    "VPC di ispezione collegata al TGW"
+   ]
+  ],
+  "schema": "40 VPC ──▶ TGW ──▶ VPC di ispezione\n                     GWLB endpoint\n                         │\n                     Gateway Load Balancer\n                     ├── appliance 1\n                     ├── appliance 2\n                     └── appliance 3 (scala)",
+  "example": "Il team crea una VPC di ispezione con un GWLB e sei appliance, attiva l'appliance mode sull'attachment e instrada lì il traffico. Le licenze passano da 80 a 6.",
+  "note": "Il GWLB usa GENEVE sulla porta 6081 verso le appliance."
+ },
+ "an": {
+  "kw": [
+   [
+    "own pair of third-party firewall appliances",
+    "propria coppia di appliance",
+    "Spreco"
+   ],
+   [
+    "licenses for 80 instances are expensive",
+    "licenze per 80 istanze",
+    "Ridurre le istanze"
+   ],
+   [
+    "while still inspecting all traffic",
+    "continuando a ispezionare tutto",
+    "Ispezione centrale"
+   ]
+  ],
+  "attr": [
+   "**Poorly used**: una flotta condivisa le sfrutta meglio."
+  ],
+  "verbs": "\"Reduces cost the most while still\": risparmio senza perdere l'ispezione.",
+  "impl": [
+   [
+    "Gateway Load Balancer",
+    "Bilancia e scala appliance di rete trasparenti"
+   ],
+   [
+    "Inspection VPC",
+    "Punto unico di ispezione per tutte le VPC"
+   ]
+  ],
+  "steps": [
+   "Troppe appliance poco usate.",
+   "Centralizza l'ispezione.",
+   "GWLB per scalare le appliance.",
+   "VPC di ispezione + TGW."
+  ],
+  "matrix": {
+   "cols": [
+    "Ispeziona tutto",
+    "Riduce le licenze"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Poco: 40 set"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un NLB per VPC mantiene 40 insiemi separati di appliance.",
+   "2": "{2} Security group e NACL non danno l'ispezione dei firewall di terze parti.",
+   "3": "{3} Il peering evita le appliance, violando il requisito di ispezione."
+  },
+  "deep": {
+   "1": "Distribuito, non centrale. **Il punto da ricordare:** appliance condivise → GWLB.",
+   "2": "Perde funzioni. **Il punto da ricordare:** SG/NACL ≠ IPS.",
+   "3": "Risparmio che viola il requisito. **Il punto da ricordare:** ispezione obbligatoria."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Livello",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "7",
+     "HTTP/HTTPS"
+    ],
+    [
+     "NLB",
+     "4",
+     "TCP/UDP, IP statici"
+    ],
+    [
+     "GWLB",
+     "3",
+     "Appliance di rete trasparenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Appliance firewall condivise tra molte VPC** → VPC di ispezione + Gateway Load Balancer."
+ ],
+ "tree": "Appliance di terze parti?\n├── Una per VPC → costose\n└── Centrali → GWLB + TGW",
+ "traps": [
+  "**NLB per VPC** non riduce le appliance.",
+  "**Peering** salta l'ispezione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "Gateway Load Balancer"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html",
+   "Appliance in una VPC condivisa"
+  ]
+ ],
+ "sum": "Appliance condivise → GWLB\nVPC di ispezione + TGW\nMeno licenze"
+}

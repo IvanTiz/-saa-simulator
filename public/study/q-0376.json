@@ -1,0 +1,145 @@
+{
+ "id": "q-0376",
+ "h": "844d0aec",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Peering tra regioni: niente riferimenti a SG, si usa il CIDR",
+ "topics": "Limiti dei riferimenti a security group tra VPC in peering",
+ "tr": {
+  "q": "Un'azienda esegue server applicativi in una VPC in eu-west-1 e un database MySQL in una VPC in us-east-1. Le due VPC sono collegate con un VPC peering attivo. Il security group del database deve permettere il traffico MySQL solo dai server applicativi. Un solutions architect prova ad aggiungere una regola in ingresso che fa riferimento all'ID del security group dell'applicazione, ma la regola viene rifiutata. Cosa deve fare?",
+  "o": [
+   "Mettere davanti all'ID del security group il numero di account della VPC",
+   "Permettere TCP 3306 dal blocco CIDR della VPC dell'applicazione",
+   "Aggiungere il riferimento al security group nella NACL della subnet del database",
+   "Aggiornare entrambe le route table del peering e riprovare il riferimento"
+  ]
+ },
+ "ok": {
+  "why": "Non si può fare riferimento al security group di una VPC in peering in un'altra regione. Per un peering tra regioni si usa il CIDR della VPC: quindi {1}.",
+  "req": [
+   [
+    "Peering tra regioni",
+    "Riferimento a SG non supportato"
+   ],
+   [
+    "Solo dai server applicativi",
+    "CIDR della VPC (o delle subnet) dell'app"
+   ],
+   [
+    "Porta MySQL",
+    "TCP 3306"
+   ]
+  ],
+  "schema": "eu-west-1 VPC 10.1.0.0/16 (app)\n      ║ peering inter-Region\nus-east-1 VPC (db)\n  SG db: ALLOW 3306 from 10.1.0.0/16 ✓\n         ALLOW 3306 from sg-app     ✗",
+  "example": "L'architect aggiunge la regola 3306 dal CIDR delle subnet applicative 10.1.10.0/24. Il traffico passa sul peering e il database risponde.",
+  "note": "Con un peering nella stessa regione il riferimento al SG funziona, anche tra account diversi."
+ },
+ "an": {
+  "kw": [
+   [
+    "VPC in eu-west-1",
+    "VPC in eu-west-1",
+    "Regione 1"
+   ],
+   [
+    "VPC in us-east-1",
+    "VPC in us-east-1",
+    "Regione 2"
+   ],
+   [
+    "the rule is rejected",
+    "la regola viene rifiutata",
+    "Limite del peering tra regioni"
+   ]
+  ],
+  "attr": [
+   "**Different Regions**: è la causa del rifiuto."
+  ],
+  "verbs": "\"What should the architect do\": usa l'alternativa supportata.",
+  "impl": [
+   [
+    "Peering nella stessa regione",
+    "Riferimento al SG supportato"
+   ],
+   [
+    "Peering tra regioni",
+    "Solo CIDR"
+   ]
+  ],
+  "steps": [
+   "Le VPC sono in regioni diverse.",
+   "Il riferimento al SG non è supportato.",
+   "Si usa il CIDR.",
+   "Il più stretto possibile."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona tra regioni",
+    "Limita ai server app"
+   ],
+   "rows": {
+    "0": [
+     "No: vale solo nella stessa regione",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì, con il CIDR giusto"
+    ],
+    "2": [
+     "No: le NACL non usano SG",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il prefisso con l'account funziona solo per un peering nella stessa regione con un altro account.",
+   "2": "{2} Le network ACL usano solo CIDR e non possono riferirsi ai security group.",
+   "3": "{3} Le route servono al traffico, ma non rendono possibili i riferimenti tra regioni."
+  },
+  "deep": {
+   "0": "Vero per un altro scenario. **Il punto da ricordare:** tra regioni → CIDR.",
+   "2": "Le NACL non conoscono i SG. **Il punto da ricordare:** NACL = CIDR.",
+   "3": "Le route sono necessarie ma non risolvono il rifiuto. **Il punto da ricordare:** il limite è del riferimento."
+  },
+  "cmp": {
+   "cols": [
+    "Scenario di peering",
+    "Riferimento al SG"
+   ],
+   "rows": [
+    [
+     "Stessa regione, stesso account",
+     "Sì"
+    ],
+    [
+     "Stessa regione, altro account",
+     "Sì, con account/sg-id"
+    ],
+    [
+     "Regioni diverse",
+     "No: usa il CIDR"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SG di una VPC in peering in un'altra regione** → non si può riferire: usa il CIDR."
+ ],
+ "tree": "VPC in peering\n├── Stessa regione → riferimento al SG\n└── Regioni diverse → CIDR",
+ "traps": [
+  "**Prefisso dell'account** vale solo nella stessa regione.",
+  "**NACL** non usano SG."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-security-groups.html",
+   "Security group e VPC peering"
+  ]
+ ],
+ "sum": "Peering stessa regione → SG\nTra regioni → CIDR\nNACL = solo CIDR"
+}

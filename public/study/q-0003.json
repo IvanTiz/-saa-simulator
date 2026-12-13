@@ -1,0 +1,154 @@
+{
+ "id": "q-0003",
+ "h": "295aa0cf",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "NACL stateless: porte effimere in uscita",
+ "topics": "Perché le risposte non escono dalla subnet",
+ "tr": {
+  "q": "Un'azienda ha messo i web server in una subnet pubblica con una network ACL personalizzata. La NACL permette TCP 443 in ingresso da 0.0.0.0/0 e TCP 443 in uscita verso 0.0.0.0/0, e i security group permettono HTTPS in ingresso. Gli utenti non riescono comunque a caricare il sito, anche se i server funzionano e ricevono le richieste. Qual è la correzione?",
+  "o": [
+   "Permettere TCP 443 in uscita nel security group",
+   "Permettere in ingresso le porte effimere 1024-65535 nella network ACL",
+   "Permettere in uscita le porte effimere 1024-65535 nella network ACL",
+   "Collegare un Elastic IP a ogni istanza"
+  ]
+ },
+ "ok": {
+  "why": "Le NACL sono stateless: il traffico di ritorno va permesso a parte. La risposta del server va alla porta effimera del client, non alla 443, quindi serve {2}.",
+  "req": [
+   [
+    "Le richieste arrivano",
+    "Ingresso 443 corretto"
+   ],
+   [
+    "Le risposte non tornano",
+    "Manca l'uscita verso le porte effimere"
+   ],
+   [
+    "NACL stateless",
+    "Regola esplicita per il ritorno"
+   ]
+  ],
+  "schema": "Client :51515 ──▶ server :443   (NACL in: 443 ✓)\nserver :443 ──▶ client :51515   (NACL out: 51515? ✗)\nFix: NACL out ALLOW TCP 1024-65535",
+  "example": "Il team aggiunge alla NACL una regola in uscita ALLOW TCP 1024-65535 verso 0.0.0.0/0. Le pagine si caricano subito.",
+  "note": "I security group sono stateful: lì le risposte passano da sole."
+ },
+ "an": {
+  "kw": [
+   [
+    "custom network ACL",
+    "network ACL personalizzata",
+    "Stateless"
+   ],
+   [
+    "outbound TCP 443 to 0.0.0.0/0",
+    "uscita TCP 443",
+    "Porta sbagliata per le risposte"
+   ],
+   [
+    "receive the requests",
+    "ricevono le richieste",
+    "L'ingresso funziona"
+   ]
+  ],
+  "attr": [
+   "**Receive the requests**: il problema è solo sul ritorno."
+  ],
+  "verbs": "\"What is the fix\": cerca la regola di ritorno mancante.",
+  "impl": [
+   [
+    "Porta effimera",
+    "Porta alta scelta dal client per la connessione"
+   ],
+   [
+    "Stateless",
+    "Ogni direzione ha le sue regole"
+   ]
+  ],
+  "steps": [
+   "Le richieste arrivano.",
+   "Le risposte non escono.",
+   "La NACL è stateless.",
+   "Uscita sulle porte effimere."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "I SG sono stateful"
+    ],
+    "1": [
+     "No",
+     "Riguarda le connessioni avviate dal server"
+    ],
+    "2": [
+     "Sì",
+     "Le risposte vanno alle porte effimere"
+    ],
+    "3": [
+     "No",
+     "Le richieste arrivano già"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I security group sono stateful: le risposte sono già permesse.",
+   "1": "{1} L'ingresso sulle porte effimere serve alle risposte di connessioni avviate dal server, non a questo caso.",
+   "3": "{3} Le istanze ricevono già le richieste: l'indirizzo pubblico non è il problema."
+  },
+  "deep": {
+   "0": "Il problema è nella NACL. **Il punto da ricordare:** SG stateful, NACL stateless.",
+   "1": "Direzione sbagliata. **Il punto da ricordare:** risposta del server = uscita verso porte effimere.",
+   "3": "Fuori tema. **Il punto da ricordare:** se le richieste arrivano, guarda il ritorno."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Security group",
+    "Network ACL"
+   ],
+   "rows": [
+    [
+     "Livello",
+     "Interfaccia di rete (ENI)",
+     "Subnet"
+    ],
+    [
+     "Stato",
+     "Stateful",
+     "Stateless"
+    ],
+    [
+     "Regole",
+     "Solo allow",
+     "Allow e deny"
+    ],
+    [
+     "Valutazione",
+     "Tutte le regole insieme",
+     "In ordine di numero, prima corrispondenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NACL personalizzata e risposte bloccate** → permetti le porte effimere 1024-65535 nella direzione del ritorno."
+ ],
+ "tree": "Le risposte non tornano?\n├── SG → stateful, non è lì\n└── NACL → porte effimere nella direzione del ritorno",
+ "traps": [
+  "**443 in uscita** non basta per le risposte.",
+  "**SG** non è la causa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html",
+   "Esempio di network ACL personalizzata"
+  ]
+ ],
+ "sum": "NACL stateless\nRisposte → porte effimere\nSG stateful"
+}

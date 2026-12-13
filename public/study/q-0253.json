@@ -1,0 +1,149 @@
+{
+ "id": "q-0253",
+ "h": "1a124909",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Il VPC peering non è transitivo",
+ "topics": "Perché A non raggiunge C passando da B",
+ "tr": {
+  "q": "Un'azienda ha tre VPC. La VPC A è in peering con la VPC B, e la VPC B è in peering con la VPC C. Route table e security group sono configurati per tutti i peering. Le istanze della VPC A raggiungono la VPC B, ma non raggiungono nessuna istanza della VPC C. Perché?",
+  "o": [
+   "Il peering non è transitivo: A ha bisogno di un peering proprio con C",
+   "La VPC C deve attivare il supporto alla risoluzione DNS per le VPC in peering",
+   "I peering devono essere creati in regioni diverse",
+   "La VPC B ha bisogno di un NAT gateway per inoltrare il traffico a C"
+  ]
+ },
+ "ok": {
+  "why": "Il peering è una relazione uno a uno, senza routing transitivo attraverso un'altra VPC. Come dice {0}, per raggiungere C serve un peering diretto tra A e C, oppure un Transit Gateway.",
+  "req": [
+   [
+    "A raggiunge B",
+    "Peering A-B funziona"
+   ],
+   [
+    "A non raggiunge C",
+    "Nessun peering A-C"
+   ],
+   [
+    "Peering B-C presente",
+    "Non vale per A"
+   ]
+  ],
+  "schema": "A ═══ B ═══ C\nA → B ✓   B → C ✓   A → C ✗\nSoluzione: A ═══ C  oppure  Transit Gateway",
+  "example": "Il team crea un peering A-C con le route nei due sensi. Con 10 VPC passerebbe invece a un Transit Gateway.",
+  "note": "Con n VPC una maglia completa richiede n(n-1)/2 peering."
+ },
+ "an": {
+  "kw": [
+   [
+    "VPC A is peered with VPC B",
+    "A in peering con B",
+    "Uno a uno"
+   ],
+   [
+    "VPC B is peered with VPC C",
+    "B in peering con C",
+    "Non transitivo"
+   ],
+   [
+    "cannot reach any instance in VPC C",
+    "non raggiungono C",
+    "Manca il peering A-C"
+   ]
+  ],
+  "attr": [
+   "**Any instance**: è un problema di routing, non di singole regole."
+  ],
+  "verbs": "\"Why\": applica la regola della non transitività.",
+  "impl": [
+   [
+    "VPC peering",
+    "Uno a uno, non transitivo"
+   ],
+   [
+    "Transit Gateway",
+    "Hub con routing transitivo"
+   ]
+  ],
+  "steps": [
+   "A-B e B-C funzionano.",
+   "A-C no.",
+   "Il peering non è transitivo.",
+   "Serve A-C o un TGW."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega il caso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: DNS non c'entra con il routing",
+     "No"
+    ],
+    "2": [
+     "No: il peering funziona anche nella stessa regione",
+     "No"
+    ],
+    "3": [
+     "No: niente edge-to-edge",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La risoluzione DNS riguarda i nomi, non il percorso di rete tra le due VPC.",
+   "2": "{2} Il peering funziona nella stessa regione e tra regioni.",
+   "3": "{3} Il peering non permette di instradare tramite un gateway dell'altra VPC."
+  },
+  "deep": {
+   "1": "Distrattore tecnico. **Il punto da ricordare:** nessuna route A-C = nessun traffico.",
+   "2": "Inventato. **Il punto da ricordare:** stessa regione va bene.",
+   "3": "Edge-to-edge non supportato. **Il punto da ricordare:** peering non inoltra."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Transitivo",
+    "Scala"
+   ],
+   "rows": [
+    [
+     "VPC peering",
+     "No",
+     "Poche VPC"
+    ],
+    [
+     "Transit Gateway",
+     "Sì",
+     "Centinaia di VPC"
+    ],
+    [
+     "PrivateLink",
+     "Solo servizi",
+     "Molti consumatori"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**A-B e B-C in peering, A non raggiunge C** → il peering non è transitivo."
+ ],
+ "tree": "Quante VPC da collegare?\n├── Poche → peering (maglia)\n└── Molte → Transit Gateway",
+ "traps": [
+  "**B non fa da router**.",
+  "**NAT in B** non inoltra via peering."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+   "Basi del VPC peering"
+  ]
+ ],
+ "sum": "Peering = uno a uno\nNon transitivo\nMolte VPC → TGW"
+}

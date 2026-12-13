@@ -1,0 +1,149 @@
+{
+ "id": "q-0536",
+ "h": "cd9c17ee",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Il gateway endpoint per S3 vale solo per la sua regione",
+ "topics": "Perché i bucket di un'altra regione non rispondono",
+ "tr": {
+  "q": "Istanze in subnet private di una VPC in eu-west-1 accedono ad Amazon S3 tramite un gateway VPC endpoint, e la VPC non ha NAT gateway né internet gateway. Le istanze leggono senza problemi i bucket in eu-west-1, ma ogni richiesta a un bucket in us-east-1 va in timeout. L'endpoint usa la endpoint policy predefinita. Qual è la causa del problema?",
+  "o": [
+   "Un gateway endpoint per S3 dà accesso solo ai bucket della stessa regione dell'endpoint.",
+   "La endpoint policy predefinita nega l'accesso ai bucket di altre regioni AWS.",
+   "Le route table hanno bisogno di una seconda voce di prefix list S3 per us-east-1.",
+   "La bucket policy in us-east-1 deve permettere il gateway endpoint di eu-west-1 con il suo ID."
+  ]
+ },
+ "ok": {
+  "why": "Come dice {0}, un gateway endpoint per S3 serve solo i bucket della sua regione. Senza NAT né internet gateway, le richieste verso us-east-1 non hanno nessun percorso e vanno in timeout.",
+  "req": [
+   [
+    "Bucket eu-west-1 funzionano",
+    "Stessa regione dell'endpoint"
+   ],
+   [
+    "Bucket us-east-1 in timeout",
+    "Nessun percorso"
+   ],
+   [
+    "Policy predefinita",
+    "Accesso completo: non è la causa"
+   ]
+  ],
+  "schema": "VPC eu-west-1 (niente NAT/IGW)\n  gateway endpoint S3 (eu-west-1)\n    ├── bucket eu-west-1  ✓\n    └── bucket us-east-1  ✗ timeout",
+  "example": "Il team copia i dati necessari in un bucket di eu-west-1 con la replica di S3. In alternativa servirebbe un percorso verso us-east-1, come un interface endpoint raggiungibile via peering tra regioni.",
+  "note": "Il timeout, e non un AccessDenied, indica un problema di rete."
+ },
+ "an": {
+  "kw": [
+   [
+    "no NAT gateway or internet gateway",
+    "nessun NAT né internet gateway",
+    "Unico percorso: l'endpoint"
+   ],
+   [
+    "bucket in us-east-1 times out",
+    "bucket in us-east-1 in timeout",
+    "Altra regione"
+   ],
+   [
+    "default endpoint policy",
+    "endpoint policy predefinita",
+    "Non è la policy"
+   ]
+  ],
+  "attr": [
+   "**Times out**: problema di percorso, non di permessi."
+  ],
+  "verbs": "\"What is the cause\": distingui rete e permessi.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Regionale, prefix list della regione"
+   ],
+   [
+    "Timeout vs AccessDenied",
+    "Rete vs permessi"
+   ]
+  ],
+  "steps": [
+   "Stessa regione funziona.",
+   "Altra regione va in timeout.",
+   "La policy predefinita permette tutto.",
+   "Il gateway endpoint è regionale."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega il timeout"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: permette tutto",
+     "No"
+    ],
+    "2": [
+     "No: non si può",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: la rete non c'è"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La endpoint policy predefinita dà accesso completo, e un diniego darebbe AccessDenied, non un timeout.",
+   "2": "{2} Le route table non possono usare la prefix list di un'altra regione tramite questo endpoint.",
+   "3": "{3} Una bucket policy non rende raggiungibile un endpoint di un'altra regione."
+  },
+  "deep": {
+   "1": "Confonde rete e permessi. **Il punto da ricordare:** timeout = rete.",
+   "2": "Idea plausibile ma impossibile. **Il punto da ricordare:** endpoint = regione.",
+   "3": "Permessi non creano percorsi. **Il punto da ricordare:** prima la rete, poi i permessi."
+  },
+  "cmp": {
+   "cols": [
+    "Sintomo",
+    "Causa tipica"
+   ],
+   "rows": [
+    [
+     "Timeout",
+     "Manca il percorso di rete"
+    ],
+    [
+     "AccessDenied",
+     "Policy (IAM, bucket o endpoint)"
+    ],
+    [
+     "Bucket di altra regione dal gateway endpoint",
+     "Non supportato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Gateway endpoint S3 e bucket di un'altra regione** → non funziona: l'endpoint è regionale."
+ ],
+ "tree": "Richiesta S3 dalla VPC privata?\n├── Stessa regione → gateway endpoint\n└── Altra regione → serve un altro percorso",
+ "traps": [
+  "**Endpoint policy predefinita** permette tutto.",
+  "**Timeout** ≠ permessi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+   "Gateway endpoint per S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+   "Endpoint policy"
+  ]
+ ],
+ "sum": "Gateway endpoint = una regione\nTimeout = rete\nAccessDenied = policy"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0102",
+ "h": "4b9e860b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Security group del web tier come sorgente",
+ "topics": "Regole che seguono l'Auto Scaling senza IP",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web a due livelli in una VPC, con web tier e application tier in Auto Scaling group separati. L'application tier deve accettare traffico solo dalle istanze del web tier, che scalano molte volte al giorno e cambiano continuamente IP. Qual è il modo più semplice per configurarlo?",
+  "o": [
+   "Aggiungere l'IP di ogni istanza web al security group dell'app",
+   "Usare il security group del web tier come sorgente",
+   "Una regola di network ACL con il CIDR della subnet web",
+   "Regole AWS WAF tra web tier e app tier"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} la regola permette il traffico da ogni interfaccia di rete che ha quel security group, qualunque sia l'IP. Le istanze nuove del web tier sono coperte appena nascono.",
+  "req": [
+   [
+    "Solo dal web tier",
+    "Sorgente = SG web"
+   ],
+   [
+    "IP che cambiano",
+    "Il riferimento non usa IP"
+   ],
+   [
+    "Il più semplice",
+    "Una sola regola, mai da aggiornare"
+   ]
+  ],
+  "schema": "ASG web (sg-web): IP che cambiano\n        │ sorgente = sg-web\n        ▼\nSG app: ALLOW 8080 from sg-web",
+  "example": "Il team aggiunge al SG dell'app la regola TCP 8080 con sorgente sg-web. Durante il picco il web tier passa da 4 a 20 istanze e tutte raggiungono l'app senza modifiche.",
+  "note": "Il riferimento funziona anche tra VPC in peering nella stessa regione."
+ },
+ "an": {
+  "kw": [
+   [
+    "only from the web tier instances",
+    "solo dalle istanze web",
+    "Sorgente precisa"
+   ],
+   [
+    "change IP addresses constantly",
+    "cambiano IP di continuo",
+    "Niente IP"
+   ],
+   [
+    "simplest way",
+    "modo più semplice",
+    "Riferimento al SG"
+   ]
+  ],
+  "attr": [
+   "**Constantly**: ogni soluzione basata su IP va aggiornata."
+  ],
+  "verbs": "\"Accept traffic only from\": sorgente = gruppo di istanze.",
+  "impl": [
+   [
+    "Riferimento a SG",
+    "Sorgente = ENI con quel SG"
+   ],
+   [
+    "CIDR della subnet",
+    "Tutto ciò che sta nella subnet"
+   ]
+  ],
+  "steps": [
+   "La sorgente sono le istanze web.",
+   "Gli IP cambiano.",
+   "Il riferimento al SG non usa IP.",
+   "SG web come sorgente."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo il web tier",
+    "Nessun aggiornamento"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: tutta la subnet",
+     "Sì"
+    ],
+    "3": [
+     "—",
+     "No: WAF non va tra tier"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Aggiungere ogni IP significa aggiornare la regola a ogni scaling.",
+   "2": "{2} Il CIDR della subnet include qualunque risorsa nella subnet, non solo il web tier.",
+   "3": "{3} AWS WAF si collega a risorse come ALB e CloudFront, non filtra il traffico tra istanze."
+  },
+  "deep": {
+   "0": "Ingestibile con l'Auto Scaling. **Il punto da ricordare:** sorgente = SG.",
+   "2": "Più ampio e meno preciso. **Il punto da ricordare:** SG > CIDR.",
+   "3": "Strumento sbagliato. **Il punto da ricordare:** tra tier → security group."
+  },
+  "cmp": {
+   "cols": [
+    "Sorgente della regola",
+    "Segue l'Auto Scaling",
+    "Precisione"
+   ],
+   "rows": [
+    [
+     "Riferimento a SG",
+     "Sì",
+     "Solo le istanze del gruppo"
+    ],
+    [
+     "CIDR della subnet",
+     "Sì",
+     "Tutta la subnet"
+    ],
+    [
+     "IP singoli",
+     "No",
+     "Precisa ma fragile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico tra tier con IP che cambiano** → security group del tier di origine come sorgente."
+ ],
+ "tree": "Sorgente della regola?\n├── Istanze di un gruppo → riferimento al SG\n└── Rete esterna → CIDR",
+ "traps": [
+  "**IP singoli** non seguono lo scaling.",
+  "**WAF** non filtra tra tier."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "Regole dei security group"
+  ]
+ ],
+ "sum": "Tra tier → SG come sorgente\nNiente IP\nSegue l'Auto Scaling"
+}

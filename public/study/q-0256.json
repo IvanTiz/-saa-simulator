@@ -1,0 +1,154 @@
+{
+ "id": "q-0256",
+ "h": "6017654f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Site-to-Site VPN come backup economico di Direct Connect",
+ "topics": "Percorso di riserva per una sola connessione DX",
+ "tr": {
+  "q": "Un'azienda collega il suo data center ad AWS con una sola connessione AWS Direct Connect. Un recente taglio della fibra ha fermato la connessione per un giorno e tutte le applicazioni ibride si sono bloccate. L'azienda ha bisogno di un percorso di riserva verso le sue VPC se il collegamento Direct Connect si guasta, con un budget piccolo per il backup. Cosa va fatto?",
+  "o": [
+   "Una seconda connessione DX nella stessa location DX",
+   "Una Site-to-Site VPN come connessione di backup",
+   "VPC peering con una VPC in un'altra regione",
+   "Una distribuzione CloudFront davanti alla VPC"
+  ]
+ },
+ "ok": {
+  "why": "{1} costa poco, si attiva in fretta e usa internet, quindi non condivide la fibra di DX. Con BGP il traffico preferisce Direct Connect quando c'è e passa alla VPN quando DX cade.",
+  "req": [
+   [
+    "Percorso di riserva",
+    "VPN su internet"
+   ],
+   [
+    "Budget piccolo",
+    "VPN economica"
+   ],
+   [
+    "Failover",
+    "BGP preferisce DX"
+   ]
+  ],
+  "schema": "Data center ══ DX (primario) ══▶ AWS\n            ── VPN su internet (backup) ──▶ AWS\nBGP: DX attivo → DX; DX giù → VPN",
+  "example": "Il team crea una Site-to-Site VPN verso lo stesso virtual private gateway. Al successivo taglio della fibra il traffico passa sulla VPN in pochi secondi, con banda minore ma senza fermo.",
+  "note": "Per la massima resilienza servono due DX in location diverse."
+ },
+ "an": {
+  "kw": [
+   [
+    "single AWS Direct Connect connection",
+    "una sola connessione DX",
+    "Punto unico di guasto"
+   ],
+   [
+    "backup path",
+    "percorso di riserva",
+    "VPN"
+   ],
+   [
+    "budget for the backup is small",
+    "budget piccolo",
+    "Economico"
+   ]
+  ],
+  "attr": [
+   "**Small budget**: una seconda DX costa di più."
+  ],
+  "verbs": "\"Needs a backup path\": percorso diverso, non più banda.",
+  "impl": [
+   [
+    "VPN di backup",
+    "Economica, percorso diverso"
+   ],
+   [
+    "Seconda DX",
+    "Più cara, prestazioni costanti"
+   ]
+  ],
+  "steps": [
+   "Un solo DX = punto unico di guasto.",
+   "Serve un percorso diverso.",
+   "Budget piccolo.",
+   "VPN di backup."
+  ],
+  "matrix": {
+   "cols": [
+    "Percorso indipendente",
+    "Economico"
+   ],
+   "rows": {
+    "0": [
+     "Parziale: stessa location",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: non collega il data center",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una seconda DX nella stessa location costa di più e condivide la location come punto di guasto.",
+   "2": "{2} Il peering collega VPC, non il data center.",
+   "3": "{3} CloudFront distribuisce contenuti, non collega il data center alla VPC."
+  },
+  "deep": {
+   "0": "Buona per la ridondanza dei dispositivi, ma non economica. **Il punto da ricordare:** budget basso → VPN di backup.",
+   "2": "Non risolve la connessione ibrida. **Il punto da ricordare:** peering = VPC-VPC.",
+   "3": "Fuori tema. **Il punto da ricordare:** CloudFront = CDN."
+  },
+  "cmp": {
+   "cols": [
+    "Criterio",
+    "Direct Connect",
+    "Site-to-Site VPN"
+   ],
+   "rows": [
+    [
+     "Prestazioni",
+     "Costanti",
+     "Variabili (internet)"
+    ],
+    [
+     "Cifratura",
+     "No (IPsec o MACsec a parte)",
+     "Sì, IPsec"
+    ],
+    [
+     "Attivazione",
+     "Settimane",
+     "Minuti"
+    ],
+    [
+     "Costo",
+     "Porta + traffico",
+     "Basso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup economico di Direct Connect** → Site-to-Site VPN."
+ ],
+ "tree": "Backup di DX?\n├── Budget basso → VPN\n└── Massima resilienza → DX in più location",
+ "traps": [
+  "**Seconda DX nella stessa location** non copre la location.",
+  "**Peering** non collega on premises."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-site-to-site-vpn.html",
+   "Direct Connect + Site-to-Site VPN"
+  ]
+ ],
+ "sum": "DX + VPN di backup\nBGP preferisce DX\nMassima HA → più location"
+}

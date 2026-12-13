@@ -1,0 +1,145 @@
+{
+ "id": "q-0402",
+ "h": "8b121bb2",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Managed prefix list di CloudFront nel security group dell'ALB",
+ "topics": "Far accettare all'origine solo il traffico di CloudFront",
+ "tr": {
+  "q": "Un'azienda serve un'applicazione web tramite una distribuzione Amazon CloudFront la cui origine è un Application Load Balancer pubblico. I test di sicurezza mostrano che gli attaccanti possono aggirare CloudFront, e le sue regole AWS WAF, mandando richieste direttamente al nome DNS dell'ALB. L'azienda vuole che l'ALB accetti traffico solo da CloudFront, con la minima manutenzione quando cambiano gli IP di CloudFront. Cosa deve fare un solutions architect?",
+  "o": [
+   "Aggiungere gli intervalli IP di CloudFront al security group dell'ALB con uno script settimanale",
+   "Permettere la managed prefix list di CloudFront nel security group dell'ALB",
+   "Aggiungere regole deny nella network ACL per ogni intervallo IP che non è di CloudFront",
+   "Attivare AWS Shield Advanced sull'ALB per scartare le richieste da altre sorgenti"
+  ]
+ },
+ "ok": {
+  "why": "La managed prefix list di CloudFront contiene gli intervalli dei server di origine di CloudFront ed è aggiornata da AWS. Con {1} solo CloudFront raggiunge l'ALB, senza manutenzione.",
+  "req": [
+   [
+    "Solo CloudFront",
+    "Prefix list come sorgente"
+   ],
+   [
+    "IP che cambiano",
+    "Lista gestita da AWS"
+   ],
+   [
+    "Minima manutenzione",
+    "Nessuno script"
+   ]
+  ],
+  "schema": "Utente ──▶ CloudFront + WAF ──▶ ALB ✓\n  SG ALB: 443 from pl-cloudfront-origin\nAttaccante ──▶ ALB (DNS diretto) ✗",
+  "example": "Il team sostituisce la regola 0.0.0.0/0 del SG dell'ALB con 443 dalla prefix list com.amazonaws.global.cloudfront.origin-facing. Le richieste dirette all'ALB vanno in timeout.",
+  "note": "Si può aggiungere un header segreto da CloudFront verificato dall'ALB, oppure usare le VPC origins con ALB interno."
+ },
+ "an": {
+  "kw": [
+   [
+    "bypass CloudFront, and its AWS WAF rules",
+    "aggirare CloudFront e il WAF",
+    "Origine esposta"
+   ],
+   [
+    "accept traffic only from CloudFront",
+    "accettare solo CloudFront",
+    "Prefix list"
+   ],
+   [
+    "least maintenance as CloudFront IP addresses change",
+    "minima manutenzione con IP che cambiano",
+    "Gestita da AWS"
+   ]
+  ],
+  "attr": [
+   "**IP addresses change**: serve una lista mantenuta da AWS."
+  ],
+  "verbs": "\"Accept traffic only from CloudFront\": filtro sulla sorgente all'origine.",
+  "impl": [
+   [
+    "Managed prefix list",
+    "Insieme di CIDR mantenuto da AWS, usabile nei SG"
+   ],
+   [
+    "Origin-facing",
+    "IP con cui CloudFront contatta le origini"
+   ]
+  ],
+  "steps": [
+   "L'ALB è raggiungibile da tutti.",
+   "Deve accettare solo CloudFront.",
+   "AWS mantiene la lista degli IP.",
+   "Prefix list nel SG."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo CloudFront",
+    "Minima manutenzione"
+   ],
+   "rows": {
+    "0": [
+     "Sì, con ritardi",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Parziale",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Uno script che copia gli intervalli va mantenuto e può restare indietro.",
+   "2": "{2} Le NACL hanno pochi slot di regole e richiederebbero aggiornamenti continui.",
+   "3": "{3} Shield Advanced protegge dai DDoS, non decide quali client possono raggiungere l'ALB."
+  },
+  "deep": {
+   "0": "Era la soluzione prima delle prefix list. **Il punto da ricordare:** prefix list gestita.",
+   "2": "Impossibile da mantenere. **Il punto da ricordare:** NACL = poche regole.",
+   "3": "Non è un filtro di sorgente. **Il punto da ricordare:** Shield = DDoS."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Cosa garantisce"
+   ],
+   "rows": [
+    [
+     "Prefix list di CloudFront nel SG",
+     "Solo IP di CloudFront"
+    ],
+    [
+     "Header segreto verificato dall'ALB",
+     "Solo la tua distribuzione"
+    ],
+    [
+     "VPC origin con ALB interno",
+     "ALB non raggiungibile da internet"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Origine ALB raggiungibile solo da CloudFront** → managed prefix list di CloudFront nel SG (+ header segreto)."
+ ],
+ "tree": "Origine da proteggere?\n├── ALB pubblico → prefix list nel SG\n└── Meglio → VPC origin (ALB interno)",
+ "traps": [
+  "**Script di IP** sono fragili.",
+  "**Shield** non filtra la sorgente."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html",
+   "Indirizzi IP di CloudFront"
+  ]
+ ],
+ "sum": "Solo CloudFront → prefix list\nGestita da AWS\nShield ≠ filtro"
+}

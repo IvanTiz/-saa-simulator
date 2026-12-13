@@ -1,0 +1,158 @@
+{
+ "id": "q-0590",
+ "h": "d360a185",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Bloccare un intervallo IP: WAF IP set o NACL deny con numero basso",
+ "topics": "Dove si può negare un IP davanti a un ALB",
+ "tr": {
+  "q": "Un'applicazione web pubblica gira su istanze EC2 dietro un Application Load Balancer in subnet pubbliche. Il security group del load balancer permette HTTPS da 0.0.0.0/0. Il team di sicurezza scopre che un intervallo di IP sta scansionando il sito. Vuole bloccarlo in fretta lasciando il sito aperto a tutti gli altri. Quali azioni possono bloccare l'intervallo? (Scegline due.)",
+  "o": [
+   "Togliere l'intervallo dalla regola 0.0.0.0/0 nel security group delle istanze",
+   "Bloccare l'intervallo con una regola IP set match in una web ACL di AWS WAF sull'ALB",
+   "Aggiungere una regola deny per l'intervallo nella network ACL della subnet con un numero basso",
+   "Aggiungere una regola deny per l'intervallo nella network ACL dopo le regole allow esistenti",
+   "Aggiungere una regola deny al security group del load balancer per quell'intervallo"
+  ]
+ },
+ "ok": {
+  "why": "{1} blocca le richieste con IP sorgente nell'elenco direttamente sull'ALB. {2} blocca a livello di subnet, purché il numero venga prima dell'allow per HTTPS.",
+  "req": [
+   [
+    "Bloccare un intervallo",
+    "WAF IP set o NACL deny"
+   ],
+   [
+    "Sito aperto agli altri",
+    "Blocco solo dell'intervallo"
+   ],
+   [
+    "In fretta",
+    "Una regola"
+   ]
+  ],
+  "schema": "Scanner ──▶ NACL (rule 50 DENY range) ✗\n        └─▶ ALB + WAF (IP set → Block) ✗\nAltri utenti ──▶ ALB ──▶ EC2 ✓",
+  "example": "Il team crea un IP set con l'intervallo e una regola Block nella web ACL dell'ALB. In parallelo aggiunge alla NACL la regola 50 DENY per lo stesso intervallo.",
+  "note": "Le istanze ricevono traffico dall'ALB, quindi non vedono l'IP del client a livello di rete."
+ },
+ "an": {
+  "kw": [
+   [
+    "one IP address range is scanning the site",
+    "un intervallo IP scansiona il sito",
+    "Da bloccare"
+   ],
+   [
+    "block this range quickly",
+    "bloccarlo in fretta",
+    "Deny"
+   ],
+   [
+    "keeping the site open to everyone else",
+    "sito aperto agli altri",
+    "Solo l'intervallo"
+   ]
+  ],
+  "attr": [
+   "**Behind an ALB**: le istanze vedono l'IP dell'ALB, non del client."
+  ],
+  "verbs": "\"Which actions can block\": dove esiste un deny.",
+  "impl": [
+   [
+    "WAF IP set",
+    "Blocca richieste HTTP per IP sorgente"
+   ],
+   [
+    "NACL deny",
+    "Blocca pacchetti a livello di subnet, in ordine"
+   ]
+  ],
+  "steps": [
+   "Serve un deny.",
+   "I SG non ne hanno.",
+   "WAF e NACL sì.",
+   "Nella NACL il deny va prima dell'allow."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca l'intervallo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Le istanze vedono l'ALB"
+    ],
+    "1": [
+     "Sì",
+     "IP set match"
+    ],
+    "2": [
+     "Sì",
+     "Deny prima dell'allow"
+    ],
+    "3": [
+     "No",
+     "Mai raggiunta"
+    ],
+    "4": [
+     "No",
+     "SG senza deny"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le istanze ricevono il traffico dall'ALB, quindi il loro SG non vede l'intervallo dei client.",
+   "3": "{3} Un deny con numero più alto dell'allow per HTTPS non viene mai raggiunto.",
+   "4": "{4} I security group hanno solo regole allow."
+  },
+  "deep": {
+   "0": "Errore di livello. **Il punto da ricordare:** dietro un ALB il client non arriva alle istanze.",
+   "3": "Ordine sbagliato. **Il punto da ricordare:** NACL = numero più basso prima.",
+   "4": "Niente deny nei SG. **Il punto da ricordare:** deny → NACL o WAF."
+  },
+  "cmp": {
+   "cols": [
+    "Dove bloccare un IP",
+    "Possibile",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "WAF IP set sull'ALB",
+     "Sì",
+     "Livello HTTP"
+    ],
+    [
+     "NACL della subnet",
+     "Sì",
+     "Numero più basso dell'allow"
+    ],
+    [
+     "Security group",
+     "No",
+     "Solo allow"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare un intervallo davanti a un ALB** → WAF IP set o NACL deny con numero basso."
+ ],
+ "tree": "Dove metti il deny?\n├── ALB / CloudFront → WAF IP set\n├── Subnet → NACL (prima degli allow)\n└── Security group → impossibile",
+ "traps": [
+  "**Deny dopo l'allow** non scatta.",
+  "**SG delle istanze** non vede i client."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html",
+   "Regole delle network ACL"
+  ],
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-ipset-match.html",
+   "Regola IP set match"
+  ]
+ ],
+ "sum": "Deny IP → WAF o NACL\nNACL: numero basso\nSG: nessun deny"
+}

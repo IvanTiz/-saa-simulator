@@ -1,0 +1,149 @@
+{
+ "id": "q-0472",
+ "h": "94495f6f",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Verified Access per app interne senza VPN",
+ "topics": "Accesso per applicazione basato su identità e dispositivo",
+ "tr": {
+  "q": "Un'azienda ospita su AWS applicazioni web interne per i dipendenti. Oggi i dipendenti devono collegarsi a una VPN prima di aprire le applicazioni, e questo genera molti ticket di supporto. L'azienda vuole che i dipendenti raggiungano le applicazioni da ovunque senza client VPN, con accesso concesso per applicazione in base all'identità dell'utente e allo stato di sicurezza del dispositivo. Quale servizio soddisfa i requisiti?",
+  "o": [
+   "AWS Client VPN con autenticazione tramite certificati",
+   "AWS Verified Access davanti alle applicazioni",
+   "AWS Site-to-Site VPN da casa di ogni dipendente",
+   "Un ALB pubblico con una allow list di IP pubblici"
+  ]
+ },
+ "ok": {
+  "why": "{1} dà accesso alle applicazioni senza VPN e valuta ogni richiesta in tempo reale con i dati dei servizi di identità e di gestione dei dispositivi. L'accesso si decide per applicazione.",
+  "req": [
+   [
+    "Senza client VPN",
+    "Accesso dal browser"
+   ],
+   [
+    "Per applicazione",
+    "Policy per ogni endpoint"
+   ],
+   [
+    "Identità e dispositivo",
+    "Trust provider di identità e dispositivi"
+   ]
+  ],
+  "schema": "Dipendente (browser) ──▶ Verified Access\n   ├── identità (IdP)    ✓\n   ├── dispositivo (MDM) ✓\n   └── policy dell'app   ✓\n           ▼\n     app interna (ALB privato)",
+  "example": "Il team collega Verified Access all'IdP aziendale e al servizio di gestione dei dispositivi, e scrive una policy: l'app HR solo per il gruppo HR con dispositivi conformi.",
+  "note": "È un modello zero trust: ogni richiesta viene verificata."
+ },
+ "an": {
+  "kw": [
+   [
+    "without a VPN client",
+    "senza client VPN",
+    "Verified Access"
+   ],
+   [
+    "access granted per application",
+    "accesso per applicazione",
+    "Policy per app"
+   ],
+   [
+    "user's identity and device security posture",
+    "identità e stato del dispositivo",
+    "Zero trust"
+   ]
+  ],
+  "attr": [
+   "**Device security posture**: serve un servizio che legga lo stato del dispositivo."
+  ],
+  "verbs": "\"Reach the applications from anywhere\": accesso alle app, non alla rete.",
+  "impl": [
+   [
+    "Verified Access",
+    "Accesso zero trust per applicazione, senza VPN"
+   ],
+   [
+    "Client VPN",
+    "Accesso di rete con client VPN"
+   ]
+  ],
+  "steps": [
+   "Niente client VPN.",
+   "Accesso per applicazione.",
+   "Identità e dispositivo.",
+   "Verified Access."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza VPN",
+    "Identità + dispositivo per app"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Client VPN richiede comunque un client VPN su ogni dispositivo.",
+   "2": "{2} Site-to-Site VPN collega reti, non singoli dipendenti.",
+   "3": "{3} Una allow list di IP non verifica identità né dispositivo e non funziona per chi lavora da remoto."
+  },
+  "deep": {
+   "0": "Risolve l'accesso, non i ticket. **Il punto da ricordare:** niente VPN → Verified Access.",
+   "2": "Non è per le persone. **Il punto da ricordare:** Site-to-Site = reti.",
+   "3": "Gli IP non dicono chi è l'utente. **Il punto da ricordare:** zero trust = identità + dispositivo."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Accesso a",
+    "Client"
+   ],
+   "rows": [
+    [
+     "Verified Access",
+     "Singole applicazioni",
+     "Browser"
+    ],
+    [
+     "Client VPN",
+     "Rete della VPC",
+     "Client OpenVPN"
+    ],
+    [
+     "Site-to-Site VPN",
+     "Rete tra sedi",
+     "Router"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**App interne senza VPN, per identità e dispositivo** → AWS Verified Access."
+ ],
+ "tree": "Accesso remoto dei dipendenti?\n├── Ad app web, senza VPN → Verified Access\n└── Alla rete → Client VPN",
+ "traps": [
+  "**Client VPN** richiede un client.",
+  "**Allow list di IP** non verifica identità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/verified-access/latest/ug/what-is-verified-access.html",
+   "AWS Verified Access"
+  ]
+ ],
+ "sum": "App senza VPN → Verified Access\nRete → Client VPN\nSedi → Site-to-Site"
+}

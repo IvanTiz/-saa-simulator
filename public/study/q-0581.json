@@ -1,0 +1,163 @@
+{
+ "id": "q-0581",
+ "h": "eac23f9c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Interface VPC endpoint per Amazon SNS",
+ "topics": "Pubblicare su SNS da subnet private senza internet",
+ "tr": {
+  "q": "Un'applicazione sanitaria gira su istanze Amazon EC2 in subnet private senza internet gateway né NAT gateway. L'applicazione deve pubblicare messaggi con dati dei pazienti su un topic Amazon SNS nella stessa regione. Il team di sicurezza chiede che questo traffico non passi mai da internet e che nessuna istanza diventi raggiungibile da fuori la VPC. Quale soluzione è la PIÙ sicura?",
+  "o": [
+   "Creare un interface VPC endpoint per Amazon SNS nelle subnet private",
+   "Aggiungere un NAT gateway in una subnet pubblica e instradarci le subnet",
+   "Creare un gateway VPC endpoint per SNS e aggiungerlo alle route table",
+   "Eseguire un'istanza proxy in una subnet pubblica che inoltri le chiamate a SNS"
+  ]
+ },
+ "ok": {
+  "why": "{0} mette nelle subnet interfacce con IP privati: le istanze chiamano SNS senza internet gateway né NAT, e il traffico resta sulla rete AWS. Una endpoint policy può anche limitare i topic raggiungibili.",
+  "req": [
+   [
+    "Mai da internet",
+    "PrivateLink"
+   ],
+   [
+    "Istanze non raggiungibili",
+    "Nessuna subnet pubblica né IP pubblico"
+   ],
+   [
+    "SNS",
+    "Interface endpoint (niente gateway endpoint)"
+   ]
+  ],
+  "schema": "EC2 (privata) ──HTTPS──▶ interface endpoint SNS\n                           (10.0.2.15)\n                              │ PrivateLink\n                              ▼\n                         topic SNS",
+  "example": "Il team crea l'interface endpoint per SNS con DNS privato e una endpoint policy che permette sns:Publish solo sul topic patients. L'applicazione non cambia codice.",
+  "note": "Con il DNS privato attivo, il nome pubblico di SNS si risolve all'IP privato dell'endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "no internet gateway and no NAT gateway",
+    "niente internet gateway né NAT",
+    "PrivateLink"
+   ],
+   [
+    "never crosses the public internet",
+    "mai da internet",
+    "Endpoint"
+   ],
+   [
+    "no instance becomes reachable from outside the VPC",
+    "nessuna istanza raggiungibile da fuori",
+    "Niente proxy pubblici"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicura",
+    "Interface endpoint"
+   ]
+  ],
+  "attr": [
+   "**Patient data**: dati sensibili, massima privatezza."
+  ],
+  "verbs": "\"Never crosses\": niente NAT né internet.",
+  "impl": [
+   [
+    "Interface endpoint",
+    "ENI con IP privato per SNS"
+   ],
+   [
+    "Endpoint policy",
+    "Limita i topic raggiungibili"
+   ]
+  ],
+  "steps": [
+   "Niente internet.",
+   "SNS non ha gateway endpoint.",
+   "Interface endpoint.",
+   "Opzionale: endpoint policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente internet",
+    "Istanze non esposte"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "Non esiste per SNS"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il NAT gateway manda il traffico all'endpoint pubblico di SNS tramite internet.",
+   "2": "{2} I gateway endpoint esistono solo per S3 e DynamoDB.",
+   "3": "{3} Un proxy in subnet pubblica è raggiungibile da internet, va aggiornato e usa comunque l'endpoint pubblico."
+  },
+  "deep": {
+   "1": "Funziona ma viola il requisito. **Il punto da ricordare:** privato → endpoint.",
+   "2": "Errore frequente. **Il punto da ricordare:** gateway = solo S3/DynamoDB.",
+   "3": "Più rischi, nessun vantaggio. **Il punto da ricordare:** niente istanze pubbliche per servizi AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e servizi PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Come funziona",
+     "Route nella route table",
+     "ENI con IP privato nella subnet"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio AWS (non S3/DynamoDB) da subnet private senza internet** → interface VPC endpoint."
+ ],
+ "tree": "Servizio AWS da subnet private?\n├── S3 / DynamoDB → gateway endpoint\n└── SNS, SQS, KMS, ecc. → interface endpoint",
+ "traps": [
+  "**Gateway endpoint per SNS** non esiste.",
+  "**NAT** passa da internet."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-internetwork-traffic-privacy.html",
+   "SNS e VPC endpoint"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "SNS privato → interface endpoint\nGateway solo S3/DynamoDB\nNAT = internet"
+}

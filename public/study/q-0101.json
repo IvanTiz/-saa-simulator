@@ -1,0 +1,149 @@
+{
+ "id": "q-0101",
+ "h": "4584d584",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Una NACL personalizzata nuova nega tutto",
+ "topics": "Differenza tra NACL predefinita e NACL personalizzata",
+ "tr": {
+  "q": "Un'azienda rafforza la sicurezza di rete della VPC di produzione. Un engineer crea una nuova network ACL personalizzata e la associa a una subnet di produzione, ma dimentica di aggiungere regole prima di andare a casa. Poco dopo il monitoraggio mostra un problema con le applicazioni di quella subnet. Cosa succede al traffico della subnet?",
+  "o": [
+   "Tutto il traffico è permesso finché non si aggiungono regole",
+   "Tutto il traffico in ingresso e in uscita è negato",
+   "Per default è permesso solo il traffico in uscita",
+   "È permesso solo il traffico dalla stessa VPC"
+  ]
+ },
+ "ok": {
+  "why": "Una NACL personalizzata parte solo con la regola finale * che nega tutto. Associata senza regole, {1}. La NACL predefinita della VPC, invece, permette tutto.",
+  "req": [
+   [
+    "NACL personalizzata nuova",
+    "Solo la regola * DENY"
+   ],
+   [
+    "Associata alla subnet",
+    "Sostituisce la NACL di prima"
+   ],
+   [
+    "Applicazioni ferme",
+    "Traffico negato nei due sensi"
+   ]
+  ],
+  "schema": "NACL personalizzata (nuova)\n  Inbound:  *  DENY all\n  Outbound: *  DENY all\nSubnet → isolata",
+  "example": "Il team riassocia la subnet alla NACL precedente, poi aggiunge alla nuova le regole per 443 in ingresso e le porte effimere in uscita prima di riassociarla.",
+  "note": "Una subnet ha sempre una sola NACL associata."
+ },
+ "an": {
+  "kw": [
+   [
+    "new custom network ACL",
+    "nuova network ACL personalizzata",
+    "Nega tutto"
+   ],
+   [
+    "forgets to add any rules",
+    "dimentica di aggiungere regole",
+    "Solo la regola *"
+   ],
+   [
+    "a problem with the applications",
+    "un problema con le applicazioni",
+    "Traffico bloccato"
+   ]
+  ],
+  "attr": [
+   "**Custom**: diversa dalla NACL predefinita."
+  ],
+  "verbs": "\"What happens to traffic\": applica le regole di partenza.",
+  "impl": [
+   [
+    "NACL predefinita",
+    "Permette tutto in entrambe le direzioni"
+   ],
+   [
+    "NACL personalizzata",
+    "Nega tutto finché non aggiungi regole"
+   ]
+  ],
+  "steps": [
+   "NACL personalizzata.",
+   "Nessuna regola aggiunta.",
+   "Resta solo * DENY.",
+   "Tutto negato."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Vale per"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "NACL predefinita"
+    ],
+    "1": [
+     "Sì",
+     "NACL personalizzata nuova"
+    ],
+    "2": [
+     "No",
+     "Security group nuovo"
+    ],
+    "3": [
+     "No",
+     "Nessun caso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Permettere tutto è il comportamento della NACL predefinita, non di una personalizzata.",
+   "2": "{2} Uscita aperta per default è il comportamento dei security group.",
+   "3": "{3} Nessuna regola permette il traffico della VPC."
+  },
+  "deep": {
+   "0": "Confonde predefinita e personalizzata. **Il punto da ricordare:** custom = nega tutto.",
+   "2": "Confonde NACL e SG. **Il punto da ricordare:** SG nuovo: out tutto; NACL nuova: niente.",
+   "3": "Inventato. **Il punto da ricordare:** senza regole non passa nulla."
+  },
+  "cmp": {
+   "cols": [
+    "Oggetto",
+    "Ingresso",
+    "Uscita"
+   ],
+   "rows": [
+    [
+     "NACL predefinita",
+     "Tutto",
+     "Tutto"
+    ],
+    [
+     "NACL personalizzata nuova",
+     "Niente",
+     "Niente"
+    ],
+    [
+     "Security group nuovo",
+     "Niente",
+     "Tutto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NACL personalizzata senza regole** → nega tutto il traffico."
+ ],
+ "tree": "NACL associata?\n├── Predefinita → tutto permesso\n└── Personalizzata nuova → tutto negato",
+ "traps": [
+  "**NACL predefinita** e **personalizzata** si comportano all'opposto.",
+  "**Uscita aperta** vale per i SG."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+   "Network ACL"
+  ]
+ ],
+ "sum": "NACL custom = nega tutto\nNACL default = permette tutto\nAggiungi regole prima di associare"
+}

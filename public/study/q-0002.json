@@ -1,0 +1,154 @@
+{
+ "id": "q-0002",
+ "h": "32b8e3c1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Regola deny nella network ACL della subnet",
+ "topics": "Bloccare un intervallo di IP senza toccare i security group",
+ "tr": {
+  "q": "I web server di un'azienda girano in una subnet pubblica di una VPC. Il team di sicurezza rileva traffico malevolo da un intervallo di indirizzi IP che sonda i server in cerca di vulnerabilità. Il team deve bloccare subito l'intero intervallo per tutte le istanze della subnet, senza cambiare i security group gestiti dai team applicativi. Cosa deve usare?",
+  "o": [
+   "Una regola deny per l'intervallo nel security group delle istanze",
+   "Una regola deny per l'intervallo nella network ACL della subnet",
+   "Attivare AWS Shield Standard sulla subnet pubblica",
+   "Togliere dalla subnet la route verso l'internet gateway"
+  ]
+ },
+ "ok": {
+  "why": "I security group hanno solo regole allow. {1} supporta regole deny, vale per tutte le istanze della subnet e non tocca i security group dei team applicativi.",
+  "req": [
+   [
+    "Bloccare un intervallo",
+    "Regola deny con il CIDR"
+   ],
+   [
+    "Tutte le istanze della subnet",
+    "La NACL vale a livello di subnet"
+   ],
+   [
+    "Non cambiare i security group",
+    "Si interviene sulla NACL"
+   ]
+  ],
+  "schema": "Internet\n   │ 198.51.100.0/24 ✗ (NACL rule 50 DENY)\n   ▼\nNACL della subnet pubblica\n   ├── rule 50  DENY 198.51.100.0/24\n   └── rule 100 ALLOW 443\n   ▼\nWeb server",
+  "example": "Il team aggiunge alla NACL la regola 50 DENY all traffic da 198.51.100.0/24, prima della regola 100 che permette HTTPS. Le sonde si fermano subito su tutti i server della subnet.",
+  "note": "Il numero della regola deny deve essere più basso di quello delle regole allow."
+ },
+ "an": {
+  "kw": [
+   [
+    "specific IP address range",
+    "intervallo di IP specifico",
+    "Regola deny"
+   ],
+   [
+    "block the whole range immediately for every instance in the subnet",
+    "bloccare l'intervallo per tutta la subnet",
+    "NACL"
+   ],
+   [
+    "without changing the security groups",
+    "senza cambiare i security group",
+    "Non SG"
+   ]
+  ],
+  "attr": [
+   "**Block**: serve una regola deny, che i security group non hanno."
+  ],
+  "verbs": "\"Block ... for every instance in the subnet\": livello subnet.",
+  "impl": [
+   [
+    "Security group",
+    "Solo allow, per ENI"
+   ],
+   [
+    "Network ACL",
+    "Allow e deny, per subnet"
+   ]
+  ],
+  "steps": [
+   "Serve negare un intervallo.",
+   "I SG non hanno deny.",
+   "La NACL sì, e copre la subnet.",
+   "Regola deny nella NACL."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca l'intervallo",
+    "Lascia passare gli altri"
+   ],
+   "rows": {
+    "0": [
+     "No: niente deny nei SG",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: blocca tutti"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I security group non hanno regole deny, e il testo vieta di cambiarli.",
+   "2": "{2} Shield Standard è già attivo e protegge dai DDoS, non blocca un intervallo specifico.",
+   "3": "{3} Togliere la route all'internet gateway blocca tutti gli utenti."
+  },
+  "deep": {
+   "0": "Errore classico. **Il punto da ricordare:** deny → NACL (o WAF).",
+   "2": "Non si attiva su una subnet. **Il punto da ricordare:** Shield = DDoS.",
+   "3": "Rimedio peggiore del male. **Il punto da ricordare:** blocca solo il colpevole."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Security group",
+    "Network ACL"
+   ],
+   "rows": [
+    [
+     "Livello",
+     "Interfaccia di rete (ENI)",
+     "Subnet"
+    ],
+    [
+     "Stato",
+     "Stateful",
+     "Stateless"
+    ],
+    [
+     "Regole",
+     "Solo allow",
+     "Allow e deny"
+    ],
+    [
+     "Valutazione",
+     "Tutte le regole insieme",
+     "In ordine di numero, prima corrispondenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare un IP o un intervallo** → regola deny nella NACL (o WAF IP set)."
+ ],
+ "tree": "Serve negare un IP?\n├── Traffico HTTP verso ALB/CloudFront → WAF\n└── Tutta la subnet → NACL deny",
+ "traps": [
+  "**Security group** non hanno deny.",
+  "**Togliere la route** blocca tutti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+   "Network ACL"
+  ]
+ ],
+ "sum": "Deny → NACL\nSG = solo allow\nNumero basso = prima"
+}

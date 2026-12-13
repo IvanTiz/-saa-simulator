@@ -1,0 +1,149 @@
+{
+ "id": "q-0676",
+ "h": "a21ffdd0",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Network Firewall con domain list per l'uscita",
+ "topics": "Permettere HTTPS in uscita solo verso domini approvati",
+ "tr": {
+  "q": "Istanze in subnet private scaricano pacchetti da internet tramite un NAT gateway. Il team di sicurezza vuole che l'HTTPS in uscita sia permesso solo verso un elenco di domini di repository approvati, come il sito di aggiornamenti di un fornitore, e che ogni altra connessione in uscita sia bloccata. Security group e network ACL non possono filtrare per nome di dominio. Cosa deve usare un solutions architect?",
+  "o": [
+   "AWS Network Firewall con un rule group stateful di tipo domain list",
+   "Una web ACL di AWS WAF collegata al NAT gateway della VPC",
+   "Il query logging di Route 53 Resolver per le subnet private",
+   "Findings di Amazon GuardDuty con un blocco automatico tramite Lambda"
+  ]
+ },
+ "ok": {
+  "why": "I rule group stateful di tipo domain list di {0} permettono o negano il traffico verso nomi di dominio, leggendo l'header Host per HTTP e lo SNI per TLS. Così l'uscita si limita ai domini approvati.",
+  "req": [
+   [
+    "Solo domini approvati",
+    "Domain list in modalità allow"
+   ],
+   [
+    "Tutto il resto bloccato",
+    "Azione predefinita drop"
+   ],
+   [
+    "Filtro per nome",
+    "Host / SNI"
+   ]
+  ],
+  "schema": "Subnet private ──▶ endpoint Network Firewall\n                     │ domain list: allow\n                     │  .vendor-updates.example\n                     ▼\n                 NAT gateway ──▶ internet\naltri domini → drop",
+  "example": "Il team crea un rule group allow con i domini dei repository e mette l'endpoint del firewall tra le subnet private e il NAT gateway. Un curl verso un altro sito fallisce.",
+  "note": "Il routing deve far passare il traffico dall'endpoint del firewall."
+ },
+ "an": {
+  "kw": [
+   [
+    "only to a list of approved package repository domains",
+    "solo verso domini approvati",
+    "Domain list"
+   ],
+   [
+    "every other outbound connection blocked",
+    "ogni altra connessione bloccata",
+    "Allow list"
+   ],
+   [
+    "cannot filter by domain name",
+    "non filtrano per dominio",
+    "Network Firewall"
+   ]
+  ],
+  "attr": [
+   "**Domain name**: serve ispezionare Host o SNI."
+  ],
+  "verbs": "\"Allowed only to\": allow list in uscita.",
+  "impl": [
+   [
+    "Domain list rule group",
+    "Allow o deny per domini"
+   ],
+   [
+    "NAT gateway",
+    "Traduce gli indirizzi, non filtra"
+   ]
+  ],
+  "steps": [
+   "Serve filtrare per dominio in uscita.",
+   "SG e NACL non possono.",
+   "Network Firewall sì.",
+   "Domain list in allow."
+  ],
+  "matrix": {
+   "cols": [
+    "Filtra per dominio",
+    "Blocca"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "—",
+     "No: WAF non si collega al NAT"
+    ],
+    "2": [
+     "No",
+     "No: registra"
+    ],
+    "3": [
+     "No",
+     "Dopo il fatto"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} AWS WAF non si può collegare a un NAT gateway.",
+   "2": "{2} Il query logging registra le query DNS, non blocca le connessioni.",
+   "3": "{3} GuardDuty rileva dopo il fatto, non impone un elenco di domini permessi."
+  },
+  "deep": {
+   "1": "WAF protegge risorse web in ingresso. **Il punto da ricordare:** uscita dalla VPC → Network Firewall.",
+   "2": "Registrare non è bloccare. **Il punto da ricordare:** log ≠ filtro.",
+   "3": "Reattivo. **Il punto da ricordare:** allow list → firewall inline."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Filtra in uscita per dominio"
+   ],
+   "rows": [
+    [
+     "Network Firewall (domain list)",
+     "Sì, sulle connessioni"
+    ],
+    [
+     "Route 53 Resolver DNS Firewall",
+     "Sì, sulle query DNS"
+    ],
+    [
+     "Security group / NACL",
+     "No"
+    ],
+    [
+     "AWS WAF",
+     "No (non sul NAT)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Uscita HTTPS solo verso domini approvati** → Network Firewall con domain list."
+ ],
+ "tree": "Filtro in uscita per dominio?\n├── Sulle connessioni → Network Firewall\n└── Sulla risoluzione DNS → DNS Firewall",
+ "traps": [
+  "**WAF sul NAT** non esiste.",
+  "**Query logging** non blocca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html",
+   "AWS Network Firewall"
+  ]
+ ],
+ "sum": "Domini in uscita → Network Firewall\nHost / SNI\nSG e NACL = solo IP"
+}

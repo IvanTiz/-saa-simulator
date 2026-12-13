@@ -1,0 +1,154 @@
+{
+ "id": "q-0073",
+ "h": "3428754e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Gateway VPC endpoint per DynamoDB",
+ "topics": "Togliere dal NAT il traffico verso DynamoDB",
+ "tr": {
+  "q": "Un'applicazione di analisi gira su istanze Amazon EC2 in subnet private. Le istanze leggono e scrivono diversi terabyte al giorno su una tabella Amazon DynamoDB nella stessa regione, e tutto questo traffico passa oggi da un NAT gateway. I costi mensili di elaborazione dati del NAT gateway sono diventati molto alti. Quale modifica riduce di PIÙ i costi?",
+  "o": [
+   "Aggiungere un secondo NAT gateway",
+   "Creare un gateway VPC endpoint per DynamoDB",
+   "Spostare le istanze in subnet pubbliche",
+   "Usare un interface endpoint per DynamoDB in ogni AZ"
+  ]
+ },
+ "ok": {
+  "why": "{1} è gratuito e porta il traffico verso DynamoDB fuori dal NAT gateway. Il costo per GB del NAT su quei terabyte sparisce.",
+  "req": [
+   [
+    "Terabyte verso DynamoDB",
+    "Traffico che oggi paga il NAT"
+   ],
+   [
+    "Ridurre i costi di più",
+    "Gateway endpoint gratuito"
+   ],
+   [
+    "Istanze private",
+    "Restano private"
+   ]
+  ],
+  "schema": "EC2 (privata) ──route pl-dynamodb──▶ vpce-gw ──▶ DynamoDB\n           └──0.0.0.0/0──▶ NAT (solo il resto)",
+  "example": "Il team crea il gateway endpoint per DynamoDB e lo associa alle route table private. Il traffico verso la tabella non compare più nei byte elaborati dal NAT.",
+  "note": "S3 e DynamoDB sono gli unici servizi con gateway endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "several terabytes per day",
+    "diversi terabyte al giorno",
+    "Costo per GB"
+   ],
+   [
+    "Amazon DynamoDB table in the same Region",
+    "tabella DynamoDB nella stessa regione",
+    "Gateway endpoint"
+   ],
+   [
+    "reduces cost the MOST",
+    "riduce di più i costi",
+    "Gratuito"
+   ]
+  ],
+  "attr": [
+   "**DynamoDB**: uno dei due servizi con gateway endpoint."
+  ],
+  "verbs": "\"Reduces cost the most\": la soluzione gratuita vince.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Gratuito, S3 e DynamoDB"
+   ],
+   [
+    "Interface endpoint",
+    "A pagamento"
+   ]
+  ],
+  "steps": [
+   "Il costo è il NAT per GB.",
+   "Il traffico va a DynamoDB.",
+   "Gateway endpoint gratuito.",
+   "Il NAT non vede più quel traffico."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce i costi",
+    "Istanze private"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì, di più",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma insicuro",
+     "No"
+    ],
+    "3": [
+     "Sì, ma meno",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un secondo NAT aggiunge costi orari e non riduce quelli per GB.",
+   "2": "{2} Spostare le istanze in subnet pubbliche le espone e cambia l'architettura.",
+   "3": "{3} Un interface endpoint costa per ora e per GB in ogni AZ."
+  },
+  "deep": {
+   "0": "Più NAT = più costi. **Il punto da ricordare:** DynamoDB → gateway endpoint.",
+   "2": "Risparmio a scapito della sicurezza. **Il punto da ricordare:** non esporre per risparmiare.",
+   "3": "Esiste, ma qui non è il più economico. **Il punto da ricordare:** gateway < interface come costo."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e servizi PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Come funziona",
+     "Route nella route table",
+     "ENI con IP privato nella subnet"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molto traffico verso DynamoDB via NAT** → gateway VPC endpoint per DynamoDB."
+ ],
+ "tree": "Traffico verso un servizio AWS via NAT?\n├── S3 / DynamoDB → gateway endpoint\n└── Altri servizi → interface endpoint",
+ "traps": [
+  "**Subnet pubbliche** non sono la risposta ai costi.",
+  "**Interface endpoint** costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "DynamoDB/S3 → gateway endpoint\nGratuito\nNAT = per GB"
+}

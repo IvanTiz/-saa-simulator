@@ -1,0 +1,149 @@
+{
+ "id": "q-0277",
+ "h": "20834241",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Istanze raggiungibili solo dal security group dell'ALB",
+ "topics": "Bloccare l'accesso diretto alle istanze dietro un load balancer",
+ "tr": {
+  "q": "Un'azienda gestisce un'applicazione web pubblica su AWS con istanze EC2 dietro un Application Load Balancer pubblico. Le istanze devono accettare traffico HTTP solo dal load balancer, mai direttamente da internet, e la soluzione deve funzionare anche quando il load balancer scala. Qual è la configurazione sicura più semplice?",
+  "o": [
+   "Permettere la porta 80 da 0.0.0.0/0 nel security group delle istanze",
+   "Permettere la porta 80 dagli indirizzi IP pubblici dell'ALB",
+   "Permettere la porta 80 solo dal security group dell'ALB",
+   "Aggiungere una network ACL che permetta solo le subnet dell'ALB"
+  ]
+ },
+ "ok": {
+  "why": "Con {2} passa solo il traffico dei nodi del load balancer, qualunque sia il loro IP. Quando l'ALB scala o cambia indirizzi, la regola continua a funzionare.",
+  "req": [
+   [
+    "Solo dall'ALB",
+    "Sorgente = SG dell'ALB"
+   ],
+   [
+    "Mai da internet",
+    "Nessuna regola 0.0.0.0/0 sulle istanze"
+   ],
+   [
+    "ALB che scala",
+    "Il riferimento non dipende dagli IP"
+   ]
+  ],
+  "schema": "Internet ──443──▶ ALB (sg-alb: 443 da 0.0.0.0/0)\n                     │\n                     ▼ 80\nEC2 (sg-app: 80 solo da sg-alb)\nInternet ──80──▶ EC2 ✗",
+  "example": "Il team toglie la regola 0.0.0.0/0 dal SG delle istanze e aggiunge TCP 80 con sorgente sg-alb. Una richiesta diretta all'IP di un'istanza va in timeout.",
+  "note": "Le istanze possono anche stare in subnet private, senza IP pubblico."
+ },
+ "an": {
+  "kw": [
+   [
+    "only from the load balancer, never directly from the internet",
+    "solo dal load balancer, mai da internet",
+    "SG dell'ALB come sorgente"
+   ],
+   [
+    "keep working as the load balancer scales",
+    "funzionare quando il load balancer scala",
+    "Niente IP"
+   ],
+   [
+    "simplest secure configuration",
+    "configurazione sicura più semplice",
+    "Una regola"
+   ]
+  ],
+  "attr": [
+   "**As the load balancer scales**: gli IP dell'ALB cambiano."
+  ],
+  "verbs": "\"Accept ... only from\": sorgente precisa.",
+  "impl": [
+   [
+    "SG dell'ALB",
+    "Associato ai nodi del load balancer"
+   ],
+   [
+    "IP dell'ALB",
+    "Cambiano nel tempo"
+   ]
+  ],
+  "steps": [
+   "Sorgente: l'ALB.",
+   "I suoi IP cambiano.",
+   "Riferimento al suo SG.",
+   "Niente 0.0.0.0/0 sulle istanze."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo dall'ALB",
+    "Funziona con lo scaling"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì, oggi",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Parziale",
+     "Sì, ma più ampio"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} 0.0.0.0/0 apre le istanze a tutto internet.",
+   "1": "{1} Gli indirizzi dell'ALB cambiano nel tempo: la regola smetterebbe di funzionare.",
+   "3": "{3} Una NACL sui CIDR delle subnet è più ampia e più difficile da mantenere."
+  },
+  "deep": {
+   "0": "Il contrario del requisito. **Il punto da ricordare:** istanze dietro ALB → solo dal SG dell'ALB.",
+   "1": "Fragile. **Il punto da ricordare:** mai IP di un load balancer nelle regole.",
+   "3": "Funziona a metà. **Il punto da ricordare:** SG > NACL per sorgenti precise."
+  },
+  "cmp": {
+   "cols": [
+    "Regola sulle istanze",
+    "Sicura",
+    "Robusta"
+   ],
+   "rows": [
+    [
+     "80 da sg-alb",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "80 da IP dell'ALB",
+     "Sì",
+     "No"
+    ],
+    [
+     "80 da 0.0.0.0/0",
+     "No",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze solo dietro ALB** → security group dell'ALB come sorgente."
+ ],
+ "tree": "Chi deve raggiungere le istanze?\n├── Solo l'ALB → sorgente sg-alb\n└── Internet → passa dall'ALB",
+ "traps": [
+  "**IP dell'ALB** cambiano.",
+  "**0.0.0.0/0** espone le istanze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html",
+   "Security group dell'ALB"
+  ]
+ ],
+ "sum": "Istanze ← solo sg-alb\nALB ← internet\nMai IP dell'ALB"
+}

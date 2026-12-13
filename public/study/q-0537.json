@@ -1,0 +1,158 @@
+{
+ "id": "q-0537",
+ "h": "ab219055",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Interface endpoint per Session Manager senza internet",
+ "topics": "Endpoint ssm, ssmmessages ed ec2messages",
+ "tr": {
+  "q": "Un'azienda vuole gestire con AWS Systems Manager Session Manager istanze EC2 in subnet private. La VPC non ha internet gateway né NAT gateway, e il team di sicurezza non permette nessun percorso verso internet. L'agente SSM è installato e l'instance profile ha i permessi necessari, ma le istanze non compaiono come nodi gestiti. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare interface VPC endpoint per i servizi ssm, ssmmessages ed ec2messages e permettere HTTPS dalle istanze agli endpoint.",
+   "Creare un gateway VPC endpoint per Systems Manager e aggiungerlo alle route table delle subnet private delle istanze.",
+   "Permettere TCP 22 in ingresso dal CIDR della VPC nel security group delle istanze, così che Session Manager apra le sessioni.",
+   "Collegare un Elastic IP a ogni istanza e limitare il security group perché si colleghino solo gli indirizzi di Systems Manager."
+  ]
+ },
+ "ok": {
+  "why": "L'agente SSM avvia tutte le connessioni verso Systems Manager. Senza internet servono {0}: endpoint privati per ssm, ssmmessages ed ec2messages, con HTTPS in uscita verso di loro.",
+  "req": [
+   [
+    "Niente internet",
+    "Interface endpoint"
+   ],
+   [
+    "Session Manager",
+    "ssm, ssmmessages, ec2messages"
+   ],
+   [
+    "Agente e permessi a posto",
+    "Manca solo il percorso di rete"
+   ]
+  ],
+  "schema": "EC2 (agente SSM) ──HTTPS 443──▶ endpoint ssm\n                              ▶ endpoint ssmmessages\n                              ▶ endpoint ec2messages\n                 (tutti nella subnet privata)",
+  "example": "Il team crea i tre interface endpoint con DNS privato e un security group che accetta 443 dalla VPC. Dopo qualche minuto le istanze compaiono in Fleet Manager e le sessioni si aprono.",
+  "note": "Per i log di sessione su S3 o CloudWatch Logs servono anche quegli endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "no internet gateway and no NAT gateway",
+    "niente internet gateway né NAT",
+    "Serve PrivateLink"
+   ],
+   [
+    "don't appear as managed nodes",
+    "non compaiono come nodi gestiti",
+    "L'agente non raggiunge SSM"
+   ],
+   [
+    "SSM Agent is installed and the instance profile has the required permissions",
+    "agente installato e permessi a posto",
+    "Il problema è la rete"
+   ]
+  ],
+  "attr": [
+   "**Any path to the internet**: esclude NAT e IP pubblici."
+  ],
+  "verbs": "\"Don't appear\": l'agente non riesce a registrarsi.",
+  "impl": [
+   [
+    "Interface endpoint",
+    "IP privati per i servizi AWS"
+   ],
+   [
+    "Session Manager",
+    "Nessuna porta in ingresso"
+   ]
+  ],
+  "steps": [
+   "Agente e permessi ok.",
+   "Niente internet.",
+   "Servono endpoint privati.",
+   "Tre interface endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza internet",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: niente gateway endpoint per SSM"
+    ],
+    "2": [
+     "Sì",
+     "Non serve: niente SSH"
+    ],
+    "3": [
+     "No",
+     "Vietato"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I gateway endpoint esistono solo per S3 e DynamoDB.",
+   "2": "{2} Session Manager non usa porte in ingresso: l'agente apre connessioni in uscita.",
+   "3": "{3} Gli Elastic IP richiedono un percorso verso internet, che è vietato."
+  },
+  "deep": {
+   "1": "Nome plausibile, servizio inesistente. **Il punto da ricordare:** gateway endpoint = S3 e DynamoDB.",
+   "2": "Il vantaggio di Session Manager è proprio niente SSH. **Il punto da ricordare:** nessuna porta in ingresso.",
+   "3": "Contrario al requisito. **Il punto da ricordare:** niente internet → PrivateLink."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e servizi PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Come funziona",
+     "Route nella route table",
+     "ENI con IP privato nella subnet"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Session Manager senza internet** → interface endpoint ssm, ssmmessages, ec2messages."
+ ],
+ "tree": "Istanze private senza internet verso un servizio AWS?\n├── S3 / DynamoDB → gateway endpoint\n└── Altri → interface endpoint",
+ "traps": [
+  "**Gateway endpoint per SSM** non esiste.",
+  "**Porta 22** non serve a Session Manager."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html",
+   "Endpoint VPC per Systems Manager"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "SSM senza internet → 3 interface endpoint\nNiente porte in ingresso\nGateway solo S3/DynamoDB"
+}

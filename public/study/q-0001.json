@@ -1,0 +1,159 @@
+{
+ "id": "q-0001",
+ "h": "05f26226",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Gateway VPC endpoint per S3 al posto del NAT gateway",
+ "topics": "Traffico privato e gratuito verso S3 dalle subnet private",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione di elaborazione dati su istanze Amazon EC2 in subnet private di una VPC in us-east-1. Ogni notte le istanze scaricano diversi terabyte di file da un bucket Amazon S3 nella stessa regione tramite un NAT gateway. Il team di sicurezza chiede che questo traffico non passi da internet, e il team finanziario vuole ridurre gli alti costi del NAT gateway. Quale soluzione è la PIÙ conveniente?",
+  "o": [
+   "Aggiungere un secondo NAT gateway così che ogni Availability Zone usi il suo",
+   "Creare un gateway VPC endpoint per Amazon S3 e aggiungerlo alle route table delle subnet private",
+   "Creare un interface VPC endpoint per Amazon S3 in ogni subnet privata e usare il suo nome DNS",
+   "Configurare una AWS Site-to-Site VPN e instradare il traffico S3 nel tunnel"
+  ]
+ },
+ "ok": {
+  "why": "{1} non ha costi orari né per GB e funziona con una route nelle subnet private. Il traffico verso S3 resta sulla rete AWS e smette di passare dal NAT gateway, che costa per ogni GB elaborato.",
+  "req": [
+   [
+    "Niente internet",
+    "Traffico sulla rete AWS"
+   ],
+   [
+    "Ridurre i costi del NAT",
+    "Il traffico S3 non passa più dal NAT"
+   ],
+   [
+    "Più conveniente",
+    "Gateway endpoint gratuito"
+   ]
+  ],
+  "schema": "EC2 (subnet privata)\n  route table: pl-s3 → vpce-gw  ✓ gratis\n  0.0.0.0/0 → NAT (solo il resto)\n        │\n        ▼\n    Amazon S3 (stessa regione)",
+  "example": "Il team crea il gateway endpoint per S3 e lo associa alle route table private. La notte dopo i terabyte arrivano da S3 senza passare dal NAT, e la voce \"NAT Gateway bytes\" in bolletta crolla.",
+  "note": "Il gateway endpoint funziona solo per bucket nella stessa regione."
+ },
+ "an": {
+  "kw": [
+   [
+    "several terabytes",
+    "diversi terabyte",
+    "Costi per GB del NAT"
+   ],
+   [
+    "does not traverse the internet",
+    "non passa da internet",
+    "Endpoint"
+   ],
+   [
+    "reduce the high NAT gateway charges",
+    "ridurre i costi del NAT",
+    "Gateway endpoint gratuito"
+   ],
+   [
+    "MOST cost-effective",
+    "PIÙ conveniente",
+    "Gratis batte a pagamento"
+   ]
+  ],
+  "attr": [
+   "**Same Region**: condizione per il gateway endpoint."
+  ],
+  "verbs": "\"Reduce\": togli il traffico dal NAT.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Route verso S3/DynamoDB, gratuito"
+   ],
+   [
+    "Interface endpoint",
+    "ENI privata, a pagamento"
+   ]
+  ],
+  "steps": [
+   "Traffico verso S3 dalla stessa regione.",
+   "Serve privato ed economico.",
+   "Il gateway endpoint è gratuito.",
+   "Risposta: gateway endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente internet",
+    "Costo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Più alto"
+    ],
+    "1": [
+     "Sì",
+     "Gratuito"
+    ],
+    "2": [
+     "Sì",
+     "Per ora e per GB"
+    ],
+    "3": [
+     "Sì",
+     "VPN + infrastruttura"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un secondo NAT migliora la disponibilità ma continua a costare per ogni GB.",
+   "2": "{2} L'interface endpoint è privato ma si paga per ora e per GB: costa più del gateway endpoint.",
+   "3": "{3} Una VPN verso S3 non ha senso dalla VPC e aggiunge costi."
+  },
+  "deep": {
+   "0": "Aumenta i costi. **Il punto da ricordare:** traffico S3 → gateway endpoint.",
+   "2": "Funziona, ma non è il più economico. **Il punto da ricordare:** dalla VPC → gateway; da on premises → interface.",
+   "3": "Fuori bersaglio. **Il punto da ricordare:** S3 dalla VPC = endpoint."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e servizi PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Come funziona",
+     "Route nella route table",
+     "ENI con IP privato nella subnet"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico S3/DynamoDB dalla VPC, privato e senza NAT** → gateway VPC endpoint."
+ ],
+ "tree": "Verso S3 o DynamoDB?\n├── Dalla VPC → gateway endpoint (gratis)\n└── Da on premises → interface endpoint",
+ "traps": [
+  "**Interface endpoint** costa più del gateway.",
+  "**Secondo NAT** non riduce i costi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "S3/DynamoDB dalla VPC → gateway endpoint\nGratuito\nNAT = costo per GB"
+}

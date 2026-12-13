@@ -1,0 +1,158 @@
+{
+ "id": "q-0473",
+ "h": "91b1e452",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Client VPN per sviluppatori da remoto",
+ "topics": "VPN gestita basata su client per accedere a subnet private",
+ "tr": {
+  "q": "Un'azienda ha 300 sviluppatori che lavorano da casa e hanno bisogno di accesso sicuro dai portatili a risorse in subnet private di diverse VPC, come database e strumenti interni. L'azienda vuole un servizio VPN gestito basato su client, che cifri il traffico e scali in automatico, invece di gestire propri server VPN su EC2. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "AWS Site-to-Site VPN con un virtual private gateway",
+   "AWS Client VPN con un endpoint associato alla VPC",
+   "AWS Direct Connect con una private virtual interface verso le VPC",
+   "Un NAT gateway con port forwarding verso i database"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un servizio VPN gestito basato su client: i portatili si collegano con un client OpenVPN su TLS cifrato, senza server da gestire, e il servizio scala da solo.",
+  "req": [
+   [
+    "Accesso dai portatili",
+    "VPN basata su client"
+   ],
+   [
+    "Gestito e scalabile",
+    "Endpoint Client VPN"
+   ],
+   [
+    "Cifrato",
+    "TLS"
+   ],
+   [
+    "Subnet private",
+    "Endpoint associato alla VPC"
+   ]
+  ],
+  "schema": "Portatile (client OpenVPN)\n   │ TLS\n   ▼\nClient VPN endpoint ──▶ subnet associata\n                          │\n                          ▼\n                    database, strumenti",
+  "example": "Il team crea un endpoint Client VPN con autenticazione tramite Identity Center, lo associa a due subnet e aggiunge regole di autorizzazione per i CIDR delle VPC. Gli sviluppatori installano il client AWS e si collegano.",
+  "note": "Altre VPC si raggiungono tramite peering o transit gateway dalla VPC associata."
+ },
+ "an": {
+  "kw": [
+   [
+    "300 developers who work from home",
+    "300 sviluppatori da casa",
+    "Accesso individuale"
+   ],
+   [
+    "managed, client-based VPN service",
+    "VPN gestita basata su client",
+    "Client VPN"
+   ],
+   [
+    "instead of running its own VPN servers on EC2",
+    "invece di server VPN su EC2",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Client-based**: un client su ogni portatile."
+  ],
+  "verbs": "\"Secure access ... from their laptops\": accesso di persone, non di reti.",
+  "impl": [
+   [
+    "Client VPN",
+    "Persone verso la VPC"
+   ],
+   [
+    "Site-to-Site VPN",
+    "Rete verso la VPC"
+   ]
+  ],
+  "steps": [
+   "Accesso da singoli portatili.",
+   "VPN gestita.",
+   "Client VPN.",
+   "Le altre collegano reti."
+  ],
+  "matrix": {
+   "cols": [
+    "Per singoli utenti",
+    "Gestito"
+   ],
+   "rows": {
+    "0": [
+     "No: reti",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: reti",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: non accetta ingressi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Site-to-Site VPN collega una rete, come un ufficio, non singoli portatili.",
+   "2": "{2} Direct Connect collega un data center, non utenti a casa.",
+   "3": "{3} Un NAT gateway non accetta connessioni in ingresso da internet."
+  },
+  "deep": {
+   "0": "Confonde reti e persone. **Il punto da ricordare:** persone → Client VPN.",
+   "2": "Fibra dedicata per sedi. **Il punto da ricordare:** DX = data center.",
+   "3": "Il NAT è solo in uscita. **Il punto da ricordare:** NAT ≠ accesso in ingresso."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Collega",
+    "Client"
+   ],
+   "rows": [
+    [
+     "Client VPN",
+     "Persone → VPC",
+     "OpenVPN"
+    ],
+    [
+     "Site-to-Site VPN",
+     "Rete → VPC",
+     "Router / firewall"
+    ],
+    [
+     "Direct Connect",
+     "Data center → AWS",
+     "Fibra"
+    ],
+    [
+     "Verified Access",
+     "Persone → singole app",
+     "Browser"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Persone da remoto verso subnet private, VPN gestita** → AWS Client VPN."
+ ],
+ "tree": "Chi si collega?\n├── Persone → Client VPN (o Verified Access per app)\n└── Reti → Site-to-Site VPN / DX",
+ "traps": [
+  "**Site-to-Site** è per reti.",
+  "**NAT** non accetta ingressi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html",
+   "AWS Client VPN"
+  ]
+ ],
+ "sum": "Persone → Client VPN\nReti → Site-to-Site\nApp → Verified Access"
+}

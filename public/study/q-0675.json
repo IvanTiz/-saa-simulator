@@ -1,0 +1,154 @@
+{
+ "id": "q-0675",
+ "h": "a4a9d3a0",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Appliance mode per Network Firewall dietro un transit gateway",
+ "topics": "Routing simmetrico tra AZ nella VPC di ispezione",
+ "tr": {
+  "q": "Un'azienda instrada tutto il traffico tra 30 VPC spoke e verso internet attraverso una VPC di ispezione con endpoint di AWS Network Firewall in due Availability Zone, collegata con AWS Transit Gateway. Alcune connessioni che attraversano le AZ vengono scartate perché le route table del transit gateway mandano il traffico di ritorno a un endpoint del firewall diverso da quello della richiesta. Quale combinazione di passi risolve il problema? (Scegline due.)",
+  "o": [
+   "Attivare l'appliance mode sull'attachment del transit gateway della VPC di ispezione",
+   "Mantenere le route table del transit gateway che mandano il traffico degli spoke alla VPC di ispezione",
+   "Togliere l'endpoint di Network Firewall dalla seconda Availability Zone",
+   "Sostituire il transit gateway con VPC peering tra ogni spoke e la VPC di ispezione",
+   "Disattivare i rule group stateful così che il firewall non tracci più le connessioni"
+  ]
+ },
+ "ok": {
+  "why": "{0} fa tenere al transit gateway entrambe le direzioni di un flusso sullo stesso attachment di AZ, quindi lo stesso endpoint stateful vede richiesta e risposta. {1} resta necessario, perché è quello che porta il traffico all'ispezione.",
+  "req": [
+   [
+    "Ritorno su un endpoint diverso",
+    "Appliance mode"
+   ],
+   [
+    "Ispezione di tutto il traffico",
+    "Route table verso la VPC di ispezione"
+   ],
+   [
+    "Due AZ",
+    "Si mantengono per la resilienza"
+   ]
+  ],
+  "schema": "Spoke A ──▶ TGW ──▶ endpoint AZ-1 ──▶ Spoke B\nSpoke B ──▶ TGW ──▶ endpoint AZ-1 (appliance mode)\nstessa AZ per tutto il flusso ✓",
+  "example": "Il team attiva l'appliance mode sull'attachment della VPC di ispezione senza toccare le route table. Le connessioni tra AZ smettono di cadere.",
+  "note": "Lo stesso vale per qualunque appliance stateful dietro un transit gateway."
+ },
+ "an": {
+  "kw": [
+   [
+    "inspection VPC",
+    "VPC di ispezione",
+    "Attachment da configurare"
+   ],
+   [
+    "two Availability Zones",
+    "due AZ",
+    "Rischio di asimmetria"
+   ],
+   [
+    "return traffic through a different firewall endpoint",
+    "ritorno su un endpoint diverso",
+    "Appliance mode"
+   ]
+  ],
+  "attr": [
+   "**Different firewall endpoint**: il firewall stateful non riconosce il ritorno."
+  ],
+  "verbs": "\"Which combination fixes this\": correggi la simmetria senza perdere ispezione e resilienza.",
+  "impl": [
+   [
+    "Appliance mode",
+    "Stessa AZ per entrambe le direzioni del flusso"
+   ],
+   [
+    "Route table del TGW",
+    "Mandano il traffico all'ispezione"
+   ]
+  ],
+  "steps": [
+   "Il ritorno passa da un'altra AZ.",
+   "Serve simmetria.",
+   "Appliance mode sull'attachment di ispezione.",
+   "Le route restano."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve l'asimmetria",
+    "Mantiene ispezione e HA"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Necessario",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: perde l'HA"
+    ],
+    "3": [
+     "No",
+     "No: peering non transitivo"
+    ],
+    "4": [
+     "Sì",
+     "No: niente ispezione stateful"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un solo endpoint toglie la resilienza tra AZ.",
+   "3": "{3} Il peering non è transitivo: gli spoke non potrebbero passare per l'ispezione verso altri spoke.",
+   "4": "{4} Disattivare l'ispezione stateful toglie la protezione."
+  },
+  "deep": {
+   "2": "Risolve rompendo l'HA. **Il punto da ricordare:** non sacrificare la resilienza.",
+   "3": "Il peering non sostituisce il TGW. **Il punto da ricordare:** peering = non transitivo.",
+   "4": "Elimina il problema eliminando il firewall. **Il punto da ricordare:** stateful + TGW → appliance mode."
+  },
+  "cmp": {
+   "cols": [
+    "Pezzo",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "Route table del TGW",
+     "Portano il traffico all'ispezione"
+    ],
+    [
+     "Appliance mode",
+     "Simmetria di AZ"
+    ],
+    [
+     "Endpoint in due AZ",
+     "Alta disponibilità"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Firewall stateful dietro TGW con ritorni scartati** → appliance mode + route verso l'ispezione."
+ ],
+ "tree": "Ritorni scartati dal firewall?\n├── Dietro TGW → appliance mode\n└── Route verso l'ispezione → mantienile",
+ "traps": [
+  "**Un solo endpoint** toglie l'HA.",
+  "**Peering** non è transitivo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html",
+   "Appliance in una VPC condivisa"
+  ],
+  [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html",
+   "AWS Network Firewall"
+  ]
+ ],
+ "sum": "TGW + stateful → appliance mode\nRoute verso l'ispezione restano\nDue AZ restano"
+}

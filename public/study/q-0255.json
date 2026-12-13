@@ -1,0 +1,158 @@
+{
+ "id": "q-0255",
+ "h": "04fa6058",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route table separate del Transit Gateway per prod e dev",
+ "topics": "Segmentare la rete in modo centralizzato con il TGW",
+ "tr": {
+  "q": "Un'azienda usa un solo AWS Transit Gateway per collegare VPC di produzione, VPC di sviluppo e una VPC di servizi condivisi. Produzione e sviluppo devono raggiungere i servizi condivisi, ma non devono mai comunicare tra loro. Il team di rete vuole gestirlo centralmente in un solo posto. Quale soluzione è la PIÙ gestibile?",
+  "o": [
+   "Route table del TGW separate per prod e dev con solo le route verso i servizi condivisi",
+   "Security group nella VPC dei servizi condivisi che si riferiscono ai gruppi di prod e dev",
+   "Un Transit Gateway per ogni VPC, collegati in peering tra loro",
+   "Network ACL in ogni VPC con regole deny per l'altro ambiente"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} gli attachment di prod sono associati a una route table, quelli di dev a un'altra, ed entrambe contengono solo le route verso i servizi condivisi. La segmentazione si gestisce tutta nel TGW.",
+  "req": [
+   [
+    "Prod e dev → servizi condivisi",
+    "Route verso la VPC condivisa in entrambe"
+   ],
+   [
+    "Prod e dev mai insieme",
+    "Nessuna route tra loro"
+   ],
+   [
+    "Gestione centrale",
+    "Route table del TGW"
+   ]
+  ],
+  "schema": "RT prod:   → shared ✓   → dev ✗\nRT dev:    → shared ✓   → prod ✗\nRT shared: → prod ✓     → dev ✓",
+  "example": "Il team crea tre route table nel TGW: prod e dev con la sola propagazione di shared, shared con le propagazioni di prod e dev. Un ping da prod a dev non trova la route.",
+  "note": "Associazioni e propagazioni sono i due strumenti della segmentazione nel TGW."
+ },
+ "an": {
+  "kw": [
+   [
+    "single AWS Transit Gateway",
+    "un solo Transit Gateway",
+    "Route table del TGW"
+   ],
+   [
+    "must never communicate with each other",
+    "mai comunicare tra loro",
+    "Segmentazione"
+   ],
+   [
+    "manage this centrally in one place",
+    "gestirlo in un solo posto",
+    "Nel TGW"
+   ],
+   [
+    "MOST manageable",
+    "PIÙ gestibile",
+    "Centrale"
+   ]
+  ],
+  "attr": [
+   "**One place**: esclude soluzioni distribuite in ogni VPC."
+  ],
+  "verbs": "\"Never communicate\": isolamento di rete.",
+  "impl": [
+   [
+    "Associazione",
+    "Quale route table usa un attachment"
+   ],
+   [
+    "Propagazione",
+    "Quali route entrano in una route table"
+   ]
+  ],
+  "steps": [
+   "Un solo TGW.",
+   "Serve isolare prod e dev.",
+   "Route table separate.",
+   "Solo route verso shared."
+  ],
+  "matrix": {
+   "cols": [
+    "Isola prod e dev",
+    "Gestione centrale"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: prod e dev restano collegati",
+     "No"
+    ],
+    "2": [
+     "Sì, ma complesso",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: in ogni VPC"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I security group della VPC condivisa non impediscono a prod e dev di parlare tra loro.",
+   "2": "{2} Un TGW per VPC con peering è complesso e costoso.",
+   "3": "{3} NACL in ogni VPC funzionerebbero ma sono difficili da mantenere."
+  },
+  "deep": {
+   "1": "Filtra il posto sbagliato. **Il punto da ricordare:** isolamento tra ambienti → route.",
+   "2": "Moltiplica i gateway. **Il punto da ricordare:** un TGW + route table.",
+   "3": "Distribuito, non centrale. **Il punto da ricordare:** \"one place\" → TGW."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Livello",
+    "Gestione"
+   ],
+   "rows": [
+    [
+     "Route table del TGW",
+     "Rete tra VPC",
+     "Centrale"
+    ],
+    [
+     "NACL",
+     "Subnet",
+     "In ogni VPC"
+    ],
+    [
+     "Security group",
+     "ENI",
+     "In ogni VPC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Isolare ambienti su un TGW** → route table separate con solo le route permesse."
+ ],
+ "tree": "Segmentare VPC sul TGW?\n├── Route table per ambiente\n└── Propaga solo ciò che deve essere raggiungibile",
+ "traps": [
+  "**NACL in ogni VPC** non sono centrali.",
+  "**Un TGW per VPC** è eccessivo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html",
+   "Route table del Transit Gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-isolated-shared.html",
+   "VPC isolate con servizi condivisi"
+  ]
+ ],
+ "sum": "Segmentazione → route table del TGW\nProd e dev isolati\nShared raggiungibile da entrambi"
+}

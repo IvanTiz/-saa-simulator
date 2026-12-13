@@ -1,0 +1,153 @@
+{
+ "id": "q-0924",
+ "h": "0e22e125",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Condividere il transit gateway centrale con AWS RAM",
+ "topics": "Un solo TGW per tutta l'organizzazione",
+ "tr": {
+  "q": "Un team di rete in un account centrale gestisce un AWS Transit Gateway e vuole che 40 account applicativi dell'organizzazione colleghino lì le loro VPC. Oggi ogni team crea il proprio transit gateway e lo collega in peering con quello centrale. L'azienda vuole ridurre i costi e semplificare il routing. Cosa deve fare un solutions architect?",
+  "o": [
+   "Condividere il transit gateway centrale con l'organizzazione tramite AWS RAM",
+   "Tenere un transit gateway per account e aggiungere altri peering attachment",
+   "Sostituire i transit gateway con una maglia completa di VPC peering",
+   "Creare un Direct Connect gateway in ogni account per raggiungere le VPC centrali"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} gli account dell'organizzazione vedono il transit gateway centrale e ci collegano direttamente le VPC. Spariscono i 40 transit gateway in più, i loro peering e il loro routing.",
+  "req": [
+   [
+    "40 account",
+    "Condivisione con l'organizzazione"
+   ],
+   [
+    "Ridurre i costi",
+    "Un solo TGW"
+   ],
+   [
+    "Routing più semplice",
+    "Route table centrali"
+   ]
+  ],
+  "schema": "Account rete: TGW centrale ──RAM share──▶ organizzazione\n   ▲      ▲      ▲\n VPC    VPC    VPC   (attachment dai 40 account)",
+  "example": "Il team crea una resource share RAM per il TGW verso l'organizzazione. Gli account applicativi creano gli attachment delle loro VPC, e i vecchi TGW vengono eliminati.",
+  "note": "Le route table restano gestite dall'account proprietario del TGW."
+ },
+ "an": {
+  "kw": [
+   [
+    "40 application accounts of the organization",
+    "40 account dell'organizzazione",
+    "Condivisione"
+   ],
+   [
+    "each team creates its own transit gateway",
+    "ogni team crea il suo TGW",
+    "Spreco"
+   ],
+   [
+    "reduce costs and simplify routing",
+    "ridurre i costi e semplificare il routing",
+    "Un solo TGW"
+   ]
+  ],
+  "attr": [
+   "**Of the organization**: RAM condivide con tutta l'organizzazione."
+  ],
+  "verbs": "\"Attach their VPCs to it\": servono attachment cross-account a un solo TGW.",
+  "impl": [
+   [
+    "AWS RAM",
+    "Condivide risorse tra account"
+   ],
+   [
+    "TGW condiviso",
+    "Attachment da altri account"
+   ]
+  ],
+  "steps": [
+   "Troppi TGW.",
+   "Serve un solo TGW.",
+   "Gli altri account devono vederlo.",
+   "Condivisione con RAM."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce i costi",
+    "Routing semplice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No: 40 VPC in maglia"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Più peering attachment aggiungono costi e routing da gestire.",
+   "2": "{2} Una maglia completa di peering tra 40 VPC è difficile da gestire.",
+   "3": "{3} I Direct Connect gateway collegano reti on premises, non VPC tra loro."
+  },
+  "deep": {
+   "1": "Mantiene il problema. **Il punto da ricordare:** un TGW + RAM.",
+   "2": "Centinaia di peering. **Il punto da ricordare:** molte VPC → TGW.",
+   "3": "Fuori tema. **Il punto da ricordare:** DX gateway = on premises."
+  },
+  "cmp": {
+   "cols": [
+    "Risorsa condivisibile con RAM",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Transit gateway",
+     "Attachment da altri account"
+    ],
+    [
+     "Subnet",
+     "VPC condivise"
+    ],
+    [
+     "Regole del Resolver",
+     "DNS ibrido in più account"
+    ],
+    [
+     "Prefix list",
+     "Regole comuni nei SG"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molti account verso un TGW centrale** → condividilo con AWS RAM."
+ ],
+ "tree": "Un TGW per molti account?\n└── RAM share verso l'organizzazione",
+ "traps": [
+  "**TGW per account** costa di più.",
+  "**DX gateway** non collega VPC."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-transit-gateways.html",
+   "Transit gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html",
+   "AWS RAM"
+  ]
+ ],
+ "sum": "Un TGW centrale\nCondiviso con RAM\nAttachment dagli account"
+}

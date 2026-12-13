@@ -1,0 +1,158 @@
+{
+ "id": "q-0104",
+ "h": "877973cf",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPN IPsec sopra Direct Connect per cifrare il traffico",
+ "topics": "Direct Connect non è cifrato per impostazione predefinita",
+ "tr": {
+  "q": "Un'azienda collega il data center on premises ad AWS con una connessione dedicata AWS Direct Connect da 10 Gbps, che trasporta dati sensibili dei clienti verso VPC in una regione. Una nuova policy chiede che tutti i dati siano cifrati in transito tra data center e AWS, e l'azienda vuole continuare a usare Direct Connect per prestazioni di rete costanti. Cosa deve fare un solutions architect?",
+  "o": [
+   "Niente, perché il traffico su Direct Connect è cifrato per impostazione predefinita",
+   "Creare una connessione AWS Site-to-Site VPN (IPsec) sopra la connessione Direct Connect",
+   "Creare interface VPC endpoint e mandare lì tutto il traffico on premises",
+   "Instradare il traffico tramite AWS Global Accelerator, che lo cifra end to end"
+  ]
+ },
+ "ok": {
+  "why": "Direct Connect è privato e dedicato, ma non cifrato. {1} aggiunge la cifratura IPsec mantenendo il percorso su Direct Connect, quindi le prestazioni restano costanti.",
+  "req": [
+   [
+    "Cifratura in transito",
+    "Tunnel IPsec"
+   ],
+   [
+    "Restare su Direct Connect",
+    "VPN sopra DX (es. transit o public VIF)"
+   ],
+   [
+    "Prestazioni costanti",
+    "Il percorso fisico non cambia"
+   ]
+  ],
+  "schema": "Data center ══ Direct Connect 10 Gbps ══▶ AWS\n   └── tunnel IPsec (Site-to-Site VPN) ──┘\n       cifratura + percorso privato",
+  "example": "Il team crea una Site-to-Site VPN verso un transit gateway usando gli IP privati raggiungibili tramite una transit VIF. Il traffico sensibile passa nel tunnel IPsec su Direct Connect.",
+  "note": "Sulle connessioni dedicate supportate si può usare anche MACsec."
+ },
+ "an": {
+  "kw": [
+   [
+    "encrypted in transit between the data center and AWS",
+    "cifrati in transito",
+    "DX non cifra"
+   ],
+   [
+    "keep using Direct Connect",
+    "continuare con Direct Connect",
+    "VPN sopra DX"
+   ],
+   [
+    "consistent network performance",
+    "prestazioni costanti",
+    "Non internet"
+   ]
+  ],
+  "attr": [
+   "**Keep using Direct Connect**: la VPN su internet non va bene."
+  ],
+  "verbs": "\"Requires all data to be encrypted\": serve aggiungere cifratura.",
+  "impl": [
+   [
+    "Direct Connect",
+    "Privato, dedicato, non cifrato"
+   ],
+   [
+    "IPsec VPN",
+    "Cifratura del traffico"
+   ],
+   [
+    "MACsec",
+    "Cifratura a livello 2 su connessioni dedicate supportate"
+   ]
+  ],
+  "steps": [
+   "DX non cifra.",
+   "Serve cifratura.",
+   "IPsec sopra DX mantiene il percorso.",
+   "VPN su DX."
+  ],
+  "matrix": {
+   "cols": [
+    "Cifra",
+    "Resta su DX"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Direct Connect non è cifrato per impostazione predefinita.",
+   "2": "{2} Gli interface endpoint rendono privato l'accesso ai servizi, ma non cifrano il collegamento.",
+   "3": "{3} Global Accelerator migliora il percorso su internet, non cifra il collegamento con il data center."
+  },
+  "deep": {
+   "0": "Privato ≠ cifrato. **Il punto da ricordare:** DX + cifratura → IPsec o MACsec.",
+   "2": "Confonde privato e cifrato. **Il punto da ricordare:** PrivateLink non cifra il link.",
+   "3": "Servizio di accelerazione. **Il punto da ricordare:** Global Accelerator = prestazioni."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Cifrata",
+    "Prestazioni costanti"
+   ],
+   "rows": [
+    [
+     "Direct Connect",
+     "No",
+     "Sì"
+    ],
+    [
+     "Site-to-Site VPN su internet",
+     "Sì",
+     "No"
+    ],
+    [
+     "VPN sopra Direct Connect",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "DX con MACsec",
+     "Sì",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Direct Connect cifrato** → VPN IPsec sopra DX (o MACsec)."
+ ],
+ "tree": "Serve cifrare il traffico ibrido?\n├── Su DX → IPsec su DX o MACsec\n└── Su internet → Site-to-Site VPN",
+ "traps": [
+  "**DX** non è cifrato.",
+  "**Privato** non significa cifrato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html",
+   "Cifratura in transito con Direct Connect"
+  ]
+ ],
+ "sum": "DX = privato, non cifrato\nCifratura → IPsec o MACsec\nPrestazioni restano"
+}

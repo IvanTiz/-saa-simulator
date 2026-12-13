@@ -1,0 +1,145 @@
+{
+ "id": "q-0692",
+ "h": "c47bb747",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Peering impossibile: 10.0.128.0/17 sta dentro 10.0.0.0/16",
+ "topics": "Riconoscere CIDR sovrapposti",
+ "tr": {
+  "q": "Un team prova a creare un VPC peering tra la VPC A con CIDR 10.0.0.0/16 e la VPC B con CIDR 10.0.128.0/17 nello stesso account, perché le applicazioni si chiamino in privato. La richiesta non si può completare. Qual è il motivo?",
+  "o": [
+   "I blocchi CIDR si sovrappongono, e il VPC peering richiede CIDR non sovrapposti",
+   "Il peering richiede che entrambe le VPC usino la stessa dimensione /16, quindi la VPC B va ridimensionata",
+   "Il VPC peering funziona solo tra account, quindi le due VPC non possono stare nello stesso account",
+   "Il peering richiede prima un internet gateway collegato a ciascuna delle due VPC"
+  ]
+ },
+ "ok": {
+  "why": "10.0.0.0/16 va da 10.0.0.0 a 10.0.255.255, e 10.0.128.0/17 va da 10.0.128.0 a 10.0.255.255: il secondo sta dentro il primo. Come dice {0}, il peering non accetta CIDR sovrapposti.",
+  "req": [
+   [
+    "CIDR A",
+    "10.0.0.0 – 10.0.255.255"
+   ],
+   [
+    "CIDR B",
+    "10.0.128.0 – 10.0.255.255"
+   ],
+   [
+    "Sovrapposizione",
+    "B è dentro A"
+   ]
+  ],
+  "schema": "A: 10.0.0.0/16   [10.0.0.0 ─────────── 10.0.255.255]\nB: 10.0.128.0/17           [10.0.128.0 ─ 10.0.255.255]\n                  sovrapposti → peering ✗",
+  "example": "Il team ricrea la VPC B con 10.1.0.0/16 e il peering si crea senza problemi. Per una VPC già piena si userebbe PrivateLink.",
+  "note": "Un /17 copre metà di un /16: la seconda metà, da .128 in poi."
+ },
+ "an": {
+  "kw": [
+   [
+    "10.0.0.0/16",
+    "10.0.0.0/16",
+    "VPC A"
+   ],
+   [
+    "10.0.128.0/17",
+    "10.0.128.0/17",
+    "Dentro A"
+   ],
+   [
+    "cannot be completed",
+    "non si può completare",
+    "Sovrapposizione"
+   ]
+  ],
+  "attr": [
+   "**Same account**: non è un problema."
+  ],
+  "verbs": "\"What is the reason\": calcola gli intervalli.",
+  "impl": [
+   [
+    "/16",
+    "65.536 indirizzi"
+   ],
+   [
+    "/17",
+    "Metà di un /16"
+   ]
+  ],
+  "steps": [
+   "Calcola l'intervallo della VPC A (10.0.0.0/16).",
+   "Calcola quello della VPC B (10.0.128.0/17).",
+   "Il secondo intervallo sta dentro il primo.",
+   "Sovrapposti: niente peering."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "B è dentro A"
+    ],
+    "1": [
+     "No",
+     "Le dimensioni possono essere diverse"
+    ],
+    "2": [
+     "No",
+     "Funziona anche nello stesso account"
+    ],
+    "3": [
+     "No",
+     "Non serve un internet gateway"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il peering non richiede dimensioni uguali.",
+   "2": "{2} Il peering funziona anche tra VPC dello stesso account.",
+   "3": "{3} Il peering non richiede internet gateway."
+  },
+  "deep": {
+   "1": "Limite inventato. **Il punto da ricordare:** conta la sovrapposizione, non la dimensione.",
+   "2": "Limite inventato. **Il punto da ricordare:** stesso account ok.",
+   "3": "Il peering è privato. **Il punto da ricordare:** niente IGW."
+  },
+  "cmp": {
+   "cols": [
+    "Coppia di CIDR",
+    "Sovrapposti"
+   ],
+   "rows": [
+    [
+     "10.0.0.0/16 e 10.1.0.0/16",
+     "No"
+    ],
+    [
+     "10.0.0.0/16 e 10.0.128.0/17",
+     "Sì"
+    ],
+    [
+     "10.0.0.0/17 e 10.0.128.0/17",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Peering rifiutato** → controlla se un CIDR è contenuto nell'altro."
+ ],
+ "tree": "Peering non si crea?\n├── CIDR sovrapposti → cambia CIDR o usa PrivateLink\n└── Altrimenti → controlla account e permessi",
+ "traps": [
+  "**Dimensioni diverse** vanno bene.",
+  "**Stesso account** va bene."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+   "Basi del VPC peering"
+  ]
+ ],
+ "sum": "/17 dentro /16 = sovrapposti\nPeering: CIDR distinti\nPrivateLink se non si può cambiare"
+}
