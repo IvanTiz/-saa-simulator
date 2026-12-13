@@ -1,0 +1,157 @@
+{
+ "id": "q-0328",
+ "h": "fd7ac25c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Certificato ACM in us-east-1 per CloudFront",
+ "topics": "Perché il certificato non compare",
+ "tr": {
+  "q": "Un team ha richiesto un certificato ACM pubblico per www.example.com in eu-west-1, dove gira il resto dell'infrastruttura. Quando prova ad aggiungere www.example.com come nome di dominio alternativo alla distribuzione Amazon CloudFront, il certificato non compare nell'elenco dei certificati disponibili. Cosa deve fare il team?",
+  "o": [
+   "Richiedere o importare il certificato in us-east-1",
+   "Aspettare che il certificato si replichi in tutte le regioni",
+   "Caricare il certificato nel bucket S3 di origine",
+   "Usare un ALB in eu-west-1 per terminare HTTPS"
+  ]
+ },
+ "ok": {
+  "why": "{0}: per usare un certificato ACM con CloudFront, il certificato va richiesto o importato nella regione US East (N. Virginia), us-east-1. I certificati ACM sono regionali e non si replicano.",
+  "req": [
+   [
+    "CloudFront",
+    "us-east-1"
+   ],
+   [
+    "Certificato in eu-west-1",
+    "Non visibile"
+   ],
+   [
+    "Dominio alternativo",
+    "Serve il certificato giusto"
+   ]
+  ],
+  "schema": "ACM eu-west-1 → ALB, API regionali\nACM us-east-1 → CloudFront\n(i certificati non si replicano)",
+  "example": "Il team richiede un secondo certificato in us-east-1. Dopo la validazione DNS compare nell'elenco.",
+  "note": "Per gli ALB il certificato sta nella regione dell'ALB."
+ },
+ "an": {
+  "kw": [
+   [
+    "requested a public ACM certificate for www.example.com in eu-west-1",
+    "certificato in eu-west-1",
+    "Regione sbagliata"
+   ],
+   [
+    "alternate domain name on its Amazon CloudFront distribution",
+    "dominio alternativo in CloudFront",
+    "us-east-1"
+   ],
+   [
+    "does not appear in the list",
+    "non compare",
+    "Diagnosi"
+   ]
+  ],
+  "attr": [
+   "**CloudFront is global**: certificati da us-east-1."
+  ],
+  "verbs": "\"What should the team do\": certificato nella regione giusta.",
+  "impl": [
+   [
+    "ACM regionale",
+    "Usato nella sua regione"
+   ],
+   [
+    "CloudFront",
+    "Usa us-east-1"
+   ]
+  ],
+  "steps": [
+   "CloudFront.",
+   "us-east-1.",
+   "Nuovo certificato.",
+   "Visibile."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Regione richiesta"
+    ],
+    "1": [
+     "No",
+     "Non si replicano"
+    ],
+    "2": [
+     "No",
+     "Non è il meccanismo"
+    ],
+    "3": [
+     "No",
+     "Altro punto di terminazione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I certificati ACM sono regionali e non si replicano.",
+   "2": "{2} CloudFront non legge certificati da un bucket.",
+   "3": "{3} Un ALB non dà HTTPS al dominio della distribuzione CloudFront."
+  },
+  "deep": {
+   "1": "Falso. **Il punto da ricordare:** CloudFront → us-east-1.",
+   "2": "Inventato. **Il punto da ricordare:** ACM.",
+   "3": "Fuori tema. **Il punto da ricordare:** viewer HTTPS su CloudFront."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Certificato ACM per CloudFront** → in us-east-1."
+ ],
+ "tree": "Dove richiedere il certificato?\n├── CloudFront → us-east-1\n└── ALB / API regionale → la sua regione",
+ "traps": [
+  "**ACM** non si replica.",
+  "**S3** non serve certificati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html",
+   "Requisiti HTTPS di CloudFront"
+  ]
+ ],
+ "sum": "CloudFront → ACM in us-east-1\nACM è regionale\nALB → sua regione"
+}

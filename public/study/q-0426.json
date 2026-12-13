@@ -1,0 +1,157 @@
+{
+ "id": "q-0426",
+ "h": "114277fb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront Origin Shield",
+ "topics": "Un livello di cache in più davanti all'origine",
+ "tr": {
+  "q": "Una società di streaming video serve contenuti tramite Amazon CloudFront da un'origine in us-east-1. Gli spettatori sono su molti continenti, quindi le richieste che mancano la cache arrivano all'origine da molte cache regionali, sovraccaricando più volte l'origine durante gli eventi dal vivo. L'azienda vuole un cache hit ratio più alto e meno carico sull'origine. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare CloudFront Origin Shield in una regione vicina all'origine",
+   "Aggiungere più edge location alla price class della distribuzione",
+   "Abbassare i TTL così gli oggetti si aggiornano più spesso",
+   "Creare una seconda distribuzione per gli spettatori di altri continenti"
+  ]
+ },
+ "ok": {
+  "why": "{0}: aggiunge un livello di cache tra le cache regionali e l'origine; tutte le richieste delle cache regionali passano da lì, migliorando il hit ratio e riducendo il carico sull'origine.",
+  "req": [
+   [
+    "Molte cache regionali",
+    "Richieste duplicate"
+   ],
+   [
+    "Origine sovraccarica",
+    "Origin Shield"
+   ],
+   [
+    "Hit ratio più alto",
+    "Livello centrale"
+   ]
+  ],
+  "schema": "edge → cache regionali (molte)\n   └─▶ Origin Shield (us-east-1)\n         └─▶ origine (una richiesta per oggetto)",
+  "example": "Durante un evento dal vivo, ogni segmento arriva all'origine una volta sola invece che da ogni cache regionale.",
+  "note": "Scegli la regione di Origin Shield vicina all'origine."
+ },
+ "an": {
+  "kw": [
+   [
+    "from many regional edge caches",
+    "da molte cache regionali",
+    "Origin Shield"
+   ],
+   [
+    "repeatedly overloads the origin during live events",
+    "sovraccarica l'origine",
+    "Origin Shield"
+   ],
+   [
+    "higher cache hit ratio and less load on the origin",
+    "hit ratio più alto, meno carico",
+    "Livello in più"
+   ]
+  ],
+  "attr": [
+   "**Live events**: picchi di miss contemporanei."
+  ],
+  "verbs": "\"Less load on the origin\": raccogliere le richieste.",
+  "impl": [
+   [
+    "Cache regionali",
+    "Molte richieste all'origine"
+   ],
+   [
+    "Origin Shield",
+    "Una sola richiesta"
+   ]
+  ],
+  "steps": [
+   "Molte cache.",
+   "Origine sovraccarica.",
+   "Livello centrale.",
+   "Origin Shield."
+  ],
+  "matrix": {
+   "cols": [
+    "Meno carico sull'origine",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Raccoglie i miss"
+    ],
+    "1": [
+     "No",
+     "Più posizioni, stessi miss"
+    ],
+    "2": [
+     "No: più richieste",
+     "Scadenze rapide"
+    ],
+    "3": [
+     "No",
+     "Altre cache verso l'origine"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una price class più ampia serve più posizioni ma non riduce le richieste all'origine.",
+   "2": "{2} TTL più bassi aumentano le richieste all'origine.",
+   "3": "{3} Una seconda distribuzione aggiunge altre cache che colpiscono l'origine."
+  },
+  "deep": {
+   "1": "Più edge. **Il punto da ricordare:** proteggere l'origine → Origin Shield.",
+   "2": "Il contrario. **Il punto da ricordare:** TTL lunghi.",
+   "3": "Peggiora. **Il punto da ricordare:** un livello centrale."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Origine sovraccaricata dalle cache regionali** → CloudFront Origin Shield."
+ ],
+ "tree": "Origine sotto pressione?\n├── Cache key ampia → riducila\n└── Molte cache regionali → Origin Shield",
+ "traps": [
+  "**TTL bassi** peggiorano.",
+  "**Seconda distribuzione** peggiora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html",
+   "Origin Shield"
+  ]
+ ],
+ "sum": "Origine sovraccarica → Origin Shield\nLivello di cache centrale\nRegione vicina all'origine"
+}

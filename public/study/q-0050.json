@@ -1,0 +1,153 @@
+{
+ "id": "q-0050",
+ "h": "1a0fa2a3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Global Accelerator",
+ "topics": "IP statici, UDP e failover tra regioni in secondi",
+ "tr": {
+  "q": "Uno studio di videogiochi gestisce server multiplayer che comunicano con i client via UDP in due regioni AWS. I firewall dei giocatori devono mettere in allow-list due indirizzi IP statici, il traffico deve entrare nella rete AWS il più vicino possibile al giocatore, e se una regione cade i giocatori devono essere reindirizzati all'altra in pochi secondi. Cosa va usato?",
+  "o": [
+   "Amazon CloudFront",
+   "AWS Global Accelerator",
+   "Route 53 latency-based routing",
+   "Un Application Load Balancer"
+  ]
+ },
+ "ok": {
+  "why": "{1} offre IP statici anycast, supporta TCP e UDP, instrada sulla rete AWS e fa failover tra endpoint in pochi secondi.",
+  "req": [
+   [
+    "UDP",
+    "Non HTTP"
+   ],
+   [
+    "Due IP statici",
+    "Anycast"
+   ],
+   [
+    "Ingresso vicino",
+    "Edge"
+   ],
+   [
+    "Failover in secondi",
+    "Health check degli endpoint"
+   ]
+  ],
+  "schema": "Giocatore ──UDP──▶ IP anycast (edge vicino)\n   ──rete AWS──▶ regione A (sana)\n   regione A giù → regione B in secondi",
+  "example": "I giocatori mettono in allow-list due IP. Durante un guasto in una regione la partita riprende in pochi secondi nell'altra.",
+  "note": "CloudFront lavora solo con HTTP(S)."
+ },
+ "an": {
+  "kw": [
+   [
+    "over UDP",
+    "via UDP",
+    "Global Accelerator"
+   ],
+   [
+    "allow-list two static IP addresses",
+    "due IP statici",
+    "Anycast"
+   ],
+   [
+    "redirected to the other within seconds",
+    "reindirizzati in pochi secondi",
+    "Failover rapido"
+   ]
+  ],
+  "attr": [
+   "**UDP**: esclude CloudFront."
+  ],
+  "verbs": "\"Enter the AWS network as close ... as possible\": edge.",
+  "impl": [
+   [
+    "Global Accelerator",
+    "IP anycast, TCP/UDP"
+   ],
+   [
+    "Route 53",
+    "DNS, cache dei client"
+   ]
+  ],
+  "steps": [
+   "UDP.",
+   "IP statici.",
+   "Failover veloce.",
+   "Global Accelerator."
+  ],
+  "matrix": {
+   "cols": [
+    "UDP + IP statici",
+    "Failover in secondi"
+   ],
+   "rows": {
+    "0": [
+     "No: HTTP",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No IP statici",
+     "No: cache DNS"
+    ],
+    "3": [
+     "No",
+     "No: una regione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} CloudFront lavora con HTTP(S), non con UDP.",
+   "2": "{2} Il routing DNS non dà IP statici e dipende dalla cache DNS dei client.",
+   "3": "{3} Un ALB è HTTP e regionale."
+  },
+  "deep": {
+   "0": "Protocollo sbagliato. **Il punto da ricordare:** UDP + IP statici → Global Accelerator.",
+   "2": "Lento. **Il punto da ricordare:** anycast ≠ DNS.",
+   "3": "Regionale. **Il punto da ricordare:** multi-Region."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Caso"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S)",
+     "Cache di contenuti"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP",
+     "IP statici anycast, failover in secondi"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Instradare le richieste"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**TCP/UDP con IP statici e failover tra regioni in secondi** → Global Accelerator."
+ ],
+ "tree": "Accelerare traffico globale?\n├── HTTP con cache → CloudFront\n└── TCP/UDP, IP statici → Global Accelerator",
+ "traps": [
+  "**CloudFront** non fa UDP.",
+  "**DNS** dipende dalla cache."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+   "AWS Global Accelerator"
+  ]
+ ],
+ "sum": "UDP + IP statici → Global Accelerator\nAnycast\nFailover in secondi"
+}

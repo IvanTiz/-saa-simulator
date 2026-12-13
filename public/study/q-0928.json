@@ -1,0 +1,153 @@
+{
+ "id": "q-0928",
+ "h": "b637ba72",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Latency alias con Evaluate Target Health (attivo-attivo)",
+ "topics": "Smettere di mandare utenti a una regione guasta",
+ "tr": {
+  "q": "Un'azienda esegue la stessa applicazione web in configurazione attivo-attivo in due regioni AWS. Ogni regione ha un Application Load Balancer, e Amazon Route 53 manda ogni utente alla regione con latenza più bassa. Quando l'applicazione in una regione si guasta, Route 53 deve smettere in automatico di mandarci utenti. Quale configurazione di Route 53 mantiene l'applicazione altamente disponibile?",
+  "o": [
+   "Record alias latency verso entrambi gli ALB con Evaluate Target Health impostato a Yes",
+   "Una policy di failover con un ALB primario e uno secondario",
+   "Una policy simple che restituisce entrambi i nomi DNS degli ALB in un record",
+   "Record alias latency verso entrambi gli ALB con TTL di 0 secondi e nessun health check"
+  ]
+ },
+ "ok": {
+  "why": "{0}: in attivo-attivo si usa una policy diversa dal failover con controllo della salute; per alias verso un ALB, Evaluate Target Health fa controllare la salute del load balancer e smette di restituire la regione non sana.",
+  "req": [
+   [
+    "Attivo-attivo",
+    "Non failover"
+   ],
+   [
+    "Latenza",
+    "Latency routing"
+   ],
+   [
+    "Escludere la regione guasta",
+    "Evaluate Target Health"
+   ]
+  ],
+  "schema": "latency alias → ALB us-east-1 (ETH = Yes)\nlatency alias → ALB eu-west-1 (ETH = Yes)\nALB senza target sani → regione esclusa",
+  "example": "Quando i target in eu-west-1 falliscono, gli utenti europei vengono mandati a us-east-1 finché la regione non torna sana.",
+  "note": "Failover è attivo-passivo: solo il primario serve traffico."
+ },
+ "an": {
+  "kw": [
+   [
+    "active-active configuration in two AWS Regions",
+    "attivo-attivo in due regioni",
+    "Non failover"
+   ],
+   [
+    "Region with the lowest latency",
+    "regione con latenza più bassa",
+    "Latency"
+   ],
+   [
+    "must stop sending users there automatically",
+    "smettere in automatico",
+    "Evaluate Target Health"
+   ]
+  ],
+  "attr": [
+   "**Active-active**: entrambe servono traffico."
+  ],
+  "verbs": "\"Keeps the application highly available\": routing con salute.",
+  "impl": [
+   [
+    "Attivo-attivo",
+    "Latency/weighted + salute"
+   ],
+   [
+    "Attivo-passivo",
+    "Failover"
+   ]
+  ],
+  "steps": [
+   "Attivo-attivo.",
+   "Latency.",
+   "Salute dell'ALB.",
+   "Evaluate Target Health."
+  ],
+  "matrix": {
+   "cols": [
+    "Attivo-attivo",
+    "Esclude la regione guasta"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: attivo-passivo",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il failover è attivo-passivo: serve traffico solo il primario.",
+   "2": "{2} Una policy simple non usa health check.",
+   "3": "{3} Un TTL basso senza health check restituisce ancora la regione guasta."
+  },
+  "deep": {
+   "1": "Cambia modello. **Il punto da ricordare:** attivo-attivo + salute.",
+   "2": "Niente salute. **Il punto da ricordare:** ETH.",
+   "3": "Stessa risposta. **Il punto da ricordare:** serve la salute."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "Geolocation + default",
+     "Senza default: nessuna risposta"
+    ],
+    [
+     "Latency + health check",
+     "Evita le regioni non sane"
+    ],
+    [
+     "Weighted",
+     "Peso / somma dei pesi; peso 0 = riserva"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Attivo-attivo per latenza con esclusione delle regioni guaste** → latency alias + Evaluate Target Health."
+ ],
+ "tree": "Multi-Region?\n├── Attivo-attivo → latency/weighted + salute\n└── Attivo-passivo → failover",
+ "traps": [
+  "**Failover** = attivo-passivo.",
+  "**TTL 0** non basta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html",
+   "Tipi di failover"
+  ],
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html",
+   "Valori dei record alias"
+  ]
+ ],
+ "sum": "Attivo-attivo → latency + ETH\nFailover = attivo-passivo\nTTL non basta"
+}

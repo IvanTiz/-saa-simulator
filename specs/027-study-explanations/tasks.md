@@ -293,7 +293,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 - [X] T047 [US3] Spiegazioni di `s3`, seconda metà (32), in `public/study/`.
 - [X] T048 [US3] Spiegazioni di `files` (41), in `public/study/`.
 - [X] T049 [US3] Spiegazioni di `data` (43), in `public/study/`.
-- [ ] T050 [US3] Spiegazioni di `edge` (40), in `public/study/`.
+- [X] T050 [US3] Spiegazioni di `edge` (40), in `public/study/`.
 - [ ] T051 [US3] Spiegazioni di `ec2` (39), in `public/study/`.
 - [ ] T052 [US3] Spiegazioni di `cont` (23) ed `ebs` (19), in `public/study/`.
 - [ ] T053 [US3] Spiegazioni di `vpc` (28), in `public/study/`.

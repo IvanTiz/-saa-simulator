@@ -1,0 +1,157 @@
+{
+ "id": "q-0206",
+ "h": "f46f2ae4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront Functions",
+ "topics": "Logica leggera su ogni richiesta all'edge",
+ "tr": {
+  "q": "Un sito media serve tutto il traffico tramite Amazon CloudFront. Per ogni richiesta del viewer l'azienda ha bisogno di logica leggera all'edge: normalizzare header, aggiungere header di sicurezza e riscrivere URL. La logica è breve, non fa chiamate di rete e deve partire in meno di un millisecondo con scala altissima e costo basso. Cosa va usato?",
+  "o": [
+   "Funzioni Lambda@Edge",
+   "CloudFront Functions",
+   "API Gateway con un proxy Lambda",
+   "Regole del listener ALB all'origine"
+  ]
+ },
+ "ok": {
+  "why": "{1} (JavaScript) sono fatte per compiti leggeri e ad altissimo volume su richiesta e risposta del viewer.",
+  "req": [
+   [
+    "Ogni richiesta",
+    "Alto volume"
+   ],
+   [
+    "Header e URL",
+    "Viewer request/response"
+   ],
+   [
+    "Niente rete",
+    "CloudFront Functions"
+   ],
+   [
+    "Sub-millisecondo, costo basso",
+    "Leggero"
+   ]
+  ],
+  "schema": "viewer request → CloudFront Function\n   normalizza header, riscrive URL\nviewer response → aggiunge header di sicurezza",
+  "example": "Una funzione riscrive /prodotto/42 in /prodotti/42.html e un'altra aggiunge HSTS a ogni risposta.",
+  "note": "Lambda@Edge serve per logica più lunga, chiamate di rete e eventi d'origine."
+ },
+ "an": {
+  "kw": [
+   [
+    "lightweight logic at the edge",
+    "logica leggera all'edge",
+    "CloudFront Functions"
+   ],
+   [
+    "needs no network calls",
+    "nessuna chiamata di rete",
+    "Niente Lambda@Edge"
+   ],
+   [
+    "sub-millisecond startup at very high scale and low cost",
+    "sub-millisecondo, scala e costo basso",
+    "CloudFront Functions"
+   ]
+  ],
+  "attr": [
+   "**Every viewer request**: volume enorme."
+  ],
+  "verbs": "\"Normalizing, adding, rewriting\": manipolazione semplice.",
+  "impl": [
+   [
+    "CloudFront Functions",
+    "Leggere, viewer"
+   ],
+   [
+    "Lambda@Edge",
+    "Complesse, rete, origine"
+   ]
+  ],
+  "steps": [
+   "Leggero.",
+   "Niente rete.",
+   "Alto volume.",
+   "CloudFront Functions."
+  ],
+  "matrix": {
+   "cols": [
+    "All'edge",
+    "Leggero ed economico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: più pesante"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lambda@Edge è per logica più lunga e complessa, con chiamate di rete.",
+   "2": "{2} API Gateway non è all'edge di CloudFront.",
+   "3": "{3} Le regole ALB agiscono all'origine, non all'edge."
+  },
+  "deep": {
+   "0": "Eccessivo. **Il punto da ricordare:** leggero → CloudFront Functions.",
+   "2": "Livello sbagliato. **Il punto da ricordare:** edge.",
+   "3": "Troppo tardi. **Il punto da ricordare:** edge."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione edge",
+    "Durata",
+    "Rete",
+    "Eventi"
+   ],
+   "rows": [
+    [
+     "CloudFront Functions",
+     "Sub-ms",
+     "No",
+     "Viewer"
+    ],
+    [
+     "Lambda@Edge",
+     "Fino a secondi",
+     "Sì",
+     "Viewer e origine"
+    ],
+    [
+     "Logica all'origine (ALB, app)",
+     "Senza limiti",
+     "Sì",
+     "Dopo l'edge"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Manipolare header e URL a ogni richiesta, senza rete** → CloudFront Functions."
+ ],
+ "tree": "Logica all'edge?\n├── Leggera, viewer → CloudFront Functions\n└── Complessa, rete, origine → Lambda@Edge",
+ "traps": [
+  "**Lambda@Edge** è più pesante.",
+  "**ALB** è all'origine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html",
+   "Scegliere la funzione edge"
+  ]
+ ],
+ "sum": "Leggero → CloudFront Functions\nComplesso → Lambda@Edge\nSub-ms, niente rete"
+}

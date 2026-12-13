@@ -1,0 +1,149 @@
+{
+ "id": "q-0082",
+ "h": "1a5143e7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront per ridurre il data transfer out",
+ "topics": "Meno costi e download più veloci",
+ "tr": {
+  "q": "Un'azienda software distribuisce grandi file di installazione e documentazione direttamente da Amazon S3 e da web server su Amazon EC2 a clienti in tutto il mondo. La bolletta mensile del trasferimento dati in uscita è diventata la voce più grande della fattura AWS, e i clienti lontani dalla regione lamentano download lenti. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare S3 Versioning sul bucket dei contenuti",
+   "Usare CloudFront davanti a S3 e EC2",
+   "Spostare i contenuti statici su volumi EBS",
+   "Attivare S3 Requester Pays per tutti gli utenti"
+  ]
+ },
+ "ok": {
+  "why": "{1}: CloudFront fa cache all'edge, e il trasferimento dalle origini AWS a CloudFront è gratuito, quindi la consegna tramite CloudFront è di solito più economica e veloce.",
+  "req": [
+   [
+    "Data transfer out alto",
+    "CloudFront"
+   ],
+   [
+    "Download lenti da lontano",
+    "Edge"
+   ],
+   [
+    "S3 e EC2",
+    "Più origini"
+   ]
+  ],
+  "schema": "Clienti ──▶ CloudFront (cache)\n   ├─ origine S3 (gratis verso CloudFront)\n   └─ origine EC2",
+  "example": "Dopo il passaggio, gran parte dei download arriva dalla cache e la bolletta del trasferimento scende.",
+  "note": "Requester Pays richiede clienti con account AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "data transfer out bill has become the largest item",
+    "data transfer out la voce più grande",
+    "CloudFront"
+   ],
+   [
+    "customers far from the Region complain about slow downloads",
+    "clienti lontani, download lenti",
+    "Edge"
+   ],
+   [
+    "from Amazon S3 and from web servers on Amazon EC2",
+    "da S3 e EC2",
+    "Più origini"
+   ]
+  ],
+  "attr": [
+   "**Largest item**: costo da ridurre."
+  ],
+  "verbs": "\"What should ... do\": costo e prestazioni insieme.",
+  "impl": [
+   [
+    "Diretto da origine",
+    "DTO pieno"
+   ],
+   [
+    "CloudFront",
+    "Cache + origine gratis"
+   ]
+  ],
+  "steps": [
+   "DTO alto.",
+   "Lenti da lontano.",
+   "Cache all'edge.",
+   "CloudFront."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Più veloce"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sposta il costo",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il versioning non c'entra con costo o velocità di download.",
+   "2": "{2} EBS non serve contenuti al pubblico.",
+   "3": "{3} Requester Pays richiede clienti con account AWS e non accelera."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** DTO globale → CloudFront.",
+   "2": "Storage a blocchi. **Il punto da ricordare:** distribuzione → CDN.",
+   "3": "Non adatto ai clienti. **Il punto da ricordare:** cache."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Caso"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S)",
+     "Cache di contenuti"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP",
+     "IP statici anycast, failover in secondi"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Instradare le richieste"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Data transfer out alto e download lenti** → CloudFront davanti alle origini."
+ ],
+ "tree": "Costo di uscita alto?\n├── Utenti generici → CloudFront\n└── Richiedenti con account AWS → Requester Pays",
+ "traps": [
+  "**Requester Pays** non per clienti anonimi.",
+  "**EBS** non distribuisce."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/cloudfront/pricing/",
+   "Prezzi di CloudFront"
+  ]
+ ],
+ "sum": "DTO alto → CloudFront\nOrigine → CloudFront gratis\nCache = veloce"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0310",
+ "h": "fa846b62",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Viewer protocol policy: Redirect HTTP to HTTPS",
+ "topics": "Cifrare il tratto viewer-CloudFront senza errori",
+ "tr": {
+  "q": "Un'azienda serve il suo sito tramite una distribuzione Amazon CloudFront con un dominio personalizzato e un certificato ACM. Alcuni utenti digitano ancora URL http://, e il team di sicurezza chiede che tutto il traffico tra viewer e CloudFront sia cifrato. Gli utenti non devono vedere errori: devono essere mandati in automatico su HTTPS. Cosa va impostato?",
+  "o": [
+   "Viewer protocol policy: Redirect HTTP to HTTPS",
+   "Origin protocol policy: HTTPS only",
+   "Una funzione Lambda@Edge sulla risposta dell'origine",
+   "Field-level encryption sulla distribuzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: la viewer protocol policy controlla la connessione tra viewer e CloudFront; il redirect manda le richieste HTTP GET e HEAD all'URL HTTPS.",
+  "req": [
+   [
+    "Viewer ↔ CloudFront",
+    "Viewer protocol policy"
+   ],
+   [
+    "Nessun errore",
+    "Redirect"
+   ],
+   [
+    "Cifrato",
+    "HTTPS"
+   ]
+  ],
+  "schema": "http://www.example.com → 301 → https://www.example.com\n(viewer protocol policy)\norigin protocol policy = tratto CloudFront → origine",
+  "example": "Un utente digita http://: riceve un 301 e prosegue su HTTPS senza accorgersene.",
+  "note": "\"HTTPS only\" rifiuterebbe le richieste HTTP con un errore."
+ },
+ "an": {
+  "kw": [
+   [
+    "between viewers and CloudFront",
+    "tra viewer e CloudFront",
+    "Viewer protocol policy"
+   ],
+   [
+    "Users must not see an error",
+    "nessun errore",
+    "Redirect"
+   ],
+   [
+    "sent to HTTPS automatically",
+    "mandati su HTTPS",
+    "Redirect HTTP to HTTPS"
+   ]
+  ],
+  "attr": [
+   "**Viewers**: il tratto lato utente."
+  ],
+  "verbs": "\"Must be sent to HTTPS\": redirect.",
+  "impl": [
+   [
+    "Viewer protocol policy",
+    "Viewer → CloudFront"
+   ],
+   [
+    "Origin protocol policy",
+    "CloudFront → origine"
+   ]
+  ],
+  "steps": [
+   "Lato viewer.",
+   "Niente errori.",
+   "Redirect.",
+   "Policy del viewer."
+  ],
+  "matrix": {
+   "cols": [
+    "Tratto viewer",
+    "Senza errori"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: origine",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'origin protocol policy riguarda il traffico CloudFront → origine.",
+   "2": "{2} Una Lambda@Edge è codice inutile per un'impostazione integrata.",
+   "3": "{3} La field-level encryption cifra campi specifici, non impone HTTPS."
+  },
+  "deep": {
+   "1": "Tratto sbagliato. **Il punto da ricordare:** viewer → viewer protocol policy.",
+   "2": "Codice. **Il punto da ricordare:** impostazione nativa.",
+   "3": "Altro scopo. **Il punto da ricordare:** campi ≠ protocollo."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Viewer in HTTP da portare su HTTPS senza errori** → viewer protocol policy Redirect HTTP to HTTPS."
+ ],
+ "tree": "HTTPS in CloudFront?\n├── Viewer → viewer protocol policy\n└── Origine → origin protocol policy",
+ "traps": [
+  "**Origin policy** è l'altro tratto.",
+  "**HTTPS only** dà errore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html",
+   "HTTPS tra viewer e CloudFront"
+  ]
+ ],
+ "sum": "Viewer → redirect HTTPS\nOrigin policy = altro tratto\nHTTPS only = errore"
+}

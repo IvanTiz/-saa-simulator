@@ -1,0 +1,149 @@
+{
+ "id": "q-0535",
+ "h": "9f48fdf9",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Latency routing con health check",
+ "topics": "Evitare una regione non sana",
+ "tr": {
+  "q": "Un'azienda esegue l'applicazione in tre regioni AWS e usa record alias latency di Amazon Route 53 per mandare ogni utente alla regione con latenza più bassa. Durante un recente guasto dell'applicazione in una regione, gli utenti vicini a quella regione hanno continuato a ricevere il suo indirizzo e hanno visto errori, anche se le altre due regioni erano sane. Cosa deve fare un solutions architect per instradare in automatico gli utenti lontano da una regione non sana?",
+  "o": [
+   "Associare health check ai record delle risorse di ogni regione e valutarne la salute, così che Route 53 scelga una risorsa sana in un'altra regione.",
+   "Sostituire i record latency con record simple che contengono gli indirizzi delle tre regioni, così i client riprovano con l'indirizzo successivo.",
+   "Abbassare il TTL dei record latency a 1 secondo, così i client interrogano di nuovo Route 53 e ricevono l'indirizzo di un'altra regione dopo il guasto.",
+   "Aggiungere un record geolocation per ogni regione con un record di default, così gli utenti vicini a una regione guasta vanno alla regione di default."
+  ]
+ },
+ "ok": {
+  "why": "{0}: con i record latency e gli health check, Route 53 verifica che ci siano risorse sane in una regione prima di mandarci traffico; altrimenti sceglie una risorsa sana in un'altra regione.",
+  "req": [
+   [
+    "Latency routing",
+    "Resta"
+   ],
+   [
+    "Evitare la regione guasta",
+    "Health check"
+   ],
+   [
+    "Automatico",
+    "Valutazione della salute"
+   ]
+  ],
+  "schema": "latency us-east-1 (health ✗) → esclusa\nlatency eu-west-1 (health ✓)\nlatency ap-south-1 (health ✓)\nutente → la più veloce tra le sane",
+  "example": "Al guasto successivo, gli utenti vicini alla regione colpita ricevono la regione sana più vicina.",
+  "note": "Per alias verso ALB basta Evaluate target health."
+ },
+ "an": {
+  "kw": [
+   [
+    "kept receiving its address and saw errors",
+    "continuavano a ricevere l'indirizzo",
+    "Manca la salute"
+   ],
+   [
+    "although the other two Regions were healthy",
+    "le altre regioni erano sane",
+    "Failover"
+   ],
+   [
+    "route users away from an unhealthy Region automatically",
+    "lontano da una regione non sana",
+    "Health check"
+   ]
+  ],
+  "attr": [
+   "**Latency alias records**: manca la valutazione della salute."
+  ],
+  "verbs": "\"Route users away\": health check.",
+  "impl": [
+   [
+    "Latency senza health check",
+    "Risponde anche se guasta"
+   ],
+   [
+    "Latency con health check",
+    "Solo regioni sane"
+   ]
+  ],
+  "steps": [
+   "Latency.",
+   "Regione guasta.",
+   "Health check.",
+   "Esclusa."
+  ],
+  "matrix": {
+   "cols": [
+    "Evita la regione guasta",
+    "Mantiene la latenza"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: niente health check",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I record simple non usano health check.",
+   "2": "{2} Un TTL basso fa richiedere di nuovo, ma senza health check Route 53 risponde ancora con la regione guasta.",
+   "3": "{3} Il geolocation routing ignora la latenza."
+  },
+  "deep": {
+   "1": "Niente salute. **Il punto da ricordare:** latency + health check.",
+   "2": "Stessa risposta. **Il punto da ricordare:** serve la salute.",
+   "3": "Criterio diverso. **Il punto da ricordare:** latency resta."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "Geolocation + default",
+     "Senza default: nessuna risposta"
+    ],
+    [
+     "Latency + health check",
+     "Evita le regioni non sane"
+    ],
+    [
+     "Weighted",
+     "Peso / somma dei pesi; peso 0 = riserva"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Latency routing che deve evitare regioni guaste** → health check sui record (o evaluate target health)."
+ ],
+ "tree": "Routing attivo-attivo?\n└── Qualsiasi policy + health check → solo regioni sane",
+ "traps": [
+  "**TTL basso** non basta.",
+  "**Simple** non ha health check."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-complex-configs.html",
+   "Failover in configurazioni complesse"
+  ]
+ ],
+ "sum": "Latency + health check\nSolo regioni sane\nTTL basso non basta"
+}

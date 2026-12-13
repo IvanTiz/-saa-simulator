@@ -1,0 +1,158 @@
+{
+ "id": "q-0610",
+ "h": "6dc2f4f0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront per i download + Transfer Acceleration per gli upload",
+ "topics": "Due direzioni, due servizi",
+ "tr": {
+  "q": "Una società di video sharing tiene tutti i file in un bucket Amazon S3 in us-east-1. Gli utenti in Asia ed Europa lamentano download lenti delle miniature popolari. I creator degli stessi continenti caricano file video da 2 a 5 GB direttamente nel bucket, e gli upload sono lenti e a volte falliscono. Quale combinazione di azioni migliora le prestazioni per questi utenti? (Scegline due.)",
+  "o": [
+   "Mettere AWS Global Accelerator davanti al bucket S3 per i download",
+   "Servire le miniature tramite una distribuzione Amazon CloudFront",
+   "Attivare S3 Transfer Acceleration e usare il suo endpoint per gli upload",
+   "Creare record Route 53 latency-based che puntano allo stesso bucket",
+   "Spostare il bucket nella classe S3 Express One Zone in us-east-1"
+  ]
+ },
+ "ok": {
+  "why": "{1} mette in cache le miniature popolari negli edge vicini agli spettatori. {2} instrada gli upload dall'edge più vicino sulla rete AWS, utile per file grandi da lontano.",
+  "req": [
+   [
+    "Download popolari lenti",
+    "CloudFront"
+   ],
+   [
+    "Upload grandi da lontano",
+    "Transfer Acceleration"
+   ],
+   [
+    "Stesso bucket",
+    "Nessuna replica"
+   ]
+  ],
+  "schema": "Spettatori ──▶ CloudFront (cache) ──▶ S3\nCreator ──▶ edge ──Transfer Acceleration──▶ S3",
+  "example": "Le miniature arrivano dall'edge, e i creator caricano sull'endpoint accelerato con multipart.",
+  "note": "Global Accelerator non accetta bucket S3 come endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "slow downloads of popular thumbnails",
+    "download lenti di miniature popolari",
+    "CloudFront"
+   ],
+   [
+    "upload video files of 2 to 5 GB directly to the bucket",
+    "upload da 2 a 5 GB",
+    "Transfer Acceleration"
+   ],
+   [
+    "Users in Asia and Europe",
+    "utenti in Asia ed Europa",
+    "Distanza"
+   ]
+  ],
+  "attr": [
+   "**Two problems**: download e upload."
+  ],
+  "verbs": "\"Which combination\": un servizio per direzione.",
+  "impl": [
+   [
+    "CloudFront",
+    "Download con cache"
+   ],
+   [
+    "Transfer Acceleration",
+    "Upload da lontano"
+   ]
+  ],
+  "steps": [
+   "Download → CloudFront.",
+   "Upload → Acceleration.",
+   "Stesso bucket.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Aiuta i download",
+    "Aiuta gli upload"
+   ],
+   "rows": {
+    "0": [
+     "No: S3 non è un endpoint",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Global Accelerator non supporta bucket S3 come endpoint.",
+   "3": "{3} Record latency che puntano tutti allo stesso bucket non cambiano nulla.",
+   "4": "{4} Express One Zone è per bassa latenza dentro una AZ, non per utenti lontani."
+  },
+  "deep": {
+   "0": "Non supportato. **Il punto da ricordare:** S3 globale → CloudFront / Acceleration.",
+   "3": "Inutile. **Il punto da ricordare:** stesso bucket = stessa distanza.",
+   "4": "Dentro una AZ. **Il punto da ricordare:** distanza = edge."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Failover"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S), cache",
+     "Origin group solo per GET/HEAD/OPTIONS"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP, IP anycast",
+     "In secondi, senza DNS"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Dipende dalla cache DNS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Download lenti** → CloudFront; **upload grandi da lontano** → Transfer Acceleration."
+ ],
+ "tree": "S3 lento da lontano?\n├── Download → CloudFront\n└── Upload → Transfer Acceleration",
+ "traps": [
+  "**Global Accelerator** non accetta S3.",
+  "**Express One Zone** è per una AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+   "Amazon CloudFront"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+   "Transfer Acceleration"
+  ]
+ ],
+ "sum": "Download → CloudFront\nUpload → Transfer Acceleration\nGA non accetta S3"
+}

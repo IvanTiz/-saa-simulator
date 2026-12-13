@@ -1,0 +1,149 @@
+{
+ "id": "q-0447",
+ "h": "4523ab96",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Calculated health check",
+ "topics": "Una decisione di failover su più server",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web su cinque web server indipendenti, ognuno con il suo health check di Route 53. L'azienda vuole un'unica decisione di failover DNS: il sito primario va considerato non sano solo quando almeno tre dei cinque server falliscono gli health check, e allora il traffico deve passare a un sito di riserva. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Multivalue answer routing con i cinque health check",
+   "Un calculated health check che controlla i cinque health check",
+   "Record latency-based tra il sito primario e quello di riserva",
+   "Un allarme CloudWatch sull'HealthCheckStatus di un server"
+  ]
+ },
+ "ok": {
+  "why": "{1} controlla altri health check ed è sano o non sano secondo quanti di essi sono sani: si imposta come non sano quando meno di tre su cinque sono sani, e il record di failover lo usa.",
+  "req": [
+   [
+    "Una decisione unica",
+    "Health check aggregato"
+   ],
+   [
+    "Almeno 3 su 5",
+    "Soglia"
+   ],
+   [
+    "Sito di riserva",
+    "Failover"
+   ]
+  ],
+  "schema": "calculated health check (soglia: 3 sani)\n  ├─ hc server 1..5\nrecord failover primario ← calculated\n< 3 sani → sito di riserva",
+  "example": "Due server cadono: il sito resta primario. Al terzo guasto il calculated health check diventa non sano e il traffico passa alla riserva.",
+  "note": "Multivalue restituisce record sani, ma non prende una decisione per il sito."
+ },
+ "an": {
+  "kw": [
+   [
+    "single DNS failover decision",
+    "unica decisione di failover",
+    "Aggregato"
+   ],
+   [
+    "at least three of the five servers fail",
+    "almeno tre su cinque",
+    "Soglia"
+   ],
+   [
+    "each with its own Route 53 health check",
+    "health check per server",
+    "Figli"
+   ]
+  ],
+  "attr": [
+   "**Single decision**: un health check che ne riassume altri."
+  ],
+  "verbs": "\"Should be considered unhealthy only when\": soglia.",
+  "impl": [
+   [
+    "Health check singolo",
+    "Un endpoint"
+   ],
+   [
+    "Calculated",
+    "Combina altri health check"
+   ]
+  ],
+  "steps": [
+   "Cinque health check.",
+   "Soglia.",
+   "Calculated.",
+   "Failover."
+  ],
+  "matrix": {
+   "cols": [
+    "Decisione unica con soglia",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Per record"
+    ],
+    "1": [
+     "Sì",
+     "Aggrega"
+    ],
+    "2": [
+     "No",
+     "Sceglie il più vicino"
+    ],
+    "3": [
+     "No",
+     "Un solo server"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Multivalue restituisce i record sani, ma non prende una decisione per tutto il sito.",
+   "2": "{2} Il latency routing sceglie il sito più veloce, non il più sano.",
+   "3": "{3} L'allarme di un server non rappresenta il sito."
+  },
+  "deep": {
+   "0": "Per record. **Il punto da ricordare:** soglia su più check → calculated.",
+   "2": "Altro criterio. **Il punto da ricordare:** failover.",
+   "3": "Parziale. **Il punto da ricordare:** aggregare."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Route 53",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Private hosted zone",
+     "Nomi privati nelle VPC associate"
+    ],
+    [
+     "Evaluate target health",
+     "L'alias eredita la salute dell'ALB"
+    ],
+    [
+     "Calculated health check",
+     "Decisione su più health check"
+    ],
+    [
+     "IP-based routing",
+     "Risposta per CIDR di origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Failover quando N server su M falliscono** → calculated health check."
+ ],
+ "tree": "Health check Route 53?\n├── Endpoint → health check semplice\n├── Più check con soglia → calculated\n└── Metrica → basato su allarme CloudWatch",
+ "traps": [
+  "**Multivalue** non decide per il sito.",
+  "**Un allarme** = un server."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html",
+   "Tipi di health check"
+  ]
+ ],
+ "sum": "Soglia su più check → calculated\nUsato dal record di failover\nMultivalue = per record"
+}
