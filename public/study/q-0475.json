@@ -1,0 +1,145 @@
+{
+ "id": "q-0475",
+ "h": "93b80377",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "MFA nel Cognito user pool",
+ "topics": "Secondo fattore per gli utenti di un'app",
+ "tr": {
+  "q": "Un'azienda gestisce un'app mobile per consumatori che fa accedere gli utenti con un Amazon Cognito user pool, con nome utente e password. Dopo che diversi account sono stati rubati con password trafugate, l'azienda vuole aggiungere un secondo fattore di accesso, come un codice da un'app di autenticazione o un SMS, senza costruire un proprio servizio di autenticazione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare l'autenticazione a più fattori (MFA) nel user pool",
+   "Richiedere l'MFA IAM per ogni utente del user pool",
+   "Spostare gli utenti dell'app in IAM Identity Center con l'MFA attiva",
+   "Aggiungere regole rate-based di AWS WAF alla pagina di login"
+  ]
+ },
+ "ok": {
+  "why": "I Cognito user pool supportano l'MFA con SMS, email o codici TOTP da app di autenticazione, facoltativa o obbligatoria. Con {0} basta una configurazione del user pool.",
+  "req": [
+   [
+    "Secondo fattore",
+    "MFA del user pool"
+   ],
+   [
+    "Codice da app o SMS",
+    "TOTP o SMS"
+   ],
+   [
+    "Nessun servizio proprio",
+    "Funzione nativa di Cognito"
+   ]
+  ],
+  "schema": "App ──user + password──▶ user pool\n            ◀── richiesta MFA ──\nApp ──codice TOTP / SMS──▶ user pool\n            ◀── token JWT ──",
+  "example": "Il team imposta l'MFA come obbligatoria con TOTP e SMS. Al login successivo gli utenti configurano l'app di autenticazione, e una password rubata da sola non basta più.",
+  "note": "Le funzioni di sicurezza avanzate di Cognito possono chiedere l'MFA solo quando il login sembra rischioso."
+ },
+ "an": {
+  "kw": [
+   [
+    "consumer mobile app",
+    "app per consumatori",
+    "Utenti dell'app"
+   ],
+   [
+    "accounts were taken over with stolen passwords",
+    "account rubati con password trafugate",
+    "Serve un secondo fattore"
+   ],
+   [
+    "without building its own authentication service",
+    "senza servizio proprio",
+    "Funzione di Cognito"
+   ]
+  ],
+  "attr": [
+   "**Second sign-in factor**: è la definizione di MFA."
+  ],
+  "verbs": "\"Add a second sign-in factor\": attiva l'MFA dove avviene il login, cioè nel user pool.",
+  "impl": [
+   [
+    "MFA del user pool",
+    "SMS, email o TOTP per gli utenti dell'app"
+   ],
+   [
+    "MFA IAM",
+    "Per utenti IAM e root, non per utenti dell'app"
+   ]
+  ],
+  "steps": [
+   "Il login è nel user pool.",
+   "Serve un secondo fattore.",
+   "Il user pool supporta l'MFA.",
+   "Si attiva lì."
+  ],
+  "matrix": {
+   "cols": [
+    "Aggiunge un secondo fattore",
+    "Per utenti dell'app"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: vale per IAM",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No: forza lavoro"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'MFA di IAM vale per utenti IAM e root, non per gli utenti di un user pool.",
+   "2": "{2} Identity Center è per l'accesso dei dipendenti, non per i consumatori di un'app.",
+   "3": "{3} Le regole rate-based rallentano i tentativi, ma non aggiungono un secondo fattore."
+  },
+  "deep": {
+   "1": "Mescola due mondi. **Il punto da ricordare:** utenti dell'app ≠ utenti IAM.",
+   "2": "Identity Center non è un servizio per i clienti. **Il punto da ricordare:** consumatori → Cognito.",
+   "3": "Una password rubata funziona al primo tentativo. **Il punto da ricordare:** furto di password → MFA."
+  },
+  "cmp": {
+   "cols": [
+    "Utenti",
+    "Dove si attiva l'MFA"
+   ],
+   "rows": [
+    [
+     "Utenti di un'app",
+     "Cognito user pool"
+    ],
+    [
+     "Dipendenti",
+     "IAM Identity Center o IdP aziendale"
+    ],
+    [
+     "Utenti IAM e root",
+     "IAM"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Secondo fattore per gli utenti di un'app Cognito** → MFA nel user pool."
+ ],
+ "tree": "Dove fanno login gli utenti?\n├── Cognito user pool → MFA del user pool\n├── Identity Center → MFA di Identity Center\n└── IAM → MFA IAM",
+ "traps": [
+  "**MFA IAM** non vale per gli utenti dell'app.",
+  "**Rate-based** non è un secondo fattore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html",
+   "MFA nei Cognito user pool"
+  ]
+ ],
+ "sum": "App Cognito → MFA del user pool\nTOTP, SMS, email\nIAM MFA = utenti IAM"
+}

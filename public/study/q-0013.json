@@ -1,0 +1,168 @@
+{
+ "id": "q-0013",
+ "h": "901a84d4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM Identity Center collegato ad Active Directory con permission set",
+ "topics": "Single sign-on della forza lavoro su molti account",
+ "tr": {
+  "q": "I dipendenti di un'azienda accedono con le credenziali aziendali di Microsoft Active Directory. L'azienda ha ora 25 account AWS in AWS Organizations, e i dipendenti hanno bisogno di single sign-on sugli account in cui lavorano. I permessi vanno gestiti centralmente e assegnati per gruppo AD, senza creare utenti IAM in ogni account. Cosa va implementato con il MINOR onere operativo?",
+  "o": [
+   "Utenti IAM in ogni account che replicano gli utenti AD",
+   "User pool di Amazon Cognito federati con AD",
+   "IAM Identity Center collegato ad AD, con permission set",
+   "Credenziali root condivise tramite un password vault"
+  ]
+ },
+ "ok": {
+  "why": "{2} usa Active Directory come fonte di identità, e assegna ai gruppi AD dei permission set sugli account dell'organizzazione. I dipendenti entrano dal portale con le credenziali aziendali, senza utenti IAM.",
+  "req": [
+   [
+    "Credenziali AD",
+    "AD come identity source"
+   ],
+   [
+    "25 account",
+    "Integrazione con Organizations"
+   ],
+   [
+    "Permessi per gruppo AD",
+    "Assegnazione di permission set ai gruppi"
+   ],
+   [
+    "Nessun utente IAM",
+    "Ruoli creati da Identity Center negli account"
+   ]
+  ],
+  "schema": "Dipendente ──login AD──▶ portale Identity Center\n                            │ gruppo AD → permission set\n               ┌────────────┼────────────┐\n               ▼            ▼            ▼\n          account dev  account prod  account log",
+  "example": "Il team collega Identity Center ad AD tramite AWS Directory Service, crea il permission set ReadOnly e lo assegna al gruppo AD Auditors su tutti gli account. Un nuovo auditor ottiene l'accesso appena entra nel gruppo.",
+  "note": "Ogni permission set diventa un ruolo nell'account assegnato."
+ },
+ "an": {
+  "kw": [
+   [
+    "corporate Microsoft Active Directory credentials",
+    "credenziali aziendali di AD",
+    "Identity source esterna"
+   ],
+   [
+    "single sign-on to the accounts",
+    "single sign-on sugli account",
+    "Identity Center"
+   ],
+   [
+    "assigned by AD group",
+    "assegnati per gruppo AD",
+    "Permission set"
+   ],
+   [
+    "without creating IAM users in each account",
+    "senza utenti IAM",
+    "Federazione"
+   ]
+  ],
+  "attr": [
+   "**Employees**: è accesso della forza lavoro, non di clienti di un'app."
+  ],
+  "verbs": "\"Managed centrally\": un solo punto per utenti, gruppi e permessi.",
+  "impl": [
+   [
+    "Identity Center",
+    "Accesso della forza lavoro a più account e app"
+   ],
+   [
+    "Cognito",
+    "Accesso degli utenti finali alle applicazioni"
+   ]
+  ],
+  "steps": [
+   "Dipendenti con AD.",
+   "Molti account in Organizations.",
+   "Niente utenti IAM.",
+   "Identity Center + permission set."
+  ],
+  "matrix": {
+   "cols": [
+    "SSO con AD",
+    "Niente utenti IAM",
+    "Basso onere"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "No"
+    ],
+    "1": [
+     "Per app, non per account",
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì",
+     "No: rischio enorme"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Replicare gli utenti in 25 account è molto lavoro e crea credenziali da gestire.",
+   "1": "{1} Cognito serve agli utenti finali delle applicazioni, non all'accesso dei dipendenti agli account.",
+   "3": "{3} Condividere il root viola ogni best practice."
+  },
+  "deep": {
+   "0": "È il modo vecchio e costoso. **Il punto da ricordare:** forza lavoro + più account → Identity Center.",
+   "1": "Cognito federa anche AD, per questo confonde. **Il punto da ricordare:** Cognito = clienti delle app.",
+   "3": "Nessuna tracciabilità e nessun controllo. **Il punto da ricordare:** root mai condiviso."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Chi accede",
+    "A cosa"
+   ],
+   "rows": [
+    [
+     "IAM Identity Center",
+     "Dipendenti",
+     "Account AWS e app aziendali"
+    ],
+    [
+     "Cognito user pools",
+     "Clienti",
+     "La tua applicazione"
+    ],
+    [
+     "Cognito identity pools",
+     "Clienti",
+     "Credenziali AWS temporanee"
+    ],
+    [
+     "Utenti IAM",
+     "Casi particolari",
+     "Un solo account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dipendenti con IdP aziendale su più account** → IAM Identity Center con permission set."
+ ],
+ "tree": "Chi deve accedere?\n├── Dipendenti → Identity Center\n└── Utenti dell'app → Cognito",
+ "traps": [
+  "**Cognito** non è per la forza lavoro.",
+  "**Utenti IAM per account** non scalano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html",
+   "IAM Identity Center"
+  ]
+ ],
+ "sum": "Dipendenti + più account → Identity Center\nGruppi → permission set\nClienti → Cognito"
+}

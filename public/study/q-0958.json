@@ -1,0 +1,158 @@
+{
+ "id": "q-0958",
+ "h": "0e44777b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS CLI con IAM Identity Center (aws configure sso)",
+ "topics": "Credenziali temporanee per la riga di comando al posto delle access key",
+ "tr": {
+  "q": "Gli sviluppatori di un'azienda usano la AWS CLI dai portatili con access key di utenti IAM che non scadono mai. Due chiavi sono state trovate di recente in un repository di codice pubblico. L'azienda usa già AWS IAM Identity Center per il login in console con il suo identity provider aziendale. Quale approccio dà agli sviluppatori l'accesso da riga di comando nel modo PIÙ sicuro?",
+  "o": [
+   "Configurare la AWS CLI perché acceda tramite IAM Identity Center con credenziali a breve termine",
+   "Ruotare le access key degli utenti IAM ogni 30 giorni con una funzione Lambda pianificata",
+   "Salvare le access key degli utenti IAM in AWS Secrets Manager e leggerle prima di ogni comando",
+   "Creare un utente IAM condiviso per team e richiedere l'MFA quando si creano le access key"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} gli sviluppatori fanno login con l'IdP aziendale e la CLI riceve credenziali temporanee che scadono. Non ci sono più chiavi a lungo termine da perdere in un repository.",
+  "req": [
+   [
+    "Accesso da CLI",
+    "aws configure sso"
+   ],
+   [
+    "Niente chiavi che non scadono",
+    "Credenziali temporanee"
+   ],
+   [
+    "IdP aziendale già in uso",
+    "Identity Center"
+   ]
+  ],
+  "schema": "aws sso login\n   │ browser → IdP aziendale (MFA)\n   ▼\nIdentity Center → credenziali temporanee\n   │ (scadono)\n   ▼\naws s3 ls --profile dev",
+  "example": "Ogni sviluppatore esegue aws configure sso una volta, poi aws sso login ogni mattina. Le access key degli utenti IAM vengono disattivate e cancellate.",
+  "note": "Le chiavi trovate nel repository vanno disattivate subito."
+ },
+ "an": {
+  "kw": [
+   [
+    "IAM user access keys that never expire",
+    "access key che non scadono mai",
+    "Il problema"
+   ],
+   [
+    "found in a public code repository",
+    "trovate in un repository pubblico",
+    "Rischio reale"
+   ],
+   [
+    "already uses AWS IAM Identity Center",
+    "usa già Identity Center",
+    "aws configure sso"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicuro",
+    "Credenziali temporanee"
+   ]
+  ],
+  "attr": [
+   "**Never expire**: la soluzione deve dare credenziali che scadono."
+  ],
+  "verbs": "\"Gives ... command-line access\": la CLI deve continuare a funzionare.",
+  "impl": [
+   [
+    "aws configure sso",
+    "Profilo della CLI collegato a Identity Center"
+   ],
+   [
+    "aws sso login",
+    "Login nel browser e credenziali temporanee"
+   ]
+  ],
+  "steps": [
+   "Le chiavi non scadono e trapelano.",
+   "Identity Center c'è già.",
+   "La CLI lo supporta.",
+   "Credenziali temporanee."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente chiavi a lungo termine",
+    "Tracciabilità individuale"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Ruotare le chiavi lascia comunque chiavi a lungo termine sui portatili.",
+   "2": "{2} Le chiavi in Secrets Manager finiscono comunque sui portatili.",
+   "3": "{3} Utenti condivisi tolgono la responsabilità individuale e usano ancora chiavi."
+  },
+  "deep": {
+   "1": "Riduce la finestra, non il rischio. **Il punto da ricordare:** CLI → SSO.",
+   "2": "Le chiavi escono dal vault per essere usate. **Il punto da ricordare:** temporanee > custodite.",
+   "3": "Due problemi in uno. **Il punto da ricordare:** un'identità per persona."
+  },
+  "cmp": {
+   "cols": [
+    "Accesso da CLI",
+    "Credenziali",
+    "Rischio di fuga"
+   ],
+   "rows": [
+    [
+     "Access key IAM",
+     "A lungo termine",
+     "Alto"
+    ],
+    [
+     "aws configure sso",
+     "Temporanee",
+     "Basso"
+    ],
+    [
+     "AssumeRole con MFA",
+     "Temporanee",
+     "Basso, ma con chiavi di partenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**CLI dei dipendenti senza access key** → AWS CLI con IAM Identity Center."
+ ],
+ "tree": "Accesso CLI?\n├── Dipendenti con Identity Center → aws configure sso\n└── Workload → ruoli",
+ "traps": [
+  "**Ruotare** non elimina le chiavi.",
+  "**Utenti condivisi** tolgono tracciabilità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html",
+   "CLI con IAM Identity Center"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html",
+   "Best practice IAM"
+  ]
+ ],
+ "sum": "CLI → aws configure sso\nCredenziali che scadono\nNiente access key"
+}

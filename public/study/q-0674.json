@@ -1,0 +1,153 @@
+{
+ "id": "q-0674",
+ "h": "16d2c157",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SCP che nega i tipi di istanza non approvati",
+ "topics": "Un Deny esplicito in una SCP vale anche per gli amministratori",
+ "tr": {
+  "q": "Per controllare i costi, un'azienda collega alla OU di sviluppo questa SCP: {\"Effect\": \"Deny\", \"Action\": \"ec2:RunInstances\", \"Resource\": \"arn:aws:ec2:*:*:instance/*\", \"Condition\": {\"StringNotEquals\": {\"ec2:InstanceType\": [\"t3.micro\", \"t3.small\"]}}}. La policy FullAWSAccess è ancora collegata. Cosa succede quando uno sviluppatore con permessi di amministratore lancia un'istanza m5.large in un account di sviluppo?",
+  "o": [
+   "Il lancio è negato perché il tipo di istanza non è nell'elenco permesso",
+   "Il lancio riesce perché la policy di amministratore dello sviluppatore lo permette",
+   "Il lancio riesce perché le SCP non si applicano agli ARN delle risorse EC2",
+   "Il lancio è negato solo se lo sviluppatore ha anche un permissions boundary"
+  ]
+ },
+ "ok": {
+  "why": "La SCP nega RunInstances per le istanze di tipo diverso da t3.micro e t3.small. Un Deny esplicito in una SCP vale per tutti i principal degli account membri, amministratori compresi, quindi vale {0}.",
+  "req": [
+   [
+    "m5.large",
+    "Non è nell'elenco"
+   ],
+   [
+    "Deny esplicito nella SCP",
+    "Vince su qualunque Allow"
+   ],
+   [
+    "Amministratore",
+    "Comunque limitato dalla SCP"
+   ]
+  ],
+  "schema": "SCP (OU dev): Deny RunInstances\n  se InstanceType ∉ {t3.micro, t3.small}\nAdmin lancia m5.large  → NEGATO\nAdmin lancia t3.small  → permesso",
+  "example": "Lo sviluppatore prova a lanciare una m5.large e riceve un errore che cita una service control policy. Con una t3.small il lancio riesce.",
+  "note": "FullAWSAccess serve perché le altre azioni restino permesse; il Deny toglie solo i tipi non approvati."
+ },
+ "an": {
+  "kw": [
+   [
+    "\"Effect\": \"Deny\"",
+    "Effect Deny",
+    "Deny esplicito"
+   ],
+   [
+    "StringNotEquals",
+    "StringNotEquals",
+    "Tutti i tipi tranne quelli elencati"
+   ],
+   [
+    "developer with administrator permissions",
+    "sviluppatore con permessi di amministratore",
+    "La SCP vale lo stesso"
+   ]
+  ],
+  "attr": [
+   "**StringNotEquals**: il Deny scatta per ogni tipo non elencato."
+  ],
+  "verbs": "\"What happens\": applica la logica di valutazione.",
+  "impl": [
+   [
+    "ec2:InstanceType",
+    "Condition key sul tipo di istanza"
+   ],
+   [
+    "FullAWSAccess",
+    "SCP predefinita che permette tutto"
+   ]
+  ],
+  "steps": [
+   "m5.large non è nell'elenco.",
+   "La condizione StringNotEquals è vera.",
+   "Il Deny si applica.",
+   "Un Deny nella SCP vale anche per gli admin."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Deny esplicito"
+    ],
+    "1": [
+     "No",
+     "La SCP prevale"
+    ],
+    "2": [
+     "No",
+     "Le SCP limitano qualsiasi azione e risorsa"
+    ],
+    "3": [
+     "No",
+     "Il boundary non serve"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I permessi di amministratore non superano un Deny in una SCP.",
+   "2": "{2} Le SCP possono limitare qualsiasi azione e risorsa, comprese quelle di EC2.",
+   "3": "{3} La SCP basta da sola: non serve un permissions boundary."
+  },
+  "deep": {
+   "1": "\"Admin\" non vuol dire senza limiti. **Il punto da ricordare:** SCP vale per tutti i membri.",
+   "2": "Inventato. **Il punto da ricordare:** le SCP coprono tutti i servizi.",
+   "3": "Confonde due meccanismi. **Il punto da ricordare:** un Deny basta, ovunque sia."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di istanza",
+    "Condizione StringNotEquals",
+    "Risultato"
+   ],
+   "rows": [
+    [
+     "t3.micro",
+     "Falsa",
+     "Permesso"
+    ],
+    [
+     "t3.small",
+     "Falsa",
+     "Permesso"
+    ],
+    [
+     "m5.large",
+     "Vera",
+     "Negato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Deny esplicito in una SCP** → vale per tutti negli account membri, amministratori compresi."
+ ],
+ "tree": "La richiesta corrisponde a un Deny della SCP?\n├── Sì → negata\n└── No → valuta gli Allow",
+ "traps": [
+  "**AdministratorAccess** non supera una SCP.",
+  "**StringNotEquals** nega tutto ciò che non è elencato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "Service control policies"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+   "Logica di valutazione"
+  ]
+ ],
+ "sum": "Deny nella SCP vale per tutti\nStringNotEquals = tranne l'elenco\nAdmin compresi"
+}

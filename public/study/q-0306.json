@@ -1,0 +1,149 @@
+{
+ "id": "q-0306",
+ "h": "70894adb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Condizione aws:MultiFactorAuthPresent per azioni critiche",
+ "topics": "Richiedere l'MFA solo per alcune azioni nelle policy IAM",
+ "tr": {
+  "q": "Gli amministratori di un'azienda gestiscono centinaia di istanze EC2 di produzione con la AWS CLI e la console. Dopo un incidente, il team di sicurezza chiede che gli amministratori possano terminare le istanze di produzione solo se hanno fatto l'accesso con l'autenticazione a più fattori; senza MFA possono comunque vedere le risorse. Come si impone questa regola nelle policy IAM?",
+  "o": [
+   "Una condizione su aws:MultiFactorAuthPresent",
+   "Una condizione su aws:SecureTransport",
+   "Un permissions boundary che elenca i dispositivi MFA",
+   "Una SCP che nega l'utente root"
+  ]
+ },
+ "ok": {
+  "why": "{0} è vera quando la richiesta usa credenziali ottenute con l'MFA. La policy permette ec2:TerminateInstances solo con quella condizione, mentre le azioni di lettura restano permesse senza MFA.",
+  "req": [
+   [
+    "Terminare solo con MFA",
+    "Condizione sull'azione TerminateInstances"
+   ],
+   [
+    "Vedere senza MFA",
+    "Azioni Describe senza condizione"
+   ],
+   [
+    "Console e CLI",
+    "Per la CLI servono credenziali di sessione ottenute con l'MFA"
+   ]
+  ],
+  "schema": "Allow ec2:Describe*                → sempre\nAllow ec2:TerminateInstances\n   Condition: MultiFactorAuthPresent = true\nSenza MFA → Terminate negato",
+  "example": "La policy degli amministratori ha due istruzioni: Describe senza condizioni e TerminateInstances con Bool aws:MultiFactorAuthPresent true. Dalla CLI l'admin chiama prima sts get-session-token con il codice MFA.",
+  "note": "Per negare in modo esplicito senza MFA si usa BoolIfExists con false in un'istruzione Deny."
+ },
+ "an": {
+  "kw": [
+   [
+    "only if they signed in with multi-factor authentication",
+    "solo se hanno usato l'MFA",
+    "MultiFactorAuthPresent"
+   ],
+   [
+    "without MFA, they can still view resources",
+    "senza MFA possono vedere",
+    "Condizione solo sulle azioni critiche"
+   ],
+   [
+    "enforced in IAM policies",
+    "imposta nelle policy IAM",
+    "Condition key"
+   ]
+  ],
+  "attr": [
+   "**Only ... terminate**: la condizione riguarda un'azione, non tutto l'accesso."
+  ],
+  "verbs": "\"Enforced in IAM policies\": serve una condition key.",
+  "impl": [
+   [
+    "aws:MultiFactorAuthPresent",
+    "Vero se le credenziali sono state ottenute con MFA"
+   ],
+   [
+    "aws:MultiFactorAuthAge",
+    "Secondi dall'autenticazione MFA"
+   ]
+  ],
+  "steps": [
+   "La regola dipende dall'MFA.",
+   "Esiste una condition key per l'MFA.",
+   "Si applica solo a TerminateInstances.",
+   "SecureTransport riguarda TLS."
+  ],
+  "matrix": {
+   "cols": [
+    "Controlla l'MFA",
+    "Per azione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: TLS",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} aws:SecureTransport controlla se la richiesta usa TLS, non l'MFA.",
+   "2": "{2} Un permissions boundary non elenca dispositivi MFA: limita i permessi massimi.",
+   "3": "{3} Negare il root non riguarda gli amministratori IAM né l'MFA."
+  },
+  "deep": {
+   "1": "\"Secure\" inganna. **Il punto da ricordare:** MFA → aws:MultiFactorAuthPresent.",
+   "2": "Mescola concetti. **Il punto da ricordare:** boundary = tetto ai permessi.",
+   "3": "Fuori tema. **Il punto da ricordare:** leggi chi è il soggetto: amministratori IAM."
+  },
+  "cmp": {
+   "cols": [
+    "Condition key",
+    "Cosa controlla"
+   ],
+   "rows": [
+    [
+     "aws:MultiFactorAuthPresent",
+     "Uso dell'MFA"
+    ],
+    [
+     "aws:SecureTransport",
+     "Richiesta su HTTPS"
+    ],
+    [
+     "aws:SourceIp",
+     "IP d'origine"
+    ],
+    [
+     "aws:RequestedRegion",
+     "Regione della richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Azione permessa solo con MFA** → condizione aws:MultiFactorAuthPresent."
+ ],
+ "tree": "Condizione sulla richiesta?\n├── MFA → MultiFactorAuthPresent\n├── TLS → SecureTransport\n└── Regione → RequestedRegion",
+ "traps": [
+  "**SecureTransport** è TLS, non MFA.",
+  "**CLI**: servono credenziali di sessione ottenute con MFA."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+   "Condition key globali"
+  ]
+ ],
+ "sum": "MFA per un'azione → MultiFactorAuthPresent\nTLS → SecureTransport\nCLI → get-session-token"
+}

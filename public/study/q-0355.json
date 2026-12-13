@@ -1,0 +1,153 @@
+{
+ "id": "q-0355",
+ "h": "77fed73a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AD Connector verso l'Active Directory on premises",
+ "topics": "Usare l'AD aziendale senza copiare dati nel cloud",
+ "tr": {
+  "q": "Un'azienda vuole che i dipendenti accedano alle applicazioni AWS con i loro account Microsoft Active Directory on premises. Il team di sicurezza non vuole che dati della directory vengano copiati o messi in cache nel cloud, e l'azienda non vuole gestire la sincronizzazione della directory. Quale opzione di AWS Directory Service va usata?",
+  "o": [
+   "AWS Managed Microsoft AD con un trust unidirezionale",
+   "AD Connector che punta all'AD on premises",
+   "Simple AD nella VPC dell'azienda",
+   "User pool di Amazon Cognito sincronizzati con AD"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un gateway che inoltra le richieste di directory all'AD on premises, senza conservare informazioni nel cloud. Gli utenti esistenti accedono con le loro credenziali, e non c'è sincronizzazione da gestire.",
+  "req": [
+   [
+    "Account AD on premises",
+    "Le richieste vanno all'AD esistente"
+   ],
+   [
+    "Nessun dato copiato o in cache",
+    "AD Connector non conserva dati"
+   ],
+   [
+    "Nessuna sincronizzazione",
+    "Proxy, non copia"
+   ]
+  ],
+  "schema": "App AWS ──▶ AD Connector (VPC)\n                │ VPN / Direct Connect\n                ▼\n        AD on premises (unica fonte)\n   nessun dato salvato in AWS",
+  "example": "Il team crea un AD Connector in due subnet della VPC collegata al data center via VPN. WorkSpaces e IAM Identity Center usano il connector, e i login vengono verificati dai domain controller aziendali.",
+  "note": "AD Connector richiede una connessione di rete stabile verso i domain controller on premises."
+ },
+ "an": {
+  "kw": [
+   [
+    "existing on-premises Microsoft Active Directory accounts",
+    "account AD on premises esistenti",
+    "Directory esistente"
+   ],
+   [
+    "does not want any directory data to be copied or cached",
+    "nessun dato copiato o in cache",
+    "AD Connector"
+   ],
+   [
+    "does not want to manage directory synchronization",
+    "nessuna sincronizzazione",
+    "Proxy"
+   ]
+  ],
+  "attr": [
+   "**Copied or cached**: esclude ogni directory ospitata in AWS."
+  ],
+  "verbs": "\"Sign in ... with their existing\": usare l'AD che c'è, non crearne un altro.",
+  "impl": [
+   [
+    "AD Connector",
+    "Proxy verso l'AD on premises"
+   ],
+   [
+    "AWS Managed Microsoft AD",
+    "Un vero AD gestito in AWS"
+   ],
+   [
+    "Simple AD",
+    "Directory compatibile con Samba, autonoma"
+   ]
+  ],
+  "steps": [
+   "Gli utenti stanno nell'AD on premises.",
+   "Nessun dato nel cloud.",
+   "Serve un proxy.",
+   "AD Connector."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa l'AD esistente",
+    "Nessun dato nel cloud"
+   ],
+   "rows": {
+    "0": [
+     "Con trust",
+     "No: directory in AWS"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Managed Microsoft AD è una directory separata ospitata in AWS.",
+   "2": "{2} Simple AD è una directory autonoma, non collegata all'AD aziendale.",
+   "3": "{3} Cognito è per i clienti delle app, e la sincronizzazione è proprio ciò che si vuole evitare."
+  },
+  "deep": {
+   "0": "Il trust serve quando ti serve un AD anche in AWS. **Il punto da ricordare:** nessun dato in cloud → AD Connector.",
+   "2": "Simple AD è per piccoli ambienti senza AD aziendale. **Il punto da ricordare:** Simple AD = autonomo.",
+   "3": "Fuori bersaglio. **Il punto da ricordare:** dipendenti + AD → Directory Service."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Dove stanno i dati",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "AD Connector",
+     "Solo on premises",
+     "Usare l'AD esistente"
+    ],
+    [
+     "AWS Managed Microsoft AD",
+     "In AWS",
+     "AD completo in cloud, trust con on premises"
+    ],
+    [
+     "Simple AD",
+     "In AWS",
+     "Directory semplice, senza AD aziendale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Usare l'AD on premises senza dati nel cloud** → AD Connector."
+ ],
+ "tree": "Serve un AD per AWS?\n├── Usare quello on premises, nessun dato in cloud → AD Connector\n├── AD completo in AWS → Managed Microsoft AD\n└── Directory semplice → Simple AD",
+ "traps": [
+  "**Managed Microsoft AD** è una directory in AWS.",
+  "**Simple AD** non usa l'AD aziendale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html",
+   "AD Connector"
+  ]
+ ],
+ "sum": "Proxy verso AD → AD Connector\nAD in AWS → Managed AD\nAutonomo → Simple AD"
+}

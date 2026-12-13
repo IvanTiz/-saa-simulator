@@ -1,0 +1,149 @@
+{
+ "id": "q-0088",
+ "h": "63fa0663",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Un Deny esplicito prevale su ogni Allow",
+ "topics": "Logica di valutazione delle policy IAM",
+ "tr": {
+  "q": "Un utente IAM del reparto finanza ha una identity-based policy che permette s3:* su tutte le risorse. La bucket policy del bucket 'finance-data' contiene un Deny esplicito su s3:GetObject per lo stesso utente. Non si applicano altre policy. Cosa succede quando l'utente prova a scaricare un oggetto da 'finance-data'?",
+  "o": [
+   "La richiesta è permessa perché la identity-based policy permette s3:*",
+   "La richiesta è negata perché un Deny esplicito prevale sempre su qualsiasi Allow",
+   "La richiesta è permessa perché le identity-based policy si valutano prima delle resource-based",
+   "Il risultato dipende da quale policy è stata creata per ultima"
+  ]
+ },
+ "ok": {
+  "why": "Nella logica di valutazione di IAM un Deny esplicito in qualunque policy applicabile vince sempre, come dice {1}. Non importa quanti Allow ci siano né dove stiano.",
+  "req": [
+   [
+    "Allow s3:* nella identity policy",
+    "Non basta"
+   ],
+   [
+    "Deny esplicito nella bucket policy",
+    "Vince"
+   ],
+   [
+    "Ordine o data delle policy",
+    "Irrilevante"
+   ]
+  ],
+  "schema": "1. Deny esplicito? ── sì ──▶ NEGATO\n        │ no\n2. Allow esplicito? ── sì ─▶ PERMESSO\n        │ no\n3. Deny implicito ─────────▶ NEGATO",
+  "example": "L'utente prova a scaricare report.csv: la sua policy dice s3:*, ma la bucket policy contiene un Deny su GetObject per il suo ARN. Riceve AccessDenied.",
+  "note": "Il Deny esplicito vale da qualunque policy: identity, resource, SCP, permissions boundary, session policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows s3:* on all resources",
+    "permette s3:* su tutto",
+    "Allow ampio"
+   ],
+   [
+    "explicit Deny",
+    "Deny esplicito",
+    "Vince sempre"
+   ],
+   [
+    "No other policies apply",
+    "nessun'altra policy",
+    "Basta la regola base"
+   ]
+  ],
+  "attr": [
+   "**Explicit**: un Deny scritto, non la semplice assenza di Allow."
+  ],
+  "verbs": "\"What happens\": applica la regola di valutazione.",
+  "impl": [
+   [
+    "Deny implicito",
+    "Tutto è negato se nessuno lo permette"
+   ],
+   [
+    "Deny esplicito",
+    "Negato anche se qualcuno lo permette"
+   ]
+  ],
+  "steps": [
+   "C'è un Deny esplicito?",
+   "Sì, nella bucket policy.",
+   "Il Deny esplicito vince sempre.",
+   "Richiesta negata."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Il Deny prevale"
+    ],
+    "1": [
+     "Sì",
+     "Regola del Deny esplicito"
+    ],
+    "2": [
+     "No",
+     "Nessun ordine tra tipi di policy"
+    ],
+    "3": [
+     "No",
+     "La data non conta"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un Allow, anche ampio, non supera mai un Deny esplicito.",
+   "2": "{2} Non esiste un ordine che faccia vincere un tipo di policy: il Deny esplicito vince ovunque si trovi.",
+   "3": "{3} La data di creazione delle policy non conta nella valutazione."
+  },
+  "deep": {
+   "0": "s3:* sembra potente. **Il punto da ricordare:** Allow non batte Deny.",
+   "2": "Inventa una precedenza. **Il punto da ricordare:** tutte le policy si valutano insieme.",
+   "3": "Distrattore assurdo. **Il punto da ricordare:** l'ordine non esiste."
+  },
+  "cmp": {
+   "cols": [
+    "Situazione",
+    "Risultato"
+   ],
+   "rows": [
+    [
+     "Nessun Allow",
+     "Negato (implicito)"
+    ],
+    [
+     "Allow e nessun Deny",
+     "Permesso"
+    ],
+    [
+     "Allow e Deny esplicito",
+     "Negato"
+    ],
+    [
+     "Solo Deny",
+     "Negato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Allow e Deny insieme** → vince sempre il Deny esplicito."
+ ],
+ "tree": "Valutazione IAM\n├── Deny esplicito → negato\n├── Allow → permesso (se nulla lo limita)\n└── Niente → negato",
+ "traps": [
+  "**s3:*** non supera un Deny.",
+  "**L'ordine delle policy** non esiste."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+   "Logica di valutazione delle policy"
+  ]
+ ],
+ "sum": "Deny esplicito vince sempre\nPoi Allow\nAltrimenti negato"
+}

@@ -1,0 +1,159 @@
+{
+ "id": "q-0319",
+ "h": "e3b5744c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Cognito user pool per i clienti di un'app",
+ "topics": "Directory utenti gestita con registrazione, login e MFA",
+ "tr": {
+  "q": "Un retailer che vende dal proprio sito lancia una nuova app mobile per clienti di diversi paesi. L'app ha bisogno di una propria directory utenti con registrazione, accesso, recupero della password e MFA facoltativa. L'azienda non vuole gestire né aggiornare server di autenticazione. Cosa va usato?",
+  "o": [
+   "Utenti IAM creati per ogni cliente",
+   "Un user pool di Amazon Cognito",
+   "AWS IAM Identity Center",
+   "AWS Directory Service for Microsoft AD"
+  ]
+ },
+ "ok": {
+  "why": "{1} è una directory utenti gestita per app web e mobile: offre registrazione, login, MFA e recupero dell'account senza server da mantenere. Restituisce token JWT che l'app usa con il suo backend.",
+  "req": [
+   [
+    "Directory dei clienti",
+    "User pool"
+   ],
+   [
+    "Registrazione, login, recupero, MFA",
+    "Funzioni incluse"
+   ],
+   [
+    "Nessun server",
+    "Servizio gestito"
+   ]
+  ],
+  "schema": "App ──login──▶ Cognito user pool\n                  │ MFA, recupero password\n    ◀── token JWT ┘\n    │\n    ▼\nAPI backend (verifica il token)",
+  "example": "Il team crea un user pool con email come nome utente, MFA facoltativa con app TOTP e la UI di login gestita. L'app riceve i token e li manda all'API Gateway, che li valida con un authorizer Cognito.",
+  "note": "Se l'app deve chiamare servizi AWS direttamente, si aggiunge un identity pool."
+ },
+ "an": {
+  "kw": [
+   [
+    "mobile app for customers",
+    "app mobile per clienti",
+    "Utenti finali"
+   ],
+   [
+    "its own user directory",
+    "una propria directory utenti",
+    "User pool"
+   ],
+   [
+    "sign-up, sign-in, password recovery",
+    "registrazione, accesso, recupero",
+    "Funzioni del user pool"
+   ],
+   [
+    "does not want to run or patch any authentication servers",
+    "nessun server di autenticazione",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Customers**: clienti, non dipendenti."
+  ],
+  "verbs": "\"Needs its own user directory\": una directory nuova, non una federazione con quella aziendale.",
+  "impl": [
+   [
+    "User pool",
+    "Directory e autenticazione"
+   ],
+   [
+    "Identity pool",
+    "Credenziali AWS temporanee"
+   ]
+  ],
+  "steps": [
+   "Utenti: clienti di un'app.",
+   "Servono registrazione e login.",
+   "Niente server.",
+   "Cognito user pool."
+  ],
+  "matrix": {
+   "cols": [
+    "Per clienti di un'app",
+    "Registrazione e recupero"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: forza lavoro",
+     "No"
+    ],
+    "3": [
+     "No: directory aziendale",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Gli utenti IAM servono ad accedere ad AWS, non a un'app, e hanno limiti di numero.",
+   "2": "{2} Identity Center gestisce l'accesso dei dipendenti agli account e alle app aziendali.",
+   "3": "{3} Microsoft AD gestito è una directory aziendale per Windows e applicazioni interne."
+  },
+  "deep": {
+   "0": "Confonde utenti di AWS e utenti dell'app. **Il punto da ricordare:** clienti → Cognito.",
+   "2": "Identity Center è per la forza lavoro. **Il punto da ricordare:** dipendenti ≠ clienti.",
+   "3": "Server Windows e GPO non servono a un'app mobile. **Il punto da ricordare:** AD = aziendale."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Utenti",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "Cognito user pool",
+     "Clienti",
+     "Login nell'app"
+    ],
+    [
+     "Cognito identity pool",
+     "Clienti",
+     "Credenziali AWS"
+    ],
+    [
+     "IAM Identity Center",
+     "Dipendenti",
+     "Accesso ad account e app"
+    ],
+    [
+     "Directory Service",
+     "Dipendenti",
+     "Active Directory"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Registrazione e login dei clienti di un'app** → Cognito user pool."
+ ],
+ "tree": "Chi si autentica?\n├── Clienti dell'app → Cognito user pool\n└── Dipendenti → Identity Center / AD",
+ "traps": [
+  "**Identity Center** non è per i clienti.",
+  "**Utenti IAM** non sono una directory di clienti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html",
+   "Cognito user pools"
+  ]
+ ],
+ "sum": "Clienti → user pool\nCredenziali AWS → identity pool\nDipendenti → Identity Center"
+}

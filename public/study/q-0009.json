@@ -1,0 +1,154 @@
+{
+ "id": "q-0009",
+ "h": "e958c01a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Ruolo IAM tramite instance profile al posto delle access key",
+ "topics": "Credenziali temporanee per le applicazioni su EC2",
+ "tr": {
+  "q": "Un'azienda migra un'applicazione di inventario su Amazon EC2. L'applicazione scrive elementi in una tabella Amazon DynamoDB. Durante una revisione di sicurezza il team scopre che gli sviluppatori hanno salvato le access key di un utente IAM nel file di configurazione dell'applicazione. Il team di sicurezza chiede che sulle istanze non ci siano credenziali a lungo termine e che i permessi seguano il least privilege. Quale soluzione è la PIÙ sicura?",
+  "o": [
+   "Ruotare le access key dell'utente IAM ogni 30 giorni e tenerle nel file di configurazione",
+   "Salvare le access key dell'utente IAM in AWS Secrets Manager e leggerle all'avvio dell'applicazione",
+   "Collegare alle istanze un ruolo IAM con i permessi DynamoDB necessari tramite un instance profile",
+   "Usare le access key dell'utente root dell'account, cifrate e salvate con l'applicazione"
+  ]
+ },
+ "ok": {
+  "why": "{2} dà all'applicazione credenziali temporanee tramite l'instance metadata service, ruotate in automatico. Non ci sono chiavi da salvare, e il ruolo ha solo i permessi DynamoDB che servono.",
+  "req": [
+   [
+    "Nessuna credenziale a lungo termine",
+    "Credenziali temporanee del ruolo"
+   ],
+   [
+    "Least privilege",
+    "Policy del ruolo limitata alla tabella"
+   ],
+   [
+    "Applicazione su EC2",
+    "Instance profile"
+   ]
+  ],
+  "schema": "EC2 (instance profile: ruolo inventory)\n   │ SDK → IMDS → credenziali temporanee\n   ▼\nDynamoDB: PutItem sulla tabella Inventory",
+  "example": "Il team crea il ruolo inventory-app con PutItem e GetItem solo sulla tabella Inventory, lo collega alle istanze e cancella le access key dal file. L'SDK trova da solo le credenziali.",
+  "note": "Conviene richiedere IMDSv2 sulle istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "access keys in the application's configuration file",
+    "access key nel file di configurazione",
+    "Il problema"
+   ],
+   [
+    "no long-term credentials be stored on the instances",
+    "nessuna credenziale a lungo termine sulle istanze",
+    "Ruolo IAM"
+   ],
+   [
+    "least privilege",
+    "least privilege",
+    "Policy minima"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicura",
+    "Credenziali temporanee"
+   ]
+  ],
+  "attr": [
+   "**Long-term**: le access key di un utente IAM lo sono sempre, anche se ruotate."
+  ],
+  "verbs": "\"No long-term credentials be stored\": nessuna chiave, nemmeno in un servizio di segreti.",
+  "impl": [
+   [
+    "Instance profile",
+    "Contenitore che collega un ruolo a un'istanza"
+   ],
+   [
+    "IMDS",
+    "Fornisce le credenziali temporanee all'SDK"
+   ]
+  ],
+  "steps": [
+   "L'app gira su EC2.",
+   "Niente chiavi a lungo termine.",
+   "Il ruolo dà credenziali temporanee.",
+   "Risposta: ruolo tramite instance profile."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente credenziali a lungo termine",
+    "Least privilege"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Forse"
+    ],
+    "1": [
+     "No",
+     "Forse"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: root"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le chiavi ruotate restano credenziali a lungo termine salvate sull'istanza.",
+   "1": "{1} Le chiavi in Secrets Manager restano chiavi a lungo termine di un utente IAM.",
+   "3": "{3} Il root non va mai usato dalle applicazioni."
+  },
+  "deep": {
+   "0": "La rotazione riduce il rischio ma non lo toglie. **Il punto da ricordare:** su EC2 → ruolo.",
+   "1": "Sembra sicuro perché usa un servizio di segreti. **Il punto da ricordare:** se esiste un ruolo, non servono chiavi.",
+   "3": "Il caso peggiore. **Il punto da ricordare:** root = mai per le applicazioni."
+  },
+  "cmp": {
+   "cols": [
+    "Dove gira il codice",
+    "Come ottiene le credenziali"
+   ],
+   "rows": [
+    [
+     "EC2",
+     "Instance profile"
+    ],
+    [
+     "Lambda",
+     "Execution role"
+    ],
+    [
+     "ECS",
+     "Task role"
+    ],
+    [
+     "EKS",
+     "Pod Identity / IRSA"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Codice su AWS che chiama servizi AWS** → ruolo IAM, mai access key."
+ ],
+ "tree": "Il codice gira su AWS?\n├── Sì → ruolo (instance profile, task role...)\n└── No (on premises) → IAM Roles Anywhere",
+ "traps": [
+  "**Chiavi in Secrets Manager** restano chiavi a lungo termine.",
+  "**Rotazione** non rende temporanea una chiave."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
+   "Ruoli IAM per EC2"
+  ]
+ ],
+ "sum": "EC2 → instance profile\nCredenziali temporanee\nMai chiavi nei file"
+}

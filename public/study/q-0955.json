@@ -1,0 +1,153 @@
+{
+ "id": "q-0955",
+ "h": "25ac7dcf",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "ABAC sicuro: aws:RequestTag al lancio e Deny sulle modifiche dei tag",
+ "topics": "Impedire che gli utenti scelgano o cambino i tag che danno accesso",
+ "tr": {
+  "q": "Un'azienda usa ABAC: gli sviluppatori possono avviare e fermare istanze EC2 solo se il tag project dell'istanza coincide con il loro. Un audit ha scoperto che uno sviluppatore ha lanciato un'istanza senza tag project e poi le ha aggiunto il tag di un altro progetto. Quale modifica alle policy chiude il problema nel modo PIÙ sicuro?",
+  "o": [
+   "Richiedere aws:RequestTag/project al lancio e negare le modifiche ai tag con aws:TagKeys",
+   "Eseguire ogni notte una regola AWS Config che segnala le istanze senza tag project",
+   "Permettere ec2:CreateTags su ogni istanza così che i tag si possano correggere dopo un audit",
+   "Sostituire il tag project con un ruolo IAM separato per ogni progetto nell'account"
+  ]
+ },
+ "ok": {
+  "why": "ABAC funziona solo se gli utenti non possono scegliere o cambiare i tag che danno accesso. {0} obbliga al tag giusto alla creazione e nega CreateTags e DeleteTags sulla chiave project.",
+  "req": [
+   [
+    "Istanza lanciata senza tag",
+    "aws:RequestTag/project obbligatorio e uguale al proprio"
+   ],
+   [
+    "Tag cambiato dopo",
+    "Deny su CreateTags/DeleteTags con aws:TagKeys"
+   ],
+   [
+    "Il più sicuro",
+    "Controllo preventivo"
+   ]
+  ],
+  "schema": "RunInstances\n  Condition: aws:RequestTag/project\n             = ${aws:PrincipalTag/project}\nCreateTags / DeleteTags\n  Deny se aws:TagKeys contiene \"project\"",
+  "example": "Il team aggiunge alla policy degli sviluppatori la condizione su aws:RequestTag/project per RunInstances e un Deny su CreateTags e DeleteTags quando aws:TagKeys include project. Un lancio senza tag o con un altro progetto fallisce.",
+  "note": "Bisogna permettere CreateTags durante RunInstances, per esempio con la condizione ec2:CreateAction."
+ },
+ "an": {
+  "kw": [
+   [
+    "launched an instance without a project tag",
+    "istanza lanciata senza tag",
+    "Serve RequestTag"
+   ],
+   [
+    "later added the tag of another project",
+    "poi ha aggiunto il tag di un altro progetto",
+    "Serve negare la modifica"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicuro",
+    "Preventivo"
+   ]
+  ],
+  "attr": [
+   "**Without ... later added**: due buchi, due controlli."
+  ],
+  "verbs": "\"Closes this gap\": impedire, non segnalare.",
+  "impl": [
+   [
+    "aws:RequestTag",
+    "Tag inviati nella richiesta di creazione"
+   ],
+   [
+    "aws:TagKeys",
+    "Chiavi dei tag nella richiesta"
+   ]
+  ],
+  "steps": [
+   "Buco 1: creazione senza tag.",
+   "Buco 2: tag cambiato dopo.",
+   "RequestTag chiude il primo.",
+   "Deny con TagKeys chiude il secondo."
+  ],
+  "matrix": {
+   "cols": [
+    "Impedisce il lancio senza tag",
+    "Impedisce il cambio di tag"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: segnala",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No: lo facilita"
+    ],
+    "3": [
+     "—",
+     "Abbandona ABAC"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una regola Config notturna segnala dopo, non impedisce.",
+   "2": "{2} Permettere CreateTags ovunque allarga il problema.",
+   "3": "{3} Un ruolo per progetto abbandona ABAC e cresce con ogni progetto."
+  },
+  "deep": {
+   "1": "Detective. **Il punto da ricordare:** \"most secure\" → preventivo.",
+   "2": "Peggiora. **Il punto da ricordare:** i tag d'accesso non si toccano.",
+   "3": "Cambia modello invece di correggerlo. **Il punto da ricordare:** proteggi i tag."
+  },
+  "cmp": {
+   "cols": [
+    "Condition key",
+    "Uso in ABAC"
+   ],
+   "rows": [
+    [
+     "aws:PrincipalTag",
+     "Tag di chi chiama"
+    ],
+    [
+     "aws:ResourceTag",
+     "Tag della risorsa esistente"
+    ],
+    [
+     "aws:RequestTag",
+     "Tag inviati alla creazione o al tagging"
+    ],
+    [
+     "aws:TagKeys",
+     "Quali chiavi si stanno modificando"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ABAC sicuro** → tag obbligatori alla creazione (aws:RequestTag) + niente modifiche ai tag d'accesso (aws:TagKeys)."
+ ],
+ "tree": "ABAC ha un buco?\n├── Risorse senza tag → aws:RequestTag\n└── Tag cambiati → Deny con aws:TagKeys",
+ "traps": [
+  "**Config** non impedisce.",
+  "**CreateTags libero** rompe ABAC."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html",
+   "Tutorial ABAC"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+   "Condition key globali"
+  ]
+ ],
+ "sum": "Creazione → aws:RequestTag\nModifica → Deny aws:TagKeys\nI tag d'accesso non si toccano"
+}

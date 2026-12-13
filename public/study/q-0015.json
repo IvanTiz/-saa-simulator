@@ -1,0 +1,159 @@
+{
+ "id": "q-0015",
+ "h": "a7c5f70a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Ruolo cross-account assunto con STS",
+ "topics": "Accesso tra account con credenziali temporanee e tracciabili",
+ "tr": {
+  "q": "Un'applicazione di analisi nell'account AWS B deve leggere oggetti da un bucket Amazon S3 nell'account A, di un'altra business unit. Il team di sicurezza vieta di condividere credenziali a lungo termine tra account e vuole che ogni accesso sia riconducibile all'identità dell'applicazione. Qual è la soluzione PIÙ sicura?",
+  "o": [
+   "Un utente IAM nell'account A le cui access key vanno all'account B",
+   "Un ruolo nell'account A che si fida dell'account B, assunto con STS",
+   "Rendere il bucket pubblico con un prefisso lungo e casuale",
+   "Copiare gli oggetti nell'account B con un job notturno"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} l'applicazione dell'account B chiama sts:AssumeRole e riceve credenziali temporanee. In CloudTrail dell'account A compare la sessione del ruolo con il nome dell'applicazione.",
+  "req": [
+   [
+    "Nessuna credenziale a lungo termine",
+    "Credenziali temporanee di STS"
+   ],
+   [
+    "Accesso riconducibile",
+    "Session name e ARN del chiamante in CloudTrail"
+   ],
+   [
+    "Account diversi",
+    "Trust policy verso l'account B"
+   ]
+  ],
+  "schema": "Account B: app (ruolo proprio)\n   │ sts:AssumeRole\n   ▼\nAccount A: ruolo s3-reader\n   trust policy: account B\n   │ credenziali temporanee\n   ▼\nbucket S3 (account A)",
+  "example": "Nell'account A il team crea il ruolo s3-reader con GetObject sul bucket e una trust policy verso il ruolo dell'applicazione dell'altro account. L'applicazione assume il ruolo con session name analytics-app.",
+  "note": "Anche una bucket policy che permette il ruolo dell'account B è valida; le chiavi a lungo termine no."
+ },
+ "an": {
+  "kw": [
+   [
+    "Account B must read objects",
+    "l'account B deve leggere oggetti",
+    "Accesso tra account"
+   ],
+   [
+    "forbids sharing long-term credentials",
+    "vieta credenziali a lungo termine",
+    "STS"
+   ],
+   [
+    "traceable to the application's identity",
+    "riconducibile all'identità dell'app",
+    "Sessione del ruolo"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicura",
+    "Credenziali temporanee"
+   ]
+  ],
+  "attr": [
+   "**Traceable**: CloudTrail registra chi ha assunto il ruolo."
+  ],
+  "verbs": "\"Forbids sharing\": esclude ogni chiave passata da un account all'altro.",
+  "impl": [
+   [
+    "Trust policy",
+    "Chi può assumere il ruolo"
+   ],
+   [
+    "Permissions policy",
+    "Cosa può fare il ruolo"
+   ]
+  ],
+  "steps": [
+   "Due account diversi.",
+   "Niente chiavi condivise.",
+   "Ruolo nell'account A, assunto con AssumeRole dall'altro account.",
+   "Le altre opzioni sono insicure o non rispondono."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza chiavi a lungo termine",
+    "Tracciabile",
+    "Sicuro"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Parziale",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "No"
+    ],
+    "3": [
+     "Dipende",
+     "No",
+     "Dati duplicati"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le access key di un utente IAM sono credenziali a lungo termine condivise tra account.",
+   "2": "{2} Un bucket pubblico è leggibile da chiunque, prefisso casuale o no.",
+   "3": "{3} Copiare i dati duplica il rischio e non risponde al requisito di tracciabilità."
+  },
+  "deep": {
+   "0": "Era comune prima dei ruoli. **Il punto da ricordare:** tra account → ruolo, non chiavi.",
+   "2": "L'oscurità non è sicurezza. **Il punto da ricordare:** pubblico = di tutti.",
+   "3": "Aggira il problema invece di risolverlo. **Il punto da ricordare:** dai accesso, non copie."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo tra account",
+    "Credenziali",
+    "Dove si configura"
+   ],
+   "rows": [
+    [
+     "Ruolo + AssumeRole",
+     "Temporanee",
+     "Ruolo nell'account A, permesso in B"
+    ],
+    [
+     "Bucket policy verso il ruolo di B",
+     "Temporanee del ruolo di B",
+     "Bucket policy + IAM in B"
+    ],
+    [
+     "Access key condivise",
+     "A lungo termine",
+     "Da evitare"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso tra account senza chiavi** → ruolo con trust policy + sts:AssumeRole."
+ ],
+ "tree": "Accesso a risorse di un altro account?\n├── Risorsa con resource policy → policy che nomina il ruolo\n└── In generale → ruolo cross-account + AssumeRole",
+ "traps": [
+  "**Prefisso casuale** non protegge un bucket pubblico.",
+  "**Chiavi condivise** sono a lungo termine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html",
+   "Ruoli tra account"
+  ]
+ ],
+ "sum": "Tra account → AssumeRole\nCredenziali temporanee\nMai chiavi condivise"
+}

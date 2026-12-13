@@ -1,0 +1,159 @@
+{
+ "id": "q-0688",
+ "h": "411f42e1",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Replica multi-Region di AWS Managed Microsoft AD",
+ "topics": "Autenticazione locale e disponibile in più regioni con lo stesso dominio",
+ "tr": {
+  "q": "Un'azienda esegue workload Windows aggiunti ad AWS Managed Microsoft AD in eu-west-1. Distribuisce gli stessi workload in eu-central-1 e vuole che l'autenticazione della directory resti altamente disponibile e locale in ogni regione, anche se eu-west-1 diventa indisponibile, usando lo stesso dominio. Cosa deve fare un solutions architect?",
+  "o": [
+   "Usare la replica multi-Region di AWS Managed Microsoft AD (Enterprise Edition) verso eu-central-1",
+   "Creare in eu-central-1 un secondo AWS Managed Microsoft AD separato con un nuovo nome di dominio",
+   "Distribuire in eu-central-1 un AD Connector che punta alla directory in eu-west-1",
+   "Fare snapshot giornalieri della directory e ripristinarli in eu-central-1 quando serve"
+  ]
+ },
+ "ok": {
+  "why": "{0} estende la stessa directory a un'altra regione, con domain controller propri. L'autenticazione resta locale in eu-central-1 e continua anche se eu-west-1 cade.",
+  "req": [
+   [
+    "Stesso dominio",
+    "Stessa directory replicata"
+   ],
+   [
+    "Autenticazione locale",
+    "Domain controller in eu-central-1"
+   ],
+   [
+    "Indipendente da eu-west-1",
+    "La replica funziona da sola"
+   ]
+  ],
+  "schema": "eu-west-1                eu-central-1\nManaged AD (DC ×2) ══▶ Managed AD (DC ×2)\n  corp.example.com       corp.example.com\n  workload               workload",
+  "example": "Il team aggiunge eu-central-1 come regione alla directory Enterprise. AWS crea i domain controller nella nuova regione, e le istanze di Francoforte si autenticano in locale.",
+  "note": "La replica multi-Region è disponibile solo nell'Enterprise Edition."
+ },
+ "an": {
+  "kw": [
+   [
+    "highly available and local to each Region",
+    "altamente disponibile e locale in ogni regione",
+    "Replica multi-Region"
+   ],
+   [
+    "even if eu-west-1 becomes unavailable",
+    "anche se eu-west-1 non è disponibile",
+    "Nessuna dipendenza"
+   ],
+   [
+    "using the same domain",
+    "con lo stesso dominio",
+    "Stessa directory"
+   ]
+  ],
+  "attr": [
+   "**Same domain**: una seconda directory sarebbe un altro dominio."
+  ],
+  "verbs": "\"Stay highly available and local\": domain controller in entrambe le regioni.",
+  "impl": [
+   [
+    "Enterprise Edition",
+    "Supporta la replica multi-Region"
+   ],
+   [
+    "Standard Edition",
+    "Una sola regione"
+   ]
+  ],
+  "steps": [
+   "Stesso dominio in due regioni.",
+   "Indipendente da eu-west-1.",
+   "Serve la replica della directory.",
+   "Multi-Region replication."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso dominio",
+    "Funziona senza eu-west-1"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: ripristino manuale"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una directory separata crea un dominio diverso.",
+   "2": "{2} AD Connector dipenderebbe ancora dalla directory in eu-west-1.",
+   "3": "{3} Ripristinare snapshot è un recupero manuale, non alta disponibilità."
+  },
+  "deep": {
+   "1": "Due domini significano trust e gestione doppia. **Il punto da ricordare:** stesso dominio → replica.",
+   "2": "Un proxy verso una regione che può cadere. **Il punto da ricordare:** locale = DC nella regione.",
+   "3": "Backup ≠ HA. **Il punto da ricordare:** HA multi-Region → replica."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Stesso dominio",
+    "Locale",
+    "Automatico"
+   ],
+   "rows": [
+    [
+     "Replica multi-Region",
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "Seconda directory",
+     "No",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "AD Connector remoto",
+     "Sì",
+     "No",
+     "Sì"
+    ],
+    [
+     "Snapshot e ripristino",
+     "Sì",
+     "Dopo il ripristino",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stesso dominio AD gestito in più regioni** → replica multi-Region di Managed Microsoft AD (Enterprise)."
+ ],
+ "tree": "AD gestito in un'altra regione?\n├── Stesso dominio, locale → replica multi-Region\n└── Dominio diverso → seconda directory + trust",
+ "traps": [
+  "**AD Connector** dipende dalla regione d'origine.",
+  "**Snapshot** non sono HA."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html",
+   "AWS Managed Microsoft AD"
+  ]
+ ],
+ "sum": "Stesso dominio, più regioni → replica\nSolo Enterprise Edition\nSnapshot ≠ HA"
+}

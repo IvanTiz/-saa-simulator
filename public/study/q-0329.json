@@ -1,0 +1,149 @@
+{
+ "id": "q-0329",
+ "h": "a5a6f047",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Le SCP non limitano il management account",
+ "topics": "Perché i workload non vanno nel management account",
+ "tr": {
+  "q": "Un'azienda collega alla root dell'organizzazione una service control policy (SCP) che nega s3:DeleteBucket. Più tardi un amministratore nel management account cancella un bucket di quell'account senza errori, mentre la stessa azione fallisce negli account membri. Il team di sicurezza chiede perché la SCP non ha bloccato l'azione. Perché?",
+  "o": [
+   "Le SCP si applicano solo agli utenti IAM, non ai ruoli",
+   "Le SCP non limitano mai il management account",
+   "La SCP va collegata anche a ogni utente IAM",
+   "Le SCP impiegano 24 ore a propagarsi su tutti gli account"
+  ]
+ },
+ "ok": {
+  "why": "Le SCP agiscono solo sugli account membri. Utenti e ruoli del management account non sono mai limitati, come dice {1}. È uno dei motivi per non mettere workload nel management account.",
+  "req": [
+   [
+    "SCP sulla root",
+    "Vale per tutti gli account membri"
+   ],
+   [
+    "Management account",
+    "Escluso dalle SCP"
+   ],
+   [
+    "Account membri bloccati",
+    "Comportamento atteso"
+   ]
+  ],
+  "schema": "Organization root  (SCP: Deny s3:DeleteBucket)\n ├── management account → SCP NON applicata\n └── OU\n     ├── account membro → bloccato\n     └── account membro → bloccato",
+  "example": "Il team sposta i bucket di produzione dal management account a un account membro e lascia nel management account solo fatturazione e amministrazione dell'organizzazione.",
+  "note": "Il management account va protetto con MFA, pochi utenti e nessun workload."
+ },
+ "an": {
+  "kw": [
+   [
+    "to the root of its organization",
+    "collegata alla root dell'organizzazione",
+    "Vale per i membri"
+   ],
+   [
+    "an administrator in the management account",
+    "un amministratore nel management account",
+    "Escluso"
+   ],
+   [
+    "fails in member accounts",
+    "fallisce negli account membri",
+    "La SCP funziona"
+   ]
+  ],
+  "attr": [
+   "**Management account**: l'unico account mai limitato dalle SCP."
+  ],
+  "verbs": "\"Why\": trova l'eccezione alla regola delle SCP.",
+  "impl": [
+   [
+    "Management account",
+    "Crea l'organizzazione e paga; non limitato dalle SCP"
+   ],
+   [
+    "Account membri",
+    "Limitati dalle SCP"
+   ]
+  ],
+  "steps": [
+   "La SCP funziona nei membri.",
+   "Non funziona nel management account.",
+   "È il comportamento documentato.",
+   "Risposta: le SCP non limitano il management account."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega il caso"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le SCP limitano utenti, ruoli e anche il root degli account membri.",
+   "2": "{2} Le SCP si collegano a root, OU e account, non a utenti IAM.",
+   "3": "{3} Non c'è un ritardo di 24 ore; e negli account membri la SCP funziona già."
+  },
+  "deep": {
+   "0": "Le SCP valgono per tutti i principal dei membri. **Il punto da ricordare:** unica eccezione = management account.",
+   "2": "Le SCP non sono IAM policy. **Il punto da ricordare:** SCP → root, OU, account.",
+   "3": "Il testo dice che nei membri funziona. **Il punto da ricordare:** leggi i dettagli del caso."
+  },
+  "cmp": {
+   "cols": [
+    "Principal",
+    "Limitato dalle SCP"
+   ],
+   "rows": [
+    [
+     "Utenti e ruoli degli account membri",
+     "Sì"
+    ],
+    [
+     "Root degli account membri",
+     "Sì"
+    ],
+    [
+     "Utenti e ruoli del management account",
+     "No"
+    ],
+    [
+     "Service-linked role",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SCP che non bloccano nel management account** → comportamento normale: le SCP non lo limitano."
+ ],
+ "tree": "La SCP non blocca?\n├── È il management account → normale\n└── È un membro → controlla dove è collegata",
+ "traps": [
+  "**Ruoli** sono limitati dalle SCP come gli utenti.",
+  "**Nessun ritardo** di 24 ore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "Service control policies"
+  ]
+ ],
+ "sum": "SCP: solo account membri\nManagement account escluso\nNiente workload lì"
+}

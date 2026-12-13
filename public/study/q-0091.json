@@ -1,0 +1,149 @@
+{
+ "id": "q-0091",
+ "h": "40ce7f60",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SCP che permette solo EC2 e S3: permessi effettivi come intersezione",
+ "topics": "Effetto di una SCP su un utente con AdministratorAccess",
+ "tr": {
+  "q": "Un'azienda applica a una OU una service control policy (SCP) che permette solo le azioni ec2:* e s3:*. In un account di quella OU, un utente IAM ha la managed policy AdministratorAccess. L'utente segnala che alcune azioni falliscono anche se è amministratore. Quali azioni può eseguire davvero l'utente?",
+  "o": [
+   "Tutte le azioni, perché AdministratorAccess permette tutto",
+   "Solo le azioni di EC2 e S3",
+   "Nessuna azione, perché le SCP sostituiscono le IAM policy",
+   "Le azioni di EC2 e S3, più ogni azione permessa da una resource-based policy"
+  ]
+ },
+ "ok": {
+  "why": "Le SCP non concedono: fissano il massimo disponibile nell'account. I permessi effettivi sono l'intersezione tra ciò che la SCP permette e ciò che le IAM policy permettono, quindi restano {1}.",
+  "req": [
+   [
+    "SCP: solo ec2:* e s3:*",
+    "Tetto dell'account"
+   ],
+   [
+    "AdministratorAccess",
+    "Tutto, ma dentro il tetto"
+   ],
+   [
+    "Permessi effettivi",
+    "Intersezione"
+   ]
+  ],
+  "schema": "SCP:    ec2:*  s3:*\nIAM:    *  (AdministratorAccess)\n        ─────────────\nEffettivi: ec2:*  s3:*",
+  "example": "L'utente lancia un'istanza EC2 e carica un file in S3 senza problemi, ma creare una tabella DynamoDB restituisce AccessDenied con un riferimento a una service control policy.",
+  "note": "Le SCP non si applicano al management account né ai service-linked role."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows only ec2:* and s3:* actions",
+    "permette solo ec2:* e s3:*",
+    "Tetto"
+   ],
+   [
+    "AdministratorAccess managed policy attached",
+    "AdministratorAccess",
+    "Dentro il tetto"
+   ],
+   [
+    "some actions fail although the user is an administrator",
+    "alcune azioni falliscono",
+    "La SCP limita"
+   ]
+  ],
+  "attr": [
+   "**Allows only**: una SCP di tipo allow list."
+  ],
+  "verbs": "\"Can actually perform\": calcola l'intersezione.",
+  "impl": [
+   [
+    "SCP",
+    "Massimo dei permessi nell'account"
+   ],
+   [
+    "IAM policy",
+    "Permessi concessi all'utente"
+   ]
+  ],
+  "steps": [
+   "La SCP fissa il tetto: EC2 e S3.",
+   "AdministratorAccess concede tutto.",
+   "Intersezione: EC2 e S3.",
+   "Le resource policy non superano la SCP."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "La SCP limita anche gli admin"
+    ],
+    "1": [
+     "Sì",
+     "Intersezione SCP ∩ IAM"
+    ],
+    "2": [
+     "No",
+     "Le SCP non sostituiscono, limitano"
+    ],
+    "3": [
+     "No",
+     "Le resource policy non superano la SCP"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} AdministratorAccess vale solo dentro il limite fissato dalla SCP.",
+   "2": "{2} Le SCP non sostituiscono le IAM policy: le limitano. Le azioni permesse da entrambe funzionano.",
+   "3": "{3} Per i principal dell'account, una resource-based policy non può superare la SCP."
+  },
+  "deep": {
+   "0": "\"Administrator\" non vuol dire senza limiti. **Il punto da ricordare:** SCP vale anche per gli admin.",
+   "2": "Le SCP non concedono, ma neanche annullano. **Il punto da ricordare:** effettivi = intersezione.",
+   "3": "Le resource policy non aggirano i guardrail. **Il punto da ricordare:** la SCP è il tetto per tutti i principal dell'account."
+  },
+  "cmp": {
+   "cols": [
+    "SCP",
+    "IAM",
+    "Effettivi"
+   ],
+   "rows": [
+    [
+     "ec2:*, s3:*",
+     "*",
+     "ec2:*, s3:*"
+    ],
+    [
+     "*",
+     "s3:GetObject",
+     "s3:GetObject"
+    ],
+    [
+     "ec2:*",
+     "s3:*",
+     "Nessuno"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SCP + IAM** → permessi effettivi = intersezione; le SCP non concedono mai."
+ ],
+ "tree": "L'azione è permessa dalla SCP?\n├── No → negata, anche per gli admin\n└── Sì → permessa dalla IAM policy?\n    ├── Sì → permessa\n    └── No → negata",
+ "traps": [
+  "**AdministratorAccess** non supera una SCP.",
+  "**Resource policy** non supera la SCP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "Service control policies"
+  ]
+ ],
+ "sum": "SCP = tetto\nIAM = concessione\nEffettivi = intersezione"
+}

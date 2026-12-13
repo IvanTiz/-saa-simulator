@@ -1,0 +1,153 @@
+{
+ "id": "q-0546",
+ "h": "0d364f1d",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AD Connector come identity source di IAM Identity Center",
+ "topics": "Login con l'AD on premises senza duplicare utenti",
+ "tr": {
+  "q": "Un'azienda vuole che i dipendenti accedano agli account AWS tramite IAM Identity Center con nomi utente e password del suo Active Directory autogestito on premises. Utenti e gruppi devono continuare a essere gestiti solo in quella directory. L'azienda ha un collegamento Direct Connect con AWS e non vuole gestire propri server di federazione. Come deve configurare l'identity source un solutions architect?",
+  "o": [
+   "Creare un AD Connector in AWS Directory Service che punta alla directory on premises e sceglierlo come identity source Active Directory di IAM Identity Center.",
+   "Creare una directory Simple AD in AWS Directory Service, ricreare lì gli account dei dipendenti e sceglierla come identity source di IAM Identity Center.",
+   "Lasciare come identity source la directory predefinita di Identity Center e creare ogni dipendente come utente con lo stesso nome usato in Active Directory.",
+   "Distribuire un user pool di Amazon Cognito federato con la directory on premises e sceglierlo come identity source di IAM Identity Center."
+  ]
+ },
+ "ok": {
+  "why": "Identity Center può usare Active Directory come identity source tramite Directory Service. {0} inoltra le richieste all'AD on premises sul collegamento Direct Connect, quindi utenti e gruppi restano gestiti solo lì.",
+  "req": [
+   [
+    "Password dell'AD on premises",
+    "AD come identity source"
+   ],
+   [
+    "Gestione solo nella directory esistente",
+    "AD Connector, nessuna copia"
+   ],
+   [
+    "Nessun server di federazione",
+    "Servizio gestito"
+   ]
+  ],
+  "schema": "Dipendente ──login──▶ Identity Center\n                         │ identity source: AD\n                         ▼\n                    AD Connector (VPC)\n                         │ Direct Connect\n                         ▼\n                    AD on premises",
+  "example": "Il team crea un AD Connector in due subnet private, lo sceglie come identity source e sincronizza i gruppi AD che servono. Un dipendente disattivato nell'AD perde subito l'accesso.",
+  "note": "Con più foreste o se serve un dominio in AWS si usa Managed Microsoft AD con un trust."
+ },
+ "an": {
+  "kw": [
+   [
+    "self-managed Active Directory on premises",
+    "AD autogestito on premises",
+    "Identity source AD"
+   ],
+   [
+    "managed only in that directory",
+    "gestiti solo in quella directory",
+    "Niente copie"
+   ],
+   [
+    "does not want to run its own federation servers",
+    "niente server di federazione",
+    "AD Connector"
+   ]
+  ],
+  "attr": [
+   "**Only in that directory**: niente seconde copie degli utenti."
+  ],
+  "verbs": "\"Configure the identity source\": scegli cosa collegare a Identity Center.",
+  "impl": [
+   [
+    "Identity source AD",
+    "AD Connector o Managed Microsoft AD"
+   ],
+   [
+    "Identity source IdP esterno",
+    "SAML 2.0 (+ SCIM)"
+   ],
+   [
+    "Directory di Identity Center",
+    "Utenti creati in Identity Center"
+   ]
+  ],
+  "steps": [
+   "Gli utenti stanno nell'AD on premises.",
+   "Niente copie e niente ADFS.",
+   "Identity Center accetta AD tramite Directory Service.",
+   "AD Connector."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa l'AD esistente",
+    "Nessuna copia degli utenti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: non è un identity source valido",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Simple AD contiene una seconda copia degli utenti da mantenere.",
+   "2": "{2} La directory di Identity Center duplicherebbe gli utenti.",
+   "3": "{3} Un user pool Cognito non può essere identity source di Identity Center ed è pensato per utenti delle app."
+  },
+  "deep": {
+   "1": "Ricreare gli utenti va contro il requisito. **Il punto da ricordare:** AD esistente → AD Connector.",
+   "2": "Stesso nome non vuol dire stesso utente. **Il punto da ricordare:** due directory = due password.",
+   "3": "Le identity source sono solo tre. **Il punto da ricordare:** Identity Center = propria directory, AD o IdP SAML."
+  },
+  "cmp": {
+   "cols": [
+    "Identity source",
+    "Dove si gestiscono gli utenti"
+   ],
+   "rows": [
+    [
+     "Directory di Identity Center",
+     "In Identity Center"
+    ],
+    [
+     "AD tramite AD Connector",
+     "AD on premises"
+    ],
+    [
+     "AD tramite Managed AD + trust",
+     "AD on premises e/o in AWS"
+    ],
+    [
+     "IdP esterno SAML",
+     "Nell'IdP"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Identity Center con l'AD on premises come unica fonte** → AD Connector come identity source."
+ ],
+ "tree": "Identity source per AD on premises?\n├── Un dominio, solo login → AD Connector\n└── Più foreste o dominio in AWS → Managed AD + trust",
+ "traps": [
+  "**Cognito** non è un identity source di Identity Center.",
+  "**Simple AD** duplica gli utenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html",
+   "AD come identity source"
+  ]
+ ],
+ "sum": "AD on premises → AD Connector\nIdentity source di Identity Center\nNiente copie"
+}

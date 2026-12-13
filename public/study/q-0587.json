@@ -1,0 +1,154 @@
+{
+ "id": "q-0587",
+ "h": "68b0c8cb",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Ruolo di sola lettura in produzione + permesso sts:AssumeRole",
+ "topics": "Accesso tra account di sviluppo e produzione senza utenti IAM",
+ "tr": {
+  "q": "Un'azienda ha account AWS separati per sviluppo e produzione. Gli sviluppatori accedono all'account di sviluppo con permission set di IAM Identity Center che corrispondono a ruoli IAM. A volte hanno bisogno di accesso in sola lettura ai log di Amazon CloudWatch nell'account di produzione. Il team di sicurezza vieta utenti IAM e access key a lungo termine in produzione. Quale combinazione di passi deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Creare utenti IAM in produzione e condividere le loro access key con gli sviluppatori",
+   "Collegare una resource-based policy a ogni ruolo IAM degli sviluppatori in produzione",
+   "Permettere sts:AssumeRole sull'ARN del ruolo di produzione nella policy del ruolo degli sviluppatori",
+   "Attivare invece la condivisione cross-Region di CloudWatch nell'account di sviluppo",
+   "Creare in produzione un ruolo di sola lettura la cui trust policy si fida dell'account di sviluppo"
+  ]
+ },
+ "ok": {
+  "why": "L'accesso tra account usa un ruolo nell'account di destinazione. {4} crea il ruolo con la trust policy verso l'account di sviluppo. {2} dà agli sviluppatori il permesso di assumerlo. Il risultato sono credenziali temporanee.",
+  "req": [
+   [
+    "Sola lettura dei log",
+    "Ruolo con permessi CloudWatch Logs in lettura"
+   ],
+   [
+    "Niente utenti IAM né chiavi",
+    "Credenziali temporanee di STS"
+   ],
+   [
+    "Dal ruolo degli sviluppatori",
+    "sts:AssumeRole permesso nella loro policy"
+   ]
+  ],
+  "schema": "Account dev: ruolo sviluppatori\n   policy: sts:AssumeRole su prod-logs-ro\n        │ AssumeRole\n        ▼\nAccount prod: ruolo prod-logs-ro\n   trust: account dev\n   permessi: logs:Get*, logs:Describe*",
+  "example": "Il team crea prod-logs-ro in produzione con ReadOnly sui log e una trust policy verso l'account di sviluppo. Nel permission set degli sviluppatori aggiunge sts:AssumeRole su quel ruolo. Dalla console si passa al ruolo con Switch Role.",
+  "note": "In alternativa si può assegnare un permission set di sola lettura anche sull'account di produzione."
+ },
+ "an": {
+  "kw": [
+   [
+    "read-only access to Amazon CloudWatch logs in the production account",
+    "lettura dei log nell'account di produzione",
+    "Ruolo tra account"
+   ],
+   [
+    "forbids IAM users and long-term access keys in production",
+    "vieta utenti IAM e chiavi in produzione",
+    "STS"
+   ],
+   [
+    "Identity Center permission sets that map to IAM roles",
+    "permission set che corrispondono a ruoli",
+    "Identità di partenza"
+   ]
+  ],
+  "attr": [
+   "**Read-only**: il ruolo di produzione deve avere solo lettura."
+  ],
+  "verbs": "\"Which combination\": un lato concede la fiducia, l'altro il permesso di assumere.",
+  "impl": [
+   [
+    "Trust policy",
+    "Nell'account di destinazione: chi può assumere"
+   ],
+   [
+    "Identity policy",
+    "Nell'account di origine: cosa si può assumere"
+   ]
+  ],
+  "steps": [
+   "Serve un ruolo in produzione.",
+   "La sua trust policy si fida di sviluppo.",
+   "Gli sviluppatori devono poter fare AssumeRole.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza chiavi",
+    "Funziona tra account"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "—",
+     "No: non si può"
+    ],
+    "2": [
+     "Sì",
+     "Serve il ruolo"
+    ],
+    "3": [
+     "—",
+     "No"
+    ],
+    "4": [
+     "Sì",
+     "Serve il permesso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Utenti IAM con chiavi condivise violano il divieto di credenziali a lungo termine.",
+   "1": "{1} Alle identità di un account non si possono collegare resource-based policy in un altro account.",
+   "3": "{3} Un'impostazione cross-Region non dà accesso a un altro account."
+  },
+  "deep": {
+   "0": "Il contrario del requisito. **Il punto da ricordare:** tra account → ruoli.",
+   "1": "I ruoli non sono risorse dell'altro account. **Il punto da ricordare:** trust policy sul ruolo di destinazione.",
+   "3": "Region ≠ account. **Il punto da ricordare:** leggi bene cosa attraversa il confine."
+  },
+  "cmp": {
+   "cols": [
+    "Lato",
+    "Cosa configurare"
+   ],
+   "rows": [
+    [
+     "Account di produzione",
+     "Ruolo + trust policy verso sviluppo + permessi di lettura"
+    ],
+    [
+     "Account di sviluppo",
+     "Policy che permette sts:AssumeRole sul ruolo"
+    ],
+    [
+     "Risultato",
+     "Credenziali temporanee"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso tra account** → ruolo con trust policy nell'account di destinazione + sts:AssumeRole nell'account di origine."
+ ],
+ "tree": "Accesso a un altro account?\n├── Destinazione: ruolo + trust policy\n└── Origine: permesso sts:AssumeRole",
+ "traps": [
+  "**Utenti IAM con chiavi** sono vietati.",
+  "**Cross-Region** non è cross-account."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html",
+   "Ruoli tra account"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html",
+   "Creare un ruolo per un utente IAM"
+  ]
+ ],
+ "sum": "Destinazione: ruolo + trust\nOrigine: sts:AssumeRole\nCredenziali temporanee"
+}

@@ -1,0 +1,159 @@
+{
+ "id": "q-0089",
+ "h": "1792d398",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Permissions boundary obbligatorio per i ruoli creati dagli sviluppatori",
+ "topics": "Delegare la creazione di ruoli senza perdere il controllo dei permessi massimi",
+ "tr": {
+  "q": "Un'azienda lascia che gli sviluppatori creino ruoli IAM per le proprie funzioni Lambda, così si muovono in fretta senza aspettare il team di sicurezza. Il team di sicurezza deve però garantire che nessun ruolo creato da uno sviluppatore possa mai avere più permessi di un insieme massimo definito, anche se lo sviluppatore gli collega policy ampie. Cosa va usato?",
+  "o": [
+   "Una inline policy collegata a ogni sviluppatore",
+   "Permissions boundary richiesti nella creazione dei ruoli",
+   "Una resource-based policy su ogni funzione Lambda",
+   "Regole AWS Config che cancellano i ruoli con troppi permessi"
+  ]
+ },
+ "ok": {
+  "why": "Un permissions boundary fissa il massimo dei permessi di un ruolo: quelli effettivi sono l'intersezione tra boundary e policy del ruolo. Con {1}, la policy degli sviluppatori permette CreateRole solo se il ruolo nasce con quel boundary.",
+  "req": [
+   [
+    "Sviluppatori creano ruoli",
+    "iam:CreateRole permesso"
+   ],
+   [
+    "Mai oltre un massimo",
+    "Permissions boundary"
+   ],
+   [
+    "Anche con policy ampie",
+    "Intersezione con il boundary"
+   ]
+  ],
+  "schema": "Policy del ruolo:  s3:*, dynamodb:*, iam:*\nBoundary:          s3:*, dynamodb:*, logs:*\n                   ─────────────────────\nEffettivi:         s3:*, dynamodb:*",
+  "example": "La policy degli sviluppatori permette iam:CreateRole solo con la condizione iam:PermissionsBoundary uguale all'ARN di dev-boundary. Un ruolo con AdministratorAccess può comunque usare solo ciò che il boundary consente.",
+  "note": "Bisogna anche impedire agli sviluppatori di modificare o togliere il boundary."
+ },
+ "an": {
+  "kw": [
+   [
+    "create IAM roles for their own Lambda functions",
+    "creare ruoli per le loro Lambda",
+    "Delega"
+   ],
+   [
+    "more permissions than a defined maximum set",
+    "più permessi di un massimo",
+    "Permissions boundary"
+   ],
+   [
+    "even if the developer attaches broad policies",
+    "anche con policy ampie",
+    "Intersezione"
+   ]
+  ],
+  "attr": [
+   "**Ever**: serve una garanzia preventiva, non un controllo dopo."
+  ],
+  "verbs": "\"Can ever have more permissions\": un tetto ai permessi.",
+  "impl": [
+   [
+    "Permissions boundary",
+    "Massimo dei permessi di un utente o ruolo"
+   ],
+   [
+    "Condizione iam:PermissionsBoundary",
+    "Obbliga a creare ruoli con quel boundary"
+   ]
+  ],
+  "steps": [
+   "Gli sviluppatori creano ruoli da soli.",
+   "Serve un tetto ai permessi.",
+   "Il boundary è quel tetto.",
+   "Config agirebbe solo dopo."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita i ruoli creati",
+    "Preventivo"
+   ],
+   "rows": {
+    "0": [
+     "No: limita lo sviluppatore, non il ruolo",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "Sì, dopo",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una policy sullo sviluppatore non limita i permessi dei ruoli che crea.",
+   "2": "{2} Una resource-based policy sulla funzione dice chi può invocarla, non cosa può fare il suo ruolo.",
+   "3": "{3} Config rileva e corregge dopo: per un po' il ruolo ha avuto troppi permessi."
+  },
+  "deep": {
+   "0": "Il ruolo creato ha le sue policy. **Il punto da ricordare:** tetto sui ruoli creati → boundary.",
+   "2": "Confonde invocazione e permessi del ruolo. **Il punto da ricordare:** resource policy di Lambda = chi invoca.",
+   "3": "Detective, non preventivo. **Il punto da ricordare:** \"mai\" → controllo preventivo."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Concede",
+    "Limita",
+    "A chi"
+   ],
+   "rows": [
+    [
+     "Identity policy",
+     "Sì",
+     "—",
+     "Utente o ruolo"
+    ],
+    [
+     "Permissions boundary",
+     "No",
+     "Sì",
+     "Utente o ruolo"
+    ],
+    [
+     "SCP",
+     "No",
+     "Sì",
+     "Account dell'organizzazione"
+    ],
+    [
+     "Session policy",
+     "No",
+     "Sì",
+     "Una sessione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Delegare la creazione di ruoli con un tetto ai permessi** → permissions boundary obbligatorio."
+ ],
+ "tree": "Limite massimo per...\n├── un utente o ruolo → permissions boundary\n└── un intero account → SCP",
+ "traps": [
+  "**Config** corregge dopo, non garantisce.",
+  "**Boundary** non concede permessi da solo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+   "Permissions boundary"
+  ]
+ ],
+ "sum": "Tetto per ruolo → boundary\nTetto per account → SCP\nEffettivi = intersezione"
+}

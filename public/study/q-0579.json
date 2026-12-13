@@ -1,0 +1,158 @@
+{
+ "id": "q-0579",
+ "h": "f134494b",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Permissions boundary: intersezione con la identity policy",
+ "topics": "Calcolare i permessi effettivi con un boundary",
+ "tr": {
+  "q": "Il ruolo IAM di uno sviluppatore ha una identity-based policy che permette tutte le azioni di Amazon S3 ed Amazon EC2. Il team di sicurezza collega al ruolo un permissions boundary che permette tutte le azioni di Amazon S3 e Amazon CloudWatch. Nessuna SCP, resource-based policy o session policy riguarda il ruolo. Lo sviluppatore prova a leggere una metrica CloudWatch, caricare un oggetto S3 e avviare un'istanza EC2. Quali richieste riescono?",
+  "o": [
+   "Solo il caricamento su S3, perché entrambe le policy lo permettono",
+   "Il caricamento su S3 e la lettura CloudWatch, perché il boundary li permette",
+   "Il caricamento su S3 e l'avvio EC2, perché la identity policy li permette",
+   "Tutte e tre, perché il boundary si aggiunge ai permessi della identity policy"
+  ]
+ },
+ "ok": {
+  "why": "Un permissions boundary fissa il massimo ma non concede nulla da solo: i permessi effettivi sono l'intersezione con la identity policy. Solo S3 è permesso da entrambi, quindi vale {0}.",
+  "req": [
+   [
+    "Identity policy: S3 + EC2",
+    "Cosa è concesso"
+   ],
+   [
+    "Boundary: S3 + CloudWatch",
+    "Il tetto"
+   ],
+   [
+    "Effettivi",
+    "Intersezione: solo S3"
+   ]
+  ],
+  "schema": "Identity:  S3  EC2\nBoundary:  S3       CloudWatch\n           ──\nEffettivi: S3\nCloudWatch → negato (non concesso)\nEC2        → negato (fuori boundary)",
+  "example": "Il caricamento in S3 va a buon fine. GetMetricData restituisce AccessDenied perché nessuna identity policy lo concede, e RunInstances fallisce perché è fuori dal boundary.",
+  "note": "Lo stesso calcolo vale per le SCP: limite, non concessione."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows all Amazon S3 and Amazon EC2 actions",
+    "permette S3 ed EC2",
+    "Concessione"
+   ],
+   [
+    "permissions boundary to the role that allows all Amazon S3 and Amazon CloudWatch actions",
+    "boundary con S3 e CloudWatch",
+    "Tetto"
+   ],
+   [
+    "Which requests succeed",
+    "quali richieste riescono",
+    "Intersezione"
+   ]
+  ],
+  "attr": [
+   "**No SCP ... affects the role**: contano solo le due policy."
+  ],
+  "verbs": "\"Which requests succeed\": calcola l'intersezione.",
+  "impl": [
+   [
+    "Identity policy",
+    "Concede"
+   ],
+   [
+    "Permissions boundary",
+    "Limita"
+   ]
+  ],
+  "steps": [
+   "Elenca i servizi della identity policy: S3, EC2.",
+   "Elenca quelli del boundary: S3, CloudWatch.",
+   "Intersezione: S3.",
+   "Solo il caricamento riesce."
+  ],
+  "matrix": {
+   "cols": [
+    "S3",
+    "CloudWatch",
+    "EC2"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì (sbagliato)",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "Sì (sbagliato)"
+    ],
+    "3": [
+     "Sì",
+     "Sì (sbagliato)",
+     "Sì (sbagliato)"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il boundary permette CloudWatch, ma nessuna identity policy lo concede: negato in modo implicito.",
+   "2": "{2} La identity policy permette EC2, ma EC2 è fuori dal boundary.",
+   "3": "{3} Un boundary non aggiunge mai permessi alla identity policy."
+  },
+  "deep": {
+   "1": "Tratta il boundary come una concessione. **Il punto da ricordare:** boundary non concede.",
+   "2": "Ignora il tetto. **Il punto da ricordare:** fuori dal boundary = negato.",
+   "3": "Unione invece di intersezione. **Il punto da ricordare:** intersezione, sempre."
+  },
+  "cmp": {
+   "cols": [
+    "Azione",
+    "Identity policy",
+    "Boundary",
+    "Risultato"
+   ],
+   "rows": [
+    [
+     "s3:PutObject",
+     "Sì",
+     "Sì",
+     "Permessa"
+    ],
+    [
+     "cloudwatch:GetMetricData",
+     "No",
+     "Sì",
+     "Negata"
+    ],
+    [
+     "ec2:RunInstances",
+     "Sì",
+     "No",
+     "Negata"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Identity policy + permissions boundary** → permessi effettivi = intersezione."
+ ],
+ "tree": "Azione permessa?\n├── Dalla identity policy? No → negata\n└── Sì → dentro il boundary?\n    ├── Sì → permessa\n    └── No → negata",
+ "traps": [
+  "**Boundary** non concede.",
+  "**Unione** al posto di intersezione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+   "Permissions boundary"
+  ]
+ ],
+ "sum": "Effettivi = identity ∩ boundary\nBoundary = tetto\nNon concede nulla"
+}

@@ -1,0 +1,150 @@
+{
+ "id": "q-0636",
+ "h": "51c86316",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM Roles Anywhere per script on premises",
+ "topics": "Credenziali temporanee con certificati X.509 fuori da AWS",
+ "tr": {
+  "q": "Script su server Linux on premises caricano report su Amazon S3 ogni ora. Oggi usano access key di un utente IAM salvate in un file su ogni server. Il team di sicurezza vuole togliere tutte le credenziali a lungo termine da questi server. L'azienda gestisce già una propria certificate authority che emette certificati X.509 per i server. Quale soluzione è la PIÙ sicura?",
+  "o": [
+   "Usare IAM Roles Anywhere con un trust anchor per la CA aziendale per ottenere credenziali temporanee",
+   "Salvare le access key in AWS Secrets Manager e ruotarle in automatico ogni 30 giorni",
+   "Creare un utente IAM separato per ogni server e richiedere l'MFA per le access key di ciascuno",
+   "Installare l'agente CloudWatch sui server e fargli caricare i report su S3 con il suo ruolo"
+  ]
+ },
+ "ok": {
+  "why": "{0} usa i certificati X.509 della CA registrata come trust anchor per ottenere credenziali temporanee di un ruolo IAM. Sui server non resta nessuna chiave a lungo termine.",
+  "req": [
+   [
+    "Server on premises",
+    "Workload fuori AWS"
+   ],
+   [
+    "CA con certificati X.509",
+    "Trust anchor"
+   ],
+   [
+    "Nessuna credenziale a lungo termine",
+    "Credenziali temporanee del ruolo"
+   ]
+  ],
+  "schema": "Script on premises\n   │ certificato X.509 + credential helper\n   ▼\nIAM Roles Anywhere (trust anchor: CA)\n   │ ruolo reports-upload\n   ▼\ncredenziali temporanee → S3",
+  "example": "Il team registra la CA come trust anchor e crea un profilo con il ruolo reports-upload. Gli script usano il credential helper nel profilo della CLI e il file delle chiavi viene cancellato.",
+  "note": "Le credenziali durano poco e si rinnovano con il certificato."
+ },
+ "an": {
+  "kw": [
+   [
+    "on-premises Linux servers",
+    "server Linux on premises",
+    "Fuori AWS"
+   ],
+   [
+    "remove all long-term credentials",
+    "togliere tutte le credenziali a lungo termine",
+    "Credenziali temporanee"
+   ],
+   [
+    "issues X.509 certificates",
+    "emette certificati X.509",
+    "Roles Anywhere"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicura",
+    "Niente chiavi"
+   ]
+  ],
+  "attr": [
+   "**All long-term credentials**: nessuna chiave, nemmeno custodita."
+  ],
+  "verbs": "\"Remove\": eliminare, non proteggere meglio.",
+  "impl": [
+   [
+    "Trust anchor",
+    "CA di cui IAM si fida"
+   ],
+   [
+    "Credential helper",
+    "Scambia il certificato con credenziali temporanee"
+   ]
+  ],
+  "steps": [
+   "Server fuori AWS con certificati.",
+   "Servono credenziali temporanee.",
+   "Roles Anywhere fa lo scambio.",
+   "Le altre opzioni lasciano chiavi o non funzionano."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente chiavi a lungo termine",
+    "Funziona per gli script"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: MFA non usabile"
+    ],
+    "3": [
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le chiavi in Secrets Manager restano chiavi a lungo termine.",
+   "2": "{2} Utenti IAM per server usano chiavi a lungo termine, e l'MFA non si usa in script automatici.",
+   "3": "{3} L'agente CloudWatch invia log e metriche, non carica file qualsiasi su S3."
+  },
+  "deep": {
+   "1": "Ruotare non elimina. **Il punto da ricordare:** on premises + X.509 → Roles Anywhere.",
+   "2": "L'MFA è per le persone. **Il punto da ricordare:** script → credenziali temporanee.",
+   "3": "Strumento sbagliato. **Il punto da ricordare:** CloudWatch agent = log e metriche."
+  },
+  "cmp": {
+   "cols": [
+    "Workload",
+    "Credenziali temporanee da"
+   ],
+   "rows": [
+    [
+     "EC2",
+     "Instance profile"
+    ],
+    [
+     "On premises con X.509",
+     "IAM Roles Anywhere"
+    ],
+    [
+     "Pipeline CI con OIDC",
+     "AssumeRoleWithWebIdentity"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Script on premises con certificati della CA aziendale** → IAM Roles Anywhere."
+ ],
+ "tree": "Workload fuori AWS?\n├── Certificati X.509 → Roles Anywhere\n└── Token OIDC → web identity",
+ "traps": [
+  "**Secrets Manager** custodisce chiavi, non le elimina.",
+  "**MFA** non funziona negli script."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html",
+   "IAM Roles Anywhere"
+  ]
+ ],
+ "sum": "On premises + X.509 → Roles Anywhere\nTrust anchor = CA\nNiente chiavi"
+}

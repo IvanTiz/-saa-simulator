@@ -1,0 +1,163 @@
+{
+ "id": "q-0020",
+ "h": "4a62b4e8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cognito identity pool federato con Google e Apple",
+ "topics": "Credenziali AWS temporanee per gli utenti di un'app mobile",
+ "tr": {
+  "q": "Un'app mobile di condivisione di foto permette agli utenti di accedere con l'account Google o Apple. Dopo l'accesso, l'app deve caricare le foto direttamente in Amazon S3 con credenziali AWS temporanee che permettono l'accesso solo al prefisso di ciascun utente. L'azienda non vuole creare utenti IAM né inserire chiavi nell'app. Cosa va usato?",
+  "o": [
+   "Un utente IAM creato per ogni utente dell'app all'iscrizione",
+   "Identity pool di Cognito federati con gli IdP social",
+   "AWS IAM Identity Center con i provider social",
+   "Access key scritte nel codice dell'app, protette con offuscamento"
+  ]
+ },
+ "ok": {
+  "why": "{1} scambia il token di Google o Apple con credenziali AWS temporanee legate a un ruolo IAM. Nella policy del ruolo la variabile dell'identità Cognito limita ogni utente al proprio prefisso.",
+  "req": [
+   [
+    "Login con Google o Apple",
+    "Provider social dell'identity pool"
+   ],
+   [
+    "Credenziali temporanee",
+    "Ruolo IAM assunto per l'utente"
+   ],
+   [
+    "Solo il proprio prefisso",
+    "Policy con ${cognito-identity.amazonaws.com:sub}"
+   ],
+   [
+    "Niente utenti IAM né chiavi",
+    "Federazione"
+   ]
+  ],
+  "schema": "App ──login──▶ Google / Apple ──token──▶\nCognito identity pool\n   │ credenziali temporanee (ruolo)\n   ▼\nS3: photos/<id-utente>/*",
+  "example": "Il ruolo degli utenti autenticati permette PutObject solo su photos/${cognito-identity.amazonaws.com:sub}/*. Ogni utente carica solo nella sua cartella.",
+  "note": "Spesso si usa anche un user pool per gestire il login, e l'identity pool per le credenziali AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "sign in with their Google or Apple accounts",
+    "accedere con Google o Apple",
+    "IdP social"
+   ],
+   [
+    "temporary AWS credentials",
+    "credenziali AWS temporanee",
+    "Identity pool"
+   ],
+   [
+    "only to each user's own prefix",
+    "solo al prefisso di ciascun utente",
+    "Variabile di policy"
+   ],
+   [
+    "does not want to create IAM users or embed keys",
+    "niente utenti IAM né chiavi",
+    "Federazione"
+   ]
+  ],
+  "attr": [
+   "**Users of an app**: utenti finali, non dipendenti."
+  ],
+  "verbs": "\"Upload photos directly to Amazon S3\": l'app chiama S3 con credenziali AWS.",
+  "impl": [
+   [
+    "User pool",
+    "Directory e login degli utenti dell'app"
+   ],
+   [
+    "Identity pool",
+    "Scambia token con credenziali AWS"
+   ]
+  ],
+  "steps": [
+   "Utenti di un'app con login social.",
+   "Servono credenziali AWS temporanee.",
+   "Identity pool fa lo scambio.",
+   "Identity Center è per i dipendenti."
+  ],
+  "matrix": {
+   "cols": [
+    "Login social",
+    "Credenziali temporanee",
+    "Niente chiavi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: forza lavoro",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "—",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un utente IAM per ogni utente dell'app non scala e crea chiavi a lungo termine.",
+   "2": "{2} Identity Center è per l'accesso dei dipendenti, non degli utenti di un'app mobile.",
+   "3": "{3} Le chiavi nell'app si estraggono comunque, offuscate o no."
+  },
+  "deep": {
+   "0": "Ci sono limiti al numero di utenti IAM e nessuna federazione. **Il punto da ricordare:** utenti di un'app → Cognito.",
+   "2": "Confonde forza lavoro e clienti. **Il punto da ricordare:** Identity Center = dipendenti.",
+   "3": "Offuscare non è proteggere. **Il punto da ricordare:** mai chiavi nell'app."
+  },
+  "cmp": {
+   "cols": [
+    "Componente Cognito",
+    "Cosa dà"
+   ],
+   "rows": [
+    [
+     "User pool",
+     "Login, registrazione, token JWT"
+    ],
+    [
+     "Identity pool",
+     "Credenziali AWS temporanee"
+    ],
+    [
+     "Ruolo autenticato",
+     "Permessi degli utenti loggati"
+    ],
+    [
+     "Ruolo guest",
+     "Permessi degli utenti anonimi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**App mobile che chiama servizi AWS con login social** → Cognito identity pool."
+ ],
+ "tree": "L'app deve...\n├── solo autenticare utenti → user pool\n└── chiamare AWS direttamente → identity pool",
+ "traps": [
+  "**Identity Center** non è per i clienti.",
+  "**Chiavi offuscate** si estraggono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html",
+   "Cognito identity pools"
+  ]
+ ],
+ "sum": "Login social + AWS → identity pool\nPrefisso per utente → variabile sub\nMai chiavi nell'app"
+}

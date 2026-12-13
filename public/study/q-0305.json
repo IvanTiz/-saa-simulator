@@ -1,0 +1,149 @@
+{
+ "id": "q-0305",
+ "h": "3629e369",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "External ID nella trust policy contro il confused deputy",
+ "topics": "Proteggere i ruoli assunti da fornitori che servono molti clienti",
+ "tr": {
+  "q": "Un fornitore di monitoraggio assume un ruolo IAM negli account di molti clienti, compreso il tuo. Il team di sicurezza vuole impedire che altri clienti dello stesso fornitore lo inducano ad accedere al tuo account con il tuo ruolo (il problema del confused deputy). Cosa va aggiunto alla trust policy del ruolo?",
+  "o": [
+   "Una condizione su un sts:ExternalId univoco",
+   "Una condizione su aws:MultiFactorAuthPresent",
+   "Un permissions boundary sul ruolo",
+   "Una resource-based policy su ogni risorsa"
+  ]
+ },
+ "ok": {
+  "why": "{0} richiede un valore concordato con il fornitore, unico per te. Il fornitore lo passa quando assume il ruolo per tuo conto; un altro cliente che fornisse il tuo ARN non conosce il tuo external ID, quindi l'assunzione fallisce.",
+  "req": [
+   [
+    "Fornitore con molti clienti",
+    "Ogni cliente ha un external ID diverso"
+   ],
+   [
+    "Evitare il confused deputy",
+    "Condizione sts:ExternalId nella trust policy"
+   ],
+   [
+    "Accesso automatico del fornitore",
+    "Nessun intervento umano richiesto"
+   ]
+  ],
+  "schema": "Fornitore ──AssumeRole(ARN, ExternalId)──▶ tuo ruolo\n   trust policy: account fornitore\n                 + sts:ExternalId = \"c-7f3a\"\nARN giusto + ID sbagliato → negato",
+  "example": "Il fornitore assegna all'azienda l'external ID c-7f3a91. La trust policy del ruolo lo richiede. Se un altro cliente inserisce l'ARN del ruolo nel proprio profilo, il fornitore usa l'external ID di quel cliente e AWS rifiuta l'assunzione.",
+  "note": "L'external ID non è un segreto, ma deve essere unico per cliente e generato dal fornitore."
+ },
+ "an": {
+  "kw": [
+   [
+    "accounts of many customers",
+    "account di molti clienti",
+    "Fornitore condiviso"
+   ],
+   [
+    "tricking the vendor into accessing your account",
+    "indurre il fornitore ad accedere al tuo account",
+    "Confused deputy"
+   ],
+   [
+    "trust policy",
+    "trust policy",
+    "Condizione sts:ExternalId"
+   ]
+  ],
+  "attr": [
+   "**Confused deputy**: il nome del problema porta all'external ID."
+  ],
+  "verbs": "\"Prevent ... tricking the vendor\": serve un valore che solo il fornitore associa a te.",
+  "impl": [
+   [
+    "Trust policy",
+    "Chi può assumere il ruolo e a quali condizioni"
+   ],
+   [
+    "sts:ExternalId",
+    "Valore richiesto in AssumeRole"
+   ]
+  ],
+  "steps": [
+   "Il fornitore usa lo stesso account per tutti i clienti.",
+   "Serve legare l'assunzione al cliente giusto.",
+   "L'external ID lo fa.",
+   "MFA non funziona con un servizio automatico."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca il confused deputy",
+    "Compatibile con un servizio automatico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: limita, non filtra chi assume",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il servizio automatico del fornitore non può usare l'MFA, e l'MFA non distingue i clienti.",
+   "2": "{2} Un permissions boundary limita cosa fa il ruolo, non chi lo assume.",
+   "3": "{3} Le resource policy sulle risorse non risolvono chi assume il ruolo."
+  },
+  "deep": {
+   "1": "L'MFA è per le persone. **Il punto da ricordare:** fornitore terzo → external ID.",
+   "2": "Utile per limitare i danni, non per prevenire l'abuso. **Il punto da ricordare:** chi assume → trust policy.",
+   "3": "Sposta il problema sulle risorse. **Il punto da ricordare:** confused deputy → sts:ExternalId."
+  },
+  "cmp": {
+   "cols": [
+    "Condizione nella trust policy",
+    "Quando usarla"
+   ],
+   "rows": [
+    [
+     "sts:ExternalId",
+     "Fornitore terzo che serve molti clienti"
+    ],
+    [
+     "aws:MultiFactorAuthPresent",
+     "Persone che assumono il ruolo"
+    ],
+    [
+     "aws:SourceAccount / aws:SourceArn",
+     "Servizi AWS che agiscono per tuo conto"
+    ],
+    [
+     "aws:PrincipalOrgID",
+     "Solo principal della tua organizzazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fornitore terzo che assume un ruolo nel tuo account** → condizione sts:ExternalId."
+ ],
+ "tree": "Chi assume il ruolo?\n├── Fornitore terzo → external ID\n├── Servizio AWS → aws:SourceArn / SourceAccount\n└── Persona → MFA",
+ "traps": [
+  "**MFA** non si usa con servizi automatici.",
+  "**Boundary** non decide chi assume il ruolo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html",
+   "Il problema del confused deputy"
+  ]
+ ],
+ "sum": "Fornitore terzo → sts:ExternalId\nUnico per cliente\nServizi AWS → SourceArn"
+}

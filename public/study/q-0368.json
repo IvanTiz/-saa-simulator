@@ -1,0 +1,153 @@
+{
+ "id": "q-0368",
+ "h": "ee649ad1",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "ABAC: aws:ResourceTag uguale ad aws:PrincipalTag",
+ "topics": "Permessi basati sui tag senza aggiornare le policy",
+ "tr": {
+  "q": "Un'azienda ha 40 team di sviluppo che creano istanze Amazon EC2 e segreti di AWS Secrets Manager per i propri progetti. Ogni ruolo IAM e ogni risorsa ha il tag project. Il team di sicurezza vuole che ogni ruolo gestisca solo le risorse con lo stesso tag di progetto, e non vuole aggiornare le policy ogni volta che nasce un nuovo progetto o una nuova risorsa. Quale approccio soddisfa i requisiti?",
+  "o": [
+   "Una IAM policy separata per progetto che elenca gli ARN di ogni risorsa",
+   "Una SCP separata per ogni progetto, collegata a una OU condivisa",
+   "Una sola policy ABAC che confronta aws:ResourceTag con aws:PrincipalTag",
+   "Un permissions boundary per team che elenca gli ARN del progetto"
+  ]
+ },
+ "ok": {
+  "why": "{2} concede i permessi quando il tag del principal coincide con quello della risorsa, per esempio aws:ResourceTag/project uguale ad aws:PrincipalTag/project. Le risorse nuove con il tag giusto sono coperte senza cambiare la policy.",
+  "req": [
+   [
+    "Solo risorse dello stesso progetto",
+    "Confronto tra tag del ruolo e della risorsa"
+   ],
+   [
+    "Nessun aggiornamento delle policy",
+    "Una sola policy generica"
+   ],
+   [
+    "40 team e progetti nuovi",
+    "Basta assegnare i tag"
+   ]
+  ],
+  "schema": "Ruolo (project=alpha) ──▶ EC2 (project=alpha) ✓\nRuolo (project=alpha) ──▶ EC2 (project=beta)  ✗\nCondition:\n aws:ResourceTag/project = ${aws:PrincipalTag/project}",
+  "example": "Il team scrive una policy che permette StartInstances, StopInstances e GetSecretValue se i tag project coincidono. Un nuovo progetto gamma funziona appena ruoli e risorse ricevono project=gamma.",
+  "note": "Bisogna anche impedire che gli utenti cambino i tag di ruoli e risorse."
+ },
+ "an": {
+  "kw": [
+   [
+    "tagged with a project key",
+    "tag project",
+    "ABAC"
+   ],
+   [
+    "only the resources that carry the same project tag",
+    "solo risorse con lo stesso tag",
+    "PrincipalTag = ResourceTag"
+   ],
+   [
+    "does not want to update policies",
+    "non aggiornare le policy",
+    "Una policy per tutti"
+   ]
+  ],
+  "attr": [
+   "**Every time a new project**: le policy con ARN andrebbero aggiornate sempre."
+  ],
+  "verbs": "\"Manage only the resources that carry the same tag\": un confronto di attributi.",
+  "impl": [
+   [
+    "RBAC",
+    "Permessi per ruolo e per risorse elencate"
+   ],
+   [
+    "ABAC",
+    "Permessi per attributi (tag) di principal e risorse"
+   ]
+  ],
+  "steps": [
+   "Tutto è taggato per progetto.",
+   "Le policy non devono cambiare.",
+   "ABAC confronta i tag.",
+   "Le altre opzioni elencano ARN o non concedono."
+  ],
+  "matrix": {
+   "cols": [
+    "Concede accesso",
+    "Nessun aggiornamento"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No: SCP limita",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: boundary limita",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le policy con ARN vanno aggiornate a ogni risorsa nuova.",
+   "1": "{1} Le SCP non concedono permessi e non sono pensate per un progetto ciascuna.",
+   "3": "{3} Un boundary non concede, e una lista di ARN riporta lo stesso problema di manutenzione."
+  },
+  "deep": {
+   "0": "È RBAC classico, che non scala qui. **Il punto da ricordare:** molte risorse nuove → ABAC.",
+   "1": "Le SCP sono guardrail. **Il punto da ricordare:** SCP non concede.",
+   "3": "Due problemi in uno. **Il punto da ricordare:** boundary = tetto, non concessione."
+  },
+  "cmp": {
+   "cols": [
+    "Modello",
+    "Scala con risorse nuove",
+    "Policy da aggiornare"
+   ],
+   "rows": [
+    [
+     "RBAC con ARN",
+     "Male",
+     "A ogni risorsa"
+    ],
+    [
+     "ABAC con tag",
+     "Bene",
+     "Mai (servono i tag)"
+    ],
+    [
+     "Risorse in account separati",
+     "Bene",
+     "Poche, ma più account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso per progetto senza aggiornare le policy** → ABAC: aws:ResourceTag = aws:PrincipalTag."
+ ],
+ "tree": "Risorse che crescono spesso?\n├── Sì → ABAC con tag\n└── No, poche e stabili → policy con ARN",
+ "traps": [
+  "**SCP e boundary** non concedono.",
+  "**Liste di ARN** vanno aggiornate sempre."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html",
+   "ABAC"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html",
+   "Tutorial ABAC"
+  ]
+ ],
+ "sum": "Tag del ruolo = tag della risorsa\nUna policy per tutti\nRisorse nuove coperte"
+}

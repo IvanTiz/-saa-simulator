@@ -1,0 +1,154 @@
+{
+ "id": "q-0371",
+ "h": "52fa3426",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "IAM Roles Anywhere con la CA aziendale come trust anchor",
+ "topics": "Credenziali temporanee per server on premises con certificati X.509",
+ "tr": {
+  "q": "Un'azienda ha server batch nel data center on premises che caricano report su Amazon S3. Oggi i server usano access key di un utente IAM salvate in file di configurazione, e un audit segnala queste credenziali a lungo termine. L'azienda gestisce già una certificate authority privata che emette certificati X.509 per ogni server. Quale soluzione elimina le credenziali a lungo termine con il MINOR onere operativo?",
+  "o": [
+   "IAM Roles Anywhere con la CA aziendale come trust anchor",
+   "Uno script che ruota le access key dell'utente IAM ogni 30 giorni",
+   "Identity pool di Amazon Cognito con la CA come identity provider",
+   "AWS Secrets Manager che conserva le access key con rotazione"
+  ]
+ },
+ "ok": {
+  "why": "{0} permette ai workload fuori AWS di ottenere credenziali temporanee per un ruolo IAM, autenticandosi con certificati X.509 emessi da una CA registrata come trust anchor. La CA c'è già, quindi niente chiavi a lungo termine.",
+  "req": [
+   [
+    "Server on premises",
+    "Workload fuori AWS"
+   ],
+   [
+    "Certificati X.509 già emessi",
+    "CA aziendale come trust anchor"
+   ],
+   [
+    "Niente credenziali a lungo termine",
+    "Credenziali temporanee del ruolo"
+   ]
+  ],
+  "schema": "Server on premises (certificato X.509)\n   │ credential helper: CreateSession\n   ▼\nRoles Anywhere: trust anchor = CA aziendale\n   │ profile → ruolo reports-upload\n   ▼\ncredenziali temporanee → S3",
+  "example": "Il team registra la CA come trust anchor, crea un profilo con il ruolo reports-upload e configura sui server il credential helper con certificato e chiave privata. Le access key vengono disattivate.",
+  "note": "Si può usare anche AWS Private CA come trust anchor."
+ },
+ "an": {
+  "kw": [
+   [
+    "on-premises data center",
+    "data center on premises",
+    "Fuori AWS"
+   ],
+   [
+    "long-term credentials",
+    "credenziali a lungo termine",
+    "Da eliminare"
+   ],
+   [
+    "private certificate authority that issues X.509 certificates",
+    "CA privata con certificati X.509",
+    "Trust anchor"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Usa ciò che c'è"
+   ]
+  ],
+  "attr": [
+   "**Already operates a private CA**: è l'indizio per Roles Anywhere."
+  ],
+  "verbs": "\"Removes the long-term credentials\": non basta ruotarle.",
+  "impl": [
+   [
+    "Trust anchor",
+    "CA di cui IAM si fida"
+   ],
+   [
+    "Profile",
+    "Ruoli che il workload può assumere"
+   ]
+  ],
+  "steps": [
+   "Server fuori AWS.",
+   "Serve credenziali temporanee.",
+   "Ci sono già certificati X.509.",
+   "IAM Roles Anywhere."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente chiavi a lungo termine",
+    "Usa i certificati esistenti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "—",
+     "No: per utenti delle app"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Ruotare le chiavi lascia comunque credenziali a lungo termine.",
+   "2": "{2} Gli identity pool di Cognito federano utenti di applicazioni, non server con certificati.",
+   "3": "{3} Secrets Manager conserverebbe e distribuirebbe comunque access key a lungo termine."
+  },
+  "deep": {
+   "1": "Riduce il rischio, non lo elimina. **Il punto da ricordare:** on premises → Roles Anywhere.",
+   "2": "Cognito non usa CA come identity provider. **Il punto da ricordare:** server + X.509 → Roles Anywhere.",
+   "3": "Le chiavi restano chiavi. **Il punto da ricordare:** credenziali temporanee, non chiavi custodite meglio."
+  },
+  "cmp": {
+   "cols": [
+    "Dove gira il workload",
+    "Credenziali temporanee da"
+   ],
+   "rows": [
+    [
+     "EC2",
+     "Instance profile"
+    ],
+    [
+     "On premises con certificati",
+     "IAM Roles Anywhere"
+    ],
+    [
+     "Server gestiti da Systems Manager",
+     "Hybrid activation (ruolo del servizio)"
+    ],
+    [
+     "CI/CD esterno con OIDC",
+     "Federazione OIDC + AssumeRoleWithWebIdentity"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Server on premises con certificati X.509 che chiamano AWS** → IAM Roles Anywhere."
+ ],
+ "tree": "Workload fuori AWS?\n├── Ha certificati X.509 → Roles Anywhere\n└── Ha un IdP OIDC → federazione web identity",
+ "traps": [
+  "**Rotazione delle chiavi** non le rende temporanee.",
+  "**Cognito** è per utenti delle app."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html",
+   "IAM Roles Anywhere"
+  ]
+ ],
+ "sum": "On premises + X.509 → Roles Anywhere\nCA = trust anchor\nNiente access key"
+}

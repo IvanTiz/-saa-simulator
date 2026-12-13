@@ -1,0 +1,153 @@
+{
+ "id": "q-0500",
+ "h": "0ba324fc",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Managed Microsoft AD con trust verso l'AD on premises",
+ "topics": "Directory gestita in AWS per app Windows, con gli account esistenti",
+ "tr": {
+  "q": "Un'azienda sposta su Amazon EC2 diverse applicazioni Windows aggiunte a un dominio Active Directory. Vuole una directory gestita in AWS per queste applicazioni, e i dipendenti devono continuare ad accedere con gli account esistenti dell'Active Directory on premises autogestito, senza sincronizzare le identità in AWS. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "AWS Managed Microsoft AD con un trust verso il dominio on premises",
+   "Simple AD con una relazione di trust verso il dominio on premises",
+   "Un user pool di Amazon Cognito federato con l'AD on premises",
+   "IAM Identity Center con utenti creati nel suo identity store"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un vero Microsoft AD gestito in AWS a cui le istanze si aggiungono come dominio. Con un trust verso l'AD on premises, gli utenti accedono con le credenziali esistenti senza sincronizzazione.",
+  "req": [
+   [
+    "Directory gestita in AWS",
+    "AWS Managed Microsoft AD"
+   ],
+   [
+    "App Windows nel dominio",
+    "Le istanze si aggiungono al dominio gestito"
+   ],
+   [
+    "Account on premises, niente sync",
+    "Trust tra i domini"
+   ]
+  ],
+  "schema": "AD on premises (utenti)\n     ▲ trust\n     │\nAWS Managed Microsoft AD (2 AZ)\n     │ domain join\n     ▼\nIstanze EC2 Windows",
+  "example": "Il team crea un Managed Microsoft AD e un trust con il dominio corp.example.com. Le istanze EC2 si aggiungono al dominio AWS, e gli utenti di corp accedono alle app con le loro password.",
+  "note": "AD Connector sarebbe un'alternativa se non servisse un dominio in AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "joined to an Active Directory domain",
+    "aggiunte a un dominio AD",
+    "Serve un dominio"
+   ],
+   [
+    "managed directory in AWS",
+    "directory gestita in AWS",
+    "Managed Microsoft AD"
+   ],
+   [
+    "without synchronizing user identities",
+    "senza sincronizzare le identità",
+    "Trust"
+   ]
+  ],
+  "attr": [
+   "**Managed directory in AWS**: esclude AD Connector, che è solo un proxy."
+  ],
+  "verbs": "\"Keep signing in ... with their existing accounts\": trust verso il dominio esistente.",
+  "impl": [
+   [
+    "Managed Microsoft AD",
+    "AD reale gestito da AWS, supporta i trust"
+   ],
+   [
+    "Simple AD",
+    "Directory compatibile, senza trust"
+   ]
+  ],
+  "steps": [
+   "Servono un dominio AD e una directory in AWS.",
+   "Gli utenti restano on premises.",
+   "Serve un trust.",
+   "Managed Microsoft AD."
+  ],
+  "matrix": {
+   "cols": [
+    "Directory gestita in AWS",
+    "Trust con on premises"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Simple AD non supporta relazioni di trust con altri domini.",
+   "2": "{2} Un user pool Cognito serve ad accedere alle app, non a un dominio Windows.",
+   "3": "{3} Creare utenti nell'identity store significa gestire un secondo insieme di account."
+  },
+  "deep": {
+   "1": "È più economico ma limitato. **Il punto da ricordare:** trust → Managed Microsoft AD.",
+   "2": "Le app Windows usano Kerberos e LDAP. **Il punto da ricordare:** dominio Windows → AD.",
+   "3": "Duplica le identità. **Il punto da ricordare:** niente sync → trust."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Trust",
+    "Dati in AWS"
+   ],
+   "rows": [
+    [
+     "AWS Managed Microsoft AD",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "AD Connector",
+     "Non serve: proxy",
+     "No"
+    ],
+    [
+     "Simple AD",
+     "No",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dominio AD in AWS con utenti on premises senza sync** → Managed Microsoft AD + trust."
+ ],
+ "tree": "Serve un dominio AD in AWS?\n├── Sì → Managed Microsoft AD (+ trust)\n└── No, solo login → AD Connector",
+ "traps": [
+  "**Simple AD** non supporta i trust.",
+  "**Cognito** non è un dominio Windows."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html",
+   "AWS Managed Microsoft AD"
+  ],
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_simple_ad.html",
+   "Simple AD"
+  ]
+ ],
+ "sum": "Dominio in AWS + trust → Managed AD\nSolo proxy → AD Connector\nSimple AD = niente trust"
+}
