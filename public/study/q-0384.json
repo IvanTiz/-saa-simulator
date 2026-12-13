@@ -1,0 +1,149 @@
+{
+ "id": "q-0384",
+ "h": "4df5db55",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Batch Replication per gli oggetti esistenti",
+ "topics": "La replica live copia solo i nuovi oggetti",
+ "tr": {
+  "q": "Un'azienda attiva S3 Cross-Region Replication da un bucket in us-east-1 a uno in eu-west-1 per il disaster recovery. I nuovi oggetti si replicano come previsto, ma i 40 milioni di oggetti che erano nel bucket prima della regola non sono stati copiati. L'azienda vuole replicarli con il minimo sforzo. Cosa deve fare un solutions architect?",
+  "o": [
+   "Ricreare la regola con S3 Replication Time Control attivo",
+   "Sospendere e riattivare S3 Versioning sul bucket di origine",
+   "Eseguire un job di S3 Batch Replication per gli oggetti esistenti",
+   "Attivare S3 Transfer Acceleration sul bucket di destinazione"
+  ]
+ },
+ "ok": {
+  "why": "La replica live copia solo i nuovi oggetti. {2} replica su richiesta gli oggetti esistenti prima della configurazione, quelli già replicati e quelli falliti, tramite un job di Batch Operations.",
+  "req": [
+   [
+    "Oggetti precedenti alla regola",
+    "Batch Replication"
+   ],
+   [
+    "40 milioni",
+    "Job gestito"
+   ],
+   [
+    "Minimo sforzo",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "Live replication: solo oggetti nuovi\nBatch Replication job:\n  oggetti esistenti → bucket eu-west-1\n  + report di completamento",
+  "example": "Il team crea un job di Batch Replication con manifest generato da S3. In qualche ora i 40 milioni di oggetti sono nell'altra regione.",
+  "note": "Batch Replication serve anche per ritentare gli oggetti la cui replica è fallita."
+ },
+ "an": {
+  "kw": [
+   [
+    "already in the bucket before the replication rule was created",
+    "già presenti prima della regola",
+    "Batch Replication"
+   ],
+   [
+    "New objects now replicate as expected",
+    "i nuovi si replicano",
+    "Live replication"
+   ],
+   [
+    "with the least effort",
+    "minimo sforzo",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Before the rule**: la replica live non li tocca."
+  ],
+  "verbs": "\"Wants these objects replicated\": copia una tantum.",
+  "impl": [
+   [
+    "Live replication",
+    "Solo nuovi oggetti"
+   ],
+   [
+    "Batch Replication",
+    "Oggetti esistenti"
+   ]
+  ],
+  "steps": [
+   "Oggetti vecchi.",
+   "Live non basta.",
+   "Job batch.",
+   "Batch Replication."
+  ],
+  "matrix": {
+   "cols": [
+    "Copia gli esistenti",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "SLA per i nuovi"
+    ],
+    "1": [
+     "No",
+     "Nessuna copia"
+    ],
+    "2": [
+     "Sì",
+     "Job dedicato"
+    ],
+    "3": [
+     "No",
+     "Accelera i client"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Replication Time Control fissa un obiettivo di tempo solo per i nuovi oggetti.",
+   "1": "{1} Cambiare il versioning non copia nulla.",
+   "3": "{3} Transfer Acceleration accelera i trasferimenti dei client, non replica."
+  },
+  "deep": {
+   "0": "Solo nuovi. **Il punto da ricordare:** esistenti → Batch Replication.",
+   "1": "Inutile. **Il punto da ricordare:** versioning è un prerequisito.",
+   "3": "Fuori tema. **Il punto da ricordare:** replica ≠ accelerazione."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Batch Replication",
+     "Replicare oggetti esistenti"
+    ],
+    [
+     "Batch Operations",
+     "Un'azione su miliardi di oggetti + report"
+    ],
+    [
+     "Inventory",
+     "Elenco pianificato con metadati"
+    ],
+    [
+     "Mountpoint for Amazon S3",
+     "Bucket come file system in lettura"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Replicare oggetti precedenti alla regola** → S3 Batch Replication."
+ ],
+ "tree": "Replica S3?\n├── Nuovi oggetti → regola live\n├── Esistenti o falliti → Batch Replication\n└── SLA di tempo → RTC",
+ "traps": [
+  "**RTC** solo per i nuovi.",
+  "**Versioning** non copia."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html",
+   "S3 Batch Replication"
+  ]
+ ],
+ "sum": "Esistenti → Batch Replication\nLive = solo nuovi\nRTC = SLA"
+}

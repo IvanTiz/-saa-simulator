@@ -1,0 +1,149 @@
+{
+ "id": "q-0312",
+ "h": "43838df6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Bucket Keys",
+ "topics": "Ridurre le richieste e i costi di KMS con SSE-KMS",
+ "tr": {
+  "q": "Una piattaforma di elaborazione documenti conserva file in un bucket Amazon S3 cifrato con SSE-KMS e una customer managed key. La piattaforma fa milioni di PUT e GET al giorno, e i costi delle richieste ad AWS KMS sono ormai una parte importante della bolletta. La sicurezza richiede che gli oggetti restino cifrati con la stessa chiave KMS. Come si riducono questi costi?",
+  "o": [
+   "Passare il bucket alla cifratura SSE-C",
+   "Attivare S3 Bucket Keys sul bucket",
+   "Usare una chiave KMS diversa per ogni oggetto",
+   "Disattivare la rotazione automatica della chiave"
+  ]
+ },
+ "ok": {
+  "why": "{1}: S3 usa una chiave a livello di bucket derivata dalla chiave KMS, riducendo le richieste da S3 a KMS e quindi i costi. Gli oggetti restano cifrati con SSE-KMS.",
+  "req": [
+   [
+    "Molte richieste KMS",
+    "Meno chiamate"
+   ],
+   [
+    "Stessa chiave KMS",
+    "Bucket Key derivata"
+   ],
+   [
+    "Ridurre i costi",
+    "Fino al 99% di richieste in meno"
+   ]
+  ],
+  "schema": "Senza: ogni PUT/GET → KMS\nCon Bucket Key: KMS → chiave del bucket (a tempo)\n   → S3 cifra molti oggetti senza chiamare KMS",
+  "example": "Il team attiva Bucket Keys. Le richieste a KMS crollano e la bolletta scende, con la stessa chiave.",
+  "note": "Vale per i nuovi oggetti; quelli esistenti si aggiornano con una copia."
+ },
+ "an": {
+  "kw": [
+   [
+    "millions of PUT and GET requests per day",
+    "milioni di PUT e GET",
+    "Bucket Keys"
+   ],
+   [
+    "AWS KMS request charges",
+    "costi delle richieste KMS",
+    "Meno chiamate"
+   ],
+   [
+    "stay encrypted with the same KMS key",
+    "stessa chiave KMS",
+    "SSE-KMS invariato"
+   ]
+  ],
+  "attr": [
+   "**Same KMS key**: esclude SSE-C"
+  ],
+  "verbs": "\"How can these costs be reduced\": meno chiamate a KMS.",
+  "impl": [
+   [
+    "SSE-KMS",
+    "Una chiamata KMS per oggetto"
+   ],
+   [
+    "Bucket Key",
+    "Chiamate raggruppate"
+   ]
+  ],
+  "steps": [
+   "Costo KMS.",
+   "Stessa chiave.",
+   "Meno chiamate.",
+   "Bucket Keys."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce le richieste KMS",
+    "Stessa chiave"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: più costi",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} SSE-C non usa più la chiave KMS.",
+   "2": "{2} Una chiave per oggetto aumenta costi e complessità.",
+   "3": "{3} La rotazione non c'entra con il numero di richieste."
+  },
+  "deep": {
+   "0": "Viola il requisito. **Il punto da ricordare:** stessa chiave → Bucket Keys.",
+   "2": "Il contrario. **Il punto da ricordare:** meno chiamate.",
+   "3": "Fuori tema. **Il punto da ricordare:** rotazione ≠ richieste."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 Bucket Keys",
+     "Meno richieste a KMS"
+    ],
+    [
+     "Scadenza versioni non correnti",
+     "Versioni vecchie"
+    ],
+    [
+     "Storage Class Analysis",
+     "Quando passare a IA"
+    ],
+    [
+     "Durate minime",
+     "30 / 90 / 180 giorni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Costi KMS alti con SSE-KMS su S3** → S3 Bucket Keys."
+ ],
+ "tree": "Costo della cifratura S3?\n└── SSE-KMS con molte richieste → Bucket Keys",
+ "traps": [
+  "**SSE-C** cambia la chiave.",
+  "**Rotazione** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html",
+   "S3 Bucket Keys"
+  ]
+ ],
+ "sum": "Costi KMS → Bucket Keys\nStessa chiave\nMeno chiamate"
+}

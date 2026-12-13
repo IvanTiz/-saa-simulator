@@ -1,0 +1,149 @@
+{
+ "id": "q-0018",
+ "h": "e5d324ae",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Object Lock in compliance mode",
+ "topics": "WORM che nemmeno il root user può aggirare",
+ "tr": {
+  "q": "Una società di servizi finanziari conserva le conferme di negoziazione come oggetti in un bucket Amazon S3. Una nuova norma richiede che ogni conferma resti in stato WORM (write-once-read-many) per 7 anni. In quel periodo nessun utente, compresi gli amministratori con tutti i permessi S3 e il root user dell'account, può cancellare o sovrascrivere gli oggetti o accorciare la conservazione. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Attivare S3 Versioning con MFA Delete e permettere s3:DeleteObject solo al team di sicurezza",
+   "Attivare S3 Object Lock in governance mode con una conservazione predefinita di 7 anni",
+   "Attivare S3 Object Lock in compliance mode con una conservazione predefinita di 7 anni",
+   "Creare una regola di Lifecycle che sposta gli oggetti in S3 Glacier Deep Archive dopo 1 giorno"
+  ]
+ },
+ "ok": {
+  "why": "{2}: in compliance mode nessun utente, nemmeno il root user, può cancellare una versione bloccata o accorciarne la conservazione.",
+  "req": [
+   [
+    "WORM 7 anni",
+    "Object Lock con retention"
+   ],
+   [
+    "Nemmeno il root",
+    "Compliance mode"
+   ],
+   [
+    "Niente accorciamenti",
+    "Retention immutabile"
+   ]
+  ],
+  "schema": "PUT oggetto → Object Lock (compliance, 7 anni)\nDELETE / overwrite / riduci retention → negato\n(anche per il root user)",
+  "example": "Il team crea il bucket con Object Lock e una retention predefinita di 7 anni in compliance mode. Un amministratore che prova a cancellare riceve AccessDenied.",
+  "note": "In governance mode chi ha s3:BypassGovernanceRetention può aggirare il blocco."
+ },
+ "an": {
+  "kw": [
+   [
+    "write-once-read-many (WORM)",
+    "WORM",
+    "Object Lock"
+   ],
+   [
+    "including administrators with full S3 permissions and the AWS account root user",
+    "anche admin e root user",
+    "Compliance"
+   ],
+   [
+    "shorten the retention period",
+    "accorciare la conservazione",
+    "Immutabile"
+   ]
+  ],
+  "attr": [
+   "**Root user**: solo la compliance mode lo blocca."
+  ],
+  "verbs": "\"No user ... may delete\": blocco assoluto.",
+  "impl": [
+   [
+    "Governance",
+    "Aggirabile con permessi speciali"
+   ],
+   [
+    "Compliance",
+    "Nessuno può aggirarla"
+   ]
+  ],
+  "steps": [
+   "WORM.",
+   "Anche il root.",
+   "Compliance.",
+   "7 anni."
+  ],
+  "matrix": {
+   "cols": [
+    "WORM",
+    "Blocca anche il root"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} MFA Delete aggiunge solo un passaggio alle cancellazioni.",
+   "1": "{1} La governance mode può essere aggirata da utenti con permessi speciali.",
+   "3": "{3} Una transizione di Lifecycle non impedisce la cancellazione."
+  },
+  "deep": {
+   "0": "Non è WORM. **Il punto da ricordare:** WORM → Object Lock.",
+   "1": "Quasi giusto. **Il punto da ricordare:** nemmeno il root → compliance.",
+   "3": "Costo, non protezione. **Il punto da ricordare:** Lifecycle ≠ blocco."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione",
+    "Chi può cancellare"
+   ],
+   "rows": [
+    [
+     "Object Lock compliance",
+     "Nessuno fino alla scadenza"
+    ],
+    [
+     "Object Lock governance",
+     "Chi ha il permesso di bypass"
+    ],
+    [
+     "Legal hold",
+     "Nessuno finché non è rimosso"
+    ],
+    [
+     "MFA Delete",
+     "Chi ha l'MFA del root"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**WORM che nemmeno il root aggira** → Object Lock in compliance mode."
+ ],
+ "tree": "Blocco S3?\n├── Nessuno, mai → compliance\n├── Alcuni admin → governance\n└── Durata indefinita → legal hold",
+ "traps": [
+  "**Governance** si aggira.",
+  "**MFA Delete** non è WORM."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
+  ]
+ ],
+ "sum": "WORM assoluto → compliance\nGovernance = aggirabile\nMFA Delete ≠ WORM"
+}

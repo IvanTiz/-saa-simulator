@@ -1,0 +1,149 @@
+{
+ "id": "q-0313",
+ "h": "99ada9b0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Durata minima di Glacier Deep Archive",
+ "topics": "Perché i dati di 30 giorni costano più del previsto",
+ "tr": {
+  "q": "Un team di dati esporta dataset temporanei su Amazon S3 e li sposta subito in S3 Glacier Deep Archive per risparmiare. Ogni dataset si cancella dopo 30 giorni. Dopo qualche mese la bolletta S3 è molto più alta della stima del team, basata solo sul prezzo di storage di Deep Archive. Cosa spiega il costo in più?",
+  "o": [
+   "Deep Archive fa pagare ogni richiesta PUT",
+   "Deep Archive ha un addebito per una durata minima di 180 giorni",
+   "Gli oggetti cancellati restano a pagamento finché il bucket non viene svuotato",
+   "Deep Archive richiede S3 Versioning attivo"
+  ]
+ },
+ "ok": {
+  "why": "{1}: oggetti cancellati, sovrascritti o spostati prima dei 180 giorni pagano i giorni restanti. I dati di breve durata vanno in classi con durata minima più corta o nulla.",
+  "req": [
+   [
+    "Cancellati dopo 30 giorni",
+    "Prima della durata minima"
+   ],
+   [
+    "Costo più alto",
+    "Addebito dei giorni restanti"
+   ],
+   [
+    "Dati temporanei",
+    "Classe sbagliata"
+   ]
+  ],
+  "schema": "Deep Archive: minimo 180 giorni\noggetto cancellato al giorno 30\n→ paghi 180 giorni, non 30",
+  "example": "Il team lascia i dataset temporanei in S3 Standard e li fa scadere con Lifecycle. La bolletta torna alla stima.",
+  "note": "Durate minime: IA 30 giorni, Glacier Instant e Flexible 90, Deep Archive 180."
+ },
+ "an": {
+  "kw": [
+   [
+    "transitions them immediately to S3 Glacier Deep Archive",
+    "subito in Deep Archive",
+    "Durata minima"
+   ],
+   [
+    "deleted after 30 days",
+    "cancellati dopo 30 giorni",
+    "Prima dei 180"
+   ],
+   [
+    "based only on the Deep Archive storage price",
+    "solo sul prezzo di storage",
+    "Stima sbagliata"
+   ]
+  ],
+  "attr": [
+   "**Temporary datasets**: l'archivio è la scelta sbagliata."
+  ],
+  "verbs": "\"What explains\": diagnosi del costo.",
+  "impl": [
+   [
+    "Prezzo per GB",
+    "Basso"
+   ],
+   [
+    "Durata minima",
+    "180 giorni addebitati"
+   ]
+  ],
+  "steps": [
+   "Dati di 30 giorni.",
+   "Deep Archive.",
+   "Minimo 180.",
+   "Addebito extra."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Non è il fattore principale"
+    ],
+    "1": [
+     "Sì",
+     "Durata minima"
+    ],
+    "2": [
+     "No",
+     "Falso"
+    ],
+    "3": [
+     "No",
+     "Falso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le richieste di transizione costano, ma non spiegano il grosso dell'aumento.",
+   "2": "{2} Gli oggetti cancellati non restano a pagamento fino allo svuotamento del bucket.",
+   "3": "{3} Deep Archive non richiede il versioning."
+  },
+  "deep": {
+   "0": "Secondario. **Il punto da ricordare:** dati brevi → niente archivio.",
+   "2": "Inventato. **Il punto da ricordare:** durata minima.",
+   "3": "Inventato. **Il punto da ricordare:** 180 giorni."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 Bucket Keys",
+     "Meno richieste a KMS"
+    ],
+    [
+     "Scadenza versioni non correnti",
+     "Versioni vecchie"
+    ],
+    [
+     "Storage Class Analysis",
+     "Quando passare a IA"
+    ],
+    [
+     "Durate minime",
+     "30 / 90 / 180 giorni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati di breve durata in Deep Archive** → addebito della durata minima di 180 giorni."
+ ],
+ "tree": "Quanto vivono i dati?\n├── < 30 giorni → Standard + expiration\n└── Anni → classi d'archivio",
+ "traps": [
+  "**Durata minima** si paga sempre.",
+  "**Archivio** per dati temporanei."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ]
+ ],
+ "sum": "Deep Archive = minimo 180 giorni\nDati brevi → Standard\nGiorni restanti addebitati"
+}

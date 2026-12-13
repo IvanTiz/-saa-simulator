@@ -1,0 +1,149 @@
+{
+ "id": "q-0303",
+ "h": "88b8ffd4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Object Lock legal hold",
+ "topics": "Blocco senza data di scadenza, rimovibile a fine causa",
+ "tr": {
+  "q": "Un'azienda è coinvolta in una causa. I suoi avvocati chiedono che un insieme di documenti, conservati in un bucket S3 con Object Lock attivo, sia protetto da cancellazioni o modifiche fino alla chiusura della causa. Nessuno sa quando succederà, e il team legale deve poter togliere la protezione a fine causa. Cosa va applicato a quegli oggetti?",
+  "o": [
+   "Un periodo di conservazione Object Lock di 10 anni",
+   "Un legal hold di Object Lock",
+   "S3 Versioning con MFA Delete",
+   "Una regola di Lifecycle senza scadenza"
+  ]
+ },
+ "ok": {
+  "why": "{1} protegge una versione come un periodo di conservazione ma non ha data di scadenza: resta finché qualcuno con s3:PutObjectLegalHold non la toglie.",
+  "req": [
+   [
+    "Fino a fine causa",
+    "Nessuna data"
+   ],
+   [
+    "Data ignota",
+    "Legal hold"
+   ],
+   [
+    "Rimovibile",
+    "Permesso dedicato"
+   ]
+  ],
+  "schema": "legal hold = ON → niente delete / overwrite\n...causa in corso (durata ignota)...\nlegal hold = OFF (s3:PutObjectLegalHold)",
+  "example": "Il team legale mette il legal hold sui documenti. A fine causa lo toglie e gli oggetti tornano gestibili.",
+  "note": "Legal hold e retention si possono usare insieme sulla stessa versione."
+ },
+ "an": {
+  "kw": [
+   [
+    "until the case is closed",
+    "fino alla chiusura della causa",
+    "Legal hold"
+   ],
+   [
+    "Nobody knows when that will happen",
+    "nessuno sa quando",
+    "Senza scadenza"
+   ],
+   [
+    "remove the protection when the case ends",
+    "togliere la protezione",
+    "Rimovibile"
+   ]
+  ],
+  "attr": [
+   "**Nobody knows when**: niente retention a data fissa."
+  ],
+  "verbs": "\"Protected ... until\": blocco a tempo indeterminato.",
+  "impl": [
+   [
+    "Retention",
+    "Data di scadenza"
+   ],
+   [
+    "Legal hold",
+    "Nessuna data"
+   ]
+  ],
+  "steps": [
+   "Causa legale.",
+   "Durata ignota.",
+   "Rimovibile.",
+   "Legal hold."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge",
+    "Senza data fissa"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: resta 10 anni"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "In parte",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una retention lunga terrebbe gli oggetti bloccati anche dopo la causa.",
+   "2": "{2} MFA Delete aggiunge un passaggio, non è un blocco legale.",
+   "3": "{3} Una regola di Lifecycle non blocca le cancellazioni."
+  },
+  "deep": {
+   "0": "Troppo rigido. **Il punto da ricordare:** durata ignota → legal hold.",
+   "2": "Non è WORM. **Il punto da ricordare:** Object Lock.",
+   "3": "Fuori tema. **Il punto da ricordare:** Lifecycle ≠ blocco."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione Object Lock",
+    "Scadenza",
+    "Chi la toglie"
+   ],
+   "rows": [
+    [
+     "Compliance",
+     "Data fissa",
+     "Nessuno"
+    ],
+    [
+     "Governance",
+     "Data fissa",
+     "Chi ha s3:BypassGovernanceRetention"
+    ],
+    [
+     "Legal hold",
+     "Nessuna",
+     "Chi ha s3:PutObjectLegalHold"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Protezione fino a un evento di data ignota** → Object Lock legal hold."
+ ],
+ "tree": "Durata della protezione?\n├── Nota → retention (governance/compliance)\n└── Ignota → legal hold",
+ "traps": [
+  "**Retention lunga** non si toglie.",
+  "**MFA Delete** non è WORM."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
+  ]
+ ],
+ "sum": "Durata ignota → legal hold\nNessuna scadenza\nPutObjectLegalHold"
+}

@@ -1,0 +1,168 @@
+{
+ "id": "q-0069",
+ "h": "c203a89a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Glacier Deep Archive per log conservati 7 anni",
+ "topics": "La classe più economica quando si accettano 12 ore",
+ "tr": {
+  "q": "Una banca deve conservare i log di audit applicativi in Amazon S3 per 7 anni per le autorità. Dopo il primo mese i log non si leggono quasi mai. Quando un revisore chiede log vecchi, la banca può aspettare fino a 12 ore. La banca vuole minimizzare il costo di storage di questi log. Quale opzione è la PIÙ conveniente?",
+  "o": [
+   "Conservare i log in S3 Standard-IA dopo il primo mese",
+   "Conservare i log in S3 Glacier Instant Retrieval dopo il primo mese",
+   "Spostare i log in S3 Glacier Deep Archive dopo il primo mese",
+   "Conservare i log in S3 One Zone-IA dopo il primo mese"
+  ]
+ },
+ "ok": {
+  "why": "{2}: Deep Archive è la classe più economica, con recupero standard entro 12 ore. Una regola di Lifecycle sposta i log in automatico.",
+  "req": [
+   [
+    "7 anni",
+    "Archivio lungo"
+   ],
+   [
+    "Quasi mai letti",
+    "Classe d'archivio"
+   ],
+   [
+    "12 ore accettate",
+    "Deep Archive"
+   ],
+   [
+    "Costo minimo",
+    "La classe più economica"
+   ]
+  ],
+  "schema": "giorno 0-30: S3 Standard\ngiorno 30 → Lifecycle → Glacier Deep Archive\nrichiesta del revisore → restore (≤ 12 h)",
+  "example": "Una regola di Lifecycle sposta i log dopo 30 giorni e li cancella dopo 7 anni. Il costo di storage scende di molto.",
+  "note": "Deep Archive ha una durata minima di 180 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "keep application audit logs in Amazon S3 for 7 years",
+    "conservare per 7 anni",
+    "Archivio"
+   ],
+   [
+    "almost never read",
+    "quasi mai letti",
+    "Archivio"
+   ],
+   [
+    "can wait up to 12 hours",
+    "aspettare fino a 12 ore",
+    "Deep Archive"
+   ]
+  ],
+  "attr": [
+   "**12 hours**: la soglia di Deep Archive."
+  ],
+  "verbs": "\"Minimize the storage cost\": la classe più economica.",
+  "impl": [
+   [
+    "Glacier Instant Retrieval",
+    "ms, più caro"
+   ],
+   [
+    "Deep Archive",
+    "Ore, il più economico"
+   ]
+  ],
+  "steps": [
+   "Lungo periodo.",
+   "Letture rare.",
+   "12 ore ok.",
+   "Deep Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Costo più basso",
+    "Rispetta le 12 h"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard-IA costa molto di più per un archivio di 7 anni.",
+   "1": "{1} Instant Retrieval costa di più e dà un accesso in millisecondi che non serve.",
+   "3": "{3} One Zone-IA costa di più e tiene i dati in una sola AZ."
+  },
+  "deep": {
+   "0": "Troppo caro. **Il punto da ricordare:** 12 h ok → Deep Archive.",
+   "1": "Paga velocità inutile. **Il punto da ricordare:** ms non richiesti.",
+   "3": "Caro e fragile. **Il punto da ricordare:** audit = resilienza."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms, frequente",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms, automatico",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms, raro",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms, raro, ricreabile",
+     "1"
+    ],
+    [
+     "Glacier Instant Retrieval",
+     "ms, molto raro",
+     "≥ 3"
+    ],
+    [
+     "Glacier Deep Archive",
+     "Fino a 12-48 h",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Archivio di anni con recupero in 12 ore** → Glacier Deep Archive via Lifecycle."
+ ],
+ "tree": "Archivio S3?\n├── ms → Glacier Instant Retrieval\n├── Minuti-ore → Glacier Flexible Retrieval\n└── ≤ 12-48 h → Deep Archive",
+ "traps": [
+  "**Instant Retrieval** paga i ms.",
+  "**One Zone** per dati di audit."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ]
+ ],
+ "sum": "12 h ok → Deep Archive\nLifecycle\nMinimo 180 giorni"
+}

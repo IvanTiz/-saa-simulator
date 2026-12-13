@@ -1,0 +1,149 @@
+{
+ "id": "q-0226",
+ "h": "70ea650c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lifecycle: AbortIncompleteMultipartUpload",
+ "topics": "Pulire le parti di upload mai completati",
+ "tr": {
+  "q": "La bolletta S3 di un'azienda continua a crescere anche se il numero di oggetti è stabile. L'indagine mostra che le applicazioni client falliscono spesso a metà di grandi multipart upload e non li completano né li annullano, lasciando le parti caricate nel bucket. L'azienda vuole che queste parti siano pulite in automatico. Cosa va configurato?",
+  "o": [
+   "S3 Versioning con scadenza delle versioni non correnti",
+   "Una regola di Lifecycle che annulla i multipart upload incompleti",
+   "S3 Same-Region Replication verso una classe più economica",
+   "S3 Object Lock con una conservazione breve"
+  ]
+ },
+ "ok": {
+  "why": "Le parti di multipart upload incompleti si pagano come storage finché l'upload non è completato o annullato. {1} (AbortIncompleteMultipartUpload) le pulisce dopo N giorni.",
+  "req": [
+   [
+    "Parti abbandonate",
+    "Upload incompleti"
+   ],
+   [
+    "Si pagano",
+    "Storage nascosto"
+   ],
+   [
+    "Pulizia automatica",
+    "Lifecycle"
+   ]
+  ],
+  "schema": "Upload multipart iniziato, mai completato\n  → parti pagate come storage (non visibili come oggetti)\nLifecycle: abort dopo 7 giorni → parti cancellate",
+  "example": "Il team aggiunge la regola con 7 giorni. La bolletta torna in linea con il numero di oggetti.",
+  "note": "Storage Lens mostra quanto spazio occupano gli upload incompleti."
+ },
+ "an": {
+  "kw": [
+   [
+    "number of stored objects is stable",
+    "numero di oggetti stabile",
+    "Costo nascosto"
+   ],
+   [
+    "never complete or abort them",
+    "mai completati né annullati",
+    "Upload incompleti"
+   ],
+   [
+    "cleaned up automatically",
+    "pulite in automatico",
+    "Lifecycle"
+   ]
+  ],
+  "attr": [
+   "**Objects stable, bill grows**: qualcosa che non è un oggetto."
+  ],
+  "verbs": "\"Cleaned up automatically\": regola.",
+  "impl": [
+   [
+    "AbortIncompleteMultipartUpload",
+    "Cancella le parti dopo N giorni"
+   ],
+   [
+    "Expiration",
+    "Cancella oggetti"
+   ]
+  ],
+  "steps": [
+   "Parti orfane.",
+   "Costano.",
+   "Lifecycle.",
+   "Abort incompleti."
+  ],
+  "matrix": {
+   "cols": [
+    "Pulisce le parti",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Riguarda le versioni"
+    ],
+    "1": [
+     "Sì",
+     "Azione dedicata"
+    ],
+    "2": [
+     "No",
+     "Copia oggetti completi"
+    ],
+    "3": [
+     "No",
+     "Protegge, non pulisce"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La scadenza delle versioni non correnti non tocca le parti di upload.",
+   "2": "{2} La replica copia oggetti completi, non pulisce le parti.",
+   "3": "{3} Object Lock impedisce cancellazioni, non le fa."
+  },
+  "deep": {
+   "0": "Altra voce. **Il punto da ricordare:** parti → abort incompleti.",
+   "2": "Più costi. **Il punto da ricordare:** replica = copie.",
+   "3": "Il contrario. **Il punto da ricordare:** Lock = protezione."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Lifecycle",
+     "Transizioni, scadenze, pulizia multipart"
+    ],
+    [
+     "Requester Pays",
+     "Chi scarica paga"
+    ],
+    [
+     "Storage Lens",
+     "Vista di organizzazione + consigli"
+    ],
+    [
+     "Intelligent-Tiering",
+     "Livelli automatici"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Parti di multipart upload abbandonate** → Lifecycle AbortIncompleteMultipartUpload."
+ ],
+ "tree": "Costo S3 nascosto?\n├── Upload incompleti → abort via Lifecycle\n└── Versioni vecchie → scadenza non correnti",
+ "traps": [
+  "**Versioni** ≠ parti.",
+  "**Le parti** non si vedono come oggetti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html",
+   "Annullare gli upload incompleti"
+  ]
+ ],
+ "sum": "Parti orfane → abort via Lifecycle\nSi pagano come storage\nN giorni"
+}

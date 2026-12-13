@@ -1,0 +1,149 @@
+{
+ "id": "q-0349",
+ "h": "59e99322",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Storage Class Analysis",
+ "topics": "Prove sugli accessi prima di una regola di Lifecycle",
+ "tr": {
+  "q": "Una società media conserva 500 TB di asset in S3 Standard. Sospetta che molti oggetti si leggano di rado dopo qualche settimana, ma non sa quando gli accessi calano. Prima di creare una regola di Lifecycle verso S3 Standard-IA, l'azienda vuole prove basate sui dati degli accessi. Cosa va usato?",
+  "o": [
+   "S3 Storage Class Analysis",
+   "Solo i server access log di S3",
+   "Solo i report di S3 Inventory",
+   "Job di discovery di Amazon Macie"
+  ]
+ },
+ "ok": {
+  "why": "{0} osserva gli accessi agli oggetti in S3 Standard e aiuta a decidere quando spostare i dati meno usati in Standard-IA.",
+  "req": [
+   [
+    "Quando calano gli accessi",
+    "Analisi degli accessi"
+   ],
+   [
+    "Prima della regola",
+    "Raccomandazione"
+   ],
+   [
+    "Standard → IA",
+    "Storage Class Analysis"
+   ]
+  ],
+  "schema": "Storage Class Analysis (bucket o prefisso)\n  → accessi per età degli oggetti\n  → \"dopo 45 giorni accessi rari\"\n  → regola Lifecycle a 45 giorni",
+  "example": "Dopo qualche settimana di osservazione l'analisi mostra che gli accessi crollano dopo 45 giorni. Il team crea la regola con quel valore.",
+  "note": "Servono di solito almeno 30 giorni di osservazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "does not know when access drops",
+    "non sa quando calano gli accessi",
+    "Analisi"
+   ],
+   [
+    "data-driven evidence of the access patterns",
+    "prove basate sui dati",
+    "Storage Class Analysis"
+   ],
+   [
+    "Before creating a Lifecycle rule",
+    "prima della regola",
+    "Raccomandazione"
+   ]
+  ],
+  "attr": [
+   "**Evidence**: serve un'analisi, non un elenco."
+  ],
+  "verbs": "\"Wants data-driven evidence\": misurare.",
+  "impl": [
+   [
+    "Storage Class Analysis",
+    "Accessi per età"
+   ],
+   [
+    "Inventory",
+    "Elenco oggetti"
+   ]
+  ],
+  "steps": [
+   "Accessi ignoti.",
+   "Prove.",
+   "Analisi.",
+   "Poi Lifecycle."
+  ],
+  "matrix": {
+   "cols": [
+    "Analizza gli accessi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Funzione dedicata"
+    ],
+    "1": [
+     "Solo dati grezzi",
+     "Da analizzare a mano"
+    ],
+    "2": [
+     "No",
+     "Elenco"
+    ],
+    "3": [
+     "No",
+     "Dati sensibili"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I log contengono dati grezzi da elaborare a mano.",
+   "2": "{2} Inventory elenca gli oggetti ma non analizza gli accessi.",
+   "3": "{3} Macie cerca dati sensibili, non analizza gli accessi."
+  },
+  "deep": {
+   "1": "Lavoro manuale. **Il punto da ricordare:** quando passare a IA → Storage Class Analysis.",
+   "2": "Elenco. **Il punto da ricordare:** Inventory ≠ analisi.",
+   "3": "Sicurezza. **Il punto da ricordare:** Macie = PII."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 Bucket Keys",
+     "Meno richieste a KMS"
+    ],
+    [
+     "Scadenza versioni non correnti",
+     "Versioni vecchie"
+    ],
+    [
+     "Storage Class Analysis",
+     "Quando passare a IA"
+    ],
+    [
+     "Durate minime",
+     "30 / 90 / 180 giorni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Capire quando spostare dati da Standard a IA** → Storage Class Analysis."
+ ],
+ "tree": "Analisi S3?\n├── Quando passare a IA → Storage Class Analysis\n├── Vista org → Storage Lens\n└── Elenco → Inventory",
+ "traps": [
+  "**Inventory** non analizza.",
+  "**Macie** è sicurezza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html",
+   "Storage Class Analysis"
+  ]
+ ],
+ "sum": "Quando passare a IA → Storage Class Analysis\nPoi Lifecycle\nInventory = elenco"
+}

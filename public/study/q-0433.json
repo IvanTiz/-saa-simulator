@@ -1,0 +1,153 @@
+{
+ "id": "q-0433",
+ "h": "9e52b1af",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Lifecycle non sposta gli oggetti sotto 128 KB",
+ "topics": "Perché una transizione non fa risparmiare",
+ "tr": {
+  "q": "Un'azienda conserva 500 milioni di oggetti di log in Amazon S3, quasi tutti tra 20 KB e 60 KB. Una nuova regola di Lifecycle dovrebbe spostare gli oggetti più vecchi di 30 giorni in S3 Standard-IA, ma dopo l'esecuzione la bolletta non mostra quasi risparmi e la maggior parte degli oggetti è ancora in S3 Standard. Qual è il motivo più probabile?",
+  "o": [
+   "Per default gli oggetti sotto 128 KB non vengono spostati",
+   "Standard-IA richiede S3 Versioning attivo sul bucket",
+   "Le regole di Lifecycle valgono solo per gli oggetti creati dopo la regola",
+   "Le transizioni a Standard-IA richiedono un job di S3 Batch Operations"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Lifecycle per default non sposta oggetti più piccoli di 128 KB in nessuna classe, e AWS lo sconsiglia perché ogni transizione è una richiesta a pagamento.",
+  "req": [
+   [
+    "Oggetti da 20-60 KB",
+    "Sotto 128 KB"
+   ],
+   [
+    "Ancora in Standard",
+    "Non transitati"
+   ],
+   [
+    "Niente risparmio",
+    "Regola di default"
+   ]
+  ],
+  "schema": "Oggetto 40 KB + regola → resta in Standard (default)\nOggetto 2 MB + regola → Standard-IA\nIA addebita comunque minimo 128 KB",
+  "example": "Il team capisce che per log così piccoli conviene aggregarli in file più grandi prima di archiviarli.",
+  "note": "Standard-IA addebita comunque un minimo di 128 KB per oggetto."
+ },
+ "an": {
+  "kw": [
+   [
+    "between 20 KB and 60 KB",
+    "tra 20 e 60 KB",
+    "Sotto 128 KB"
+   ],
+   [
+    "most objects are still in S3 Standard",
+    "ancora in Standard",
+    "Non transitati"
+   ],
+   [
+    "almost no savings",
+    "quasi nessun risparmio",
+    "Diagnosi"
+   ]
+  ],
+  "attr": [
+   "**Small objects**: la chiave della domanda."
+  ],
+  "verbs": "\"Most likely reason\": diagnosi.",
+  "impl": [
+   [
+    "≥ 128 KB",
+    "Transitano"
+   ],
+   [
+    "< 128 KB",
+    "Restano (default)"
+   ]
+  ],
+  "steps": [
+   "Oggetti piccoli.",
+   "Regola eseguita.",
+   "Nessuna transizione.",
+   "Limite di 128 KB."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il sintomo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Default di Lifecycle"
+    ],
+    "1": [
+     "No",
+     "Non richiesto"
+    ],
+    "2": [
+     "No",
+     "Vale anche per gli esistenti"
+    ],
+    "3": [
+     "No",
+     "Le transizioni sono automatiche"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il versioning non è richiesto per le transizioni.",
+   "2": "{2} Le regole valgono anche per gli oggetti esistenti.",
+   "3": "{3} Le transizioni sono automatiche, senza Batch Operations."
+  },
+  "deep": {
+   "1": "Inventato. **Il punto da ricordare:** < 128 KB non transita.",
+   "2": "Falso. **Il punto da ricordare:** Lifecycle vale per tutti.",
+   "3": "Falso. **Il punto da ricordare:** automatico."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di costo S3",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Durata minima IA",
+     "30 giorni"
+    ],
+    [
+     "Durata minima Glacier Instant / Flexible",
+     "90 giorni"
+    ],
+    [
+     "Durata minima Deep Archive",
+     "180 giorni"
+    ],
+    [
+     "Oggetti < 128 KB",
+     "Non transitano per default"
+    ],
+    [
+     "Overhead per oggetto in Glacier",
+     "~40 KB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lifecycle non sposta oggetti piccoli** → per default sotto 128 KB nessuna transizione."
+ ],
+ "tree": "Oggetti piccoli e costosi?\n└── Aggregali in file più grandi prima di archiviarli",
+ "traps": [
+  "**128 KB** è la soglia.",
+  "**Lifecycle** vale anche per gli esistenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html",
+   "Considerazioni sulle transizioni"
+  ]
+ ],
+ "sum": "< 128 KB → nessuna transizione\nOgni transizione si paga\nAggrega i piccoli"
+}

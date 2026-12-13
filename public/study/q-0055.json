@@ -1,0 +1,153 @@
+{
+ "id": "q-0055",
+ "h": "3ab8c493",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Transfer Acceleration",
+ "topics": "Upload veloci da lontano con il minimo di modifiche",
+ "tr": {
+  "q": "Una società media raccoglie grandi file video, fino a 20 GB l'uno, da collaboratori in diversi continenti. I collaboratori caricano i file con l'API S3 direttamente in un unico bucket Amazon S3 in eu-west-1. Quelli lontani dall'Europa segnalano upload lenti che a volte vanno in timeout. L'azienda vuole migliorare gli upload con le MINORI modifiche ad architettura e applicazioni. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare S3 Transfer Acceleration sul bucket e far usare ai client l'endpoint accelerato",
+   "Creare un bucket in ogni regione vicina ai collaboratori e replicare gli oggetti in eu-west-1",
+   "Cambiare la classe di storage dei nuovi upload in S3 One Zone-IA per ridurre la latenza di scrittura",
+   "Chiedere ai collaboratori di caricare tramite una connessione AWS Site-to-Site VPN verso la VPC aziendale"
+  ]
+ },
+ "ok": {
+  "why": "{0}: gli upload passano dagli edge location di CloudFront e poi sulla rete AWS fino al bucket. I client cambiano solo l'endpoint.",
+  "req": [
+   [
+    "Collaboratori lontani",
+    "Edge vicino"
+   ],
+   [
+    "Minime modifiche",
+    "Solo endpoint"
+   ],
+   [
+    "File grandi",
+    "Anche multipart"
+   ]
+  ],
+  "schema": "Collaboratore (Asia) ──▶ edge location vicino\n   ──rete AWS──▶ bucket eu-west-1\nendpoint: bucket.s3-accelerate.amazonaws.com",
+  "example": "Il team attiva l'accelerazione e cambia l'endpoint nello strumento di upload. I collaboratori asiatici caricano molto più in fretta.",
+  "note": "Oltre 5 GB serve comunque il multipart upload, che ripete solo le parti fallite."
+ },
+ "an": {
+  "kw": [
+   [
+    "contributors on several continents",
+    "collaboratori su più continenti",
+    "Distanza"
+   ],
+   [
+    "slow uploads that sometimes time out",
+    "upload lenti e timeout",
+    "Acceleration"
+   ],
+   [
+    "LEAST changes to its architecture and applications",
+    "minime modifiche",
+    "Solo endpoint"
+   ]
+  ],
+  "attr": [
+   "**Single bucket**: niente bucket in più."
+  ],
+  "verbs": "\"Improve upload performance\": percorso di rete migliore.",
+  "impl": [
+   [
+    "Transfer Acceleration",
+    "Edge + rete AWS"
+   ],
+   [
+    "Internet pubblico",
+    "Percorsi lunghi"
+   ]
+  ],
+  "steps": [
+   "Upload lontani.",
+   "Edge vicini.",
+   "Stesso bucket.",
+   "Transfer Acceleration."
+  ],
+  "matrix": {
+   "cols": [
+    "Upload più veloci",
+    "Minime modifiche"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Bucket extra e replica aggiungono componenti.",
+   "2": "{2} La classe di storage non cambia la latenza di rete.",
+   "3": "{3} Una VPN da ogni collaboratore è complessa e passa comunque da Internet."
+  },
+  "deep": {
+   "1": "Più architettura. **Il punto da ricordare:** upload da lontano → Acceleration.",
+   "2": "Confonde storage e rete. **Il punto da ricordare:** classe = costo.",
+   "3": "Onere enorme. **Il punto da ricordare:** endpoint accelerato."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Transfer Acceleration",
+     "Upload da lontano via edge"
+    ],
+    [
+     "Multipart upload",
+     "File grandi, parti ripetibili"
+    ],
+    [
+     "Replica (CRR/SRR)",
+     "Copie in altri bucket"
+    ],
+    [
+     "Versioning",
+     "Recuperare versioni precedenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Upload lenti in S3 da altri continenti** → Transfer Acceleration."
+ ],
+ "tree": "Upload lenti?\n├── Lontani → Transfer Acceleration\n└── File grandi o rete instabile → multipart",
+ "traps": [
+  "**One Zone-IA** non accelera.",
+  "**Bucket per regione** = più complesso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html",
+   "Transfer Acceleration"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/upload-objects.html",
+   "Caricare oggetti"
+  ]
+ ],
+ "sum": "Lontani → Transfer Acceleration\nSolo l'endpoint\nGrandi → multipart"
+}

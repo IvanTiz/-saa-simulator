@@ -1,0 +1,153 @@
+{
+ "id": "q-0302",
+ "h": "1f3916f8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "aws:SourceVpce nella bucket policy",
+ "topics": "Accesso al bucket solo tramite un endpoint VPC",
+ "tr": {
+  "q": "Un'azienda conserva report sensibili in un bucket Amazon S3. Le applicazioni di una VPC accedono al bucket tramite un gateway VPC endpoint. Il team di sicurezza vuole che il bucket sia accessibile solo tramite quell'endpoint, e che tutte le altre richieste, compresa la console e Internet, siano negate. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Bucket policy: deny a meno che aws:SourceVpce corrisponda",
+   "Un security group collegato al gateway endpoint",
+   "Un'ACL del bucket che dà accesso a tutta la VPC",
+   "Network ACL su tutte le subnet che usano l'endpoint"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un Deny quando aws:SourceVpce non è l'ID dell'endpoint blocca ogni accesso che non passa da quell'endpoint.",
+  "req": [
+   [
+    "Solo tramite l'endpoint",
+    "Condizione SourceVpce"
+   ],
+   [
+    "Tutto il resto negato",
+    "Deny esplicito"
+   ],
+   [
+    "Anche console e Internet",
+    "Policy sul bucket"
+   ]
+  ],
+  "schema": "Deny s3:* se aws:SourceVpce ≠ vpce-123\nVPC → vpce-123 → bucket ✓\nconsole / Internet → bucket ✗",
+  "example": "Il team aggiunge lo statement Deny. Un tentativo dalla console restituisce AccessDenied, mentre le app nella VPC continuano a funzionare.",
+  "note": "Il Deny blocca anche gli amministratori dalla console: prevedi un accesso di emergenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "through a gateway VPC endpoint",
+    "tramite un gateway endpoint",
+    "SourceVpce"
+   ],
+   [
+    "accessible only through that endpoint",
+    "solo tramite quell'endpoint",
+    "Deny condizionale"
+   ],
+   [
+    "including the console and the internet",
+    "compresa console e Internet",
+    "Policy del bucket"
+   ]
+  ],
+  "attr": [
+   "**Only through**: serve un Deny."
+  ],
+  "verbs": "\"Must be denied\": Deny esplicito.",
+  "impl": [
+   [
+    "aws:SourceVpce",
+    "ID dell'endpoint"
+   ],
+   [
+    "aws:SourceVpc",
+    "ID della VPC"
+   ]
+  ],
+  "steps": [
+   "Un endpoint.",
+   "Tutto il resto negato.",
+   "Bucket policy.",
+   "Deny se SourceVpce diverso."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita all'endpoint",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Condizione nella policy"
+    ],
+    "1": [
+     "No",
+     "I gateway endpoint non hanno SG"
+    ],
+    "2": [
+     "No",
+     "Le ACL non hanno condizioni"
+    ],
+    "3": [
+     "No",
+     "Non controllano la console"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I gateway endpoint non hanno security group.",
+   "2": "{2} Le ACL non possono esprimere questa condizione.",
+   "3": "{3} Le network ACL non bloccano la console né Internet verso S3."
+  },
+  "deep": {
+   "1": "Non esiste. **Il punto da ricordare:** gateway endpoint → policy.",
+   "2": "Troppo limitate. **Il punto da ricordare:** condizioni → bucket policy.",
+   "3": "Ambito sbagliato. **Il punto da ricordare:** il controllo sta sul bucket."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "aws:SourceVpce nella policy",
+     "Solo da un endpoint"
+    ],
+    [
+     "Object Ownership: bucket owner enforced",
+     "Il bucket possiede tutto, niente ACL"
+    ],
+    [
+     "CORS",
+     "Il browser può chiamare da un altro dominio"
+    ],
+    [
+     "Object Lock governance",
+     "Bypass solo con permesso"
+    ],
+    [
+     "Legal hold",
+     "Blocco senza scadenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bucket accessibile solo da un endpoint VPC** → bucket policy Deny se aws:SourceVpce diverso."
+ ],
+ "tree": "Limitare l'accesso al bucket?\n├── Da un endpoint → aws:SourceVpce\n└── Da una VPC → aws:SourceVpc",
+ "traps": [
+  "**Gateway endpoint** non ha SG.",
+  "**ACL** senza condizioni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html",
+   "Policy con VPC endpoint"
+  ]
+ ],
+ "sum": "Solo dall'endpoint → SourceVpce\nDeny esplicito\nGateway = niente SG"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0115",
+ "h": "0361b656",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Access Points",
+ "topics": "Una policy per team invece di una bucket policy enorme",
+ "tr": {
+  "q": "Il bucket di un data lake è condiviso da più di 20 team e applicazioni. Ciascuno ha bisogno di permessi diversi su prefissi diversi, e alcuni possono accedere ai dati solo da VPC specifiche. L'unica bucket policy è diventata molto grande e difficile da gestire, e ogni modifica rischia di rompere l'accesso di un altro team. Quale soluzione semplifica la gestione degli accessi?",
+  "o": [
+   "Creare un utente IAM per team con policy inline per i suoi prefissi",
+   "Creare un S3 access point per team, ognuno con la sua policy",
+   "Attivare S3 Versioning e dare a ogni team un prefisso separato",
+   "Generare presigned URL per ogni richiesta dei team"
+  ]
+ },
+ "ok": {
+  "why": "{1}: gli access point sono endpoint di rete con nome collegati a un bucket, ognuno con la sua policy di accesso e una restrizione VPC opzionale.",
+  "req": [
+   [
+    "20 team, permessi diversi",
+    "Una policy per team"
+   ],
+   [
+    "Solo da certe VPC",
+    "Access point VPC"
+   ],
+   [
+    "Policy enorme",
+    "Divisione per access point"
+   ]
+  ],
+  "schema": "Bucket data-lake\n  ├─ AP team-a (policy: prefisso a/)\n  ├─ AP team-b (policy: prefisso b/, solo VPC-1)\n  └─ ...",
+  "example": "Ogni team usa il proprio access point. Una modifica alla policy del team vendite non tocca il team marketing.",
+  "note": "La bucket policy può delegare il controllo agli access point."
+ },
+ "an": {
+  "kw": [
+   [
+    "shared by more than 20 teams and applications",
+    "condiviso da 20 team",
+    "Access point"
+   ],
+   [
+    "access the data only from specific VPCs",
+    "solo da VPC specifiche",
+    "VPC"
+   ],
+   [
+    "single bucket policy has become very large",
+    "bucket policy molto grande",
+    "Divisione"
+   ]
+  ],
+  "attr": [
+   "**Every change risks breaking**: serve isolamento."
+  ],
+  "verbs": "\"Simplifies access management\": policy separate.",
+  "impl": [
+   [
+    "Bucket policy unica",
+    "Monolitica"
+   ],
+   [
+    "Access point",
+    "Una policy per uso"
+   ]
+  ],
+  "steps": [
+   "Molti team.",
+   "Policy enorme.",
+   "Un endpoint per team.",
+   "Access point."
+  ],
+  "matrix": {
+   "cols": [
+    "Policy separate",
+    "Restrizione VPC"
+   ],
+   "rows": {
+    "0": [
+     "Sì, ma utenti IAM",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Gli utenti IAM con chiavi a lungo termine sono una cattiva pratica e non danno restrizioni VPC.",
+   "2": "{2} Il versioning non c'entra con i permessi.",
+   "3": "{3} Le presigned URL per ogni richiesta non sono gestibili."
+  },
+  "deep": {
+   "0": "Credenziali lunghe. **Il punto da ricordare:** molti team → access point.",
+   "2": "Fuori tema. **Il punto da ricordare:** versioning = versioni.",
+   "3": "Non scala. **Il punto da ricordare:** presigned = condivisione puntuale."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Block Public Access",
+     "Blocca ogni accesso pubblico"
+    ],
+    [
+     "Bucket policy + aws:SecureTransport",
+     "Rifiuta HTTP"
+    ],
+    [
+     "Access point",
+     "Policy separate per team"
+    ],
+    [
+     "Presigned URL",
+     "Accesso temporaneo senza credenziali"
+    ],
+    [
+     "Object Lock",
+     "WORM"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bucket condiviso da molti team con policy enorme** → un access point per team."
+ ],
+ "tree": "Accesso a un bucket condiviso?\n├── Molti consumatori → access point\n└── Uno esterno temporaneo → presigned URL",
+ "traps": [
+  "**Utenti IAM** non sono la soluzione.",
+  "**Versioning** non dà permessi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html",
+   "S3 Access Points"
+  ]
+ ],
+ "sum": "Molti team → access point\nPolicy separate\nRestrizione VPC"
+}

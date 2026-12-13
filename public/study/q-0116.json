@@ -1,0 +1,153 @@
+{
+ "id": "q-0116",
+ "h": "0b27be7b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Presigned URL",
+ "topics": "Download temporaneo per chi non ha un account AWS",
+ "tr": {
+  "q": "Una società di consulenza conserva contratti firmati come oggetti privati in Amazon S3. Un'applicazione web deve permettere a un cliente esterno di scaricare un contratto specifico. Il cliente non ha un account AWS, la società non creerà credenziali AWS per lui, e l'accesso deve scadere in automatico dopo 15 minuti. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Rendere pubblico l'oggetto per 15 minuti, poi di nuovo privato",
+   "Generare una presigned URL con scadenza di 15 minuti",
+   "Aggiungere l'indirizzo IP del cliente alla bucket policy",
+   "Attivare S3 Transfer Acceleration per il cliente"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una presigned URL dà un accesso a tempo con i permessi di chi la firma. Il destinatario non ha bisogno di identità IAM, e l'oggetto resta privato.",
+  "req": [
+   [
+    "Senza account AWS",
+    "URL firmata"
+   ],
+   [
+    "Un oggetto specifico",
+    "URL per oggetto"
+   ],
+   [
+    "Scade dopo 15 minuti",
+    "Scadenza della firma"
+   ]
+  ],
+  "schema": "App (ruolo IAM) → firma GET contratto.pdf, 15 min\n→ URL al cliente → download\ndopo 15 min → AccessDenied",
+  "example": "L'app genera la URL quando il cliente clicca Scarica. Un link copiato e riaperto dopo 15 minuti non funziona più.",
+  "note": "La URL vale anche entro la durata delle credenziali di chi la firma."
+ },
+ "an": {
+  "kw": [
+   [
+    "does not have an AWS account",
+    "nessun account AWS",
+    "Presigned URL"
+   ],
+   [
+    "one specific contract",
+    "un contratto specifico",
+    "Per oggetto"
+   ],
+   [
+    "expire automatically after 15 minutes",
+    "scade dopo 15 minuti",
+    "Scadenza"
+   ]
+  ],
+  "attr": [
+   "**Private objects**: devono restare privati."
+  ],
+  "verbs": "\"Let ... download\": accesso temporaneo.",
+  "impl": [
+   [
+    "Presigned URL",
+    "Firma con scadenza"
+   ],
+   [
+    "Oggetto pubblico",
+    "Visibile a tutti"
+   ]
+  ],
+  "steps": [
+   "Esterno senza account.",
+   "Un file.",
+   "Scadenza.",
+   "Presigned URL."
+  ],
+  "matrix": {
+   "cols": [
+    "Oggetto privato",
+    "Scade da solo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: va rimesso privato"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: non dà accesso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Rendere pubblico l'oggetto lo espone a chiunque e richiede un intervento manuale.",
+   "2": "{2} Una regola per IP non scade e può cambiare con la rete del cliente.",
+   "3": "{3} Transfer Acceleration accelera, non concede accessi."
+  },
+  "deep": {
+   "0": "Rischio. **Il punto da ricordare:** accesso temporaneo → presigned.",
+   "2": "Niente scadenza. **Il punto da ricordare:** firma con tempo.",
+   "3": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ accesso."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Block Public Access",
+     "Blocca ogni accesso pubblico"
+    ],
+    [
+     "Bucket policy + aws:SecureTransport",
+     "Rifiuta HTTP"
+    ],
+    [
+     "Access point",
+     "Policy separate per team"
+    ],
+    [
+     "Presigned URL",
+     "Accesso temporaneo senza credenziali"
+    ],
+    [
+     "Object Lock",
+     "WORM"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso temporaneo a un oggetto privato senza credenziali** → presigned URL."
+ ],
+ "tree": "Condividere un oggetto privato?\n├── Temporaneo, uno → presigned URL\n└── Molti utenti web → CloudFront signed URL",
+ "traps": [
+  "**Pubblico** anche per poco è un rischio.",
+  "**IP** non scade."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html",
+   "Presigned URL"
+  ]
+ ],
+ "sum": "Temporaneo → presigned URL\nOggetto privato\nScadenza nella firma"
+}

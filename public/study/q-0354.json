@@ -1,0 +1,153 @@
+{
+ "id": "q-0354",
+ "h": "8916f7f8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CORS sul bucket S3",
+ "topics": "Permettere al browser chiamate da un altro dominio",
+ "tr": {
+  "q": "Un'applicazione web single-page è servita da www.example.com. Il JavaScript nei browser degli utenti deve scaricare file JSON direttamente da un bucket S3 raggiunto tramite un nome di dominio diverso. Il browser blocca le richieste con un errore cross-origin, anche se gli oggetti sono leggibili. Il bucket deve permettere solo il dominio dell'applicazione. Cosa va configurato?",
+  "o": [
+   "Una regola CORS sul bucket che permette quell'origine",
+   "Una bucket policy che rende pubblici tutti gli oggetti",
+   "S3 Transfer Acceleration attivo sul bucket",
+   "Una presigned URL generata per ogni file JSON"
+  ]
+ },
+ "ok": {
+  "why": "{0}: CORS definisce come applicazioni caricate in un dominio interagiscono con risorse in un altro dominio. Con l'origine permessa il browser completa le richieste.",
+  "req": [
+   [
+    "Errore cross-origin",
+    "CORS"
+   ],
+   [
+    "Solo il dominio dell'app",
+    "AllowedOrigins"
+   ],
+   [
+    "Oggetti già leggibili",
+    "Non è un problema di permessi"
+   ]
+  ],
+  "schema": "Browser (www.example.com) ──GET──▶ bucket (altro dominio)\nCORS: AllowedOrigins = https://www.example.com\n→ risposta con Access-Control-Allow-Origin",
+  "example": "Il team aggiunge una regola CORS con l'origine dell'app e il metodo GET. L'errore sparisce.",
+  "note": "CORS è un controllo del browser, non un controllo di accesso ai dati."
+ },
+ "an": {
+  "kw": [
+   [
+    "cross-origin error",
+    "errore cross-origin",
+    "CORS"
+   ],
+   [
+    "although the objects are readable",
+    "anche se gli oggetti sono leggibili",
+    "Non permessi"
+   ],
+   [
+    "allow only the application's domain",
+    "solo il dominio dell'app",
+    "AllowedOrigins"
+   ]
+  ],
+  "attr": [
+   "**Browser blocks**: il blocco è nel browser."
+  ],
+  "verbs": "\"What should be configured\": regola CORS.",
+  "impl": [
+   [
+    "CORS",
+    "Header per il browser"
+   ],
+   [
+    "Bucket policy",
+    "Permessi"
+   ]
+  ],
+  "steps": [
+   "Errore cross-origin.",
+   "Oggetti leggibili.",
+   "CORS.",
+   "Origine permessa."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve l'errore",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Header CORS"
+    ],
+    "1": [
+     "No",
+     "Il browser controlla ancora l'origine"
+    ],
+    "2": [
+     "No",
+     "Prestazioni"
+    ],
+    "3": [
+     "No",
+     "Permesso, non CORS"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Rendere pubblici gli oggetti non supera il controllo cross-origin del browser.",
+   "2": "{2} Transfer Acceleration migliora la velocità.",
+   "3": "{3} Una presigned URL dà un permesso, ma il browser chiede comunque gli header CORS."
+  },
+  "deep": {
+   "1": "Più rischio, stesso errore. **Il punto da ricordare:** cross-origin → CORS.",
+   "2": "Fuori tema. **Il punto da ricordare:** CORS = header.",
+   "3": "Non risolve. **Il punto da ricordare:** CORS ≠ permessi."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "aws:SourceVpce nella policy",
+     "Solo da un endpoint"
+    ],
+    [
+     "Object Ownership: bucket owner enforced",
+     "Il bucket possiede tutto, niente ACL"
+    ],
+    [
+     "CORS",
+     "Il browser può chiamare da un altro dominio"
+    ],
+    [
+     "Object Lock governance",
+     "Bypass solo con permesso"
+    ],
+    [
+     "Legal hold",
+     "Blocco senza scadenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errore cross-origin dal browser verso S3** → regola CORS sul bucket."
+ ],
+ "tree": "Browser bloccato?\n├── Cross-origin → CORS\n└── 403 → permessi",
+ "traps": [
+  "**Pubblico** non risolve CORS.",
+  "**Presigned URL** non risolve CORS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html",
+   "CORS in S3"
+  ]
+ ],
+ "sum": "Cross-origin → CORS\nAllowedOrigins\nNon è un permesso"
+}

@@ -1,0 +1,169 @@
+{
+ "id": "q-0074",
+ "h": "de3b57bb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Standard-IA",
+ "topics": "Accesso raro, millisecondi e resilienza multi-AZ",
+ "tr": {
+  "q": "Un'azienda genera report finanziari mensili e li conserva in Amazon S3. I report si leggono solo poche volte l'anno, ma quando il team finance ne ha bisogno devono essere disponibili in millisecondi. I report sono critici e devono restare disponibili anche se si perde una Availability Zone. Quale classe di storage è la PIÙ conveniente per questi report?",
+  "o": [
+   "S3 Standard",
+   "S3 Standard-IA",
+   "S3 One Zone-IA",
+   "S3 Glacier Deep Archive"
+  ]
+ },
+ "ok": {
+  "why": "{1} costa meno per lo storage, con accesso in millisecondi e resilienza multi-AZ. Ha un costo di recupero e una durata minima di 30 giorni.",
+  "req": [
+   [
+    "Letti di rado",
+    "Classe IA"
+   ],
+   [
+    "Millisecondi",
+    "Niente archivio"
+   ],
+   [
+    "Perdita di una AZ",
+    "Multi-AZ"
+   ]
+  ],
+  "schema": "Standard:    storage €€€, accesso €\nStandard-IA: storage €€, recupero €, multi-AZ ✓\nOne Zone-IA: storage €, 1 AZ ✗",
+  "example": "I report vanno in Standard-IA. Quando il team finance ne apre uno, arriva subito; il costo di recupero è trascurabile.",
+  "note": "Glacier Instant Retrieval costa ancora meno se l'accesso è circa trimestrale."
+ },
+ "an": {
+  "kw": [
+   [
+    "read only a few times a year",
+    "poche volte l'anno",
+    "IA"
+   ],
+   [
+    "available within milliseconds",
+    "in millisecondi",
+    "Niente Deep Archive"
+   ],
+   [
+    "remain available even if an Availability Zone is lost",
+    "disponibili se si perde una AZ",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**Business-critical**: esclude One Zone."
+  ],
+  "verbs": "\"MOST cost-effective\": il più economico che rispetta i vincoli.",
+  "impl": [
+   [
+    "Standard-IA",
+    "Multi-AZ, raro"
+   ],
+   [
+    "One Zone-IA",
+    "Una AZ, raro"
+   ]
+  ],
+  "steps": [
+   "Raro.",
+   "ms.",
+   "Multi-AZ.",
+   "Standard-IA."
+  ],
+  "matrix": {
+   "cols": [
+    "Millisecondi",
+    "Multi-AZ",
+    "Economico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard costa di più per dati letti di rado.",
+   "2": "{2} One Zone-IA vive in una sola AZ.",
+   "3": "{3} Deep Archive richiede ore per il recupero."
+  },
+  "deep": {
+   "0": "Troppo caro. **Il punto da ricordare:** raro → IA.",
+   "2": "Viola la resilienza. **Il punto da ricordare:** critico → multi-AZ.",
+   "3": "Troppo lento. **Il punto da ricordare:** ms → niente Deep Archive."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms, frequente",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms, automatico",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms, raro",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms, raro, ricreabile",
+     "1"
+    ],
+    [
+     "Glacier Instant Retrieval",
+     "ms, molto raro",
+     "≥ 3"
+    ],
+    [
+     "Glacier Deep Archive",
+     "Fino a 12-48 h",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati rari, ms e multi-AZ** → Standard-IA."
+ ],
+ "tree": "Dati rari in ms?\n├── Critici → Standard-IA\n└── Ricreabili → One Zone-IA",
+ "traps": [
+  "**One Zone-IA** = una AZ.",
+  "**Deep Archive** = ore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ]
+ ],
+ "sum": "Raro + ms + multi-AZ → Standard-IA\nRicreabile → One Zone-IA\nOre ok → Glacier"
+}

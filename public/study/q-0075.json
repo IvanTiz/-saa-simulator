@@ -1,0 +1,164 @@
+{
+ "id": "q-0075",
+ "h": "a0a32250",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 One Zone-IA per dati ricreabili",
+ "topics": "Risparmiare quando la perdita di una AZ è accettabile",
+ "tr": {
+  "q": "Un'applicazione di condivisione di immagini conserva le foto originali in S3 Standard e ne genera le miniature. Le miniature si richiedono di rado dopo la prima settimana, e se vanno perse si possono rigenerare dagli originali in pochi secondi. L'azienda vuole ridurre il costo di storage delle miniature mantenendo l'accesso in millisecondi quando un utente ne chiede una. Quale classe di storage è la PIÙ conveniente per le miniature?",
+  "o": [
+   "S3 Standard",
+   "S3 Standard-IA",
+   "S3 One Zone-IA",
+   "S3 Glacier Flexible Retrieval"
+  ]
+ },
+ "ok": {
+  "why": "{2} costa circa il 20% meno di Standard-IA. La perdita di una AZ è accettabile perché le miniature si possono ricreare.",
+  "req": [
+   [
+    "Rare dopo una settimana",
+    "Classe IA"
+   ],
+   [
+    "Ricreabili",
+    "Una AZ basta"
+   ],
+   [
+    "Millisecondi",
+    "Niente Glacier Flexible"
+   ]
+  ],
+  "schema": "originali → S3 Standard (multi-AZ)\nminiature → dopo 7 giorni → One Zone-IA\nAZ persa → rigenera dagli originali",
+  "example": "Una regola di Lifecycle sposta le miniature dopo 7 giorni. In caso di perdita, l'app le rigenera alla prima richiesta.",
+  "note": "One Zone-IA ha una durata minima di 30 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "regenerated from the originals in a few seconds",
+    "rigenerate in pochi secondi",
+    "One Zone"
+   ],
+   [
+    "rarely requested after the first week",
+    "richieste di rado dopo una settimana",
+    "IA"
+   ],
+   [
+    "keeping millisecond access",
+    "accesso in millisecondi",
+    "Niente archivio"
+   ]
+  ],
+  "attr": [
+   "**Can be regenerated**: la resilienza multi-AZ non serve."
+  ],
+  "verbs": "\"Reduce the storage cost\": classe più economica possibile.",
+  "impl": [
+   [
+    "Standard-IA",
+    "Multi-AZ"
+   ],
+   [
+    "One Zone-IA",
+    "Una AZ, -20%"
+   ]
+  ],
+  "steps": [
+   "Rare.",
+   "Ricreabili.",
+   "ms.",
+   "One Zone-IA."
+  ],
+  "matrix": {
+   "cols": [
+    "Millisecondi",
+    "Il più economico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard costa di più per dati letti di rado.",
+   "1": "{1} Standard-IA paga una resilienza multi-AZ che qui non serve.",
+   "3": "{3} Glacier Flexible Retrieval non dà accesso in millisecondi."
+  },
+  "deep": {
+   "0": "Troppo caro. **Il punto da ricordare:** raro → IA.",
+   "1": "Quasi giusto. **Il punto da ricordare:** ricreabile → One Zone.",
+   "3": "Troppo lento. **Il punto da ricordare:** ms richiesti."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms, frequente",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms, automatico",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms, raro",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms, raro, ricreabile",
+     "1"
+    ],
+    [
+     "Glacier Instant Retrieval",
+     "ms, molto raro",
+     "≥ 3"
+    ],
+    [
+     "Glacier Deep Archive",
+     "Fino a 12-48 h",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati rari e ricreabili con accesso in ms** → One Zone-IA."
+ ],
+ "tree": "Dati rari?\n├── Ricreabili → One Zone-IA\n└── Critici → Standard-IA",
+ "traps": [
+  "**Standard-IA** paga resilienza inutile.",
+  "**Glacier Flexible** non è in ms."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/s3/storage-classes/",
+   "Classi di storage S3"
+  ]
+ ],
+ "sum": "Ricreabile → One Zone-IA\n-20% su Standard-IA\nUna sola AZ"
+}

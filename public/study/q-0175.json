@@ -1,0 +1,163 @@
+{
+ "id": "q-0175",
+ "h": "8ddacdb4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Express One Zone",
+ "topics": "Latenza di pochi millisecondi accanto al calcolo",
+ "tr": {
+  "q": "Un team di machine learning addestra modelli su istanze Amazon EC2 in una sola Availability Zone. I job di training leggono milioni di piccoli oggetti molte volte e richiedono una latenza costante di pochi millisecondi dallo storage. I dati sono una copia ricaricabile da un'altra fonte, quindi il team accetta di conservarli in una sola AZ vicino al calcolo. Quale opzione S3 è pensata per questo carico?",
+  "o": [
+   "S3 Standard",
+   "S3 Express One Zone",
+   "S3 One Zone-IA",
+   "S3 Glacier Instant Retrieval"
+  ]
+ },
+ "ok": {
+  "why": "{1} è una classe ad alte prestazioni in una sola AZ, con directory bucket, per carichi sensibili alla latenza come il training ML. Rinuncia alla resilienza multi-AZ in cambio di velocità.",
+  "req": [
+   [
+    "Pochi millisecondi costanti",
+    "Express One Zone"
+   ],
+   [
+    "Una AZ accettata",
+    "Vicino al calcolo"
+   ],
+   [
+    "Molte letture di piccoli oggetti",
+    "Alte prestazioni"
+   ]
+  ],
+  "schema": "AZ-a: EC2 (training) ◀──ms a una cifra── directory bucket\n                                         (Express One Zone)",
+  "example": "Il team copia il dataset in un directory bucket nella stessa AZ delle istanze. Le epoche di training si accorciano.",
+  "note": "Usa directory bucket, diversi dai bucket general purpose."
+ },
+ "an": {
+  "kw": [
+   [
+    "consistent single-digit millisecond latency",
+    "pochi millisecondi costanti",
+    "Express One Zone"
+   ],
+   [
+    "accepts storing it in one AZ next to the compute",
+    "una AZ vicino al calcolo",
+    "One Zone"
+   ],
+   [
+    "millions of small objects many times",
+    "milioni di piccoli oggetti",
+    "Prestazioni"
+   ]
+  ],
+  "attr": [
+   "**Next to the compute**: stessa AZ."
+  ],
+  "verbs": "\"Designed for this workload\": classe ad alte prestazioni.",
+  "impl": [
+   [
+    "Express One Zone",
+    "Prestazioni, 1 AZ"
+   ],
+   [
+    "One Zone-IA",
+    "Risparmio, 1 AZ, accessi rari"
+   ]
+  ],
+  "steps": [
+   "Latenza minima.",
+   "Una AZ ok.",
+   "Accessi frequenti.",
+   "Express One Zone."
+  ],
+  "matrix": {
+   "cols": [
+    "Latenza a una cifra",
+    "Per accessi frequenti"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: accessi rari"
+    ],
+    "3": [
+     "No",
+     "No: archivio"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} S3 Standard non è ottimizzato per latenze costanti di pochi millisecondi.",
+   "2": "{2} One Zone-IA è per dati letti di rado, non per letture intense.",
+   "3": "{3} Glacier Instant Retrieval è per archivi letti circa ogni trimestre."
+  },
+  "deep": {
+   "0": "Buono ma non il più veloce. **Il punto da ricordare:** ms a una cifra → Express.",
+   "2": "Confonde One Zone. **Il punto da ricordare:** IA = raro.",
+   "3": "Archivio. **Il punto da ricordare:** costo ≠ prestazioni."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Recupero",
+    "Durata minima"
+   ],
+   "rows": [
+    [
+     "Standard-IA",
+     "ms",
+     "30 giorni"
+    ],
+    [
+     "Glacier Instant Retrieval",
+     "ms",
+     "90 giorni"
+    ],
+    [
+     "Glacier Flexible Retrieval",
+     "Minuti (expedited) - ore",
+     "90 giorni"
+    ],
+    [
+     "Glacier Deep Archive",
+     "12-48 ore",
+     "180 giorni"
+    ],
+    [
+     "Express One Zone",
+     "ms a una cifra, 1 AZ",
+     "—"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Letture intense con latenza di pochi ms, una AZ accettata** → S3 Express One Zone."
+ ],
+ "tree": "S3 in una AZ?\n├── Prestazioni → Express One Zone\n└── Risparmio, dati rari → One Zone-IA",
+ "traps": [
+  "**One Zone-IA** è per accessi rari.",
+  "**Directory bucket** ≠ general purpose."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-one-zone.html",
+   "S3 Express One Zone"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html",
+   "Directory bucket"
+  ]
+ ],
+ "sum": "ms a una cifra → Express One Zone\nUna AZ\nDirectory bucket"
+}

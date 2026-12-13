@@ -1,0 +1,153 @@
+{
+ "id": "q-0464",
+ "h": "b24a2664",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Overhead per oggetto nelle classi Glacier",
+ "topics": "Aggregare i file piccoli prima di archiviarli",
+ "tr": {
+  "q": "Un'azienda archivia 500 milioni di piccoli file di sensori, circa 10 KB l'uno, in S3 Glacier Deep Archive con una regola di Lifecycle. La bolletta dello storage è molto più alta di quanto suggerisca la dimensione dei dati. I dati servono di rado e si ripristinano sempre un giorno intero alla volta. Come si riduce DI PIÙ il costo dell'archivio?",
+  "o": [
+   "Spostare i file nella classe S3 Glacier Flexible Retrieval",
+   "Raggruppare i file di ogni giorno in un unico archivio grande prima di archiviarlo",
+   "Attivare S3 Intelligent-Tiering per i file dei sensori",
+   "Comprimere ogni file da 10 KB separatamente prima di archiviarlo"
+  ]
+ },
+ "ok": {
+  "why": "Deep Archive aggiunge circa 40 KB di metadati a ogni oggetto (32 KB alla tariffa Deep Archive e 8 KB alla tariffa Standard), più del file stesso. {1} elimina quasi tutto l'overhead e corrisponde al modo in cui si ripristinano i dati.",
+  "req": [
+   [
+    "File da 10 KB",
+    "Overhead > dati"
+   ],
+   [
+    "Ripristino per giorno",
+    "Un archivio al giorno"
+   ],
+   [
+    "Costo minimo",
+    "Meno oggetti"
+   ]
+  ],
+  "schema": "500 M × (10 KB + 40 KB overhead) → costo alto\n1 archivio al giorno (es. tar) → overhead trascurabile",
+  "example": "Un job giornaliero crea un tar con tutti i file del giorno. Gli oggetti scendono da milioni a pochi all'anno.",
+  "note": "Glacier Flexible Retrieval ha lo stesso overhead di 40 KB."
+ },
+ "an": {
+  "kw": [
+   [
+    "about 10 KB",
+    "circa 10 KB",
+    "Overhead"
+   ],
+   [
+    "much higher than the data size suggests",
+    "più alta della dimensione",
+    "Metadati"
+   ],
+   [
+    "always restored a whole day at a time",
+    "ripristinati un giorno alla volta",
+    "Aggregare"
+   ]
+  ],
+  "attr": [
+   "**Small files**: l'overhead domina."
+  ],
+  "verbs": "\"Reduce ... the MOST\": eliminare l'overhead.",
+  "impl": [
+   [
+    "Tanti oggetti piccoli",
+    "40 KB di overhead ciascuno"
+   ],
+   [
+    "Un archivio grande",
+    "Overhead una volta"
+   ]
+  ],
+  "steps": [
+   "File piccoli.",
+   "Overhead per oggetto.",
+   "Meno oggetti.",
+   "Aggrega per giorno."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce l'overhead",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Stesso overhead, prezzo più alto"
+    ],
+    "1": [
+     "Sì",
+     "Pochi oggetti"
+    ],
+    "2": [
+     "No",
+     "Niente tiering sotto 128 KB"
+    ],
+    "3": [
+     "No",
+     "Stessi oggetti"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Glacier Flexible Retrieval ha lo stesso overhead e un prezzo più alto.",
+   "2": "{2} Intelligent-Tiering non monitora né sposta oggetti sotto 128 KB.",
+   "3": "{3} Comprimere ogni file mantiene l'overhead per oggetto."
+  },
+  "deep": {
+   "0": "Peggio. **Il punto da ricordare:** file piccoli → aggrega.",
+   "2": "Limite di 128 KB. **Il punto da ricordare:** pochi oggetti grandi.",
+   "3": "Stesso numero di oggetti. **Il punto da ricordare:** overhead per oggetto."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di costo S3",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Durata minima IA",
+     "30 giorni"
+    ],
+    [
+     "Durata minima Glacier Instant / Flexible",
+     "90 giorni"
+    ],
+    [
+     "Durata minima Deep Archive",
+     "180 giorni"
+    ],
+    [
+     "Oggetti < 128 KB",
+     "Non transitano per default"
+    ],
+    [
+     "Overhead per oggetto in Glacier",
+     "~40 KB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Milioni di file piccoli in Glacier** → aggregali in archivi grandi prima di archiviarli."
+ ],
+ "tree": "Archivio costoso?\n├── File piccoli → aggrega\n└── Durata breve → niente Glacier",
+ "traps": [
+  "**Comprimere uno per uno** non basta.",
+  "**Intelligent-Tiering** ignora < 128 KB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html",
+   "Classi Glacier"
+  ]
+ ],
+ "sum": "File piccoli → aggrega\n~40 KB di overhead\nMeno oggetti"
+}

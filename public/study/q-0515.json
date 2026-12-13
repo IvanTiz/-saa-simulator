@@ -1,0 +1,153 @@
+{
+ "id": "q-0515",
+ "h": "0c7609d8",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Mountpoint for Amazon S3",
+ "topics": "Leggere S3 con chiamate di file system senza copiare i dati",
+ "tr": {
+  "q": "Un'azienda di genomica esegue un'applicazione batch su istanze EC2 che legge grandi file di input con chiamate di file system standard come open e read. I dati, diverse centinaia di terabyte, sono già in Amazon S3. L'applicazione non modifica mai i file esistenti e non ha bisogno di locking. L'azienda vuole un alto throughput di lettura senza copiare i dati in un altro servizio di storage. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Montare il bucket sulle istanze con Mountpoint for Amazon S3",
+   "Copiare i dati su volumi Amazon EBS gp3 collegati a ogni istanza",
+   "Spostare i dati su Amazon EFS e montarlo su tutte le istanze",
+   "Spostare gli oggetti di input nella classe S3 Glacier Instant Retrieval"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un client di file ad alto throughput che monta un bucket come file system locale e traduce open e read in chiamate S3. Non modifica file esistenti e non supporta il locking, che qui non servono.",
+  "req": [
+   [
+    "Chiamate di file system",
+    "Montaggio"
+   ],
+   [
+    "Dati già in S3",
+    "Niente copia"
+   ],
+   [
+    "Niente modifiche né locking",
+    "Limiti accettabili"
+   ],
+   [
+    "Alto throughput",
+    "Mountpoint"
+   ]
+  ],
+  "schema": "EC2: open(\"/mnt/s3/sample.bam\") → read()\n   Mountpoint → GET su S3 (in parallelo)\n   nessuna copia dei dati",
+  "example": "Il team monta il bucket in /mnt/data su ogni istanza. L'applicazione legge i file come prima, direttamente da S3.",
+  "note": "Per modifiche e locking servono EFS o FSx."
+ },
+ "an": {
+  "kw": [
+   [
+    "standard file system calls such as open and read",
+    "chiamate open e read",
+    "File system"
+   ],
+   [
+    "never modifies existing files and doesn't need file locking",
+    "niente modifiche né locking",
+    "Mountpoint"
+   ],
+   [
+    "without copying the data to another storage service",
+    "senza copiare i dati",
+    "Resta in S3"
+   ]
+  ],
+  "attr": [
+   "**Without copying**: esclude EBS ed EFS."
+  ],
+  "verbs": "\"High read throughput\": letture parallele da S3.",
+  "impl": [
+   [
+    "Mountpoint",
+    "Bucket come file system"
+   ],
+   [
+    "EFS",
+    "File system condiviso completo"
+   ]
+  ],
+  "steps": [
+   "API di file.",
+   "Dati in S3.",
+   "Solo lettura.",
+   "Mountpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza copiare i dati",
+    "Interfaccia di file"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Copiare i dati su EBS è ciò che l'azienda vuole evitare.",
+   "2": "{2} Spostare i dati su EFS è una copia in un altro servizio.",
+   "3": "{3} Una classe di storage non dà un'interfaccia di file."
+  },
+  "deep": {
+   "1": "Copia. **Il punto da ricordare:** leggere S3 come file → Mountpoint.",
+   "2": "Copia e costo. **Il punto da ricordare:** EFS solo se serve scrivere.",
+   "3": "Fuori tema. **Il punto da ricordare:** classe ≠ interfaccia."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Batch Replication",
+     "Replicare oggetti esistenti"
+    ],
+    [
+     "Batch Operations",
+     "Un'azione su miliardi di oggetti + report"
+    ],
+    [
+     "Inventory",
+     "Elenco pianificato con metadati"
+    ],
+    [
+     "Mountpoint for Amazon S3",
+     "Bucket come file system in lettura"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Leggere S3 con chiamate di file, senza copiare** → Mountpoint for Amazon S3."
+ ],
+ "tree": "File system su dati S3?\n├── Solo lettura, nuovi file → Mountpoint\n└── Modifiche e locking → EFS / FSx",
+ "traps": [
+  "**Mountpoint** non modifica file esistenti.",
+  "**EFS** = copia."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mountpoint.html",
+   "Mountpoint for Amazon S3"
+  ]
+ ],
+ "sum": "Leggere S3 come file → Mountpoint\nNiente locking\nNiente copia"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0345",
+ "h": "7109daad",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Scadenza delle versioni non correnti",
+ "topics": "Tenere le versioni vecchie solo 30 giorni",
+ "tr": {
+  "q": "Un'azienda ha attivato S3 Versioning su un bucket per proteggersi dalle cancellazioni accidentali. Le applicazioni sovrascrivono molti oggetti ogni giorno, e i costi di storage crescono perché ogni versione vecchia resta per sempre. Le versioni vecchie servono per 30 giorni per recuperare errori; poi si possono togliere. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Far scadere le versioni non correnti dopo 30 giorni",
+   "Sospendere il versioning sul bucket ogni mese",
+   "Spostare le versioni correnti in Glacier Deep Archive",
+   "Attivare S3 Intelligent-Tiering sul bucket"
+  ]
+ },
+ "ok": {
+  "why": "{0}: una regola di Lifecycle con NoncurrentVersionExpiration cancella per sempre le versioni precedenti dopo i giorni scelti, senza toccare le versioni correnti.",
+  "req": [
+   [
+    "Versioni vecchie per 30 giorni",
+    "Scadenza non correnti"
+   ],
+   [
+    "Correnti intatte",
+    "Solo noncurrent"
+   ],
+   [
+    "Costi che crescono",
+    "Pulizia automatica"
+   ]
+  ],
+  "schema": "oggetto\n  v5 (corrente) → resta\n  v4 (non corrente da 10 giorni) → resta\n  v1 (non corrente da 31 giorni) → cancellata",
+  "example": "Il team aggiunge la regola con 30 giorni. Lo storage si stabilizza e gli errori recenti restano recuperabili.",
+  "note": "Si può anche tenere un numero minimo di versioni non correnti."
+ },
+ "an": {
+  "kw": [
+   [
+    "every old version is kept forever",
+    "ogni versione vecchia per sempre",
+    "Costo"
+   ],
+   [
+    "needed for 30 days to recover from mistakes",
+    "servono per 30 giorni",
+    "Scadenza"
+   ],
+   [
+    "after that they can be removed",
+    "poi si possono togliere",
+    "NoncurrentVersionExpiration"
+   ]
+  ],
+  "attr": [
+   "**Old versions**: sono le non correnti."
+  ],
+  "verbs": "\"Can be removed\": scadenza automatica.",
+  "impl": [
+   [
+    "Expiration",
+    "Versioni correnti"
+   ],
+   [
+    "NoncurrentVersionExpiration",
+    "Versioni precedenti"
+   ]
+  ],
+  "steps": [
+   "Versioni vecchie.",
+   "30 giorni.",
+   "Lifecycle.",
+   "Scadenza non correnti."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie le versioni vecchie",
+    "Correnti intatte"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Sospendere il versioning non cancella le versioni esistenti.",
+   "2": "{2} Spostare le versioni correnti non tocca quelle vecchie.",
+   "3": "{3} Intelligent-Tiering cambia livello, non cancella versioni."
+  },
+  "deep": {
+   "1": "Non pulisce. **Il punto da ricordare:** versioni vecchie → noncurrent expiration.",
+   "2": "Bersaglio sbagliato. **Il punto da ricordare:** non correnti.",
+   "3": "Costo per GB, non quantità. **Il punto da ricordare:** cancellare."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 Bucket Keys",
+     "Meno richieste a KMS"
+    ],
+    [
+     "Scadenza versioni non correnti",
+     "Versioni vecchie"
+    ],
+    [
+     "Storage Class Analysis",
+     "Quando passare a IA"
+    ],
+    [
+     "Durate minime",
+     "30 / 90 / 180 giorni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Versioni vecchie che fanno crescere i costi** → Lifecycle NoncurrentVersionExpiration."
+ ],
+ "tree": "Versioning costoso?\n└── Scadenza delle non correnti dopo N giorni",
+ "traps": [
+  "**Sospendere** non cancella.",
+  "**Correnti** ≠ non correnti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html",
+   "Esempi di Lifecycle"
+  ]
+ ],
+ "sum": "Versioni vecchie → noncurrent expiration\nCorrenti intatte\nSospendere non pulisce"
+}

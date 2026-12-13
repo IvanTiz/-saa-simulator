@@ -1,0 +1,153 @@
+{
+ "id": "q-0019",
+ "h": "3e492fc5",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "aws:SecureTransport nella bucket policy",
+ "topics": "Rifiutare le richieste HTTP in chiaro",
+ "tr": {
+  "q": "Un'azienda sanitaria conserva documenti dei pazienti in un bucket Amazon S3. Un audit ha scoperto che alcune applicazioni interne accedono ancora al bucket in HTTP semplice. Il team di sicurezza chiede che ogni richiesta al bucket usi la cifratura in transito, e che le richieste che non rispettano il requisito siano rifiutate in automatico, non solo segnalate. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Attivare la cifratura predefinita del bucket con chiavi gestite SSE-S3",
+   "Aggiungere una bucket policy che nega le richieste con aws:SecureTransport uguale a false",
+   "Attivare S3 Transfer Acceleration e richiedere l'endpoint accelerato",
+   "Attivare i server access log di S3 e un avviso quando compaiono richieste HTTP"
+  ]
+ },
+ "ok": {
+  "why": "{1}: la condition key aws:SecureTransport permette a una bucket policy di rifiutare le richieste HTTP in chiaro.",
+  "req": [
+   [
+    "Cifratura in transito",
+    "HTTPS"
+   ],
+   [
+    "Rifiuto automatico",
+    "Deny nella policy"
+   ],
+   [
+    "Ogni richiesta",
+    "Bucket policy"
+   ]
+  ],
+  "schema": "Deny s3:* se aws:SecureTransport = false\nHTTP  → 403\nHTTPS → valutazione normale",
+  "example": "Il team aggiunge lo statement Deny. Le applicazioni in HTTP ricevono 403 e vengono corrette.",
+  "note": "Con s3:TlsVersion si può anche imporre una versione minima di TLS."
+ },
+ "an": {
+  "kw": [
+   [
+    "plain HTTP",
+    "HTTP semplice",
+    "Da bloccare"
+   ],
+   [
+    "encryption in transit",
+    "cifratura in transito",
+    "SecureTransport"
+   ],
+   [
+    "rejected automatically, not only reported",
+    "rifiutate, non solo segnalate",
+    "Deny"
+   ]
+  ],
+  "attr": [
+   "**Rejected**: serve un controllo preventivo."
+  ],
+  "verbs": "\"Must be rejected\": Deny.",
+  "impl": [
+   [
+    "aws:SecureTransport",
+    "true solo con HTTPS"
+   ],
+   [
+    "Default encryption",
+    "At rest"
+   ]
+  ],
+  "steps": [
+   "HTTP da bloccare.",
+   "Bucket policy.",
+   "Deny.",
+   "SecureTransport false."
+  ],
+  "matrix": {
+   "cols": [
+    "Rifiuta HTTP",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "At rest"
+    ],
+    "1": [
+     "Sì",
+     "Deny condizionale"
+    ],
+    "2": [
+     "No",
+     "Prestazioni"
+    ],
+    "3": [
+     "No",
+     "Solo registra"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La cifratura predefinita riguarda i dati at rest.",
+   "2": "{2} Transfer Acceleration migliora la velocità, non impone HTTPS.",
+   "3": "{3} I log registrano le richieste dopo il fatto."
+  },
+  "deep": {
+   "0": "At rest ≠ in transito. **Il punto da ricordare:** HTTPS → SecureTransport.",
+   "2": "Prestazioni. **Il punto da ricordare:** policy per la sicurezza.",
+   "3": "Detective, non preventivo. **Il punto da ricordare:** rifiutare → Deny."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Block Public Access",
+     "Blocca ogni accesso pubblico"
+    ],
+    [
+     "Bucket policy + aws:SecureTransport",
+     "Rifiuta HTTP"
+    ],
+    [
+     "Access point",
+     "Policy separate per team"
+    ],
+    [
+     "Presigned URL",
+     "Accesso temporaneo senza credenziali"
+    ],
+    [
+     "Object Lock",
+     "WORM"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**S3 solo HTTPS** → bucket policy Deny con aws:SecureTransport = false."
+ ],
+ "tree": "Cifratura S3?\n├── In transito → SecureTransport\n└── At rest → default encryption",
+ "traps": [
+  "**SSE-S3** è at rest.",
+  "**Log** non bloccano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+   "Best practice di sicurezza S3"
+  ]
+ ],
+ "sum": "Solo HTTPS → SecureTransport\nDeny nella policy\nSSE = at rest"
+}

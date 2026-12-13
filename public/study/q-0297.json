@@ -1,0 +1,149 @@
+{
+ "id": "q-0297",
+ "h": "86837f91",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Consistenza forte read-after-write di S3",
+ "topics": "Una lettura dopo una sovrascrittura restituisce il nuovo dato",
+ "tr": {
+  "q": "Un servizio di inventario scrive ogni pochi secondi i livelli di stock come oggetto JSON in Amazon S3, sovrascrivendo la stessa chiave. Diversi altri server leggono l'oggetto subito dopo ogni aggiornamento e non devono mai agire su livelli vecchi. Uno sviluppatore propone di aggiungere ritardi prima di ogni lettura. Quale affermazione sui dati ricevuti dai lettori è corretta?",
+  "o": [
+   "Può restituire la versione vecchia per qualche secondo",
+   "Restituisce la versione nuova (consistenza forte)",
+   "Restituisce un errore finché la replica non finisce",
+   "Restituisce la versione nuova solo con S3 RTC"
+  ]
+ },
+ "ok": {
+  "why": "{1}: S3 offre consistenza forte read-after-write per PUT e DELETE in tutte le regioni, senza costi in più. I ritardi non servono.",
+  "req": [
+   [
+    "Lettura subito dopo la scrittura",
+    "Read-after-write"
+   ],
+   [
+    "Mai dati vecchi",
+    "Consistenza forte"
+   ],
+   [
+    "Stessa chiave sovrascritta",
+    "Vale anche per gli overwrite"
+   ]
+  ],
+  "schema": "PUT stock.json (v2) → 200 OK\nGET stock.json → v2 (sempre)\nnessun ritardo necessario",
+  "example": "Il team toglie i ritardi. I lettori vedono sempre l'ultimo livello di stock subito dopo la scrittura.",
+  "note": "Dal 2020 S3 è fortemente consistente per tutte le operazioni su oggetti."
+ },
+ "an": {
+  "kw": [
+   [
+    "overwriting the same key",
+    "sovrascrive la stessa chiave",
+    "Overwrite"
+   ],
+   [
+    "read the object immediately after each update",
+    "leggono subito dopo",
+    "Read-after-write"
+   ],
+   [
+    "adding delays before each read",
+    "aggiungere ritardi",
+    "Non serve"
+   ]
+  ],
+  "attr": [
+   "**Never act on outdated**: la consistenza forte lo garantisce."
+  ],
+  "verbs": "\"Which statement is correct\": concetto.",
+  "impl": [
+   [
+    "S3 oggi",
+    "Consistenza forte"
+   ],
+   [
+    "S3 RTC",
+    "Replica verso altri bucket"
+   ]
+  ],
+  "steps": [
+   "Sovrascrittura.",
+   "Lettura subito.",
+   "Consistenza forte.",
+   "Dato nuovo."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Era il vecchio modello"
+    ],
+    "1": [
+     "Sì",
+     "Consistenza forte"
+    ],
+    "2": [
+     "No",
+     "Nessuna replica interna visibile"
+    ],
+    "3": [
+     "No",
+     "RTC = replica tra bucket"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} S3 non restituisce versioni vecchie dopo una scrittura riuscita.",
+   "2": "{2} Non c'è nessun errore di attesa replica.",
+   "3": "{3} S3 Replication Time Control riguarda le copie verso altri bucket."
+  },
+  "deep": {
+   "0": "Modello superato. **Il punto da ricordare:** S3 = strong consistency.",
+   "2": "Inventato. **Il punto da ricordare:** nessuna attesa.",
+   "3": "Altro scopo. **Il punto da ricordare:** RTC = SLA della replica."
+  },
+  "cmp": {
+   "cols": [
+    "Operazione",
+    "Consistenza in S3"
+   ],
+   "rows": [
+    [
+     "PUT nuovo oggetto",
+     "Forte"
+    ],
+    [
+     "PUT di sovrascrittura",
+     "Forte"
+    ],
+    [
+     "DELETE",
+     "Forte"
+    ],
+    [
+     "Replica verso altro bucket",
+     "Asincrona"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lettura S3 subito dopo una scrittura** → dato nuovo (consistenza forte)."
+ ],
+ "tree": "Lettura dopo scrittura?\n├── Stesso bucket → sempre il dato nuovo\n└── Bucket replicato → asincrono",
+ "traps": [
+  "**Ritardi** non servono.",
+  "**RTC** è per la replica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+   "Amazon S3"
+  ]
+ ],
+ "sum": "S3 = consistenza forte\nAnche sugli overwrite\nReplica = asincrona"
+}

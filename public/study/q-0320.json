@@ -1,0 +1,153 @@
+{
+ "id": "q-0320",
+ "h": "f60c7883",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Object Ownership: Bucket owner enforced",
+ "topics": "Possedere tutti gli oggetti caricati da altri account",
+ "tr": {
+  "q": "Un'azienda di logistica possiede un bucket in cui decine di partner, ognuno con il suo account AWS, caricano file di spedizione. Alcuni oggetti caricati appartengono agli account che li caricano, quindi la bucket policy dell'azienda non vale per loro e l'azienda non può condividerli o proteggerli in modo uniforme. L'azienda vuole possedere in automatico ogni oggetto. Cosa va configurato?",
+  "o": [
+   "S3 Object Ownership impostato a Bucket owner enforced",
+   "Un'ACL che dà FULL_CONTROL su ogni oggetto",
+   "S3 Versioning con MFA Delete sul bucket",
+   "S3 Object Lock in governance mode"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} (il default per i nuovi bucket) le ACL sono disattivate e il proprietario del bucket possiede ogni oggetto: l'accesso si gestisce solo con le policy.",
+  "req": [
+   [
+    "Oggetti di altri account",
+    "Problema di proprietà"
+   ],
+   [
+    "Possedere tutto",
+    "Bucket owner enforced"
+   ],
+   [
+    "Gestione uniforme",
+    "Solo policy"
+   ]
+  ],
+  "schema": "Partner (altro account) → PUT oggetto\nObject Ownership = Bucket owner enforced\n→ proprietario = bucket owner, ACL ignorate",
+  "example": "Il team cambia l'impostazione. Da quel momento la bucket policy vale per tutti i file caricati dai partner.",
+  "note": "È l'impostazione predefinita dei nuovi bucket."
+ },
+ "an": {
+  "kw": [
+   [
+    "owned by the uploading accounts",
+    "posseduti da chi carica",
+    "Proprietà"
+   ],
+   [
+    "bucket policy does not apply to them",
+    "la bucket policy non vale",
+    "ACL"
+   ],
+   [
+    "own every object automatically",
+    "possedere ogni oggetto",
+    "Bucket owner enforced"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: niente da fare per i partner."
+  ],
+  "verbs": "\"Wants to own\": impostazione di proprietà.",
+  "impl": [
+   [
+    "Object writer",
+    "Chi carica possiede"
+   ],
+   [
+    "Bucket owner enforced",
+    "Il bucket possiede, ACL off"
+   ]
+  ],
+  "steps": [
+   "Proprietà mista.",
+   "ACL.",
+   "Disattivarle.",
+   "Bucket owner enforced."
+  ],
+  "matrix": {
+   "cols": [
+    "Possiede tutto in automatico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "ACL disattivate"
+    ],
+    "1": [
+     "No",
+     "Dipende da ogni uploader"
+    ],
+    "2": [
+     "No",
+     "Protezione"
+    ],
+    "3": [
+     "No",
+     "WORM"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Chiedere a ogni partner di impostare un'ACL è fragile e soggetto a errori.",
+   "2": "{2} Versioning e MFA Delete non cambiano la proprietà.",
+   "3": "{3} Object Lock blocca le cancellazioni, non cambia la proprietà."
+  },
+  "deep": {
+   "1": "Fragile. **Il punto da ricordare:** proprietà → Object Ownership.",
+   "2": "Fuori tema. **Il punto da ricordare:** versioni ≠ proprietà.",
+   "3": "Fuori tema. **Il punto da ricordare:** WORM ≠ proprietà."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "aws:SourceVpce nella policy",
+     "Solo da un endpoint"
+    ],
+    [
+     "Object Ownership: bucket owner enforced",
+     "Il bucket possiede tutto, niente ACL"
+    ],
+    [
+     "CORS",
+     "Il browser può chiamare da un altro dominio"
+    ],
+    [
+     "Object Lock governance",
+     "Bypass solo con permesso"
+    ],
+    [
+     "Legal hold",
+     "Blocco senza scadenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Possedere gli oggetti caricati da altri account** → Object Ownership = Bucket owner enforced."
+ ],
+ "tree": "Oggetti di altri account?\n└── Bucket owner enforced → ACL off, policy per tutto",
+ "traps": [
+  "**ACL** sono superate.",
+  "**Object Lock** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html",
+   "Object Ownership"
+  ]
+ ],
+ "sum": "Possedere tutto → bucket owner enforced\nACL off\nSolo policy"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0056",
+ "h": "4fa2b6de",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 multipart upload",
+ "topics": "Upload che riprendono dopo un'interruzione",
+ "tr": {
+  "q": "Una piattaforma video carica lezioni registrate, circa 5 GB l'una, da server di codifica on premises su Amazon S3. I server usano una connessione Internet instabile, e quando la connessione cade l'upload riparte da capo e a volte fallisce per ore. L'azienda vuole che gli upload si riprendano in modo efficiente dalle interruzioni e usino meglio la banda disponibile. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Usare S3 multipart upload e ripetere solo le parti fallite",
+   "Comprimere ogni video in un archivio ZIP prima dell'upload",
+   "Usare S3 Batch Operations per copiare i video nel bucket ogni notte",
+   "Caricare i file da un'istanza EC2 più grande con enhanced networking"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un oggetto si invia in parti, anche in parallelo, e si ripetono solo le parti fallite. AWS lo consiglia da 100 MB in su.",
+  "req": [
+   [
+    "Connessione instabile",
+    "Parti ripetibili"
+   ],
+   [
+    "Niente ripartenza da capo",
+    "Multipart"
+   ],
+   [
+    "Usare meglio la banda",
+    "Parti in parallelo"
+   ]
+  ],
+  "schema": "video 5 GB → parti da 100 MB\nparte 1 ✓ parte 2 ✓ parte 3 ✗ → ripeti solo la 3\nCompleteMultipartUpload → oggetto",
+  "example": "Lo strumento di upload usa parti da 100 MB in parallelo. Una caduta di rete costa solo la parte in corso.",
+  "note": "Una regola di Lifecycle può pulire gli upload multipart incompleti."
+ },
+ "an": {
+  "kw": [
+   [
+    "unreliable internet connection",
+    "connessione instabile",
+    "Multipart"
+   ],
+   [
+    "the upload restarts from the beginning",
+    "riparte da capo",
+    "Parti"
+   ],
+   [
+    "make better use of the available bandwidth",
+    "usare meglio la banda",
+    "Parallelo"
+   ]
+  ],
+  "attr": [
+   "**Restarts from the beginning**: il problema che il multipart risolve."
+  ],
+  "verbs": "\"Recover efficiently\": ripetere solo il pezzo fallito.",
+  "impl": [
+   [
+    "Upload singolo",
+    "Tutto o niente"
+   ],
+   [
+    "Multipart",
+    "Parti indipendenti"
+   ]
+  ],
+  "steps": [
+   "File grandi.",
+   "Rete instabile.",
+   "Parti.",
+   "Multipart."
+  ],
+  "matrix": {
+   "cols": [
+    "Riprende dalle interruzioni",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Parti ripetibili"
+    ],
+    "1": [
+     "No",
+     "Resta un upload unico"
+    ],
+    "2": [
+     "No",
+     "Lavora su oggetti già in S3"
+    ],
+    "3": [
+     "No",
+     "Il problema è la rete on premises"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Comprimere non rende l'upload riprendibile.",
+   "2": "{2} Batch Operations lavora su oggetti già in S3.",
+   "3": "{3} Un'istanza più grande non rende gli upload riprendibili."
+  },
+  "deep": {
+   "1": "Più piccolo, stesso rischio. **Il punto da ricordare:** riprendibile → multipart.",
+   "2": "Altro scopo. **Il punto da ricordare:** Batch = oggetti esistenti.",
+   "3": "Fuori tema. **Il punto da ricordare:** parti ripetibili."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Transfer Acceleration",
+     "Upload da lontano via edge"
+    ],
+    [
+     "Multipart upload",
+     "File grandi, parti ripetibili"
+    ],
+    [
+     "Replica (CRR/SRR)",
+     "Copie in altri bucket"
+    ],
+    [
+     "Versioning",
+     "Recuperare versioni precedenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Upload grandi su rete instabile** → multipart upload."
+ ],
+ "tree": "Upload S3 problematici?\n├── Interruzioni → multipart\n└── Distanza → Transfer Acceleration",
+ "traps": [
+  "**ZIP** non riprende.",
+  "**Batch Operations** non carica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html",
+   "Multipart upload"
+  ]
+ ],
+ "sum": "Interruzioni → multipart\nRipeti solo le parti\nDa 100 MB in su"
+}
