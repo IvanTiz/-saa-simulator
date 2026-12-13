@@ -1,0 +1,157 @@
+{
+ "id": "q-0576",
+ "h": "b84c8b64",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "GSI per una classifica per gioco",
+ "topics": "Nuova partition key e sort key per una query diversa",
+ "tr": {
+  "q": "Un gioco per mobile conserva i punteggi in una tabella Amazon DynamoDB. La partition key è PlayerId e la sort key è GameTitle, e ogni elemento ha anche l'attributo TopScore. L'applicazione legge già in fretta tutti i punteggi di un giocatore. Una nuova classifica deve mostrare i dieci punteggi più alti di un gioco tra tutti i giocatori, con bassa latenza e senza leggere tutta la tabella. Cosa deve fare l'architetto?",
+  "o": [
+   "Aggiungere un global secondary index con GameTitle come partition key e TopScore come sort key",
+   "Aggiungere alla tabella esistente un local secondary index con TopScore come sort key dell'indice",
+   "Eseguire una Scan con un filtro su GameTitle e ordinare i risultati nel codice dell'app",
+   "Mettere un cluster DAX davanti alla tabella così che una Query su GameTitle risponda più in fretta"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con GameTitle come partition key e TopScore come sort key, una sola Query sull'indice (discendente, limit 10) restituisce la classifica. Il GSI si aggiunge a una tabella esistente.",
+  "req": [
+   [
+    "Per gioco, tra giocatori",
+    "Nuova partition key"
+   ],
+   [
+    "Dieci più alti",
+    "Sort key = punteggio"
+   ],
+   [
+    "Senza leggere tutto",
+    "Query, non Scan"
+   ]
+  ],
+  "schema": "Tabella: PK PlayerId | SK GameTitle\nGSI:     PK GameTitle | SK TopScore\nQuery(GSI, GameTitle=x, desc, limit 10)",
+  "example": "La classifica di un gioco esegue una Query sull'indice e legge solo 10 elementi, in pochi millisecondi.",
+  "note": "Il GSI è eventually consistent: per una classifica va bene."
+ },
+ "an": {
+  "kw": [
+   [
+    "ten highest scores for a given game across all players",
+    "dieci punteggi più alti di un gioco",
+    "Nuova chiave"
+   ],
+   [
+    "without reading the whole table",
+    "senza leggere tutta la tabella",
+    "Query"
+   ],
+   [
+    "The partition key is PlayerId",
+    "partition key PlayerId",
+    "Chiave attuale"
+   ]
+  ],
+  "attr": [
+   "**Across all players**: la partition key attuale non serve."
+  ],
+  "verbs": "\"Show the ten highest\": sort key + limit.",
+  "impl": [
+   [
+    "GSI",
+    "Chiavi nuove"
+   ],
+   [
+    "LSI",
+    "Stessa partition key"
+   ]
+  ],
+  "steps": [
+   "Accesso per gioco.",
+   "Ordinato per punteggio.",
+   "GSI.",
+   "Query con limit."
+  ],
+  "matrix": {
+   "cols": [
+    "Query per gioco",
+    "Su tabella esistente"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: resta per giocatore",
+     "No"
+    ],
+    "2": [
+     "No: legge tutto",
+     "Sì"
+    ],
+    "3": [
+     "No: serve PlayerId",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un LSI mantiene PlayerId come partition key e si crea solo con la tabella.",
+   "2": "{2} Una Scan legge tutta la tabella e filtra dopo: lenta e costosa.",
+   "3": "{3} DAX fa cache ma non cambia le query possibili: una Query richiede ancora PlayerId."
+  },
+  "deep": {
+   "1": "Doppio limite. **Il punto da ricordare:** altra PK → GSI.",
+   "2": "Spreco. **Il punto da ricordare:** Query > Scan.",
+   "3": "Cache ≠ indice. **Il punto da ricordare:** chiavi = accessi."
+  },
+  "cmp": {
+   "cols": [
+    "Indice",
+    "Partition key",
+    "Quando",
+    "Strong"
+   ],
+   "rows": [
+    [
+     "GSI",
+     "Qualsiasi",
+     "Sempre",
+     "No"
+    ],
+    [
+     "LSI",
+     "Stessa della tabella",
+     "Alla creazione",
+     "Sì"
+    ],
+    [
+     "Scan",
+     "—",
+     "—",
+     "Legge tutto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nuovo accesso per un altro attributo con ordinamento** → GSI con quella PK e la sort key giusta."
+ ],
+ "tree": "Classifica per gioco?\n└── GSI: PK gioco, SK punteggio, Query desc limit 10",
+ "traps": [
+  "**LSI** tiene la stessa PK.",
+  "**DAX** non crea accessi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html",
+   "Global secondary index"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html",
+   "Local secondary index"
+  ]
+ ],
+ "sum": "Altra PK → GSI\nSK = ordinamento\nQuery, non Scan"
+}

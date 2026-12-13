@@ -1,0 +1,149 @@
+{
+ "id": "q-0240",
+ "h": "a21c6b91",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DynamoDB provisioned con auto scaling per traffico stabile",
+ "topics": "Quando on-demand costa più del necessario",
+ "tr": {
+  "q": "Un'azienda conserva la telemetria IoT in una tabella Amazon DynamoDB. Il traffico è stabile e prevedibile 24 ore al giorno, con solo piccoli cambiamenti graduali nella settimana. La tabella oggi usa la modalità on-demand, e il team finanziario chiede se esiste un'opzione più economica. Quale modalità di capacità è la PIÙ conveniente per questo carico?",
+  "o": [
+   "Modalità on-demand per la tabella",
+   "Capacità provisioned con auto scaling",
+   "Un cluster DAX per ridurre la capacità di lettura",
+   "Global tables in due regioni"
+  ]
+ },
+ "ok": {
+  "why": "Con traffico prevedibile, {1} (eventualmente con reserved capacity) costa meno di on-demand, che si paga per richiesta.",
+  "req": [
+   [
+    "Traffico stabile 24/7",
+    "Provisioned"
+   ],
+   [
+    "Piccoli cambiamenti",
+    "Auto scaling"
+   ],
+   [
+    "Più economico",
+    "Prezzo di capacità più basso"
+   ]
+  ],
+  "schema": "Traffico piatto ───────────────\nProvisioned: capacità ≈ traffico (auto scaling)\nOn-demand: stessa quantità, prezzo per richiesta più alto",
+  "example": "Il team passa a provisioned con target di utilizzo al 70%. Il costo mensile della tabella scende, e l'auto scaling segue le piccole variazioni.",
+  "note": "Si può passare tra le modalità, con limiti di frequenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "steady and predictable 24 hours a day",
+    "stabile e prevedibile 24 ore",
+    "Provisioned"
+   ],
+   [
+    "small, gradual changes",
+    "piccoli cambiamenti graduali",
+    "Auto scaling"
+   ],
+   [
+    "currently uses on-demand capacity mode",
+    "oggi on-demand",
+    "Da cambiare"
+   ]
+  ],
+  "attr": [
+   "**Predictable**: provisioned conviene."
+  ],
+  "verbs": "\"MOST cost-effective\": capacità adatta al traffico.",
+  "impl": [
+   [
+    "On-demand",
+    "Flessibile, prezzo per richiesta"
+   ],
+   [
+    "Provisioned + auto scaling",
+    "Capacità impostata, segue il traffico"
+   ]
+  ],
+  "steps": [
+   "Traffico prevedibile.",
+   "On-demand costa di più.",
+   "Provisioned.",
+   "Con auto scaling."
+  ],
+  "matrix": {
+   "cols": [
+    "Più economico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "È la situazione di oggi"
+    ],
+    "1": [
+     "Sì",
+     "Capacità adatta"
+    ],
+    "2": [
+     "No",
+     "Costo in più"
+    ],
+    "3": [
+     "No",
+     "Raddoppia i costi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} On-demand è la modalità attuale e costa di più per traffico prevedibile.",
+   "2": "{2} DAX aggiunge un cluster e la telemetria è soprattutto scrittura.",
+   "3": "{3} Le global tables aggiungono repliche e costi."
+  },
+  "deep": {
+   "0": "Nessun cambio. **Il punto da ricordare:** prevedibile → provisioned.",
+   "2": "Costo extra. **Il punto da ricordare:** DAX = latenza.",
+   "3": "Più costi. **Il punto da ricordare:** global = multi-Region."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Reserved capacity",
+     "Provisioned costante a lungo"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico DynamoDB prevedibile** → provisioned con auto scaling (più reserved capacity)."
+ ],
+ "tree": "Traffico?\n├── Prevedibile → provisioned + auto scaling\n└── Ignoto → on-demand",
+ "traps": [
+  "**DAX** non riduce i costi di scrittura.",
+  "**Global tables** costano di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+   "Modalità di capacità"
+  ]
+ ],
+ "sum": "Prevedibile → provisioned\nAuto scaling\nIgnoto → on-demand"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0963",
+ "h": "6416adc6",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "DAX non fa cache delle letture strongly consistent",
+ "topics": "Perché la cache non cambia la latenza",
+ "tr": {
+  "q": "Un team ha aggiunto un cluster DynamoDB Accelerator (DAX) davanti a una tabella Amazon DynamoDB per ridurre la latenza di lettura di un catalogo prodotti. L'applicazione è stata modificata per usare il client DAX, ma latenza di lettura e capacità di lettura consumata sulla tabella non sono cambiate. Il codice imposta ConsistentRead a true in ogni chiamata GetItem. Qual è il motivo PIÙ probabile?",
+  "o": [
+   "DAX passa le letture strongly consistent a DynamoDB senza metterle in cache",
+   "DAX mette in cache solo i risultati delle Scan e mai le chiamate GetItem",
+   "Il cluster DAX ha bisogno di una replica di lettura in ogni AZ prima di iniziare la cache",
+   "La tabella deve usare la modalità on-demand prima che DAX possa fare cache"
+  ]
+ },
+ "ok": {
+  "why": "{0}: DAX serve dalla cache solo le letture eventually consistent. Le letture con ConsistentRead=true vanno a DynamoDB e i risultati non si mettono in cache, quindi latenza e capacità restano uguali.",
+  "req": [
+   [
+    "ConsistentRead=true",
+    "Passa a DynamoDB"
+   ],
+   [
+    "Nessun cambio di latenza",
+    "Nessuna cache"
+   ],
+   [
+    "RCU uguali",
+    "Ogni lettura sulla tabella"
+   ]
+  ],
+  "schema": "GetItem(ConsistentRead=true) ──▶ DAX ──▶ DynamoDB\n   (non in cache)\nGetItem(eventual) ──▶ DAX ──hit──▶ µs",
+  "example": "Il team toglie ConsistentRead dalle letture del catalogo, che può tollerare dati di pochi secondi. Latenza e RCU scendono subito.",
+  "note": "DAX ha item cache (GetItem, BatchGetItem) e query cache (Query, Scan)."
+ },
+ "an": {
+  "kw": [
+   [
+    "sets ConsistentRead to true on every GetItem call",
+    "ConsistentRead true su ogni GetItem",
+    "Passa a DynamoDB"
+   ],
+   [
+    "read latency and consumed read capacity on the table did not change",
+    "latenza e capacità invariate",
+    "Nessuna cache"
+   ],
+   [
+    "MOST likely reason",
+    "motivo PIÙ probabile",
+    "Troubleshooting"
+   ]
+  ],
+  "attr": [
+   "**ConsistentRead true**: l'indizio decisivo."
+  ],
+  "verbs": "\"Most likely reason\": diagnosi.",
+  "impl": [
+   [
+    "Lettura eventual",
+    "Servita da DAX"
+   ],
+   [
+    "Lettura strong",
+    "Passa a DynamoDB"
+   ]
+  ],
+  "steps": [
+   "Nessun effetto.",
+   "Letture strong.",
+   "DAX le passa.",
+   "Nessuna cache."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il sintomo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Pass-through"
+    ],
+    "1": [
+     "No",
+     "GetItem è in cache"
+    ],
+    "2": [
+     "No",
+     "Non richiesto"
+    ],
+    "3": [
+     "No",
+     "Non richiesto"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} DAX mette in cache GetItem e BatchGetItem nella item cache.",
+   "2": "{2} Non serve una replica per AZ perché DAX faccia cache.",
+   "3": "{3} La modalità di capacità della tabella non c'entra."
+  },
+  "deep": {
+   "1": "Falso. **Il punto da ricordare:** item cache + query cache.",
+   "2": "Inventato. **Il punto da ricordare:** repliche = disponibilità.",
+   "3": "Inventato. **Il punto da ricordare:** DAX vale per entrambe le modalità."
+  },
+  "cmp": {
+   "cols": [
+    "Cache",
+    "Caratteristiche"
+   ],
+   "rows": [
+    [
+     "DAX",
+     "Solo DynamoDB, stessa API, microsecondi, solo letture eventual"
+    ],
+    [
+     "ElastiCache Valkey/Redis OSS",
+     "Sorted set, repliche, AUTH + TLS"
+    ],
+    [
+     "ElastiCache Memcached",
+     "Chiave-valore semplice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DAX senza effetto con ConsistentRead=true** → le letture strong passano a DynamoDB."
+ ],
+ "tree": "DAX non migliora?\n├── Letture strong → passano oltre\n└── Scritture → write-through",
+ "traps": [
+  "**DAX** non fa cache delle letture strong.",
+  "**GetItem** è in cache."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html",
+   "Consistenza di DAX"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html",
+   "DAX"
+  ]
+ ],
+ "sum": "Strong read → niente cache DAX\nEventual → µs\nItem + query cache"
+}

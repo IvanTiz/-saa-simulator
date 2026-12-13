@@ -1,0 +1,153 @@
+{
+ "id": "q-0135",
+ "h": "55c11c48",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DynamoDB Time to Live (TTL)",
+ "topics": "Cancellare elementi scaduti gratis e senza job",
+ "tr": {
+  "q": "Un'applicazione web conserva i record di sessione in una tabella Amazon DynamoDB. Ogni sessione vale 24 ore, e la tabella cresce perché le sessioni scadute non vengono mai rimosse. Il team vuole che le sessioni scadute siano cancellate in automatico senza consumare capacità di scrittura e senza job pianificati. Cosa va usato con il MINOR onere operativo?",
+  "o": [
+   "Una funzione Lambda che scansiona la tabella ogni ora",
+   "DynamoDB Time to Live (TTL) su un attributo timestamp",
+   "DynamoDB Streams con una funzione Lambda che cancella gli elementi",
+   "Backup on-demand seguiti da un restore della tabella"
+  ]
+ },
+ "ok": {
+  "why": "{1} cancella gli elementi scaduti in background senza consumare capacità di scrittura, quindi senza costi in più.",
+  "req": [
+   [
+    "Sessioni scadute",
+    "Attributo di scadenza"
+   ],
+   [
+    "Niente capacità consumata",
+    "TTL gratuito"
+   ],
+   [
+    "Niente job",
+    "Funzione integrata"
+   ]
+  ],
+  "schema": "item: { session, expiresAt = now + 24h }\nTTL su expiresAt\n  → DynamoDB cancella in background (gratis)",
+  "example": "Il team aggiunge expiresAt in epoch secondi e attiva TTL. La tabella smette di crescere senza alcun job.",
+  "note": "La cancellazione avviene di solito entro pochi giorni: filtra gli scaduti nelle letture se serve."
+ },
+ "an": {
+  "kw": [
+   [
+    "expired sessions are never removed",
+    "sessioni scadute mai rimosse",
+    "TTL"
+   ],
+   [
+    "without consuming write capacity",
+    "senza consumare scritture",
+    "Gratis"
+   ],
+   [
+    "without running any scheduled jobs",
+    "senza job pianificati",
+    "Integrato"
+   ]
+  ],
+  "attr": [
+   "**Without consuming write capacity**: solo TTL lo garantisce."
+  ],
+  "verbs": "\"Deleted automatically\": scadenza integrata.",
+  "impl": [
+   [
+    "TTL",
+    "Cancellazione gratuita in background"
+   ],
+   [
+    "Lambda di scansione",
+    "Consuma letture e scritture"
+   ]
+  ],
+  "steps": [
+   "Elementi scaduti.",
+   "Niente costi.",
+   "Niente job.",
+   "TTL."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza capacità consumata",
+    "Senza job"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì, ma codice"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una Lambda che scansiona consuma capacità di lettura e di scrittura.",
+   "2": "{2} Una Lambda che cancella consuma scritture ed è codice da mantenere.",
+   "3": "{3} Backup e restore non cancellano gli scaduti."
+  },
+  "deep": {
+   "0": "Costosa. **Il punto da ricordare:** scadenza → TTL.",
+   "2": "Onere. **Il punto da ricordare:** usa la funzione integrata.",
+   "3": "Fuori tema. **Il punto da ricordare:** backup ≠ pulizia."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione DynamoDB",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Global tables",
+     "Multi-Region, multi-active"
+    ],
+    [
+     "DAX",
+     "Cache in memoria, microsecondi"
+    ],
+    [
+     "PITR",
+     "Restore a ogni secondo, 35 giorni"
+    ],
+    [
+     "TTL",
+     "Cancella gli elementi scaduti gratis"
+    ],
+    [
+     "GSI",
+     "Query su un altro attributo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elementi DynamoDB che scadono** → TTL (cancellazione gratuita)."
+ ],
+ "tree": "Pulire elementi vecchi?\n└── TTL sull'attributo di scadenza",
+ "traps": [
+  "**Scan** consuma capacità.",
+  "**TTL** non è immediato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+   "DynamoDB TTL"
+  ]
+ ],
+ "sum": "Scadenza → TTL\nGratis, in background\nNon immediato"
+}

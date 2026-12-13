@@ -1,0 +1,154 @@
+{
+ "id": "q-0618",
+ "h": "a5e1e862",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Sorted set di Redis + lazy loading con TTL",
+ "topics": "Classifica in memoria con dati vecchi al massimo 60 secondi",
+ "tr": {
+  "q": "Un gioco online mostra una classifica globale letta milioni di volte all'ora. I punteggi vengono da un database Amazon RDS, e la query della classifica è lenta e carica il database. Il team vuole tenere in memoria i primi 100 giocatori, ordinati per punteggio, e accetta dati vecchi fino a 60 secondi. Quale combinazione di azioni deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Usare i sorted set di Amazon ElastiCache for Memcached per tenere la classifica",
+   "Aggiungere un cluster DynamoDB Accelerator (DAX) davanti al database RDS",
+   "Usare i sorted set di Amazon ElastiCache for Redis OSS per tenere la classifica",
+   "Mettere in cache i risultati con write-through e senza TTL così le voci non scadono mai",
+   "Mettere in cache i risultati con lazy loading e un TTL di 60 secondi su ogni chiave"
+  ]
+ },
+ "ok": {
+  "why": "{2}: i sorted set tengono i membri ordinati per punteggio, adatti a una classifica. {4}: il lazy loading legge il database solo al miss, e un TTL di 60 secondi limita l'età dei dati.",
+  "req": [
+   [
+    "Ordinati per punteggio",
+    "Sorted set"
+   ],
+   [
+    "Dati vecchi fino a 60 s",
+    "TTL 60 s"
+   ],
+   [
+    "Carico sul DB",
+    "Cache al miss"
+   ]
+  ],
+  "schema": "get top100 → Redis\n  hit → ZREVRANGE (sorted set)\n  miss/scaduto → query RDS → ZADD + TTL 60 s",
+  "example": "La classifica si ricalcola dal database al massimo una volta al minuto. Milioni di letture all'ora arrivano dalla cache.",
+  "note": "Memcached non ha strutture dati ordinate."
+ },
+ "an": {
+  "kw": [
+   [
+    "ordered by score",
+    "ordinati per punteggio",
+    "Sorted set"
+   ],
+   [
+    "up to 60 seconds old",
+    "vecchi fino a 60 secondi",
+    "TTL 60 s"
+   ],
+   [
+    "loads the database",
+    "carica il database",
+    "Cache"
+   ]
+  ],
+  "attr": [
+   "**Accepts data up to 60 seconds old**: TTL esplicito."
+  ],
+  "verbs": "\"Which combination\": motore + strategia.",
+  "impl": [
+   [
+    "Redis sorted set",
+    "Ordinamento in memoria"
+   ],
+   [
+    "Lazy loading + TTL",
+    "Freschezza controllata"
+   ]
+  ],
+  "steps": [
+   "Ordinamento → Redis.",
+   "60 s → TTL.",
+   "Al miss → lazy loading.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Adatto"
+   ],
+   "rows": {
+    "0": [
+     "No: niente sorted set",
+     "—"
+    ],
+    "1": [
+     "No: solo DynamoDB",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: dati inutili e senza scadenza"
+    ],
+    "4": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Memcached conserva semplici chiave-valore e non ha sorted set.",
+   "1": "{1} DAX funziona solo con DynamoDB.",
+   "3": "{3} Il write-through senza TTL riempie la cache di dati forse mai letti."
+  },
+  "deep": {
+   "0": "Motore sbagliato. **Il punto da ricordare:** classifica → Redis.",
+   "1": "Servizio sbagliato. **Il punto da ricordare:** DAX = DynamoDB.",
+   "3": "Niente scadenza. **Il punto da ricordare:** freschezza → TTL."
+  },
+  "cmp": {
+   "cols": [
+    "Cache",
+    "Caratteristiche"
+   ],
+   "rows": [
+    [
+     "DAX",
+     "Solo DynamoDB, stessa API, microsecondi, solo letture eventual"
+    ],
+    [
+     "ElastiCache Valkey/Redis OSS",
+     "Sorted set, repliche, AUTH + TLS"
+    ],
+    [
+     "ElastiCache Memcached",
+     "Chiave-valore semplice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Classifica in cache con freschezza limitata** → Redis sorted set + lazy loading con TTL."
+ ],
+ "tree": "Classifica in cache?\n├── Motore → Valkey/Redis (sorted set)\n└── Freschezza → TTL",
+ "traps": [
+  "**Memcached** non ordina.",
+  "**DAX** non serve RDS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+   "Strategie di caching"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html",
+   "Scegliere il motore"
+  ]
+ ],
+ "sum": "Classifica → sorted set\nFreschezza → TTL\nAl miss → lazy loading"
+}

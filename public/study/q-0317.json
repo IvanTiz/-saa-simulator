@@ -1,0 +1,145 @@
+{
+ "id": "q-0317",
+ "h": "7c5bcde3",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Partizione calda in DynamoDB",
+ "topics": "Scegliere una partition key ad alta cardinalità",
+ "tr": {
+  "q": "Un'azienda di e-commerce conserva gli ordini in una tabella Amazon DynamoDB che usa la data dell'ordine (YYYY-MM-DD) come partition key. Gli ordini si scrivono man mano che arrivano. Nei giorni di saldi quasi tutte le scritture vanno sulla stessa chiave, e le richieste subiscono throttling anche se la capacità provisioned totale della tabella è sufficiente. Cosa va fatto?",
+  "o": [
+   "Una chiave ad alta cardinalità, come l'ID ordine",
+   "Aumentare la capacità provisioned della tabella",
+   "Aggiungere un cluster DAX davanti alla tabella",
+   "Creare un local secondary index sulla data"
+  ]
+ },
+ "ok": {
+  "why": "DynamoDB distribuisce dati e traffico per partition key: una chiave con pochi valori concentra le scritture su poche partizioni (partizione calda). {0} distribuisce il carico.",
+  "req": [
+   [
+    "Tutte le scritture su una chiave",
+    "Partizione calda"
+   ],
+   [
+    "Capacità totale sufficiente",
+    "Il problema è la distribuzione"
+   ],
+   [
+    "Distribuire",
+    "Alta cardinalità"
+   ]
+  ],
+  "schema": "PK = data:     2026-11-28 ███████ (calda)\nPK = orderId:  o-1 █ o-2 █ o-3 █ ... (uniforme)",
+  "example": "Il team usa l'ID ordine come partition key e aggiunge un GSI per le query per data. Nei giorni di saldi il throttling sparisce.",
+  "note": "Per le query per data si può aggiungere un GSI con sharding della chiave."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses the order date (YYYY-MM-DD) as the partition key",
+    "data come partition key",
+    "Pochi valori"
+   ],
+   [
+    "almost all writes target the same key",
+    "scritture sulla stessa chiave",
+    "Partizione calda"
+   ],
+   [
+    "total provisioned capacity is sufficient",
+    "capacità totale sufficiente",
+    "Distribuzione"
+   ]
+  ],
+  "attr": [
+   "**Even though ... sufficient**: non è un problema di capacità."
+  ],
+  "verbs": "\"What should be done\": cambiare la chiave.",
+  "impl": [
+   [
+    "Chiave a bassa cardinalità",
+    "Traffico concentrato"
+   ],
+   [
+    "Chiave ad alta cardinalità",
+    "Traffico distribuito"
+   ]
+  ],
+  "steps": [
+   "Throttling con capacità sufficiente.",
+   "Chiave calda.",
+   "Più valori distinti.",
+   "ID ordine."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve la partizione calda",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Carico distribuito"
+    ],
+    "1": [
+     "No",
+     "La chiave resta calda"
+    ],
+    "2": [
+     "No",
+     "Cache di letture"
+    ],
+    "3": [
+     "No",
+     "Stessa partition key"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Più capacità non risolve la concentrazione su una sola chiave.",
+   "2": "{2} DAX fa cache delle letture, non delle scritture.",
+   "3": "{3} Un LSI usa la stessa partition key e si crea solo con la tabella."
+  },
+  "deep": {
+   "1": "Spreco. **Il punto da ricordare:** throttling con capacità libera → chiave calda.",
+   "2": "Scritture, non letture. **Il punto da ricordare:** DAX = letture.",
+   "3": "Stessa chiave. **Il punto da ricordare:** LSI = stessa PK."
+  },
+  "cmp": {
+   "cols": [
+    "Partition key",
+    "Distribuzione"
+   ],
+   "rows": [
+    [
+     "Data, stato, tipo",
+     "Concentrata (calda)"
+    ],
+    [
+     "ID ordine, ID utente",
+     "Uniforme"
+    ],
+    [
+     "Chiave + suffisso casuale",
+     "Uniforme (write sharding)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Throttling DynamoDB con capacità sufficiente** → partition key ad alta cardinalità."
+ ],
+ "tree": "Throttling?\n├── Capacità totale bassa → aumenta\n└── Una chiave calda → cambia la chiave",
+ "traps": [
+  "**Più capacità** non distribuisce.",
+  "**DAX** non aiuta le scritture."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html",
+   "Partition key uniforme"
+  ]
+ ],
+ "sum": "Chiave calda → alta cardinalità\nDAX = letture\nLSI = stessa PK"
+}

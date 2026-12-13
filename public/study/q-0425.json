@@ -1,0 +1,145 @@
+{
+ "id": "q-0425",
+ "h": "b0f34a83",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Transazioni DynamoDB (TransactWriteItems)",
+ "topics": "Due scritture tutto o niente",
+ "tr": {
+  "q": "Una società di videogiochi conserva portafogli e inventari dei giocatori in Amazon DynamoDB. Quando un giocatore compra un oggetto, l'applicazione deve togliere monete dal portafoglio e aggiungere l'oggetto alla tabella inventario in un'unica operazione: o riescono entrambe le scritture o nessuna, anche se due acquisti avvengono contemporaneamente. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una chiamata BatchWriteItem che scrive i due elementi",
+   "Una chiamata TransactWriteItems con le due azioni di scrittura",
+   "Due chiamate PutItem con letture strongly consistent",
+   "Uno stream DynamoDB che ripara gli acquisti falliti"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le transazioni DynamoDB raggruppano più azioni, su una o più tabelle, in un'unica operazione tutto o niente.",
+  "req": [
+   [
+    "Due tabelle",
+    "Transazione su più tabelle"
+   ],
+   [
+    "Tutto o niente",
+    "Atomicità"
+   ],
+   [
+    "Acquisti concorrenti",
+    "Isolamento"
+   ]
+  ],
+  "schema": "TransactWriteItems [\n  Update wallet: coins -= 100 (se coins >= 100)\n  Put inventory: item\n] → entrambe o nessuna",
+  "example": "Con una condizione sul saldo, due acquisti contemporanei non portano il portafoglio sotto zero: uno dei due fallisce per intero.",
+  "note": "Le transazioni consumano il doppio della capacità."
+ },
+ "an": {
+  "kw": [
+   [
+    "in one operation",
+    "un'unica operazione",
+    "Transazione"
+   ],
+   [
+    "either both writes succeed or neither does",
+    "entrambe o nessuna",
+    "Atomicità"
+   ],
+   [
+    "two purchases happen at the same time",
+    "acquisti contemporanei",
+    "Isolamento"
+   ]
+  ],
+  "attr": [
+   "**Both or neither**: atomicità."
+  ],
+  "verbs": "\"Must subtract ... and add\": due scritture legate.",
+  "impl": [
+   [
+    "TransactWriteItems",
+    "Tutto o niente"
+   ],
+   [
+    "BatchWriteItem",
+    "Scritture indipendenti"
+   ]
+  ],
+  "steps": [
+   "Due scritture.",
+   "Tutto o niente.",
+   "Transazione.",
+   "TransactWriteItems."
+  ],
+  "matrix": {
+   "cols": [
+    "Atomico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Successi parziali"
+    ],
+    "1": [
+     "Sì",
+     "Transazione"
+    ],
+    "2": [
+     "No",
+     "Letture ≠ atomicità"
+    ],
+    "3": [
+     "No",
+     "Finestra di incoerenza"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} BatchWriteItem non è atomico: alcune scritture possono riuscire e altre no.",
+   "2": "{2} Le letture strongly consistent non rendono atomiche due scritture.",
+   "3": "{3} Riparare dopo con uno stream lascia una finestra di dati incoerenti."
+  },
+  "deep": {
+   "0": "Trappola classica. **Il punto da ricordare:** batch ≠ transazione.",
+   "2": "Consistenza ≠ atomicità. **Il punto da ricordare:** transazioni.",
+   "3": "Correzione tardiva. **Il punto da ricordare:** atomico subito."
+  },
+  "cmp": {
+   "cols": [
+    "API di scrittura",
+    "Atomica"
+   ],
+   "rows": [
+    [
+     "PutItem / UpdateItem",
+     "Sì, su un elemento"
+    ],
+    [
+     "BatchWriteItem",
+     "No"
+    ],
+    [
+     "TransactWriteItems",
+     "Sì, su più elementi e tabelle"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più scritture DynamoDB tutto o niente** → TransactWriteItems."
+ ],
+ "tree": "Più scritture?\n├── Indipendenti → BatchWriteItem\n└── Tutto o niente → TransactWriteItems",
+ "traps": [
+  "**BatchWriteItem** non è atomico.",
+  "**Strong read** non è atomicità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html",
+   "Transazioni DynamoDB"
+  ]
+ ],
+ "sum": "Tutto o niente → transazione\nBatch ≠ atomico\n2× capacità"
+}

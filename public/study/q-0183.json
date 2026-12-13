@@ -1,0 +1,149 @@
+{
+ "id": "q-0183",
+ "h": "4404a093",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lazy loading (cache-aside)",
+ "topics": "Riconoscere le strategie di caching",
+ "tr": {
+  "q": "Un team aggiunge un cluster ElastiCache davanti a un database relazionale. Uno sviluppatore propone una strategia in cui l'applicazione controlla prima la cache e, in caso di miss, legge il dato dal database e lo scrive nella cache. Il team vuole dare il nome corretto a questa strategia nel documento di design. Quale strategia di caching è?",
+  "o": [
+   "Write-through",
+   "Lazy loading (cache-aside)",
+   "Impostare un TTL su ogni chiave",
+   "Usare read replica"
+  ]
+ },
+ "ok": {
+  "why": "{1}: la cache si riempie solo con i dati richiesti, al momento del miss. Ha una penalità sul miss e può servire dati vecchi.",
+  "req": [
+   [
+    "Prima la cache",
+    "Lettura dalla cache"
+   ],
+   [
+    "Al miss legge il DB",
+    "Caricamento pigro"
+   ],
+   [
+    "Poi scrive in cache",
+    "Cache-aside"
+   ]
+  ],
+  "schema": "get(k) → cache\n  hit  → risposta\n  miss → DB → set(k) in cache → risposta",
+  "example": "Il primo utente che apre un prodotto paga il miss. I successivi leggono dalla cache finché la chiave scade.",
+  "note": "Il write-through aggiorna la cache a ogni scrittura."
+ },
+ "an": {
+  "kw": [
+   [
+    "first checks the cache",
+    "controlla prima la cache",
+    "Cache-aside"
+   ],
+   [
+    "on a cache miss, reads the data from the database and writes it to the cache",
+    "al miss legge il DB e scrive in cache",
+    "Lazy loading"
+   ],
+   [
+    "name this strategy correctly",
+    "nome corretto",
+    "Concetto"
+   ]
+  ],
+  "attr": [
+   "**On a cache miss**: si carica solo quando serve."
+  ],
+  "verbs": "\"Which caching strategy\": definizione.",
+  "impl": [
+   [
+    "Lazy loading",
+    "Carica al miss"
+   ],
+   [
+    "Write-through",
+    "Scrive in cache a ogni scrittura"
+   ]
+  ],
+  "steps": [
+   "Legge la cache.",
+   "Miss.",
+   "Legge il DB e popola.",
+   "Lazy loading."
+  ],
+  "matrix": {
+   "cols": [
+    "È la strategia descritta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Aggiorna a ogni scrittura"
+    ],
+    "1": [
+     "Sì",
+     "Carica al miss"
+    ],
+    "2": [
+     "No",
+     "Aggiunta, non strategia"
+    ],
+    "3": [
+     "No",
+     "Non è cache"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il write-through aggiorna la cache a ogni scrittura nel database.",
+   "2": "{2} Un TTL si aggiunge a ciascuna strategia, non è una strategia di caricamento.",
+   "3": "{3} Le read replica non sono una cache."
+  },
+  "deep": {
+   "0": "L'altra strategia. **Il punto da ricordare:** miss → lazy loading.",
+   "2": "Complemento. **Il punto da ricordare:** TTL limita i dati vecchi.",
+   "3": "Altro meccanismo. **Il punto da ricordare:** replica ≠ cache."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia",
+    "Pro",
+    "Contro"
+   ],
+   "rows": [
+    [
+     "Lazy loading",
+     "Solo dati richiesti",
+     "Miss lento, dati vecchi"
+    ],
+    [
+     "Write-through",
+     "Dati sempre freschi",
+     "Penalità in scrittura, dati inutili"
+    ],
+    [
+     "+ TTL",
+     "Limita i dati vecchi",
+     "Più miss"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cache letta prima, popolata al miss** → lazy loading (cache-aside)."
+ ],
+ "tree": "Quando si scrive in cache?\n├── Al miss → lazy loading\n└── A ogni scrittura → write-through",
+ "traps": [
+  "**TTL** non è una strategia.",
+  "**Write-through** è l'altra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+   "Strategie di caching"
+  ]
+ ],
+ "sum": "Al miss → lazy loading\nA ogni scrittura → write-through\nTTL = complemento"
+}

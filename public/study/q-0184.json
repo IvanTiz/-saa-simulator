@@ -1,0 +1,149 @@
+{
+ "id": "q-0184",
+ "h": "b5ef88ee",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ElastiCache for Valkey / Redis OSS",
+ "topics": "Classifica con sorted set, persistenza e Multi-AZ",
+ "tr": {
+  "q": "Una società di videogiochi ha bisogno di una classifica in tempo reale che tenga i giocatori ordinati per punteggio mentre i punteggi cambiano. I dati devono sopravvivere al riavvio di un nodo, e la cache deve funzionare anche se una Availability Zone cade, con repliche in altre AZ. Il team vuole un servizio in memoria gestito. Quale opzione soddisfa i requisiti?",
+  "o": [
+   "ElastiCache for Memcached con Auto Discovery",
+   "ElastiCache for Valkey o Redis OSS",
+   "DynamoDB Accelerator (DAX)",
+   "Amazon CloudFront con un TTL breve"
+  ]
+ },
+ "ok": {
+  "why": "{1} supporta strutture dati come i sorted set, la replica, il failover Multi-AZ e la persistenza.",
+  "req": [
+   [
+    "Ordinati per punteggio",
+    "Sorted set"
+   ],
+   [
+    "Sopravvivere al riavvio",
+    "Persistenza"
+   ],
+   [
+    "Guasto di AZ",
+    "Repliche Multi-AZ"
+   ],
+   [
+    "Gestito, in memoria",
+    "ElastiCache"
+   ]
+  ],
+  "schema": "ZADD leaderboard 1500 player42\nZREVRANGE leaderboard 0 9 → top 10\nprimario (AZ-a) ── replica (AZ-b) ← failover",
+  "example": "Il gioco aggiorna i punteggi con ZINCRBY e legge la top 10 con ZREVRANGE in meno di un millisecondo.",
+  "note": "Memcached non ha né persistenza né repliche."
+ },
+ "an": {
+  "kw": [
+   [
+    "sorted by score",
+    "ordinati per punteggio",
+    "Sorted set"
+   ],
+   [
+    "survive a node restart",
+    "sopravvivere al riavvio",
+    "Persistenza"
+   ],
+   [
+    "replicas in other AZs",
+    "repliche in altre AZ",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**Leaderboard**: sorted set di Redis."
+  ],
+  "verbs": "\"Keeps players sorted\": struttura dati ordinata.",
+  "impl": [
+   [
+    "Valkey/Redis OSS",
+    "Strutture dati, repliche, persistenza"
+   ],
+   [
+    "Memcached",
+    "Chiave-valore semplice"
+   ]
+  ],
+  "steps": [
+   "Classifica.",
+   "Persistenza.",
+   "Multi-AZ.",
+   "Valkey/Redis."
+  ],
+  "matrix": {
+   "cols": [
+    "Sorted set",
+    "Persistenza e repliche"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Cache di DynamoDB"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Memcached è un chiave-valore semplice, senza persistenza né repliche.",
+   "2": "{2} DAX è una cache per DynamoDB, non un motore di classifiche.",
+   "3": "{3} CloudFront fa cache di contenuti HTTP."
+  },
+  "deep": {
+   "0": "Troppo semplice. **Il punto da ricordare:** classifica → sorted set.",
+   "2": "Altro scopo. **Il punto da ricordare:** DAX = DynamoDB.",
+   "3": "CDN. **Il punto da ricordare:** CloudFront = edge."
+  },
+  "cmp": {
+   "cols": [
+    "Cache",
+    "Caratteristiche"
+   ],
+   "rows": [
+    [
+     "DAX",
+     "Solo DynamoDB, stessa API, microsecondi"
+    ],
+    [
+     "ElastiCache Valkey/Redis OSS",
+     "Strutture dati, repliche, persistenza"
+    ],
+    [
+     "ElastiCache Memcached",
+     "Chiave-valore semplice, multithread"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Classifica in tempo reale con persistenza e Multi-AZ** → ElastiCache Valkey/Redis OSS."
+ ],
+ "tree": "Motore ElastiCache?\n├── Strutture dati, HA, persistenza → Valkey/Redis\n└── Cache semplice multithread → Memcached",
+ "traps": [
+  "**Memcached** non persiste.",
+  "**DAX** è solo per DynamoDB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html",
+   "Scegliere il motore"
+  ]
+ ],
+ "sum": "Classifica → sorted set\nValkey/Redis = HA + persistenza\nMemcached = semplice"
+}

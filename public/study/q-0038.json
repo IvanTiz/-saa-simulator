@@ -1,0 +1,158 @@
+{
+ "id": "q-0038",
+ "h": "52d3e525",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DynamoDB global tables",
+ "topics": "Letture e scritture locali in più regioni e resistenza al guasto di una regione",
+ "tr": {
+  "q": "Una società di videogiochi lancia un gioco multiplayer per giocatori in Nord America, Europa e Asia. Profili e stato di gioco sono in Amazon DynamoDB. I giocatori devono leggere e scrivere i loro dati con bassa latenza nella regione più vicina, e il gioco deve continuare a funzionare se un'intera regione AWS diventa indisponibile. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Un cluster DAX in ogni regione davanti a una tabella centrale",
+   "DynamoDB global tables con tabelle replica nelle tre regioni",
+   "DynamoDB Streams e funzioni Lambda che copiano gli elementi tra le tabelle di ogni regione",
+   "Backup on-demand ogni ora, ripristinati in un'altra regione durante un guasto"
+  ]
+ },
+ "ok": {
+  "why": "{1} offre una replica multi-Region e multi-active completamente gestita: ogni replica accetta letture e scritture locali, e le altre continuano se una regione cade.",
+  "req": [
+   [
+    "Lettura e scrittura locali",
+    "Multi-active"
+   ],
+   [
+    "Guasto di una regione",
+    "Altre repliche attive"
+   ],
+   [
+    "Minimo onere",
+    "Replica gestita"
+   ]
+  ],
+  "schema": "us-east-1 ◀──▶ eu-west-1 ◀──▶ ap-northeast-1\n  ogni replica: letture e scritture locali\n  una regione cade → le altre continuano",
+  "example": "Il team aggiunge le repliche in Europa e Asia alla tabella esistente. Ogni giocatore scrive nella regione vicina e i dati si allineano in pochi secondi.",
+  "note": "Il conflitto tra scritture concorrenti si risolve con last writer wins."
+ },
+ "an": {
+  "kw": [
+   [
+    "read and write their data with low latency in the Region closest to them",
+    "leggere e scrivere nella regione più vicina",
+    "Multi-active"
+   ],
+   [
+    "entire AWS Region becomes unavailable",
+    "un'intera regione cade",
+    "Multi-Region"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere operativo",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Read and write**: anche le scritture devono essere locali."
+  ],
+  "verbs": "\"Keep working\": resilienza regionale.",
+  "impl": [
+   [
+    "Global tables",
+    "Replica gestita multi-active"
+   ],
+   [
+    "Streams + Lambda",
+    "Replica fatta a mano"
+   ]
+  ],
+  "steps": [
+   "Più regioni.",
+   "Scritture locali.",
+   "Gestito.",
+   "Global tables."
+  ],
+  "matrix": {
+   "cols": [
+    "Scritture locali",
+    "Sopravvive alla regione",
+    "Gestito"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Lento, con perdita",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} DAX fa cache delle letture davanti a una sola tabella: le scritture restano centrali.",
+   "2": "{2} Una replica con Streams va costruita e mantenuta.",
+   "3": "{3} Backup orari significano perdita di dati e ripristino lento."
+  },
+  "deep": {
+   "0": "Solo letture. **Il punto da ricordare:** scritture multi-Region → global tables.",
+   "2": "Onere alto. **Il punto da ricordare:** usa la funzione gestita.",
+   "3": "DR lento. **Il punto da ricordare:** backup ≠ multi-active."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione DynamoDB",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Global tables",
+     "Multi-Region, multi-active"
+    ],
+    [
+     "DAX",
+     "Cache in memoria, microsecondi"
+    ],
+    [
+     "PITR",
+     "Restore a ogni secondo, 35 giorni"
+    ],
+    [
+     "TTL",
+     "Cancella gli elementi scaduti gratis"
+    ],
+    [
+     "GSI",
+     "Query su un altro attributo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DynamoDB con letture e scritture locali in più regioni** → global tables."
+ ],
+ "tree": "DynamoDB multi-Region?\n├── Scritture ovunque → global tables\n└── Solo backup → copia dei backup",
+ "traps": [
+  "**DAX** non replica le scritture.",
+  "**Streams + Lambda** = onere."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
+   "DynamoDB global tables"
+  ]
+ ],
+ "sum": "Multi-Region multi-active → global tables\nDAX = cache\nBackup ≠ HA"
+}

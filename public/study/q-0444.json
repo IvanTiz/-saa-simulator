@@ -1,0 +1,153 @@
+{
+ "id": "q-0444",
+ "h": "73081137",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Customer managed key per DynamoDB",
+ "topics": "Controllare la policy e verificare l'uso della chiave",
+ "tr": {
+  "q": "Un'azienda conserva i record dei clienti in tabelle Amazon DynamoDB che usano la cifratura at rest di default. Una nuova regola di compliance chiede che l'azienda controlli la key policy della chiave di cifratura e possa verificare ogni uso della chiave in AWS CloudTrail. Quale opzione di cifratura deve scegliere un solutions architect per le tabelle?",
+  "o": [
+   "Tenere la AWS owned key di default",
+   "Passare le tabelle a una customer managed key di KMS",
+   "Attivare la cifratura lato client dalla console di DynamoDB",
+   "Attivare il point-in-time recovery per proteggere le tabelle"
+  ]
+ },
+ "ok": {
+  "why": "{1}: la chiave sta nell'account del cliente, che la crea, la possiede e la gestisce. Il cliente controlla la key policy e verifica l'uso nei log di CloudTrail.",
+  "req": [
+   [
+    "Controllare la key policy",
+    "Customer managed"
+   ],
+   [
+    "Audit in CloudTrail",
+    "Chiave nell'account"
+   ],
+   [
+    "DynamoDB",
+    "Si cambia la chiave della tabella"
+   ]
+  ],
+  "schema": "AWS owned: policy no | audit no\nAWS managed: policy no | audit sì\nCustomer managed: policy sì | audit sì ✓",
+  "example": "Il team crea una chiave KMS con una policy che permette l'uso solo ai ruoli dell'app, poi la assegna alle tabelle. Ogni uso compare in CloudTrail.",
+  "note": "Le customer managed key hanno un costo mensile e per richiesta."
+ },
+ "an": {
+  "kw": [
+   [
+    "controls the key policy",
+    "controlla la key policy",
+    "Customer managed"
+   ],
+   [
+    "audit every use of the key in AWS CloudTrail",
+    "verificare ogni uso in CloudTrail",
+    "Audit"
+   ],
+   [
+    "use the default encryption at rest",
+    "cifratura di default",
+    "AWS owned"
+   ]
+  ],
+  "attr": [
+   "**Controls the key policy**: solo customer managed."
+  ],
+  "verbs": "\"Which encryption option\": tipo di chiave.",
+  "impl": [
+   [
+    "AWS owned",
+    "Nessun controllo, nessun audit"
+   ],
+   [
+    "Customer managed",
+    "Controllo completo"
+   ]
+  ],
+  "steps": [
+   "Policy propria.",
+   "Audit.",
+   "Chiave nell'account.",
+   "Customer managed."
+  ],
+  "matrix": {
+   "cols": [
+    "Controllo della policy",
+    "Audit in CloudTrail"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: non esiste",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le AWS owned key non si possono verificare e le loro policy non si cambiano.",
+   "2": "{2} Nella console non esiste un interruttore di cifratura lato client.",
+   "3": "{3} PITR fa backup, non dà controllo sulla chiave."
+  },
+  "deep": {
+   "0": "Nessun controllo. **Il punto da ricordare:** policy tua → customer managed.",
+   "2": "Inventata. **Il punto da ricordare:** si sceglie la chiave KMS.",
+   "3": "Fuori tema. **Il punto da ricordare:** PITR = recupero."
+  },
+  "cmp": {
+   "cols": [
+    "Chiave KMS per DynamoDB",
+    "Policy tua",
+    "Audit CloudTrail"
+   ],
+   "rows": [
+    [
+     "AWS owned (default)",
+     "No",
+     "No"
+    ],
+    [
+     "AWS managed",
+     "No",
+     "Sì"
+    ],
+    [
+     "Customer managed",
+     "Sì",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Controllare la policy e verificare la chiave di DynamoDB** → customer managed key."
+ ],
+ "tree": "Chiave DynamoDB?\n├── Nessun requisito → AWS owned\n└── Policy + audit → customer managed",
+ "traps": [
+  "**AWS owned** non si verifica.",
+  "**PITR** non è cifratura."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/EncryptionAtRest.html",
+   "Cifratura at rest"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html",
+   "Concetti di KMS"
+  ]
+ ],
+ "sum": "Policy + audit → customer managed\nAWS owned = nessun controllo\nSempre cifrato"
+}

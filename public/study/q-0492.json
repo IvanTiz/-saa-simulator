@@ -1,0 +1,149 @@
+{
+ "id": "q-0492",
+ "h": "0e9a3e42",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Export di DynamoDB su S3",
+ "topics": "Copiare la tabella senza consumare capacità di lettura",
+ "tr": {
+  "q": "Un'azienda conserva gli ordini in una tabella DynamoDB in modalità provisioned. Ogni notte un job di report scansiona tutta la tabella per copiare i dati su Amazon S3 per le analisi. Le scansioni consumano quasi tutta la capacità di lettura, quindi l'azienda ha allocato RCU in più che costano molto e si usano solo di notte. I dati su S3 possono avere qualche ora. Qual è la soluzione PIÙ conveniente?",
+  "o": [
+   "Usare la funzione di export di DynamoDB su Amazon S3 per la copia notturna",
+   "Eseguire la scansione con pagine più piccole e una durata totale più lunga",
+   "Passare la tabella alla modalità on-demand per le scansioni notturne",
+   "Aggiungere un cluster DAX davanti alla tabella per servire le letture della scansione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: gli export su S3 sono asincroni, non consumano RCU e non influiscono su prestazioni e disponibilità della tabella. Le RCU in più per le scansioni non servono più.",
+  "req": [
+   [
+    "Copia su S3",
+    "Export nativo"
+   ],
+   [
+    "Niente RCU in più",
+    "L'export non consuma capacità"
+   ],
+   [
+    "Dati di qualche ora",
+    "Export notturno"
+   ]
+  ],
+  "schema": "Prima: Scan notturna → RCU extra → S3\nDopo:  Export to S3 (da PITR) → S3\n       0 RCU, nessun impatto sulla tabella",
+  "example": "Il team pianifica un export ogni notte e riduce le RCU al livello di giorno. Il costo delle RCU extra sparisce.",
+  "note": "L'export richiede il point-in-time recovery attivo."
+ },
+ "an": {
+  "kw": [
+   [
+    "scans the whole table to copy the data to Amazon S3",
+    "scansiona tutta la tabella per copiarla su S3",
+    "Export"
+   ],
+   [
+    "provisioned extra RCUs that cost a lot",
+    "RCU in più costose",
+    "Spreco"
+   ],
+   [
+    "can be a few hours old",
+    "può avere qualche ora",
+    "Asincrono"
+   ]
+  ],
+  "attr": [
+   "**Used only at night**: capacità sprecata."
+  ],
+  "verbs": "\"MOST cost-effective\": togliere la scansione.",
+  "impl": [
+   [
+    "Scan",
+    "Consuma RCU per ogni elemento"
+   ],
+   [
+    "Export to S3",
+    "Nessuna RCU"
+   ]
+  ],
+  "steps": [
+   "Copia su S3.",
+   "Scan costosa.",
+   "Funzione nativa.",
+   "Export."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente RCU consumate",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Export dai backup"
+    ],
+    "1": [
+     "No",
+     "Stesse letture"
+    ],
+    "2": [
+     "No",
+     "Paga ogni lettura"
+    ],
+    "3": [
+     "No",
+     "La scansione non diventa economica"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Pagine più piccole leggono comunque tutta la tabella e consumano le stesse RCU.",
+   "2": "{2} On-demand fa pagare ogni lettura della scansione.",
+   "3": "{3} DAX fa cache delle letture di elementi, non rende economiche le scansioni complete."
+  },
+  "deep": {
+   "1": "Stesse RCU. **Il punto da ricordare:** copia su S3 → export.",
+   "2": "Paga lo stesso. **Il punto da ricordare:** export = 0 RCU.",
+   "3": "Cache inutile. **Il punto da ricordare:** DAX = letture ripetute."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ],
+    [
+     "Export su S3",
+     "Copie per analisi senza RCU"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Copiare DynamoDB su S3 senza consumare capacità** → export to S3."
+ ],
+ "tree": "Dati DynamoDB su S3?\n├── Qualche ora va bene → export\n└── Quasi in tempo reale → Streams / Kinesis",
+ "traps": [
+  "**Pagine piccole** = stesse RCU.",
+  "**DAX** non aiuta le Scan."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataExport.HowItWorks.html",
+   "Export su S3"
+  ]
+ ],
+ "sum": "Copia su S3 → export\n0 RCU\nRichiede PITR"
+}

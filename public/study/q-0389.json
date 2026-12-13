@@ -1,0 +1,153 @@
+{
+ "id": "q-0389",
+ "h": "f1fa6bb4",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Amazon MemoryDB come database primario",
+ "topics": "Redis-compatibile, microsecondi e durevole tra AZ",
+ "tr": {
+  "q": "Un'azienda costruisce un'applicazione a microservizi che ha bisogno di un data store compatibile con Redis con latenza di lettura in microsecondi. I dati non devono andare persi se un nodo si guasta, quindi lo store deve conservare i dati in modo durevole su più Availability Zone e fare da database primario, senza un database separato dietro. Quale servizio AWS soddisfa i requisiti?",
+  "o": [
+   "Amazon ElastiCache for Redis OSS",
+   "Amazon MemoryDB",
+   "DynamoDB con un cluster DAX",
+   "RDS for MySQL con repliche"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un database in memoria durevole: tiene tutti i dati in memoria per letture in microsecondi e li salva su più AZ con un log transazionale Multi-AZ. Può essere il database primario.",
+  "req": [
+   [
+    "Redis-compatibile",
+    "MemoryDB"
+   ],
+   [
+    "Microsecondi",
+    "In memoria"
+   ],
+   [
+    "Nessuna perdita",
+    "Log transazionale Multi-AZ"
+   ],
+   [
+    "Database primario",
+    "Niente DB dietro"
+   ]
+  ],
+  "schema": "Microservizi ──▶ MemoryDB (in memoria, API Redis)\n   scrittura → log transazionale Multi-AZ\n   (nessun database separato)",
+  "example": "Il team usa MemoryDB come unico archivio per il carrello. Un guasto di nodo non perde ordini, e le letture restano in microsecondi.",
+  "note": "ElastiCache si usa di solito come cache davanti a un database durevole."
+ },
+ "an": {
+  "kw": [
+   [
+    "Redis-compatible data store",
+    "data store compatibile con Redis",
+    "MemoryDB"
+   ],
+   [
+    "durably across multiple Availability Zones",
+    "durevole su più AZ",
+    "Log transazionale"
+   ],
+   [
+    "act as the primary database",
+    "database primario",
+    "Non una cache"
+   ]
+  ],
+  "attr": [
+   "**No separate database behind it**: esclude la cache."
+  ],
+  "verbs": "\"Must not be lost\": durabilità.",
+  "impl": [
+   [
+    "ElastiCache",
+    "Cache davanti a un DB"
+   ],
+   [
+    "MemoryDB",
+    "Database primario durevole"
+   ]
+  ],
+  "steps": [
+   "Redis.",
+   "Durevole.",
+   "Primario.",
+   "MemoryDB."
+  ],
+  "matrix": {
+   "cols": [
+    "Redis-compatibile",
+    "Durevole come DB primario"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: soprattutto cache"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì, ma non in memoria"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} ElastiCache si usa soprattutto come cache davanti a un database durevole separato.",
+   "2": "{2} DynamoDB con DAX non è compatibile con Redis.",
+   "3": "{3} RDS for MySQL non è un archivio in memoria compatibile con Redis."
+  },
+  "deep": {
+   "0": "Cache, non DB. **Il punto da ricordare:** Redis durevole → MemoryDB.",
+   "2": "API diversa. **Il punto da ricordare:** Redis ≠ DynamoDB.",
+   "3": "Relazionale. **Il punto da ricordare:** µs → in memoria."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio in memoria",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "ElastiCache (nodi)",
+     "Cache, capacità da dimensionare"
+    ],
+    [
+     "ElastiCache Serverless",
+     "Cache senza pianificare"
+    ],
+    [
+     "Global Datastore",
+     "Copia in altra regione"
+    ],
+    [
+     "MemoryDB",
+     "Database primario durevole, Redis-compatibile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Database primario Redis-compatibile, durevole e in microsecondi** → Amazon MemoryDB."
+ ],
+ "tree": "Redis-compatibile?\n├── Cache → ElastiCache\n└── Database primario durevole → MemoryDB",
+ "traps": [
+  "**ElastiCache** = cache.",
+  "**DAX** non è Redis."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html",
+   "Amazon MemoryDB"
+  ]
+ ],
+ "sum": "Redis durevole → MemoryDB\nCache → ElastiCache\nDAX = DynamoDB"
+}

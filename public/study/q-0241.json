@@ -1,0 +1,149 @@
+{
+ "id": "q-0241",
+ "h": "400e4832",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Classe di tabella DynamoDB Standard-IA",
+ "topics": "Ridurre il costo dello storage senza toccare l'applicazione",
+ "tr": {
+  "q": "Un'azienda conserva diversi anni di storico ordini in una tabella Amazon DynamoDB. Gli elementi più vecchi si leggono di rado, e lo storage è ormai la maggior parte del costo della tabella. Il team applicativo non può cambiare il codice né lo schema della tabella quest'anno. Cosa riduce il costo della tabella senza modifiche all'applicazione?",
+  "o": [
+   "Passare alla classe di tabella DynamoDB Standard-IA",
+   "Aggiungere un cluster DAX davanti alla tabella per la cache delle letture",
+   "Convertire la tabella in una global table in una regione più economica",
+   "Passare a letture strongly consistent per ridurre le RCU"
+  ]
+ },
+ "ok": {
+  "why": "{0} abbassa il prezzo dello storage (con prezzi per richiesta più alti) per le tabelle in cui lo storage è il costo principale, senza modifiche all'applicazione.",
+  "req": [
+   [
+    "Storage = costo principale",
+    "Classe IA"
+   ],
+   [
+    "Letture rare",
+    "Prezzo per richiesta più alto accettabile"
+   ],
+   [
+    "Niente modifiche",
+    "Cambio di classe"
+   ]
+  ],
+  "schema": "Standard:    storage €€€ | richieste €\nStandard-IA: storage €   | richieste €€\n→ conviene quando domina lo storage",
+  "example": "Il team cambia la classe di tabella dalla console. La bolletta scende perché lo storage pesa molto più delle richieste.",
+  "note": "Il cambio di classe non tocca codice né schema."
+ },
+ "an": {
+  "kw": [
+   [
+    "storage now accounts for most of the table's cost",
+    "lo storage è la maggior parte del costo",
+    "Standard-IA"
+   ],
+   [
+    "Older items are rarely read",
+    "elementi vecchi letti di rado",
+    "Infrequent Access"
+   ],
+   [
+    "cannot change the application code or the table schema",
+    "niente modifiche a codice e schema",
+    "Cambio di classe"
+   ]
+  ],
+  "attr": [
+   "**Storage ... most of the cost**: il segnale per IA."
+  ],
+  "verbs": "\"Reduces the cost ... no changes\": impostazione della tabella.",
+  "impl": [
+   [
+    "Standard",
+    "Default, storage più caro"
+   ],
+   [
+    "Standard-IA",
+    "Storage più economico"
+   ]
+  ],
+  "steps": [
+   "Domina lo storage.",
+   "Letture rare.",
+   "Nessun cambio al codice.",
+   "Standard-IA."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Senza modifiche"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Cambia il client"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: raddoppia le RCU",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} DAX aggiunge un costo e non riduce lo storage.",
+   "2": "{2} Una global table aggiunge repliche e costi.",
+   "3": "{3} Le letture strongly consistent consumano più RCU, non meno."
+  },
+  "deep": {
+   "1": "Problema sbagliato. **Il punto da ricordare:** storage → Standard-IA.",
+   "2": "Più costi. **Il punto da ricordare:** global = multi-Region.",
+   "3": "Il contrario. **Il punto da ricordare:** strong = 2×."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Reserved capacity",
+     "Provisioned costante a lungo"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Tabella DynamoDB dominata dallo storage** → classe Standard-IA."
+ ],
+ "tree": "Costo DynamoDB?\n├── Storage → Standard-IA\n└── Richieste → modalità di capacità",
+ "traps": [
+  "**Strongly consistent** costa di più.",
+  "**DAX** non riduce lo storage."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html",
+   "Classi di tabella"
+  ]
+ ],
+ "sum": "Storage domina → Standard-IA\nNessuna modifica\nStrong = 2× RCU"
+}
