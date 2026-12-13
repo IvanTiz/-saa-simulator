@@ -1,0 +1,145 @@
+{
+ "id": "q-0643",
+ "h": "8b557320",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lifecycle hook di terminazione",
+ "topics": "Salvare i log prima dello scale-in",
+ "tr": {
+  "q": "Le istanze di un Auto Scaling group scrivono i log applicativi sul disco locale e li caricano in Amazon S3 ogni ora. Quando il gruppo fa scale-in, i log dell'ultima ora delle istanze terminate vanno persi. Il team vuole che ogni istanza carichi i log rimanenti prima di essere terminata, con un limite di qualche minuto. Cosa dovrebbe configurare un solutions architect?",
+  "o": [
+   "Un lifecycle hook per la terminazione delle istanze che esegue il caricamento e poi completa l'azione di lifecycle",
+   "Un health check grace period più lungo, così le istanze restano in servizio qualche minuto in più",
+   "Un warm pool, così le istanze vengono fermate invece che terminate durante lo scale-in",
+   "La protezione dallo scale-in su ogni istanza dell'Auto Scaling group"
+  ]
+ },
+ "ok": {
+  "why": "{0}: alla terminazione l'istanza entra nello stato Terminating:Wait. Uno script (per esempio un documento di Systems Manager avviato da EventBridge) carica i log in S3 e chiama CompleteLifecycleAction; se nessuno risponde, l'istanza prosegue allo scadere del heartbeat timeout di qualche minuto.",
+  "req": [
+   [
+    "Caricare i log prima della terminazione",
+    "Pausa in Terminating:Wait"
+   ],
+   [
+    "Limite di qualche minuto",
+    "Heartbeat timeout dell'hook"
+   ]
+  ],
+  "schema": "Scale-in\n  │\n  ▼\nTerminating:Wait (max N minuti)\n  │ script: log → S3\n  │ CompleteLifecycleAction\n  ▼\nTerminated",
+  "example": "Il team crea un hook di terminazione con heartbeat timeout di 300 secondi. Una regola EventBridge sull'evento di terminazione avvia un comando che copia i log in S3 e completa l'azione.",
+  "note": "Anche CloudWatch Logs con l'agente evita il problema, spedendo i log in continuo."
+ },
+ "an": {
+  "kw": [
+   [
+    "logs of the last hour",
+    "log dell'ultima ora",
+    "Dati da salvare"
+   ],
+   [
+    "before it is terminated",
+    "prima della terminazione",
+    "Hook di terminazione"
+   ],
+   [
+    "time limit of a few minutes",
+    "limite di qualche minuto",
+    "Heartbeat timeout"
+   ]
+  ],
+  "attr": [
+   "**Before terminated + time limit**: una pausa limitata nel ciclo di vita."
+  ],
+  "verbs": "\"Upload its remaining logs before\": azione da eseguire nell'istanza prima che sparisca.",
+  "impl": [
+   [
+    "Terminating:Wait",
+    "Stato di pausa prima della terminazione"
+   ],
+   [
+    "CompleteLifecycleAction",
+    "Fa proseguire subito invece di aspettare il timeout"
+   ]
+  ],
+  "steps": [
+   "I log si perdono alla terminazione.",
+   "Serve una pausa prima di terminare.",
+   "Il lifecycle hook di terminazione la dà, con timeout.",
+   "Le altre opzioni non agiscono alla terminazione."
+  ],
+  "matrix": {
+   "cols": [
+    "Pausa prima della terminazione",
+    "Con limite di tempo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: vale dopo il lancio",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "Blocca lo scale-in",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il grace period riguarda gli health check dopo il lancio, non la terminazione.",
+   "2": "{2} Il warm pool serve a uno scale-out più rapido; non garantisce il caricamento dei log.",
+   "3": "{3} La protezione impedisce lo scale-in delle istanze: il gruppo non scenderebbe."
+  },
+  "deep": {
+   "1": "\"Restare in servizio qualche minuto\" sembra la stessa cosa, ma il grace period agisce dopo il lancio. **Il punto da ricordare:** azioni prima della terminazione → lifecycle hook.",
+   "2": "Un warm pool può riportare istanze nel pool invece di terminarle, ma non è il modo per eseguire un'azione garantita prima della chiusura. **Il punto da ricordare:** warm pool = scale-out veloce.",
+   "3": "Proteggere tutte le istanze significa non fare scale-in. **Il punto da ricordare:** la protezione esclude le istanze dalla scelta, non le prepara."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Agisce quando",
+    "Serve a"
+   ],
+   "rows": [
+    [
+     "Lifecycle hook (terminazione)",
+     "Prima della terminazione",
+     "Salvare dati, deregistrare"
+    ],
+    [
+     "Lifecycle hook (lancio)",
+     "Prima del servizio",
+     "Installare, registrare"
+    ],
+    [
+     "Scale-in protection",
+     "Sempre",
+     "Escludere istanze dallo scale-in"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Salvare qualcosa prima che l'istanza venga terminata** → lifecycle hook di terminazione."
+ ],
+ "tree": "Cosa fare prima della terminazione?\n├── Azione con limite di tempo\n│     → lifecycle hook (Terminating:Wait)\n└── Non terminare mai quell'istanza\n      → scale-in protection",
+ "traps": [
+  "Il **grace period** vale dopo il lancio.",
+  "La **scale-in protection** blocca lo scale-in, non lo prepara."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html",
+   "Lifecycle hook"
+  ]
+ ],
+ "sum": "Prima di terminare → hook Terminating:Wait\nLimite → heartbeat timeout\nGrace period → dopo il lancio"
+}

@@ -1,0 +1,145 @@
+{
+ "id": "q-0645",
+ "h": "b48e14a7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Priorità delle regole del listener dell'ALB",
+ "topics": "Ordine di valutazione, regole più specifiche",
+ "tr": {
+  "q": "Un listener di un Application Load Balancer ha queste regole: priorità 1 inoltra il path /api/* al target group TG-A; priorità 2 inoltra il path /api/v2/* al target group TG-B; l'azione di default inoltra a TG-C. Il team si aspettava che le richieste a /api/v2/orders arrivassero a TG-B, ma arrivano a TG-A. Cosa dovrebbe cambiare il team?",
+  "o": [
+   "Dare alla regola /api/v2/* un numero di priorità più basso della regola /api/*",
+   "Spostare la condizione /api/v2/* nell'azione di default del listener",
+   "Attivare le sticky session su TG-B, così le richieste per v2 restano su quel gruppo",
+   "Aggiungere alla regola /api/v2/* una condizione host header con il dominio dell'API"
+  ]
+ },
+ "ok": {
+  "why": "Le regole si valutano dalla priorità più bassa alla più alta e vince la prima che corrisponde. /api/v2/orders corrisponde già a /api/* (priorità 1), quindi non arriva mai alla regola 2. {0}: la regola più specifica deve venire prima.",
+  "req": [
+   [
+    "/api/v2/* deve andare a TG-B",
+    "La sua regola valutata prima di /api/*"
+   ],
+   [
+    "/api/* resta per il resto",
+    "Priorità successiva"
+   ]
+  ],
+  "schema": "Prima:  1 /api/*    → TG-A  ← vince\n        2 /api/v2/* → TG-B\nDopo:   1 /api/v2/* → TG-B  ← vince per v2\n        2 /api/*    → TG-A\n  default → TG-C",
+  "example": "Il team assegna priorità 5 alla regola /api/v2/* e 10 a /api/*. Una richiesta a /api/v2/orders ora corrisponde alla regola 5 e va a TG-B; /api/v1/users va ancora a TG-A tramite la regola 10.",
+  "note": "Lasciare spazi tra le priorità (5, 10, 20) rende più facile inserire regole nuove."
+ },
+ "an": {
+  "kw": [
+   [
+    "priority 1 forwards path /api/*",
+    "priorità 1 inoltra /api/*",
+    "Regola generica prima"
+   ],
+   [
+    "priority 2 forwards path /api/v2/*",
+    "priorità 2 inoltra /api/v2/*",
+    "Regola specifica dopo"
+   ],
+   [
+    "they reach TG-A",
+    "arrivano a TG-A",
+    "Vince la prima che corrisponde"
+   ]
+  ],
+  "attr": [
+   "**Priority**: è l'ordine di valutazione, non un'importanza."
+  ],
+  "verbs": "\"What should the team change\": un'impostazione delle regole.",
+  "impl": [
+   [
+    "Prima corrispondenza",
+    "La valutazione si ferma alla prima regola che corrisponde"
+   ],
+   [
+    "Dal più specifico al più generico",
+    "Ordine corretto delle regole per path"
+   ]
+  ],
+  "steps": [
+   "/api/v2/orders corrisponde sia a /api/* sia a /api/v2/*.",
+   "Vince la regola con il numero di priorità più basso.",
+   "Oggi vince /api/*, quindi la richiesta va a TG-A e non oltre.",
+   "Basta dare alla regola specifica un numero più basso."
+  ],
+  "matrix": {
+   "cols": [
+    "Manda v2 a TG-B",
+    "Mantiene il resto invariato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: il default non ha condizioni",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No: la regola 1 corrisponde comunque prima",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'azione di default non ha condizioni: si applica solo quando nessuna regola corrisponde.",
+   "2": "{2} La stickiness non cambia l'ordine di valutazione delle regole.",
+   "3": "{3} Una condizione in più rende la regola 2 più restrittiva, ma la regola 1 viene valutata prima e vince ancora."
+  },
+  "deep": {
+   "1": "Il default è il \"resto\", non un posto per regole. **Il punto da ricordare:** default = nessuna condizione.",
+   "2": "Le sessioni appiccicose non entrano nel routing per path. **Il punto da ricordare:** stickiness ≠ ordine delle regole.",
+   "3": "Aggiungere condizioni non fa salire di priorità. **Il punto da ricordare:** conta il numero di priorità."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto",
+    "Regola dell'ALB"
+   ],
+   "rows": [
+    [
+     "Ordine",
+     "Dal numero di priorità più basso al più alto"
+    ],
+    [
+     "Arresto",
+     "Si ferma alla prima regola che corrisponde"
+    ],
+    [
+     "Default",
+     "Senza condizioni, usata se nessuna regola corrisponde"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Regola specifica ignorata** → numero di priorità più basso della regola generica."
+ ],
+ "tree": "Richiesta finita nel target sbagliato?\n├── Una regola generica corrisponde prima\n│     → abbassa il numero della specifica\n└── Nessuna corrisponde → va al default",
+ "traps": [
+  "\"Priorità 1\" vuol dire **valutata per prima**.",
+  "Aggiungere condizioni non cambia l'**ordine**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html",
+   "Regole del listener e priorità"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html",
+   "Condizioni delle regole"
+  ]
+ ],
+ "sum": "Priorità più bassa = valutata prima\nPrima corrispondenza vince\nSpecifica prima della generica"
+}

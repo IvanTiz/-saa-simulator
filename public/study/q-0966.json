@@ -1,0 +1,170 @@
+{
+ "id": "q-0966",
+ "h": "30555ab4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS CloudFormation: parametri del template",
+ "topics": "Infrastructure as code, ambienti multipli, parametri, drift",
+ "tr": {
+  "q": "Un team gestisce lo stesso stack web negli account di sviluppo, test e produzione. Oggi tiene tre copie di un template AWS CloudFormation e le modifica a mano, così le copie sono diventate diverse. La produzione ha bisogno di tipi di istanza EC2 più grandi e di più istanze degli altri ambienti, ma l'architettura deve restare identica ovunque. Come dovrebbe gestire il template il team?",
+  "o": [
+   "Tenere un solo template e passare tipo di istanza e capacità come parametri per ogni ambiente",
+   "Tenere le tre copie e confrontarle ogni mese con il drift detection di CloudFormation",
+   "Creare una golden AMI per ogni ambiente e avviare gli stack dalla console EC2",
+   "Sostituire i template con script di AWS Systems Manager Run Command per ogni account"
+  ]
+ },
+ "ok": {
+  "why": "{0} tiene una sola descrizione dell'architettura, quindi gli ambienti non possono più divergere. Solo ciò che deve cambiare davvero (tipo di istanza, numero di istanze) entra come parametro, con un valore diverso per sviluppo, test e produzione.",
+  "req": [
+   [
+    "Architettura **identica** ovunque",
+    "Un solo template: le risorse sono le stesse in ogni ambiente"
+   ],
+   [
+    "Produzione più grande",
+    "Parametri come InstanceType e DesiredCapacity con valori per ambiente"
+   ],
+   [
+    "Basta copie che divergono",
+    "Le tre copie spariscono: c'è un'unica fonte da modificare"
+   ]
+  ],
+  "schema": "        template.yaml (uno)\n   Parameters: InstanceType, Size\n        │\n ┌──────┼───────────┐\n ▼      ▼           ▼\n dev    test        prod\n t3.sm  t3.sm       m7g.xl\n 2 ist. 2 ist.      8 ist.",
+  "example": "Il team crea il parametro InstanceType con valori ammessi t3.small e m7g.xlarge e il parametro DesiredCapacity. In dev lancia lo stack con t3.small e 2 istanze, in produzione con m7g.xlarge e 8: una modifica all'architettura si fa una volta sola e arriva ovunque.",
+  "note": "I valori per ambiente si tengono spesso in file di parametri o nella pipeline, non nel template."
+ },
+ "an": {
+  "kw": [
+   [
+    "three copies",
+    "tre copie",
+    "Il problema: duplicazione"
+   ],
+   [
+    "drifted apart",
+    "sono diventate diverse",
+    "Le copie divergono → serve un'unica fonte"
+   ],
+   [
+    "larger EC2 instance types and more instances",
+    "istanze più grandi e più numerose",
+    "Valori che cambiano → parametri"
+   ],
+   [
+    "architecture must stay identical",
+    "l'architettura deve restare identica",
+    "Stesso template"
+   ]
+  ],
+  "attr": [
+   "**Identical everywhere**: la struttura non deve dipendere dall'ambiente.",
+   "**Larger / more**: solo dimensioni e numeri cambiano, non le risorse."
+  ],
+  "verbs": "La domanda chiede come **gestire** il template: la risposta è una tecnica di scrittura del template, non uno strumento di confronto o di avvio.",
+  "impl": [
+   [
+    "Parameters",
+    "Valori passati alla creazione o all'aggiornamento dello stack"
+   ],
+   [
+    "Drift detection",
+    "Confronta uno stack con il **suo** template, non due template tra loro"
+   ],
+   [
+    "Una fonte di verità",
+    "Le modifiche si fanno in un punto e si distribuiscono ovunque"
+   ]
+  ],
+  "steps": [
+   "Tre copie divergono perché si modificano separatamente.",
+   "Serve un solo template per tutti gli ambienti.",
+   "Le differenze reali (taglia e numero di istanze) diventano parametri.",
+   "Le altre opzioni non descrivono l'infrastruttura o non eliminano le copie."
+  ],
+  "matrix": {
+   "cols": [
+    "Una sola fonte",
+    "Architettura identica",
+    "Produzione più grande"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì, con i parametri"
+    ],
+    "1": [
+     "No: restano tre copie",
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: le AMI non descrivono l'architettura",
+     "In parte"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Dipende dagli script"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il drift detection confronta uno stack con il suo template; non confronta tre template e non impedisce che divergano.",
+   "2": "{2} Una golden AMI riguarda il contenuto delle istanze; avviare dalla console reintroduce il lavoro manuale.",
+   "3": "{3} Run Command esegue comandi sulle istanze; non crea né descrive VPC, load balancer o Auto Scaling group."
+  },
+  "deep": {
+   "1": "Il drift detection sembra fatto per \"copie diverse\", ma misura un'altra cosa: le modifiche fatte a mano a uno stack rispetto al suo template. **Il punto da ricordare:** drift = stack contro template, non template contro template.",
+   "2": "L'idea è standardizzare l'immagine. Ma l'architettura (rete, bilanciatori, scaling) non sta nell'AMI e l'avvio da console è manuale. **Il punto da ricordare:** l'AMI non sostituisce l'infrastructure as code.",
+   "3": "Run Command automatizza operazioni sulle istanze esistenti, non crea l'infrastruttura. **Il punto da ricordare:** per creare risorse AWS in modo ripetibile si usa CloudFormation."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di CloudFormation",
+    "A cosa serve",
+    "Esempio d'esame"
+   ],
+   "rows": [
+    [
+     "Parameters",
+     "Valori diversi con lo stesso template",
+     "Dev piccolo, prod grande"
+    ],
+    [
+     "Change sets",
+     "Vedere cosa cambierà prima di un update",
+     "Evitare sostituzioni impreviste"
+    ],
+    [
+     "Drift detection",
+     "Trovare modifiche manuali a uno stack",
+     "Regole cambiate dalla console"
+    ],
+    [
+     "StackSets",
+     "Stesso stack in molti account e Regioni",
+     "Baseline di sicurezza per l'organizzazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stessa architettura, taglie diverse** → un template con parametri.",
+  "**Drift detection** → modifiche manuali a uno stack, non differenze tra template."
+ ],
+ "tree": "Cosa cambia tra gli ambienti?\n├── Solo valori (taglia, numero)\n│     → un template + Parameters\n├── Modifiche fatte a mano allo stack\n│     → drift detection\n└── Account o Regioni diversi\n      → StackSets",
+ "traps": [
+  "**Drift detection** ha un nome che fa pensare a \"copie diverse\": controlla lo stack, non i template.",
+  "**Golden AMI** è una buona pratica, ma risponde a un'altra domanda (avvio veloce delle istanze)."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/parameters-section-structure.html",
+   "Sezione Parameters dei template"
+  ]
+ ],
+ "sum": "1 template + Parameters → ambienti uguali, taglie diverse\nDrift → stack vs suo template\nChange set → anteprima dell'update\nStackSets → molti account/Regioni"
+}

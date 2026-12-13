@@ -1,0 +1,150 @@
+{
+ "id": "q-0191",
+ "h": "0964b20b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Gateway Load Balancer per appliance di terzi",
+ "topics": "Firewall virtuali, ispezione trasparente, alta disponibilità delle appliance",
+ "tr": {
+  "q": "La policy di sicurezza di un'azienda richiede che tutto il traffico in entrata e in uscita dai suoi VPC passi in modo trasparente attraverso un parco di appliance firewall virtuali di terzi. Il parco deve scalare in orizzontale e restare altamente disponibile, e le applicazioni e il loro routing non devono cambiare per ogni nuova appliance. Quale load balancer è fatto per questo scopo?",
+  "o": [
+   "Application Load Balancer",
+   "Network Load Balancer",
+   "Gateway Load Balancer",
+   "Classic Load Balancer"
+  ]
+ },
+ "ok": {
+  "why": "{2} è progettato per le appliance: riceve il traffico tramite i Gateway Load Balancer endpoint indicati nelle route table, lo incapsula in GENEVE e lo distribuisce sulle appliance sane, in modo trasparente per le applicazioni. Aggiungere un'appliance significa registrarla nel target group, senza toccare il routing.",
+  "req": [
+   [
+    "Traffico **trasparente** attraverso le appliance",
+    "GWLB al livello 3 con incapsulamento GENEVE"
+   ],
+   [
+    "Scalare e restare disponibile",
+    "Target group di appliance con health check"
+   ],
+   [
+    "Routing invariato per ogni appliance",
+    "Le route puntano all'endpoint, non alle singole appliance"
+   ]
+  ],
+  "schema": "VPC applicazioni\n  route → GWLB endpoint\n        │\n        ▼\n  GWLB (VPC di ispezione)\n   ┌────┼────┐   GENEVE\n   ▼    ▼    ▼\n  FW1  FW2  FW3  (appliance)",
+  "example": "L'azienda mette il GWLB in un VPC di ispezione con tre firewall virtuali. Le route table dei VPC applicativi mandano il traffico all'endpoint GWLB; per reggere più traffico aggiunge un quarto firewall al target group.",
+  "note": "Il GWLB lavora sulla porta 6081 con GENEVE: le appliance devono supportarlo."
+ },
+ "an": {
+  "kw": [
+   [
+    "pass transparently",
+    "passi in modo trasparente",
+    "Nessuna terminazione delle connessioni"
+   ],
+   [
+    "third-party virtual firewall appliances",
+    "appliance firewall virtuali di terzi",
+    "GWLB"
+   ],
+   [
+    "routing must not be changed",
+    "il routing non deve cambiare",
+    "Endpoint unico nelle route"
+   ]
+  ],
+  "attr": [
+   "**Transparently**: l'appliance deve vedere il traffico originale.",
+   "**Third-party**: non è AWS Network Firewall."
+  ],
+  "verbs": "\"Is built for this purpose\": la domanda chiede il servizio nato per le appliance.",
+  "impl": [
+   [
+    "GENEVE",
+    "Incapsula il pacchetto originale verso l'appliance"
+   ],
+   [
+    "GWLB endpoint",
+    "Destinazione nelle route table, basato su PrivateLink"
+   ]
+  ],
+  "steps": [
+   "Il traffico deve attraversare appliance di terzi.",
+   "Deve restare trasparente e scalabile.",
+   "Il servizio nato per questo è il GWLB.",
+   "ALB e NLB terminano o inoltrano il traffico come front-end."
+  ],
+  "matrix": {
+   "cols": [
+    "Trasparente per le appliance",
+    "Pensato per appliance di terzi"
+   ],
+   "rows": {
+    "0": [
+     "No: termina HTTP",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'ALB termina le connessioni HTTP: le appliance non vedrebbero il traffico originale.",
+   "1": "{1} L'NLB distribuisce connessioni verso servizi, ma non è il meccanismo per inserire appliance trasparenti nel percorso di rete.",
+   "3": "{3} Il Classic Load Balancer è di generazione precedente e non lavora con appliance trasparenti."
+  },
+  "deep": {
+   "0": "L'ALB è il load balancer più noto, ma lavora a livello applicativo. **Il punto da ricordare:** appliance in linea → GWLB.",
+   "1": "L'NLB è veloce e di basso livello, per questo sembra adatto. Ma non mantiene il percorso trasparente con GENEVE e gli endpoint nelle route. **Il punto da ricordare:** NLB = front-end TCP/UDP, non ispezione in linea.",
+   "3": "È un distrattore di generazione precedente. **Il punto da ricordare:** per funzioni nuove, mai il CLB."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Gestita da",
+    "Quando sceglierla"
+   ],
+   "rows": [
+    [
+     "GWLB + appliance di terzi",
+     "Il cliente (appliance)",
+     "Firewall o IPS di un vendor"
+    ],
+    [
+     "AWS Network Firewall",
+     "AWS",
+     "Firewall gestito, regole stateful"
+    ],
+    [
+     "Security group / NACL",
+     "AWS",
+     "Filtri semplici per IP e porta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico trasparente attraverso appliance di terzi** → Gateway Load Balancer."
+ ],
+ "tree": "Devo ispezionare il traffico?\n├── Con appliance di un vendor → GWLB\n├── Con un servizio gestito AWS\n│     → Network Firewall\n└── Solo IP e porte → SG / NACL",
+ "traps": [
+  "**NLB** sembra adatto per il livello basso, ma non è nato per le appliance in linea.",
+  "**AWS Network Firewall** è un'altra cosa: un firewall gestito, non un load balancer per appliance di terzi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "Cos'è un Gateway Load Balancer"
+  ]
+ ],
+ "sum": "Appliance di terzi in linea → GWLB\nGENEVE, porta 6081\nRoute → GWLB endpoint\nFirewall gestito AWS → Network Firewall"
+}

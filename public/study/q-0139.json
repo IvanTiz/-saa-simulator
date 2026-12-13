@@ -1,0 +1,150 @@
+{
+ "id": "q-0139",
+ "h": "dfa1022c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lifecycle hook di Amazon EC2 Auto Scaling",
+ "topics": "Azioni personalizzate all'avvio e alla terminazione delle istanze",
+ "tr": {
+  "q": "L'Auto Scaling group di un'azienda lancia istanze che devono eseguire uno script personalizzato per finire l'installazione del software e registrarsi su un license server prima di ricevere traffico. Quando il gruppo fa scale-in, i log di ogni istanza devono essere copiati in Amazon S3 prima che l'istanza venga terminata. Quale funzionalità di Auto Scaling va usata?",
+  "o": [
+   "Azioni programmate",
+   "Lifecycle hook",
+   "Solo warm pool",
+   "Termination policy"
+  ]
+ },
+ "ok": {
+  "why": "{1} mettono l'istanza in pausa in due momenti: Pending:Wait all'avvio e Terminating:Wait alla terminazione. In quelle pause uno script (per esempio con EventBridge e Lambda o Systems Manager) installa e registra il software, oppure copia i log in S3, poi completa l'azione di lifecycle.",
+  "req": [
+   [
+    "Script prima di ricevere traffico",
+    "Hook di launch: l'istanza resta in Pending:Wait"
+   ],
+   [
+    "Copia dei log prima della terminazione",
+    "Hook di termination: l'istanza resta in Terminating:Wait"
+   ]
+  ],
+  "schema": "Scale-out:\n Pending → Pending:Wait (script) → InService\nScale-in:\n Terminating → Terminating:Wait\n   (log → S3) → Terminated",
+  "example": "Un hook di launch avvia via EventBridge un documento di Systems Manager che installa il software e lo registra sul license server, poi chiama CompleteLifecycleAction. Un hook di termination copia i log in S3 prima della chiusura.",
+  "note": "Se nessuno completa l'azione, l'istanza prosegue alla scadenza del heartbeat timeout."
+ },
+ "an": {
+  "kw": [
+   [
+    "custom script",
+    "script personalizzato",
+    "Azione su ogni istanza"
+   ],
+   [
+    "before they receive traffic",
+    "prima di ricevere traffico",
+    "Pausa all'avvio"
+   ],
+   [
+    "before the instance is terminated",
+    "prima della terminazione",
+    "Pausa alla chiusura"
+   ]
+  ],
+  "attr": [
+   "**Before**: due azioni da fare **prima** di un passaggio di stato."
+  ],
+  "verbs": "\"Run\" e \"copied before terminated\": serve un punto di aggancio nel ciclo di vita dell'istanza.",
+  "impl": [
+   [
+    "Stati Wait",
+    "Pending:Wait e Terminating:Wait fermano la transizione"
+   ],
+   [
+    "Completamento",
+    "CompleteLifecycleAction o timeout fanno proseguire"
+   ]
+  ],
+  "steps": [
+   "Servono azioni in due momenti precisi del ciclo di vita.",
+   "Auto Scaling offre una pausa in quei momenti: il lifecycle hook.",
+   "Uno all'avvio, uno alla terminazione.",
+   "Le altre opzioni non fermano la transizione."
+  ],
+  "matrix": {
+   "cols": [
+    "Pausa all'avvio",
+    "Pausa alla terminazione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: pre-inizializza",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: sceglie quale istanza"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le azioni programmate cambiano la capacità a un'ora decisa; non eseguono script sulle istanze.",
+   "2": "{2} Un warm pool tiene istanze pronte, ma non dà una pausa per copiare i log alla terminazione.",
+   "3": "{3} La termination policy decide quale istanza terminare, non cosa fare prima di terminarla."
+  },
+  "deep": {
+   "0": "\"Scheduled\" fa pensare a eventi pianificati, ma agisce sulla capacità, non sugli stati delle istanze. **Il punto da ricordare:** azioni sull'istanza → lifecycle hook.",
+   "2": "Il warm pool accelera l'ingresso in servizio, e infatti usa anch'esso i lifecycle hook. Ma da solo non copre la terminazione. **Il punto da ricordare:** warm pool = velocità, hook = azioni.",
+   "3": "La termination policy suona vicina a \"prima della terminazione\", ma sceglie solo il candidato. **Il punto da ricordare:** quale istanza ≠ cosa fare prima."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Cosa fa",
+    "Esempio"
+   ],
+   "rows": [
+    [
+     "Lifecycle hook",
+     "Pausa per azioni personalizzate",
+     "Installare, copiare log"
+    ],
+    [
+     "Termination policy",
+     "Sceglie quale istanza terminare",
+     "Prima la più vecchia"
+    ],
+    [
+     "Warm pool",
+     "Istanze pre-inizializzate",
+     "Avvio lento dell'app"
+    ],
+    [
+     "Scheduled action",
+     "Capacità a un'ora decisa",
+     "Picco delle 08:30"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fare qualcosa prima che l'istanza entri in servizio o venga terminata** → lifecycle hook."
+ ],
+ "tree": "Cosa serve all'istanza?\n├── Azioni all'avvio o alla chiusura\n│     → lifecycle hook\n├── Avvio più rapido → warm pool\n└── Scegliere chi terminare\n      → termination policy",
+ "traps": [
+  "**Termination policy** sembra legata alla terminazione, ma sceglie solo quale istanza.",
+  "**User data** copre l'avvio, ma non la terminazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html",
+   "Lifecycle hook di Auto Scaling"
+  ]
+ ],
+ "sum": "Avvio → Pending:Wait\nChiusura → Terminating:Wait\nAzioni personalizzate → lifecycle hook\nQuale istanza → termination policy"
+}

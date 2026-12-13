@@ -126,13 +126,13 @@ const patText=p=>(p.req+" "+p.arch+" "+p.trap+" "+p.svc.map(relName).join(" ")).
 export function patFilter(f){const q=(f.q||"").trim().toLowerCase();
   return Object.keys(LN.patterns).sort().filter(k=>{const p=LN.patterns[k];
     return(!q||patText(p).includes(q))&&(!f.top||p.svc.some(x=>(LN.glossary[x]?.topics||[]).includes(f.top)))})}
-export function patHTML(k){const p=LN.patterns[k];
+export function patHTML(k,open){const p=LN.patterns[k];
   const svc=p.svc.map(x=>!x.startsWith("text:")&&LN.glossary[x]?`<button class="lnkt" data-sh="gl:${esc(x)}">${esc(relName(x))}</button>`:`<span>${esc(relName(x))}</span>`).join(" · ");
-  return `<details class="glc pat" id="${esc(k)}"><summary><span class="gn">${esc(p.req)}</span><span class="go">→ ${esc(p.arch)}</span></summary><div class="glb">`
+  return `<details class="glc pat" id="${esc(k)}"${open?" open":""}><summary><span class="gn">${esc(p.req)}</span><span class="go">→ ${esc(p.arch)}</span></summary><div class="glb">`
     +`<div class="rel"><span>Servizi:</span> ${svc}</div><p><b>Trappola:</b> ${md(p.trap)}</p><div class="row">${cmpBtns(p.cmp)}</div>${src(p.refs)}`
     +(p.origin==="mit-saa-c03"?`<div class="src"><a href="credits.txt" target="_blank" rel="noopener">Adattato da: repository open SAA-C03 (MIT) ↗</a></div>`:"")+`</div></details>`}
-export function patListHTML(keys){const out=[];for(const g of Object.keys(PATG)){const ks=keys.filter(k=>LN.patterns[k].group===g);
-  if(ks.length)out.push(`<h3 class="glsh">${PATG[g]}</h3>`+ks.map(patHTML).join(""))}return out.join("")}
+export function patListHTML(keys,open){const out=[];for(const g of Object.keys(PATG)){const ks=keys.filter(k=>LN.patterns[k].group===g);
+  if(ks.length)out.push(`<h3 class="glsh">${PATG[g]}</h3>`+ks.map(k=>patHTML(k,open)).join(""))}return out.join("")}
 export function faqHTML(k){const f=LN.faq[k];
   const see=f.see.map(x=>LN.glossary[x]?btn("gl:"+x,"Glossario: "+esc(LN.glossary[x].name)):LN.compare[x]?btn("cmp:"+x,"Confronta: "+esc(LN.compare[x].t)):"").join("");
   return `<details class="glc faq" id="f-${esc(k)}"><summary><span class="gn">${esc(f.q)}</span></summary><div class="glb"><p>${md(f.a)}</p><div class="row">${see}</div></div></details>`}

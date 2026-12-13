@@ -1,0 +1,145 @@
+{
+ "id": "q-0521",
+ "h": "b94e50be",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Sticky session dell'Application Load Balancer",
+ "topics": "Applicazione legacy con stato in memoria, soluzione rapida senza codice",
+ "tr": {
+  "q": "Un'azienda sposta un'applicazione web legacy su istanze EC2 in un Auto Scaling group dietro un Application Load Balancer. L'applicazione tiene il carrello di ogni utente nella memoria dell'istanza che ha servito la prima richiesta dell'utente, e il codice non si può cambiare a breve. Gli utenti segnalano che i carrelli si svuotano a caso. Qual è la correzione più rapida che non richiede modifiche al codice?",
+  "o": [
+   "Attivare le sticky session sul target group",
+   "Attivare il cross-zone load balancing sull'ALB",
+   "Aumentare il deregistration delay del target group",
+   "Cambiare il listener dell'ALB da HTTP a HTTPS"
+  ]
+ },
+ "ok": {
+  "why": "I carrelli si svuotano perché le richieste successive arrivano a istanze diverse, che non hanno il carrello in memoria. {0} fa usare all'ALB un cookie che manda tutte le richieste di un utente allo stesso target per la durata della sessione: nessuna modifica al codice.",
+  "req": [
+   [
+    "Stesso utente, stessa istanza",
+    "Cookie di stickiness dell'ALB"
+   ],
+   [
+    "Rapido, senza codice",
+    "Attributo del target group"
+   ]
+  ],
+  "schema": "Utente (cookie AWSALB)\n   │\n   ▼\n  ALB ── sempre ──► istanza-2 (carrello)\n         ✗ istanza-1\n         ✗ istanza-3",
+  "example": "Il team attiva la stickiness basata su cookie del load balancer per 1 ora. Ogni utente resta sulla stessa istanza e i carrelli smettono di svuotarsi.",
+  "note": "È una soluzione ponte: se l'istanza si guasta il carrello si perde. A lungo termine lo stato va in ElastiCache o DynamoDB."
+ },
+ "an": {
+  "kw": [
+   [
+    "shopping cart in the memory of the instance",
+    "carrello nella memoria dell'istanza",
+    "Stato locale"
+   ],
+   [
+    "code can't be changed",
+    "il codice non si può cambiare",
+    "Soluzione infrastrutturale"
+   ],
+   [
+    "quickest fix",
+    "correzione più rapida",
+    "Qualificatore"
+   ]
+  ],
+  "attr": [
+   "**Quickest + no code changes**: esclude lo spostamento dello stato in un database."
+  ],
+  "verbs": "\"Randomly become empty\": le richieste cambiano istanza a caso.",
+  "impl": [
+   [
+    "Bilanciamento",
+    "Senza stickiness ogni richiesta può andare a un target diverso"
+   ],
+   [
+    "Cookie",
+    "Il cookie AWSALB lega il client al target"
+   ]
+  ],
+  "steps": [
+   "Il carrello vive in una sola istanza.",
+   "L'ALB distribuisce le richieste su tutte.",
+   "Per tenere l'utente sulla stessa istanza serve la stickiness.",
+   "È rapida e non tocca il codice."
+  ],
+  "matrix": {
+   "cols": [
+    "Tiene l'utente sulla stessa istanza",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il cross-zone distribuisce su più AZ: aumenta, non riduce, i cambi di istanza.",
+   "2": "{2} Il deregistration delay riguarda le istanze che escono, non dove vanno le richieste.",
+   "3": "{3} HTTPS cifra il traffico, ma non lega l'utente a un'istanza."
+  },
+  "deep": {
+   "1": "Cambiare come si distribuisce il traffico non lo lega all'utente. **Il punto da ricordare:** stato in memoria + nessun codice → sticky session.",
+   "2": "Ha a che fare con le sessioni in corso durante la rimozione, non con l'affinità. **Il punto da ricordare:** deregistration delay = uscita dei target.",
+   "3": "Cifrare non cambia l'istanza che risponde. **Il punto da ricordare:** HTTPS ≠ affinità."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Codice da cambiare",
+    "Sopravvive al guasto dell'istanza"
+   ],
+   "rows": [
+    [
+     "Sticky session",
+     "No",
+     "No"
+    ],
+    [
+     "Sessioni in ElastiCache",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "Sessioni in DynamoDB",
+     "Sì",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stato in memoria, niente codice, subito** → sticky session; **a lungo termine** → stato esterno."
+ ],
+ "tree": "Stato di sessione in memoria?\n├── Non posso cambiare il codice\n│     → sticky session (soluzione ponte)\n└── Posso cambiarlo\n      → ElastiCache / DynamoDB",
+ "traps": [
+  "La stessa domanda con \"highly available\" o \"survive failures\" vuole lo **stato esterno**, non la stickiness.",
+  "**Cross-zone** non lega l'utente a un'istanza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html",
+   "Sticky session dell'ALB"
+  ]
+ ],
+ "sum": "Niente codice, subito → sticky session\nResiliente → stato in ElastiCache/DynamoDB\nSticky: perde il carrello se l'istanza muore"
+}

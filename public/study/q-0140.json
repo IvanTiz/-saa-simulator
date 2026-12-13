@@ -1,0 +1,163 @@
+{
+ "id": "q-0140",
+ "h": "2d9cf0d2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Instance refresh di Amazon EC2 Auto Scaling",
+ "topics": "Rollout di una nuova AMI, capacità minima sana, aggiornamenti senza script",
+ "tr": {
+  "q": "Un'azienda esegue 40 istanze in un Auto Scaling group dietro un Application Load Balancer. Una nuova AMI con patch di sicurezza va distribuita a tutte le istanze in modo graduale, mentre almeno il 90% della capacità resta sana e in servizio. Il team vuole un meccanismo integrato, non script personalizzati. Cosa va usato con il MINOR overhead operativo?",
+  "o": [
+   "Cancellare il gruppo e ricrearlo con la nuova AMI",
+   "Instance refresh con una percentuale minima di istanze sane",
+   "Portare la capacità desiderata a zero e poi di nuovo al valore normale",
+   "Staccare tutte le istanze e collegarne di nuove a mano"
+  ]
+ },
+ "ok": {
+  "why": "{1} sostituisce le istanze a gruppi usando la nuova versione del launch template: con minimum healthy percentage al 90% ne cambia al massimo il 10% alla volta, aspetta che le nuove siano sane e prosegue. È integrato nel servizio e si può fermare o annullare.",
+  "req": [
+   [
+    "Distribuire la nuova AMI a tutte le istanze",
+    "Instance refresh verso la nuova versione del launch template"
+   ],
+   [
+    "Graduale, ≥ 90% sano",
+    "Minimum healthy percentage = 90"
+   ],
+   [
+    "Senza script",
+    "Funzione nativa di Auto Scaling"
+   ]
+  ],
+  "schema": "Launch template v2 (nuova AMI)\n        │\n Instance refresh (min healthy 90%)\n        │\n 40 istanze: 4 alla volta\n  vecchie ──► nuove (sane) ──► prossime 4",
+  "example": "Il team crea la versione 2 del launch template con la nuova AMI e avvia un instance refresh con minimum healthy percentage 90 e warm-up di 5 minuti. Le 40 istanze vengono sostituite a gruppi di 4 in poco più di un'ora.",
+  "note": "Si possono aggiungere checkpoint per fermarsi dopo una certa percentuale e controllare."
+ },
+ "an": {
+  "kw": [
+   [
+    "gradually",
+    "in modo graduale",
+    "Sostituzione a gruppi"
+   ],
+   [
+    "at least 90% of the capacity stays healthy",
+    "almeno il 90% resta sano",
+    "Minimum healthy percentage"
+   ],
+   [
+    "not custom scripts",
+    "non script personalizzati",
+    "Funzione integrata"
+   ],
+   [
+    "LEAST operational overhead",
+    "minor overhead operativo",
+    "Qualificatore"
+   ]
+  ],
+  "attr": [
+   "**Gradually + 90%**: esclude ogni opzione che tocca tutte le istanze insieme."
+  ],
+  "verbs": "\"Rolled out ... while ... stays healthy\": serve un rollout a gruppi con soglia di capacità.",
+  "impl": [
+   [
+    "Launch template versionato",
+    "La nuova AMI entra in una nuova versione"
+   ],
+   [
+    "Warm-up",
+    "Tempo prima di considerare sana una nuova istanza"
+   ]
+  ],
+  "steps": [
+   "Il requisito è un rollout graduale con capacità minima.",
+   "Auto Scaling ha una funzione nativa per questo: instance refresh.",
+   "La soglia del 90% è la minimum healthy percentage.",
+   "Le alternative causano downtime o lavoro manuale."
+  ],
+  "matrix": {
+   "cols": [
+    "Graduale",
+    "≥ 90% sano",
+    "Senza script"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì, ma con downtime"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: scende a zero",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No: manuale"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Ricreare il gruppo toglie tutta la capacità insieme: downtime.",
+   "2": "{2} Portare la capacità a zero ferma l'applicazione.",
+   "3": "{3} Staccare e collegare a mano è lento, rischioso e contrario al requisito."
+  },
+  "deep": {
+   "0": "È il modo più \"pulito\" per avere solo istanze nuove, ma viola il requisito del 90%. **Il punto da ricordare:** graduale + soglia → instance refresh.",
+   "2": "Sembra un trucco veloce per rinnovare tutto, ma porta la capacità a zero. **Il punto da ricordare:** mai togliere tutta la capacità a un servizio in produzione.",
+   "3": "È l'opposto di \"built-in mechanism\". **Il punto da ricordare:** se la domanda dice no script, la risposta è una funzione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Downtime",
+    "Lavoro"
+   ],
+   "rows": [
+    [
+     "Instance refresh",
+     "No",
+     "Basso"
+    ],
+    [
+     "Ricreare il gruppo",
+     "Sì",
+     "Medio"
+    ],
+    [
+     "Sostituzione manuale",
+     "Possibile",
+     "Alto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nuova AMI a tutte le istanze, gradualmente, con capacità minima** → instance refresh con minimum healthy percentage."
+ ],
+ "tree": "Devo aggiornare le istanze di un ASG?\n├── Gradualmente, senza script\n│     → instance refresh\n└── Solo le istanze nuove\n      → nuova versione del launch template",
+ "traps": [
+  "**Cambiare solo il launch template** non aggiorna le istanze già in servizio.",
+  "**Desired a zero** causa downtime."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html",
+   "Instance refresh"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/understand-instance-refresh-default-values.html",
+   "Valori di default dell'instance refresh"
+  ]
+ ],
+ "sum": "Nuova AMI → nuova versione del launch template\nRollout graduale → instance refresh\nSoglia → minimum healthy percentage"
+}

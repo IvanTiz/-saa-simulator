@@ -1,0 +1,189 @@
+{
+ "id": "q-0970",
+ "h": "66a1ebef",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Amazon Textract e Amazon OpenSearch Service per la ricerca nei documenti",
+ "topics": "Estrazione di testo, ricerca full-text, pipeline di indicizzazione",
+ "tr": {
+  "q": "Un'azienda conserva migliaia di contratti in Amazon S3. Molti sono documenti cartacei scansionati, salvati come immagini e PDF, quindi oggi il loro testo non si può cercare. I dipendenti hanno bisogno di una ricerca full-text su tutti i contratti, con ordinamento per rilevanza e filtri per cliente e data, e i nuovi contratti devono diventare ricercabili entro pochi minuti. Quale combinazione di servizi AWS soddisfa questi requisiti? (Scegline due.)",
+  "o": [
+   "Amazon Textract per estrarre testo e dati dai documenti scansionati",
+   "Amazon OpenSearch Service per indicizzare il testo ed eseguire ricerche full-text",
+   "Amazon Polly per convertire ogni contratto in un file audio da rivedere in seguito",
+   "Amazon Translate per tradurre prima tutti i contratti in un'unica lingua",
+   "Amazon Lex per creare un chatbot che legge i file direttamente dal bucket"
+  ]
+ },
+ "ok": {
+  "why": "Servono due passi: rendere il testo leggibile e poi renderlo ricercabile. {0} estrae testo stampato e scritto a mano, campi e tabelle dalle scansioni. {1} indicizza quel testo e lo rende cercabile con punteggio di rilevanza e filtri su campi come cliente e data.",
+  "req": [
+   [
+    "Scansioni (immagini e PDF)",
+    "Textract estrae il testo che oggi è solo un'immagine"
+   ],
+   [
+    "Ricerca **full-text** con **rilevanza**",
+    "OpenSearch indicizza e ordina i risultati per punteggio"
+   ],
+   [
+    "**Filtri** per cliente e data",
+    "Campi strutturati nell'indice di OpenSearch"
+   ],
+   [
+    "Ricercabili **entro minuti**",
+    "Evento S3 → Lambda → Textract → indicizzazione"
+   ]
+  ],
+  "schema": "Nuovo contratto ──▶ S3\n                     │ evento\n                     ▼\n                  Lambda\n                     │\n          ┌──────────┴─────────┐\n          ▼                    ▼\n       Textract          OpenSearch\n   (testo, campi) ────▶  (indice)\n                             ▲\n          Dipendenti ── ricerca",
+  "example": "Un PDF scansionato arriva nel bucket: una funzione Lambda lo manda a Textract (analisi asincrona per i PDF multipagina), riceve testo e campi come nome del cliente e data, e li scrive in un indice OpenSearch. Pochi minuti dopo una ricerca \"penale di recesso\" lo trova, ordinato per rilevanza.",
+  "note": "Textract dà anche il testo scritto a mano e la struttura delle tabelle, utile per campi come importi e date."
+ },
+ "an": {
+  "kw": [
+   [
+    "scanned paper documents",
+    "documenti cartacei scansionati",
+    "Il testo è un'immagine → Textract"
+   ],
+   [
+    "cannot be searched",
+    "non si può cercare",
+    "Manca un indice di ricerca"
+   ],
+   [
+    "full-text search",
+    "ricerca full-text",
+    "OpenSearch"
+   ],
+   [
+    "relevance ranking",
+    "ordinamento per rilevanza",
+    "Motore di ricerca, non SQL"
+   ],
+   [
+    "within minutes",
+    "entro pochi minuti",
+    "Pipeline guidata da eventi"
+   ]
+  ],
+  "attr": [
+   "**Full-text + relevance + filters**: le tre caratteristiche di un motore di ricerca.",
+   "**Scanned**: prima di indicizzare bisogna estrarre il testo."
+  ],
+  "verbs": "Due verbi impliciti: **extract** (dalle scansioni) e **search** (con rilevanza). Una risposta per verbo.",
+  "impl": [
+   [
+    "OCR gestito",
+    "Textract trasforma immagini e PDF in testo e dati strutturati"
+   ],
+   [
+    "Indice di ricerca",
+    "OpenSearch è un motore di ricerca e analisi con punteggio di rilevanza"
+   ],
+   [
+    "Pipeline a eventi",
+    "Le notifiche di S3 avviano l'elaborazione di ogni file nuovo"
+   ]
+  ],
+  "steps": [
+   "Oggi il testo non esiste: le scansioni sono immagini.",
+   "Primo passo: estrarre il testo → Textract.",
+   "Secondo passo: renderlo ricercabile con rilevanza e filtri → OpenSearch.",
+   "Polly, Translate e Lex non estraggono né indicizzano testo."
+  ],
+  "matrix": {
+   "cols": [
+    "Estrae il testo dalle scansioni",
+    "Ricerca full-text con rilevanza",
+    "Necessario qui"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No",
+     "No: produce audio"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No: nessun requisito di lingua"
+    ],
+    "4": [
+     "No",
+     "No",
+     "No: interfaccia conversazionale"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Polly trasforma testo in voce: non rende le scansioni ricercabili.",
+   "3": "{3} Translate traduce testo già estratto; la domanda non chiede una lingua comune.",
+   "4": "{4} Lex costruisce chatbot; non estrae testo dalle scansioni né offre una ricerca con rilevanza."
+  },
+  "deep": {
+   "2": "L'idea è \"rendere accessibile\" il contratto, ma un audio non si cerca. **Il punto da ricordare:** Polly = testo → voce.",
+   "3": "Translate sembra utile per documenti di più Paesi, ma nessun requisito parla di lingue, e serve comunque prima il testo. **Il punto da ricordare:** scegli solo servizi chiesti dai requisiti.",
+   "4": "Un chatbot sembra una \"ricerca intelligente\", ma Lex gestisce dialoghi e intenti, non indicizza documenti. **Il punto da ricordare:** ricerca full-text con rilevanza = OpenSearch."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Ruolo",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "Textract",
+     "Estrazione di testo e dati",
+     "Scansioni, moduli, tabelle"
+    ],
+    [
+     "OpenSearch Service",
+     "Indice e ricerca full-text",
+     "Rilevanza, filtri, log analytics"
+    ],
+    [
+     "Athena",
+     "SQL su file in S3",
+     "Query analitiche, non ricerca per rilevanza"
+    ],
+    [
+     "Comprehend",
+     "Analisi del testo",
+     "Entità, sentiment, classificazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scansioni da rendere ricercabili** → Textract + OpenSearch.",
+  "**Ricerca full-text con rilevanza** → OpenSearch Service, non Athena."
+ ],
+ "tree": "Il testo esiste già?\n├── No (scansioni) → Textract\n└── Sì\n    ├── Ricerca full-text/rilevanza\n    │     → OpenSearch\n    └── Query SQL analitiche\n          → Athena",
+ "traps": [
+  "**Athena** interroga con SQL ma non ordina per rilevanza: per la ricerca full-text c'è OpenSearch.",
+  "**Lex** sembra una ricerca \"intelligente\", ma è un motore di conversazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/textract/latest/dg/what-is.html",
+   "Cos'è Amazon Textract"
+  ],
+  [
+   "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html",
+   "Cos'è Amazon OpenSearch Service"
+  ]
+ ],
+ "sum": "Scansioni → Textract (testo, campi)\nRicerca full-text + rilevanza → OpenSearch\nSQL su S3 → Athena\nVoce, traduzione, chatbot → non servono qui"
+}

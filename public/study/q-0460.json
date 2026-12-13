@@ -1,0 +1,154 @@
+{
+ "id": "q-0460",
+ "h": "75297e4d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Network Load Balancer con un Elastic IP per AZ",
+ "topics": "IP fissi per le allowlist dei partner, servizio TCP",
+ "tr": {
+  "q": "Un'azienda esegue un servizio di trading basato su TCP su istanze EC2 in due Availability Zone. I suoi partner permettono connessioni in uscita solo verso indirizzi IP fissi che aggiungono ai loro firewall, e questi indirizzi non devono cambiare mai, anche quando l'azienda sostituisce i target del load balancer. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un Application Load Balancer con sticky session",
+   "Un Network Load Balancer con un Elastic IP per AZ",
+   "Un Classic Load Balancer con bilanciamento cross-zone",
+   "Un record Route 53 che elenca gli indirizzi IP delle istanze"
+  ]
+ },
+ "ok": {
+  "why": "{1}: un NLB internet-facing accetta un Elastic IP per ogni AZ. Quegli indirizzi appartengono all'account e restano gli stessi qualunque cosa succeda ai target dietro il load balancer, quindi i partner li mettono una volta nelle allowlist.",
+  "req": [
+   [
+    "Servizio TCP",
+    "Listener TCP dell'NLB"
+   ],
+   [
+    "IP fissi per l'allowlist",
+    "Un Elastic IP per AZ"
+   ],
+   [
+    "Non cambiano mai, nemmeno sostituendo i target",
+    "Gli IP sono del load balancer, non delle istanze"
+   ]
+  ],
+  "schema": "Partner (allowlist: EIP-1, EIP-2)\n         │ TCP\n         ▼\nNLB  EIP-1 (AZ-1)  EIP-2 (AZ-2)\n         │\n   target sostituibili",
+  "example": "L'azienda alloca due Elastic IP e li assegna all'NLB, uno per AZ. Le istanze dietro cambiano a ogni deploy, ma i partner continuano a collegarsi agli stessi due indirizzi.",
+  "note": "Se servono IP fissi per un'applicazione in più Regioni, Global Accelerator dà due indirizzi anycast globali."
+ },
+ "an": {
+  "kw": [
+   [
+    "TCP-based",
+    "basato su TCP",
+    "Livello 4"
+   ],
+   [
+    "fixed IP addresses",
+    "indirizzi IP fissi",
+    "Elastic IP"
+   ],
+   [
+    "must never change",
+    "non devono cambiare mai",
+    "IP del load balancer, non dei target"
+   ]
+  ],
+  "attr": [
+   "**Never change**: esclude IP delle istanze e IP gestiti da AWS che possono cambiare."
+  ],
+  "verbs": "\"Allow outbound connections only to fixed IP addresses\": il vincolo sta nei firewall dei partner.",
+  "impl": [
+   [
+    "Elastic IP",
+    "Indirizzo pubblico statico dell'account"
+   ],
+   [
+    "ALB e DNS",
+    "L'ALB si raggiunge per nome, i suoi IP cambiano"
+   ]
+  ],
+  "steps": [
+   "Servizio TCP → livello 4.",
+   "IP fissi → Elastic IP.",
+   "Il load balancer di livello 4 con Elastic IP per AZ è l'NLB.",
+   "Le altre opzioni hanno IP che cambiano."
+  ],
+  "matrix": {
+   "cols": [
+    "TCP",
+    "IP fissi",
+    "Indipendenti dai target"
+   ],
+   "rows": {
+    "0": [
+     "No: HTTP",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: cambiano con le istanze",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'ALB lavora su HTTP e i suoi IP cambiano; la stickiness non c'entra con gli indirizzi.",
+   "2": "{2} Il Classic Load Balancer si raggiunge per nome DNS e non offre IP fissi.",
+   "3": "{3} Gli IP delle istanze cambiano quando le istanze vengono sostituite."
+  },
+  "deep": {
+   "0": "L'ALB è il load balancer più comune, ma non dà indirizzi statici. **Il punto da ricordare:** allowlist di IP → NLB con Elastic IP.",
+   "2": "Il cross-zone migliora la distribuzione, non la stabilità degli indirizzi. **Il punto da ricordare:** CLB = generazione precedente, IP non fissi.",
+   "3": "Mettere gli IP delle istanze nel DNS li lega alle istanze. **Il punto da ricordare:** gli IP fissi devono stare davanti ai target."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "IP fissi",
+    "Ambito"
+   ],
+   "rows": [
+    [
+     "NLB + Elastic IP",
+     "Sì, uno per AZ",
+     "Una Regione"
+    ],
+    [
+     "Global Accelerator",
+     "Sì, due anycast",
+     "Globale"
+    ],
+    [
+     "ALB / CLB",
+     "No",
+     "Una Regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Partner con allowlist di IP + TCP** → NLB con un Elastic IP per AZ."
+ ],
+ "tree": "Servono IP fissi?\n├── Una Regione → NLB + EIP per AZ\n├── Più Regioni → Global Accelerator\n└── No → ALB/NLB col nome DNS",
+ "traps": [
+  "**ALB** non ha IP statici.",
+  "**IP delle istanze** cambiano con i target."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/create-network-load-balancer.html",
+   "Creare un NLB con Elastic IP"
+  ]
+ ],
+ "sum": "Allowlist + TCP → NLB + EIP per AZ\nGlobale → Global Accelerator\nALB → solo nome DNS"
+}

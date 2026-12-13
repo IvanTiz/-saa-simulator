@@ -132,16 +132,16 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
   - Aggiornare le voci `no` delle mini-lezioni, poi eseguire `lesson_stamp.py` sugli id.
   - Eseguire `compare_bank.py main`: OK sulle domande rimaste.
 - [X] T011 [US1] Impostare `OUTSCOPE_STRICT = True` in `tools/guide_check.py`. Poi eseguire `validate.py` (OK senza WARN) e `tests/study_expl_test.py` (scenario 9 verde). → **rilascio possibile** con il sì dell'utente.
-- [ ] T012 [US1] Verificare i domini 1, che sono i più pesanti: `sec` (48), `iam` (47), `sgnacl` (16), `conn` (33).
+- [X] T012 [US1] Verificare i domini 1, che sono i più pesanti: `sec` (48), `iam` (47), `sgnacl` (16), `conn` (33).
   - Procedura di research R3: dump senza risposte nello scratchpad, mie risposte, confronto con uno script.
   - Ogni disaccordo si risolve sulla doc AWS inglese, con correzione o conferma e fonte.
   - Registrare tutto in `verification.md`.
   - Correggere in `public/bank.json` e nelle mini-lezioni, poi eseguire `compare_bank.py` e `lesson_stamp.py`.
-- [ ] T013 [US1] Verificare `msg` (72), `dr` (25), `elb` (38), `infra` (11) e `iac` (16), con le stesse regole di T012.
-- [ ] T014 [US1] Verificare `s3` (65), `files` (41) ed `ebs` (19), con le stesse regole di T012.
-- [ ] T015 [US1] Verificare `db` (47), `ddb` (36) e `data` (43), con le stesse regole di T012.
-- [ ] T016 [US1] Verificare `edge` (40), `ec2` (39), `cont` (23) e `vpc` (28), con le stesse regole di T012.
-- [ ] T017 [US1] Verificare `mon` (36), `cost` (27) e `wa` (14), con le stesse regole di T012. Poi controllare che `verification.md` abbia un esito per ogni id di `bank.json` (piccolo controllo con uno script). → **rilascio possibile**
+- [X] T013 [US1] Verificare `msg` (72), `dr` (25), `elb` (38), `infra` (11) e `iac` (16), con le stesse regole di T012.
+- [X] T014 [US1] Verificare `s3` (65), `files` (41) ed `ebs` (19), con le stesse regole di T012.
+- [X] T015 [US1] Verificare `db` (47), `ddb` (36) e `data` (43), con le stesse regole di T012.
+- [X] T016 [US1] Verificare `edge` (40), `ec2` (39), `cont` (23) e `vpc` (28), con le stesse regole di T012.
+- [X] T017 [US1] Verificare `mon` (36), `cost` (27) e `wa` (14), con le stesse regole di T012. Poi controllare che `verification.md` abbia un esito per ogni id di `bank.json` (piccolo controllo con uno script). → **rilascio possibile**
 
 **Checkpoint**: US1 completa. SC-001 e SC-002 sono soddisfatti.
 
@@ -155,31 +155,31 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ### Test per User Story 2
 
-- [ ] T018 [P] [US2] Aggiungere a `tests/study_expl_test.py` lo scenario 1 di quickstart.md:
+- [X] T018 [P] [US2] Aggiungere a `tests/study_expl_test.py` lo scenario 1 di quickstart.md:
   - riga `Dominio N · Pilastro · Task`;
   - chip ≥ 44 px che apre la scheda del pattern;
   - 360 px e temi chiaro e scuro.
 
 ### Implementazione per User Story 2
 
-- [ ] T019 [US2] Creare `tools/patterns.py --propose` secondo research R5:
+- [X] T019 [US2] Creare `tools/patterns.py --propose` secondo research R5:
   - il punteggio somma la sovrapposizione tra `svc` del pattern e `gl` della mini-lezione, tra `cmp` e `cmp`, e tra le parole di `req` e il testo della domanda;
   - stampare i primi 2 candidati per ogni domanda senza `pat`, con il punteggio;
   - stampare l'elenco delle domande senza candidati sopra la soglia.
-- [ ] T020 [US2] Aggiungere pattern nuovi (`p-050`…) in `public/learn.json` per i gruppi di domande senza candidati:
+- [X] T020 [US2] Aggiungere pattern nuovi (`p-050`…) in `public/learn.json` per i gruppi di domande senza candidati:
   - regole della spec 023/025: `group`, `req` e `arch` in inglese, `trap` in italiano, `svc`, `cmp` e `refs` verificati;
   - nessun `origin` (sono originali);
   - eseguire check_refs.
-- [ ] T021 [US2] Assegnare `pat` a tutte le domande in `public/bank.json` (data-model.md §2, Question.pat): proposte di T019, riviste a mano per argomento. Obiettivo ≥ 80%; il resto rimane senza `pat` (caso limite della spec). Eseguire `compare_bank.py main`.
-- [ ] T022 [US2] In `public/app.js` aggiungere la riga di classificazione `.cls` in `expHTML` (contracts/ui.md §1):
+- [X] T021 [US2] Assegnare `pat` a tutte le domande in `public/bank.json` (data-model.md §2, Question.pat): proposte di T019, riviste a mano per argomento. Obiettivo ≥ 80%; il resto rimane senza `pat` (caso limite della spec). Eseguire `compare_bank.py main`.
+- [X] T022 [US2] In `public/app.js` aggiungere la riga di classificazione `.cls` in `expHTML` (contracts/ui.md §1):
   - pilastro calcolato dal dominio (research R4);
   - `title` con i titoli inglesi di dominio e task da `DN` e da `guide.json`;
   - un chip `data-sh="pat:{id}"` per ogni pattern, che compare anche quando `learn.json` arriva dopo (hook di `setLearn`).
-- [ ] T023 [US2] In `public/learn.js` e `public/app.js` aggiungere il tipo di foglio `pat:{id}` in `sheetFor`, che mostra la scheda di un solo pattern riusando il markup di `patListHTML`.
-- [ ] T024 [P] [US2] In `public/styles.css` aggiungere gli stili `.cls` e `.chip`:
+- [X] T023 [US2] In `public/learn.js` e `public/app.js` aggiungere il tipo di foglio `pat:{id}` in `sheetFor`, che mostra la scheda di un solo pattern riusando il markup di `patListHTML`.
+- [X] T024 [P] [US2] In `public/styles.css` aggiungere gli stili `.cls` e `.chip`:
   - chip ≥ 44 px, testo che va a capo, nessuno scroll a 360 px;
   - colori con `light-dark()` e fallback `@supports not`.
-- [ ] T025 [US2] Impostare `PAT_WARN = True` in `tools/validate.py`. Poi eseguire `validate.py`, `tests/study_expl_test.py`, `tests/smoke_test.py` e `tests/lesson_test.py`. → **rilascio possibile**
+- [X] T025 [US2] Impostare `PAT_WARN = True` in `tools/validate.py`. Poi eseguire `validate.py`, `tests/study_expl_test.py`, `tests/smoke_test.py` e `tests/lesson_test.py`. → **rilascio possibile**
 
 **Checkpoint**: US2 completa. SC-003 è soddisfatto.
 
@@ -191,7 +191,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 **Independent Test**: le prove negative di quickstart.md danno ERROR. `validate.py` stampa `study: N/total`, con il dettaglio per argomento.
 
-- [ ] T026 [US4] Creare `tools/study_check.py`, che controlla tutte le regole di data-model.md §3:
+- [X] T026 [US4] Creare `tools/study_check.py`, che controlla tutte le regole di data-model.md §3:
   - StudyExplanation.id/h/updated/diff/main/topics/tr/ok/an/rules/tree/traps/refs/sum;
   - chiavi vietate;
   - segnaposto;
@@ -199,12 +199,12 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
   - coerenza con l'indice (data-model.md §4, StudyIndex.ids/n).
 
   Con `--index` rigenera `public/study/index.json`. Chiamarlo da `tools/validate.py`. Le domande da `q-0965` in poi senza spiegazione danno ERROR (FR-020).
-- [ ] T027 [P] [US4] Creare `tools/study_stamp.py` sul modello di `tools/lesson_stamp.py`:
+- [X] T027 [P] [US4] Creare `tools/study_stamp.py` sul modello di `tools/lesson_stamp.py`:
   - impronta di domanda, opzioni e risposte (StudyExplanation.h);
   - senza argomenti elenca le spiegazioni da rileggere;
   - con gli id le marca come rilette e aggiorna `updated`.
-- [ ] T028 [P] [US4] Estendere `tools/check_refs.py` ai `refs` di `public/study/*.json`, letti come StudyExplanation.refs[][0].
-- [ ] T029 [US4] Eseguire le prove negative di quickstart.md su una copia dei dati: tutte devono dare il risultato atteso. Annotare l'esito in un commento del commit.
+- [X] T028 [P] [US4] Estendere `tools/check_refs.py` ai `refs` di `public/study/*.json`, letti come StudyExplanation.refs[][0].
+- [X] T029 [US4] Eseguire le prove negative di quickstart.md su una copia dei dati: tutte devono dare il risultato atteso. Annotare l'esito in un commento del commit.
 
 **Checkpoint**: gli strumenti sono pronti. Si possono scrivere spiegazioni senza rischio di formato.
 
@@ -218,7 +218,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ### Test per User Story 3
 
-- [ ] T030 [P] [US3] Aggiungere a `tests/study_expl_test.py` gli scenari 2–8 di quickstart.md:
+- [X] T030 [P] [US3] Aggiungere a `tests/study_expl_test.py` gli scenari 2–8 di quickstart.md:
   - risposta sbagliata con lettere mescolate;
   - risposta giusta;
   - risposta multipla;
@@ -231,7 +231,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ### Implementazione per User Story 3
 
-- [ ] T031 [US3] Creare `public/study.js` con `studyHTML(q, it, S, L)` secondo contracts/ui.md §3:
+- [X] T031 [US3] Creare `public/study.js` con `studyHTML(q, it, S, L)` secondo contracts/ui.md §3:
   - intestazione e verdetto, anche per risposte multiple e mancanti;
   - sezioni in `<details>` numerate 1, 2, 3.1–3.9, 5, 6, 7 e sintesi, senza la 4;
   - segnaposto `{i}` resi come lettere della sessione;
@@ -240,22 +240,22 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
   - tabelle in `.tw`, schemi in `<pre>`.
 
   Riusare `md()` ed `esc` di `learn.js`.
-- [ ] T032 [US3] In `public/app.js` collegare la spiegazione all'app (contracts/ui.md §2):
+- [X] T032 [US3] In `public/app.js` collegare la spiegazione all'app (contracts/ui.md §2):
   - caricare `study/index.json` insieme a `learn.json`, senza ritardare l'avvio;
   - mostrare il pulsante `data-study` sotto la mini-lezione quando l'id è nell'indice;
   - al tocco: foglio con "Caricamento…", poi `import("./study.js")` e `fetch("study/{id}.json")`, con cache `STUDY[id]`;
   - messaggi d'errore offline o generici;
   - pulsante assente prima della consegna (`locked()`); presente nella revisione dell'esame.
-- [ ] T033 [P] [US3] In `public/styles.css` aggiungere gli stili del foglio della spiegazione:
+- [X] T033 [P] [US3] In `public/styles.css` aggiungere gli stili del foglio della spiegazione:
   - `.tw{overflow-x:auto}`, `pre` scorrevole, `summary` ≥ 44 px;
   - verdetto con `--ok`/`--bad`;
   - evidenza della 3.8;
   - nessuno scroll orizzontale della pagina a 360 px;
   - temi chiaro e scuro con fallback.
-- [ ] T034 [US3] In `public/sw.js` aggiungere `study.js` e `study/index.json` a `SHELL` e passare `VERSION` a `saa-v8`. Aggiornare `tests/pwa_test.py` per le nuove voci di SHELL.
-- [ ] T035 [US3] Scrivere le spiegazioni di studio delle 6 domande sostitutive (obbligatorie, FR-020) in `public/study/` con lo scrittore a blocchi dello scratchpad (research R10). Poi `study_check.py --index`, `study_stamp.py` e check_refs.
-- [ ] T036 [US3] Scrivere le spiegazioni di `elb` (38), argomento già verificato in T013, per avere un blocco completo su cui provare l'app. Poi eseguire `tests/study_expl_test.py` (tutti gli scenari), `smoke_test.py`, `lesson_test.py`, `exam_test.py` e `pwa_test.py`.
-- [ ] T037 [US3] Prova a mano a 360 px in Chromium e WebKit, temi chiaro e scuro: tre spiegazioni (una giusta, una sbagliata, una multipla), con screenshot. Correggere i problemi di layout. → **rilascio possibile** con il sì dell'utente.
+- [X] T034 [US3] In `public/sw.js` aggiungere `study.js` e `study/index.json` a `SHELL` e passare `VERSION` a `saa-v8`. Aggiornare `tests/pwa_test.py` per le nuove voci di SHELL.
+- [X] T035 [US3] Scrivere le spiegazioni di studio delle 6 domande sostitutive (obbligatorie, FR-020) in `public/study/` con lo scrittore a blocchi dello scratchpad (research R10). Poi `study_check.py --index`, `study_stamp.py` e check_refs.
+- [X] T036 [US3] Scrivere le spiegazioni di `elb` (38), argomento già verificato in T013, per avere un blocco completo su cui provare l'app. Poi eseguire `tests/study_expl_test.py` (tutti gli scenari), `smoke_test.py`, `lesson_test.py`, `exam_test.py` e `pwa_test.py`.
+- [X] T037 [US3] Prova a mano a 360 px in Chromium e WebKit, temi chiaro e scuro: tre spiegazioni (una giusta, una sbagliata, una multipla), con screenshot. Correggere i problemi di layout. → **rilascio possibile** con il sì dell'utente.
 
 **Checkpoint**: la spiegazione di studio funziona. Da qui in poi si aggiungono solo contenuti.
 

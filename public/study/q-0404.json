@@ -1,0 +1,154 @@
+{
+ "id": "q-0404",
+ "h": "09c10f92",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Autenticazione OIDC sull'Application Load Balancer",
+ "topics": "Login aziendale senza modificare l'applicazione, listener rule authenticate-oidc",
+ "tr": {
+  "q": "Un'azienda ospita un'applicazione web interna su istanze EC2 dietro un Application Load Balancer. L'applicazione non ha codice di login, e i dipendenti devono accedere con l'identity provider aziendale, che supporta OpenID Connect (OIDC), prima che qualsiasi richiesta raggiunga le istanze. L'azienda vuole evitare di cambiare il codice dell'applicazione. Cosa dovrebbe fare un solutions architect?",
+  "o": [
+   "Aggiungere un'azione authenticate-oidc alle regole del listener dell'ALB",
+   "Mettere AWS WAF sull'ALB con una regola che controlla i cookie di login",
+   "Usare i permission set di IAM Identity Center per le istanze",
+   "Configurare il target group con stickiness per sessione utente"
+  ]
+ },
+ "ok": {
+  "why": "{0}: l'ALB può autenticare gli utenti con un identity provider compatibile OIDC (o con Amazon Cognito) prima di inoltrare la richiesta ai target. Il login avviene sul load balancer, quindi l'applicazione non ha bisogno di codice di autenticazione.",
+  "req": [
+   [
+    "Login con l'IdP aziendale OIDC",
+    "Azione authenticate-oidc sulla regola del listener"
+   ],
+   [
+    "Prima che la richiesta arrivi alle istanze",
+    "L'ALB autentica e poi inoltra"
+   ],
+   [
+    "Nessuna modifica al codice",
+    "L'autenticazione sta nel load balancer"
+   ]
+  ],
+  "schema": "Dipendente → ALB (HTTPS)\n   │ regola: authenticate-oidc\n   ▼\n IdP aziendale (login)\n   │ token\n   ▼\n ALB → forward → istanze EC2\n   (header con le info dell'utente)",
+  "example": "Il listener HTTPS ha una regola con due azioni: prima authenticate-oidc con issuer, client ID e secret dell'IdP, poi forward al target group. Un dipendente senza sessione viene mandato alla pagina di login aziendale.",
+  "note": "L'autenticazione dell'ALB richiede un listener HTTPS."
+ },
+ "an": {
+  "kw": [
+   [
+    "has no login code",
+    "non ha codice di login",
+    "L'autenticazione va fuori dall'app"
+   ],
+   [
+    "supports OpenID Connect (OIDC)",
+    "supporta OIDC",
+    "authenticate-oidc"
+   ],
+   [
+    "before any request reaches the instances",
+    "prima che le richieste arrivino alle istanze",
+    "Sul load balancer"
+   ],
+   [
+    "avoid changing the application code",
+    "evitare di cambiare il codice",
+    "Funzione dell'ALB"
+   ]
+  ],
+  "attr": [
+   "**Before any request**: il controllo sta davanti alle istanze."
+  ],
+  "verbs": "\"Must sign in ... before\": serve un passaggio di autenticazione nel percorso della richiesta.",
+  "impl": [
+   [
+    "Azioni del listener",
+    "authenticate-oidc o authenticate-cognito prima del forward"
+   ],
+   [
+    "Identità dei dipendenti",
+    "L'IdP aziendale resta la fonte"
+   ]
+  ],
+  "steps": [
+   "L'app non sa autenticare.",
+   "Il login deve avvenire prima delle istanze.",
+   "L'ALB ha azioni di autenticazione OIDC.",
+   "Le altre opzioni non eseguono un login."
+  ],
+  "matrix": {
+   "cols": [
+    "Esegue il login OIDC",
+    "Nessuna modifica al codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} WAF filtra le richieste ma non esegue un flusso di login con l'IdP.",
+   "2": "{2} I permission set danno accesso agli account AWS, non a un'applicazione web dietro un ALB.",
+   "3": "{3} La stickiness tiene un client sullo stesso target; non autentica nessuno."
+  },
+  "deep": {
+   "1": "Controllare un cookie sembra un modo per bloccare chi non è loggato, ma qualcuno deve fare il login e WAF non lo fa. **Il punto da ricordare:** WAF = filtro, non login.",
+   "2": "Identity Center è per l'accesso degli utenti ad AWS e ad applicazioni integrate, non per proteggere un'app su EC2 dietro un ALB. **Il punto da ricordare:** login a un'app dietro ALB → authenticate-oidc o Cognito.",
+   "3": "\"Per sessione utente\" sembra autenticazione, ma è solo instradamento. **Il punto da ricordare:** stickiness ≠ identità."
+  },
+  "cmp": {
+   "cols": [
+    "Azione dell'ALB",
+    "Identity provider",
+    "Quando usarla"
+   ],
+   "rows": [
+    [
+     "authenticate-oidc",
+     "IdP compatibile OIDC",
+     "IdP aziendale"
+    ],
+    [
+     "authenticate-cognito",
+     "Cognito user pool (anche social, SAML)",
+     "Utenti gestiti in Cognito"
+    ],
+    [
+     "forward",
+     "—",
+     "Inoltro ai target"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Login senza codice nell'app dietro un ALB** → azione authenticate-oidc o authenticate-cognito."
+ ],
+ "tree": "Serve un login davanti all'app?\n├── IdP OIDC aziendale → authenticate-oidc\n├── Utenti in Cognito → authenticate-cognito\n└── Solo filtrare richieste → WAF",
+ "traps": [
+  "**WAF** filtra, non autentica.",
+  "**IAM Identity Center** non protegge un'app su EC2 dietro un ALB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html",
+   "Autenticazione degli utenti con l'ALB"
+  ]
+ ],
+ "sum": "Login sull'ALB → authenticate-oidc / Cognito\nListener HTTPS\nWAF filtra, non autentica"
+}

@@ -1,0 +1,159 @@
+{
+ "id": "q-0578",
+ "h": "458c23bf",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Default termination policy di Amazon EC2 Auto Scaling",
+ "topics": "Scale-in, bilanciamento tra AZ, scelta dell'istanza da terminare",
+ "tr": {
+  "q": "Un'applicazione web gira in un Auto Scaling group su due Availability Zone e usa la termination policy di default. L'AZ a ha cinque istanze e l'AZ b ne ha tre. Tutte le istanze sono state lanciate dalla stessa versione dello stesso launch template e nessuna ha la protezione dallo scale-in. Un allarme CloudWatch ora avvia lo scale-in di un'istanza. Quale istanza termina Amazon EC2 Auto Scaling?",
+  "o": [
+   "Un'istanza nell'AZ a, quella più vicina alla prossima ora di fatturazione",
+   "L'istanza con l'orario di lancio più vecchio, in qualunque AZ si trovi",
+   "Un'istanza scelta a caso fra tutte e otto",
+   "Un'istanza nell'AZ b, la zona con meno istanze in esecuzione"
+  ]
+ },
+ "ok": {
+  "why": "La policy di default prima tiene bilanciate le AZ: sceglie l'AZ con più istanze non protette, cioè quella con cinque. Poi guarda la strategia di allocazione e le istanze con launch template o configurazione più vecchi; qui sono tutte uguali, quindi termina quella più vicina alla prossima ora di fatturazione: {0}. Solo in caso di ulteriore parità sceglie a caso.",
+  "req": [
+   [
+    "Passo 1: bilanciare le AZ",
+    "Sceglie l'AZ con 5 istanze"
+   ],
+   [
+    "Passo 2: launch template più vecchio",
+    "Tutte uguali: nessuna scelta"
+   ],
+   [
+    "Passo 3: prossima ora di fatturazione",
+    "Decide l'istanza"
+   ]
+  ],
+  "schema": "AZ con 5 istanze ── AZ con 3 istanze\n      │ 1) AZ con più istanze\n      ▼\n 2) template/config più vecchi? pari\n 3) più vicina all'ora di fatturazione\n 4) a caso solo se ancora pari",
+  "example": "Dopo lo scale-in le AZ hanno quattro e tre istanze. Un secondo scale-in sceglierebbe di nuovo l'AZ con quattro.",
+  "note": "OldestInstance e NewestInstance sono policy che si scelgono esplicitamente; non sono il default."
+ },
+ "an": {
+  "kw": [
+   [
+    "default termination policy",
+    "termination policy di default",
+    "Prima il bilanciamento tra AZ"
+   ],
+   [
+    "five instances",
+    "cinque istanze",
+    "AZ più carica"
+   ],
+   [
+    "same version of the same launch template",
+    "stessa versione dello stesso launch template",
+    "Nessuna istanza più vecchia per template"
+   ],
+   [
+    "scale-in protection",
+    "protezione dallo scale-in",
+    "Tutte candidate"
+   ]
+  ],
+  "attr": [
+   "**Default**: la domanda chiede l'ordine dei criteri della policy predefinita."
+  ],
+  "verbs": "\"Which instance does ... terminate\": si applicano i criteri in ordine.",
+  "impl": [
+   [
+    "Bilanciamento",
+    "Lo scale-in riduce prima l'AZ più carica"
+   ],
+   [
+    "Ora di fatturazione",
+    "Criterio per ridurre lo spreco quando tutto il resto è pari"
+   ]
+  ],
+  "steps": [
+   "Le AZ sono sbilanciate: 5 e 3.",
+   "Il default sceglie l'AZ con più istanze.",
+   "Template uguali: si passa al criterio successivo.",
+   "Termina l'istanza più vicina alla prossima ora di fatturazione."
+  ],
+  "matrix": {
+   "cols": [
+    "Rispetta il bilanciamento tra AZ",
+    "Criterio della policy di default"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Non sempre",
+     "No: è OldestInstance"
+    ],
+    "2": [
+     "No",
+     "Solo come ultimo criterio"
+    ],
+    "3": [
+     "No: peggiora lo sbilanciamento",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} \"La più vecchia\" è la policy OldestInstance, che va scelta esplicitamente; il default guarda prima le AZ.",
+   "2": "{2} La scelta a caso arriva solo se tutti gli altri criteri sono pari.",
+   "3": "{3} Togliere un'istanza dall'AZ con tre renderebbe il gruppo ancora più sbilanciato."
+  },
+  "deep": {
+   "1": "Sembra logico terminare la più vecchia, ed esiste una policy che lo fa, ma non è quella di default. **Il punto da ricordare:** default = prima le AZ.",
+   "2": "Il caso entra in gioco solo alla fine. **Il punto da ricordare:** i criteri vanno in ordine.",
+   "3": "Va contro l'obiettivo principale del default. **Il punto da ricordare:** lo scale-in riduce l'AZ più carica."
+  },
+  "cmp": {
+   "cols": [
+    "Policy",
+    "Cosa termina",
+    "Quando sceglierla"
+   ],
+   "rows": [
+    [
+     "Default",
+     "AZ più carica, poi criteri in ordine",
+     "Quasi sempre"
+    ],
+    [
+     "OldestInstance",
+     "L'istanza più vecchia",
+     "Rinnovare gradualmente il parco"
+    ],
+    [
+     "NewestInstance",
+     "L'istanza più nuova",
+     "Provare una nuova configurazione"
+    ],
+    [
+     "OldestLaunchTemplate",
+     "Istanze col template più vecchio",
+     "Passare a un template nuovo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scale-in con policy di default** → prima l'AZ con più istanze, poi template più vecchio, poi ora di fatturazione."
+ ],
+ "tree": "Quale istanza termina il default?\n1) AZ con più istanze non protette\n2) allocation strategy, poi template\n   o configurazione più vecchi\n3) più vicina alla prossima\n   ora di fatturazione\n4) a caso",
+ "traps": [
+  "\"La più vecchia\" è **OldestInstance**, non il default.",
+  "Lo scale-in non sceglie l'AZ con **meno** istanze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-termination-policies.html",
+   "Termination policy di Auto Scaling"
+  ]
+ ],
+ "sum": "Default: 1) AZ più carica\n2) template più vecchio\n3) ora di fatturazione\n4) caso"
+}

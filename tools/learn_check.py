@@ -330,7 +330,7 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
         where = f"pattern {k}"
         if not PAT_ID.match(k):
             E.append(f"{where}: id must look like 'p-001'")
-        if not fields(where, pt, ("group", "req", "arch", "svc", "trap", "refs", "origin"), ("cmp",)):
+        if not fields(where, pt, ("group", "req", "arch", "svc", "trap", "refs"), ("cmp", "origin")):
             continue
         if pt["group"] not in PAT_GROUPS:
             E.append(f"{where}: group must be one of {PAT_GROUPS}")
@@ -345,7 +345,7 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
             W.append(f"{where}: no svc links to a glossary card")
         ids_in(where, "cmp", pt.get("cmp"), CM, "comparison")
         refs_ok(where, pt["refs"], True)
-        if pt["origin"] != "mit-saa-c03":
+        if "origin" in pt and pt["origin"] != "mit-saa-c03":  # spec 027: original patterns have no origin
             E.append(f"{where}: origin must be 'mit-saa-c03'")
         for name in ("req", "arch", "trap"):
             if isinstance(pt.get(name), str) and HTML.search(pt[name]):

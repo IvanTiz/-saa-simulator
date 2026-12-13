@@ -1,0 +1,154 @@
+{
+ "id": "q-0192",
+ "h": "0ca0e1b0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Server Name Indication (SNI) sul listener HTTPS dell'ALB",
+ "topics": "Più domini e certificati TLS su un solo load balancer",
+ "tr": {
+  "q": "Un'azienda ospita cinque siti di clienti, ognuno con il proprio nome di dominio e certificato TLS, sullo stesso parco di istanze dietro un solo Application Load Balancer. Il team vuole servire tutti e cinque i domini in HTTPS tramite un solo listener sulla porta 443, senza creare altri load balancer. Cosa lo rende possibile?",
+  "o": [
+   "Un ALB separato per ogni dominio dietro un unico nome DNS",
+   "SNI con un certificato per ogni dominio sul listener",
+   "Sticky session con un certificato per ogni target group",
+   "Cross-zone load balancing con un listener wildcard"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} il browser indica nell'handshake TLS il nome host che vuole raggiungere, e l'ALB sceglie dalla lista dei certificati del listener quello giusto. Un solo listener sulla 443 può così servire cinque domini con cinque certificati.",
+  "req": [
+   [
+    "Cinque domini, cinque certificati",
+    "Lista di certificati sul listener HTTPS"
+   ],
+   [
+    "Un solo listener sulla 443",
+    "SNI sceglie il certificato per nome host"
+   ],
+   [
+    "Nessun load balancer in più",
+    "Tutto sullo stesso ALB"
+   ]
+  ],
+  "schema": "Browser: ClientHello (SNI = shop2.com)\n        │\n        ▼\n ALB :443  certificati:\n  shop1.com, shop2.com ... shop5.com\n        │ sceglie shop2.com\n        ▼\n   target group dei siti",
+  "example": "Il team importa o richiede in ACM i cinque certificati e li aggiunge al listener HTTPS: uno come default e gli altri nella lista. Una visita a shop3.com riceve il certificato di shop3.com.",
+  "note": "Anche i listener TLS dell'NLB supportano SNI."
+ },
+ "an": {
+  "kw": [
+   [
+    "its own domain name and TLS certificate",
+    "il proprio dominio e certificato TLS",
+    "Più certificati"
+   ],
+   [
+    "single listener on port 443",
+    "un solo listener sulla 443",
+    "SNI"
+   ],
+   [
+    "without creating additional load balancers",
+    "senza altri load balancer",
+    "Tutto sullo stesso ALB"
+   ]
+  ],
+  "attr": [
+   "**Single listener**: esclude soluzioni con più ALB o più porte."
+  ],
+  "verbs": "\"Serve all five domains over HTTPS\": il problema è scegliere il certificato giusto per ogni dominio.",
+  "impl": [
+   [
+    "TLS e nome host",
+    "Senza SNI il server non sa quale certificato presentare prima dell'HTTP"
+   ],
+   [
+    "Certificato di default",
+    "Usato se il client non manda SNI o il nome non corrisponde"
+   ]
+  ],
+  "steps": [
+   "Ogni dominio ha il suo certificato.",
+   "Un solo listener deve presentarli tutti.",
+   "SNI permette di scegliere il certificato per nome host.",
+   "L'ALB supporta più certificati con SNI su un listener."
+  ],
+  "matrix": {
+   "cols": [
+    "Un solo listener",
+    "Nessun ALB in più",
+    "Certificato giusto per dominio"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "No: i certificati non stanno sui target group"
+    ],
+    "3": [
+     "Sì",
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Cinque ALB violano il requisito di non creare altri load balancer.",
+   "2": "{2} I certificati TLS dell'ALB stanno sul listener, non sui target group; le sticky session non c'entrano con TLS.",
+   "3": "{3} Il cross-zone distribuisce il traffico tra AZ e un certificato wildcard non copre domini diversi."
+  },
+  "deep": {
+   "0": "È la soluzione \"classica\" senza SNI, ma costosa e vietata dal testo. **Il punto da ricordare:** più domini HTTPS su un ALB → SNI.",
+   "2": "Mescola due concetti: stickiness (sessioni) e certificati. **Il punto da ricordare:** i certificati si configurano sul listener.",
+   "3": "Un wildcard copre *.example.com, non cinque domini diversi. **Il punto da ricordare:** domini diversi → certificati diversi → SNI."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Domini coperti",
+    "Note"
+   ],
+   "rows": [
+    [
+     "Un certificato per dominio + SNI",
+     "Tutti",
+     "Fino al limite di certificati del listener"
+    ],
+    [
+     "Certificato wildcard",
+     "Sottodomini di un dominio",
+     "*.example.com"
+    ],
+    [
+     "Certificato SAN",
+     "Nomi elencati",
+     "Un certificato, più nomi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più domini HTTPS su un solo listener** → più certificati con SNI."
+ ],
+ "tree": "Quanti domini sul listener HTTPS?\n├── Uno → un certificato\n├── Sottodomini dello stesso → wildcard\n└── Domini diversi → più certificati + SNI",
+ "traps": [
+  "**Wildcard** non copre domini diversi.",
+  "I certificati non stanno sui **target group**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/https-listener-certificates.html",
+   "Certificati dei listener HTTPS (SNI)"
+  ]
+ ],
+ "sum": "Più domini, un listener → SNI\nCertificati sul listener\nWildcard → solo sottodomini"
+}

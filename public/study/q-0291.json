@@ -1,0 +1,145 @@
+{
+ "id": "q-0291",
+ "h": "50ab4775",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Cross-zone load balancing del Network Load Balancer",
+ "topics": "Distribuzione del traffico tra AZ, target sbilanciati",
+ "tr": {
+  "q": "Un Network Load Balancer ha nodi in due Availability Zone. L'AZ-a ha 2 target registrati e l'AZ-b ne ha 8. I client risolvono gli indirizzi IP di entrambi i nodi dell'NLB e mandano traffico in modo uguale a entrambi, quindi i 2 target dell'AZ-a sono sovraccarichi mentre quelli dell'AZ-b sono poco usati. Cosa si dovrebbe fare?",
+  "o": [
+   "Attivare il cross-zone load balancing per l'NLB",
+   "Attivare le sticky session sul target group",
+   "Sostituire l'NLB con un Classic Load Balancer",
+   "Ridurre l'intervallo degli health check dell'NLB"
+  ]
+ },
+ "ok": {
+  "why": "Senza cross-zone ogni nodo dell'NLB manda traffico solo ai target della sua AZ: il nodo di AZ-a riceve metà del traffico e lo divide fra 2 target. {0} fa distribuire a ogni nodo il traffico su tutti i 10 target registrati, in tutte le AZ.",
+  "req": [
+   [
+    "Traffico uguale per ogni target",
+    "Ogni nodo usa tutti i target, in ogni AZ"
+   ],
+   [
+    "Target diversi per AZ",
+    "Il cross-zone compensa lo sbilanciamento"
+   ]
+  ],
+  "schema": "Senza cross-zone:\n nodo AZ-a (50%) → 2 target = 25% ciascuno\n nodo AZ-b (50%) → 8 target = 6,25%\nCon cross-zone:\n ogni nodo → 10 target = 10% ciascuno",
+  "example": "Il team attiva il cross-zone sull'NLB: ogni target riceve circa il 10% del traffico. In alternativa avrebbe potuto bilanciare i target, 5 per AZ.",
+  "note": "Sull'NLB il cross-zone è disattivato per default e il traffico tra AZ può avere un costo; sull'ALB è sempre attivo per default."
+ },
+ "an": {
+  "kw": [
+   [
+    "AZ-a has 2 registered targets and AZ-b has 8",
+    "AZ-a ha 2 target, AZ-b 8",
+    "Sbilanciamento tra AZ"
+   ],
+   [
+    "send traffic evenly to them",
+    "traffico uguale ai due nodi",
+    "Ogni nodo riceve il 50%"
+   ],
+   [
+    "overloaded",
+    "sovraccarichi",
+    "Il nodo serve solo la sua AZ"
+   ]
+  ],
+  "attr": [
+   "**Evenly**: il DNS divide il traffico tra i nodi, non tra i target."
+  ],
+  "verbs": "La domanda chiede di correggere una **distribuzione** sbilanciata.",
+  "impl": [
+   [
+    "Nodo per AZ",
+    "Il load balancer ha un nodo in ogni AZ abilitata"
+   ],
+   [
+    "Default diversi",
+    "Cross-zone: on nell'ALB, off nell'NLB"
+   ]
+  ],
+  "steps": [
+   "I client dividono il traffico 50/50 tra i nodi.",
+   "Ogni nodo usa solo i target della sua AZ.",
+   "AZ-a ha pochi target: sovraccarico.",
+   "Il cross-zone fa usare tutti i target a ogni nodo."
+  ],
+  "matrix": {
+   "cols": [
+    "Distribuisce su tutti i target",
+    "Corregge il sovraccarico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: peggiora la concentrazione"
+    ],
+    "2": [
+     "—",
+     "No: tipo precedente"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le sticky session legano un client a un target: non distribuiscono meglio il carico.",
+   "2": "{2} Cambiare load balancer è sproporzionato; il problema si risolve con un attributo.",
+   "3": "{3} Gli health check più frequenti non cambiano la distribuzione del traffico."
+  },
+  "deep": {
+   "1": "La stickiness fa pensare al controllo su dove va il traffico, ma lo concentra. **Il punto da ricordare:** stickiness ≠ bilanciamento.",
+   "2": "L'idea è un bilanciatore con altro comportamento, ma è una generazione precedente e non serve. **Il punto da ricordare:** prima di sostituire, cerca l'attributo.",
+   "3": "I target non sono malati, sono troppi pochi in una AZ. **Il punto da ricordare:** health check ≠ distribuzione."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Cross-zone di default",
+    "Costo del traffico tra AZ"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "Attivo",
+     "Nessun costo aggiuntivo"
+    ],
+    [
+     "NLB",
+     "Disattivo",
+     "Si paga se attivato"
+    ],
+    [
+     "GWLB",
+     "Disattivo",
+     "Si paga se attivato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Target sbilanciati tra AZ dietro un NLB** → attivare il cross-zone (o bilanciare i target)."
+ ],
+ "tree": "Alcuni target sovraccarichi?\n├── Target sbilanciati tra AZ\n│     → cross-zone (default off su NLB)\n└── Target malati\n      → health check",
+ "traps": [
+  "Sull'**NLB** il cross-zone è **off** per default; sull'ALB è on.",
+  "**Sticky session** concentra il traffico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html",
+   "Come funziona Elastic Load Balancing (cross-zone)"
+  ]
+ ],
+ "sum": "Nodo per AZ → target della sua AZ\nCross-zone → tutti i target\nALB on, NLB off per default"
+}

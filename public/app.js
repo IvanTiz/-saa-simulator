@@ -144,7 +144,7 @@ async function syncDown(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const L="ABCDE";
+const L="ABCDEF";  // six options in the "Choose three" questions (spec 024)
 
 const refHTML=t=>{const x=T[t];if(!x)return"";return `<div class="ref">Topic: <b>${esc(x.n)}</b> · Course guide: ${esc(x.m)}</div><details><summary>Diagram and review notes</summary>${diag(t)}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></details>`};
 
@@ -355,8 +355,26 @@ const originHTML=x=>x&&x.origin==="mit-saa-c03"?`<div class="src origin"><span>A
 const srcHTML=q=>{const r=q.refs||[];if(!r.length)return"";
   return `<div class="src"><span>${r.length>1?"Fonti":"Fonte"}:</span>${r.map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcLabel(u))} ↗</a>`).join("")}</div>`+originHTML(q)};
 // With a mini-lesson (docs/specs/023-feynman-lessons.md) it replaces the English explanation; without one, nothing changes.
+// Classification line (spec 027, contracts/ui.md §1): domain, pillar from the domain (research R4), task, pattern chips.
+const PIL=["","Sicurezza","Resilienza","Prestazioni","Costi"];
+function clsHTML(q){const t=GT[q.task],tt=DN[q.domain]+(t?" · "+q.task+" "+t.title:"");
+  const chips=(q.pat||[]).filter(p=>LN.patterns[p]).map(p=>{const r=LN.patterns[p].req,s=r.length>60?r.slice(0,57).trimEnd()+"…":r;
+    return `<button class="chip" data-sh="pat:${esc(p)}">Pattern: ${esc(s)}</button>`}).join("");
+  return `<div class="cls"><span title="${esc(tt)}">Dominio ${q.domain} · ${PIL[q.domain]||""}${q.task?" · Task "+esc(q.task):""}</span>${chips?`<div class="row">${chips}</div>`:""}</div>`}
 function expHTML(it){const q=Q(it),ok=isRight(it),head=`<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>`;
-  return LN.questions[q.id]?head+lessonHTML(q,it,T,L)+srcHTML(q):head+esc(q.explanation)+srcHTML(q)+refHTML(q.topic)}
+  return LN.questions[q.id]?head+clsHTML(q)+lessonHTML(q,it,T,L)+studyBtn(q,it)+srcHTML(q):head+clsHTML(q)+esc(q.explanation)+studyBtn(q,it)+srcHTML(q)+refHTML(q.topic)}
+/* ---------- study explanation (spec 027, contracts/ui.md §2-3) ---------- */
+// study/index.json says which questions have one; the explanation itself is loaded only when opened.
+let SIDX=new Set();const STUDY={};
+const studyBtn=(q,it)=>SIDX.has(q.id)&&S?`<button class="btn lnk stbtn" data-study="${esc(q.id)}" data-ix="${S.items.indexOf(it)}">📖 Spiegazione di studio</button>`:"";
+function openStudy(id,it,opener){if(locked())return;const q=BY_ID[id];if(!q)return;const title="Spiegazione · "+id;
+  openSheet(title,'<p class="note">Caricamento…</p>',opener);
+  const show=html=>{if(sheetOpen()&&$("shT").textContent===title)$("shB").innerHTML=html};
+  const data=STUDY[id]?Promise.resolve(STUDY[id]):fetch("study/"+id+".json").then(r=>{if(!r.ok)throw new Error("http "+r.status);return r.json()});
+  Promise.all([import("./study.js"),data]).then(([m,x])=>{STUDY[id]=x;
+    show(m.studyHTML(q,it,x,L,{dn:DN[q.domain],task:GT[q.task]?.title,topic:T[q.topic]?.n}))})
+  .catch(e=>{const off=!navigator.onLine||e instanceof TypeError;
+    show(`<p>${off?"Spiegazione non disponibile offline: aprila una volta con la rete.":"Spiegazione non disponibile."}</p><button class="btn" data-shx>Chiudi</button>`)})}
 /* ---------- time per question (docs/specs/022-question-timing.md) ---------- */
 // S.ti = index of the question being timed (null when none), S.t0 = start of the current stretch.
 // A stretch is capped at STRETCH_MS so a phone left on the table does not count as thinking time.
@@ -482,6 +500,7 @@ document.addEventListener("keydown",e=>{if(sheetOpen()){if(e.key==="Escape")clos
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
 // learn.json is optional and never delays the start (docs/specs/023-feynman-lessons.md, research R5).
 const learnReq=fetch("learn.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const studyReq=fetch("study/index.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // guide.json is optional: without it the task filter and the task statistics stay hidden (spec 026).
 let GT={};
 const guideReq=fetch("guide.json").then(r=>r.ok?r.json():null).catch(()=>null);
@@ -501,6 +520,8 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
+  studyReq.then(x=>{if(!x||!Array.isArray(x.ids))return;SIDX=new Set(x.ids.filter(id=>typeof id==="string"));
+    if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
 /* ---------- links sheet and glossary (docs/specs/023-feynman-lessons.md) ---------- */
 // The sheet shows a topic, a comparison or a glossary card over the current screen, so the session never changes.
@@ -514,10 +535,13 @@ const locked=()=>view==="exam"&&S&&S.mode==="exam";
 function sheetFor(sh,opener){if(locked())return;const i=sh.indexOf(":"),kind=sh.slice(0,i),k=sh.slice(i+1);
   if(kind==="top"&&T[k])openSheet(T[k].n,topicSheetHTML(k,T),opener);
   else if(kind==="cmp"&&LN.compare[k])openSheet(LN.compare[k].t,cmpHTML(k),opener);
-  else if(kind==="gl"&&LN.glossary[k])openSheet(LN.glossary[k].name,glSheetHTML(k),opener);}
+  else if(kind==="gl"&&LN.glossary[k])openSheet(LN.glossary[k].name,glSheetHTML(k),opener);
+  else if(kind==="pat"&&LN.patterns[k])openSheet("Pattern d'esame",patListHTML([k],true),opener);}
 $("shX").onclick=closeSheet;
 $("sheet").onclick=e=>{if(e.target.id==="sheet"){closeSheet();return}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(b){e.preventDefault();sheetFor(b.dataset.sh,sheetOpen()?shOpener:b)}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-study]");if(b&&S){e.preventDefault();openStudy(b.dataset.study,S.items[+b.dataset.ix]||null,b)}
+  else if(e.target.closest("[data-shx]"))closeSheet()});
 // Glossary view: always available except during an exam or sprint in progress; from a question it returns to it unchanged.
 const G={t:"c",q:"",cat:"",top:"",prev:"home",y:0};
 function glSetup(){const on=hasGlossary();$("tabGl").classList.toggle("hide",!on);if(!on)return;

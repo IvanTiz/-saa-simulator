@@ -1,0 +1,166 @@
+{
+ "id": "q-0063",
+ "h": "c22f2bf8",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Scheduled scaling di Amazon EC2 Auto Scaling",
+ "topics": "Picchi prevedibili, tempo di avvio delle istanze, scaling programmato",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione interna di reportistica su istanze Amazon EC2 in un Auto Scaling group dietro un Application Load Balancer. Ogni giorno feriale il traffico sale di colpo alle 08:30, quando i dipendenti iniziano a lavorare, e scende alle 18:00. Le nuove istanze hanno bisogno di circa 10 minuti per caricare i dati prima di poter servire richieste, quindi ogni mattina gli utenti vedono risposte lente. Quale soluzione migliora PIÙ efficacemente le prestazioni all'inizio della giornata?",
+  "o": [
+   "Configurare una policy di target tracking sulla CPU media del gruppo",
+   "Creare azioni di scaling programmate che aumentano la capacità poco prima delle 08:30 di ogni giorno feriale",
+   "Usare una policy di simple scaling con un cooldown più lungo dopo ogni attività di scaling",
+   "Sostituire le istanze con un tipo più grande e tenere il gruppo a dimensione fissa"
+  ]
+ },
+ "ok": {
+  "why": "Il picco arriva sempre alla stessa ora e le istanze impiegano 10 minuti per essere pronte. {1} aggiunge capacità prima delle 08:30, quindi alle 08:30 le istanze hanno già caricato i dati. Una policy reattiva partirebbe solo dopo l'aumento del carico, con 10 minuti di ritardo.",
+  "req": [
+   [
+    "Picco ricorrente e prevedibile",
+    "Azione programmata nei giorni feriali"
+   ],
+   [
+    "10 minuti di avvio",
+    "La capacità parte prima dell'arrivo del carico"
+   ],
+   [
+    "Scende alle 18:00",
+    "Una seconda azione programmata riduce la capacità la sera"
+   ]
+  ],
+  "schema": "08:10  azione programmata: min/desired ↑\n08:20  istanze pronte (dati caricati)\n08:30  picco → capacità già presente\n18:15  azione programmata: capacità ↓",
+  "example": "Il team crea due azioni ricorrenti con espressione cron nei giorni lun-ven: alle 08:10 porta la capacità desiderata da 2 a 10, alle 18:15 la riporta a 2. Un target tracking resta attivo per le variazioni impreviste.",
+  "note": "Se il modello cambia lentamente nel tempo, il predictive scaling impara da solo l'andamento; qui l'orario è fisso e chiaro."
+ },
+ "an": {
+  "kw": [
+   [
+    "Every weekday",
+    "ogni giorno feriale",
+    "Ricorrente → programmabile"
+   ],
+   [
+    "rises sharply at 08:30",
+    "sale di colpo alle 08:30",
+    "Orario noto"
+   ],
+   [
+    "about 10 minutes to load data",
+    "circa 10 minuti per caricare i dati",
+    "Bisogna partire prima"
+   ],
+   [
+    "MOST effectively",
+    "più efficacemente",
+    "Qualificatore: la migliore, non una possibile"
+   ]
+  ],
+  "attr": [
+   "**Sharply**: un aumento improvviso non dà tempo alle policy reattive.",
+   "**10 minutes**: il ritardo di avvio è la causa delle risposte lente."
+  ],
+  "verbs": "\"Improve performance at the start of the day\": l'obiettivo è avere capacità **pronta prima** delle 08:30.",
+  "impl": [
+   [
+    "Scaling reattivo",
+    "Target tracking e simple scaling partono dopo che la metrica è salita"
+   ],
+   [
+    "Scaling programmato",
+    "Cambia la capacità a un'ora decisa, anche prima del carico"
+   ]
+  ],
+  "steps": [
+   "Il picco è prevedibile: stesso orario ogni giorno feriale.",
+   "Le istanze impiegano 10 minuti: una reazione al carico arriva tardi.",
+   "Serve capacità anticipata → scheduled scaling.",
+   "Le alternative reagiscono in ritardo o sprecano risorse."
+  ],
+  "matrix": {
+   "cols": [
+    "Capacità pronta alle 08:30",
+    "Segue l'orario",
+    "Costo contenuto la sera"
+   ],
+   "rows": {
+    "0": [
+     "No: reagisce dopo",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: ancora più lento",
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Forse, sempre accesa",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il target tracking aggiunge istanze solo quando la CPU è già salita; con 10 minuti di avvio gli utenti aspettano comunque.",
+   "2": "{2} Il simple scaling è reattivo e un cooldown più lungo rallenta ancora di più gli scale-out successivi.",
+   "3": "{3} Un gruppo fisso e più grande costa tutto il giorno e non segue il carico."
+  },
+  "deep": {
+   "0": "Il target tracking è la policy consigliata in generale, per questo attira. Ma è reattiva: con un picco improvviso e 10 minuti di avvio arriva tardi. **Il punto da ricordare:** picco noto in anticipo → azione programmata (o predittiva).",
+   "2": "Il cooldown serve a evitare oscillazioni, non a prevenire picchi. **Il punto da ricordare:** cooldown più lungo = reazioni più lente.",
+   "3": "Sovradimensionare risolve la lentezza ma spreca risorse per 14 ore al giorno. **Il punto da ricordare:** l'esame preferisce capacità che segue il carico."
+  },
+  "cmp": {
+   "cols": [
+    "Policy",
+    "Quando agisce",
+    "Ideale per"
+   ],
+   "rows": [
+    [
+     "Scheduled",
+     "A un'ora decisa",
+     "Picchi noti (orari, eventi)"
+    ],
+    [
+     "Predictive",
+     "In anticipo, dalla storia",
+     "Andamenti ricorrenti che cambiano lentamente"
+    ],
+    [
+     "Target tracking",
+     "Dopo che la metrica cambia",
+     "Carico variabile e imprevedibile"
+    ],
+    [
+     "Step/simple",
+     "Dopo un allarme",
+     "Controllo fine con soglie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picco a orario fisso + avvio lento** → scheduled scaling prima del picco.",
+  "**Carico imprevedibile** → target tracking."
+ ],
+ "tree": "Il picco è prevedibile?\n├── Sì, a orario fisso → scheduled scaling\n├── Sì, andamento ricorrente → predictive\n└── No → target tracking",
+ "traps": [
+  "**Target tracking** è la risposta \"standard\", ma arriva tardi con avvii lenti.",
+  "**Cooldown più lungo** peggiora la reazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html",
+   "Scheduled scaling"
+  ]
+ ],
+ "sum": "Orario noto → scheduled\nRicorrente → predictive\nImprevedibile → target tracking\nAvvio lento → anticipare la capacità"
+}

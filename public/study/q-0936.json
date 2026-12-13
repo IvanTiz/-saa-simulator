@@ -1,0 +1,155 @@
+{
+ "id": "q-0936",
+ "h": "29b9d2ac",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Auto Scaling group con min = max = 1 su più AZ",
+ "topics": "Worker singolo, punto unico di guasto, costo minimo",
+ "tr": {
+  "q": "Un'applicazione web gira in un Auto Scaling group su tre Availability Zone dietro un Application Load Balancer, con un database RDS Multi-AZ. Una sola istanza EC2 in una AZ esegue un worker stateless che legge job da una coda SQS. Se quella AZ si guasta, nessun job viene elaborato. Quale modifica elimina questo punto unico di guasto e mantiene il worker altamente disponibile al costo più basso?",
+  "o": [
+   "Mettere il worker in un Auto Scaling group su tre AZ con minimo e massimo pari a 1",
+   "Spostare il worker su un tipo di istanza più grande, con più vCPU, nella stessa AZ",
+   "Avviare un secondo worker in un'altra AZ solo dopo che un allarme CloudWatch segnala che l'AZ è giù",
+   "Fare snapshot EBS orari del worker per poterlo ripristinare in un'altra AZ"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il gruppo tiene sempre un worker acceso. Se l'istanza o la sua AZ si guasta, lancia una sostituta in un'AZ sana; nel frattempo SQS conserva i job. Si paga sempre una sola istanza.",
+  "req": [
+   [
+    "Nessun punto unico di guasto",
+    "Il gruppo può lanciare il worker in tre AZ"
+   ],
+   [
+    "Recupero automatico",
+    "Auto Scaling sostituisce l'istanza persa"
+   ],
+   [
+    "Costo più basso",
+    "Una sola istanza alla volta"
+   ]
+  ],
+  "schema": "SQS (job in attesa)\n   ▲\n   │ poll\nASG min=max=1 su AZ-1, AZ-2, AZ-3\n   worker (AZ-1) ✗ guasto\n   → nuovo worker (AZ-2)",
+  "example": "Il worker gira in AZ-1. AZ-1 si guasta: il gruppo vede l'istanza non sana e ne lancia una in AZ-2, che riprende a leggere i job rimasti nella coda.",
+  "note": "Il worker deve essere stateless: lo stato è nella coda, quindi la sostituta riparte senza perdite."
+ },
+ "an": {
+  "kw": [
+   [
+    "single EC2 instance in one AZ",
+    "una sola istanza in una AZ",
+    "Punto unico di guasto"
+   ],
+   [
+    "stateless worker",
+    "worker stateless",
+    "Sostituibile"
+   ],
+   [
+    "lowest cost",
+    "costo più basso",
+    "Una sola istanza"
+   ]
+  ],
+  "attr": [
+   "**Stateless**: la sostituzione non perde dati.",
+   "**Lowest cost**: niente istanze di riserva sempre accese."
+  ],
+  "verbs": "\"Removes this single point of failure\" al costo minimo: recupero automatico senza ridondanza permanente.",
+  "impl": [
+   [
+    "ASG da 1",
+    "Auto Scaling usato per l'auto-healing, non per scalare"
+   ],
+   [
+    "SQS",
+    "I job restano nella coda mentre il worker viene sostituito"
+   ]
+  ],
+  "steps": [
+   "Il worker è uno solo e sta in una AZ.",
+   "Serve recuperarlo automaticamente in un'altra AZ.",
+   "Un ASG con min/max 1 su più AZ lo fa.",
+   "Costa come un'istanza sola."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie il punto unico di guasto",
+    "Automatico",
+    "Costo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Un'istanza"
+    ],
+    "1": [
+     "No",
+     "—",
+     "Più alto"
+    ],
+    "2": [
+     "Sì, in ritardo",
+     "No: manuale",
+     "Un'istanza"
+    ],
+    "3": [
+     "In parte",
+     "No",
+     "Snapshot"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un'istanza più grande resta nella stessa AZ: il guasto la ferma comunque.",
+   "2": "{2} Aspettare un allarme e avviare a mano aggiunge ritardo e passi manuali.",
+   "3": "{3} Per un worker stateless gli snapshot non servono e il ripristino è manuale."
+  },
+  "deep": {
+   "1": "Scalare in verticale non cambia la posizione. **Il punto da ricordare:** HA = più AZ.",
+   "2": "È una procedura di recupero manuale. **Il punto da ricordare:** auto-healing → Auto Scaling group.",
+   "3": "Gli snapshot proteggono dati; qui i dati stanno in SQS. **Il punto da ricordare:** stateless → basta rilanciare."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Istanze pagate",
+    "Tempo di recupero"
+   ],
+   "rows": [
+    [
+     "ASG min=max=1 multi-AZ",
+     "1",
+     "Minuti, automatico"
+    ],
+    [
+     "Due worker sempre accesi in due AZ",
+     "2",
+     "Nessun fermo"
+    ],
+    [
+     "Ripristino da snapshot",
+     "1",
+     "Manuale, lento"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanza singola da rendere resiliente al minimo costo** → ASG min=max=1 su più AZ."
+ ],
+ "tree": "Un solo worker critico?\n├── Basta recuperarlo in minuti\n│     → ASG min=max=1 multi-AZ\n└── Nessun fermo ammesso\n      → almeno due worker in AZ diverse",
+ "traps": [
+  "**Istanza più grande** non è alta disponibilità.",
+  "**Snapshot** non sono auto-healing."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html",
+   "Vantaggi di Auto Scaling (auto-healing)"
+  ]
+ ],
+ "sum": "Worker singolo → ASG min=max=1 multi-AZ\nStato in SQS → sostituzione senza perdite\nCosto → una sola istanza"
+}

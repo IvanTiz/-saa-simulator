@@ -1,0 +1,159 @@
+{
+ "id": "q-0946",
+ "h": "299d804c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Scelta tra ALB e Gateway Load Balancer",
+ "topics": "Routing per path, appliance IPS trasparenti",
+ "tr": {
+  "q": "Un'azienda sposta due carichi di lavoro su AWS. Il primo è un'applicazione web le cui richieste devono essere instradate per path URL verso gruppi diversi di container. Il secondo richiede che tutto il traffico in ingresso nel VPC passi attraverso un parco di appliance di intrusion prevention di terzi, che devono restare trasparenti per il traffico. Quali load balancer dovrebbe usare l'azienda? (Scegline due.)",
+  "o": [
+   "Un Application Load Balancer per l'applicazione web",
+   "Un Gateway Load Balancer per il parco di intrusion prevention",
+   "Un Network Load Balancer per il routing per path delle richieste web",
+   "Un Application Load Balancer per il parco di intrusion prevention",
+   "Un Classic Load Balancer per entrambi i carichi, per ridurre i costi"
+  ]
+ },
+ "ok": {
+  "why": "Due carichi, due tipi di load balancer. {0} lavora al livello 7 e instrada le richieste HTTP per path verso target group diversi. {1} lavora al livello 3 e porta il traffico, incapsulato in GENEVE, alle appliance in modo trasparente.",
+  "req": [
+   [
+    "Routing per path URL",
+    "ALB con regole path-pattern"
+   ],
+   [
+    "Traffico attraverso appliance IPS trasparenti",
+    "GWLB con le appliance come target"
+   ]
+  ],
+  "schema": "Web:  utenti → ALB → /a/* → TG-1\n                      → /b/* → TG-2\nIPS:  traffico VPC → GWLB endpoint\n        → GWLB → appliance IPS\n        (GENEVE, trasparente)",
+  "example": "L'applicazione web usa un ALB con regole per /shop/* e /blog/*. Il traffico in ingresso del VPC passa da un GWLB endpoint verso un GWLB con quattro appliance IPS del vendor.",
+  "note": "Il GWLB si usa spesso in un VPC di ispezione centrale condiviso da più VPC."
+ },
+ "an": {
+  "kw": [
+   [
+    "routed by URL path",
+    "instradate per path URL",
+    "ALB"
+   ],
+   [
+    "intrusion prevention appliances",
+    "appliance di intrusion prevention",
+    "GWLB"
+   ],
+   [
+    "transparent to the traffic",
+    "trasparenti per il traffico",
+    "Livello 3, GENEVE"
+   ]
+  ],
+  "attr": [
+   "**Transparent**: l'appliance deve vedere il traffico originale."
+  ],
+  "verbs": "Due requisiti indipendenti: una risposta per ciascuno.",
+  "impl": [
+   [
+    "Livelli",
+    "ALB 7, NLB 4, GWLB 3"
+   ],
+   [
+    "Terminazione",
+    "L'ALB termina le connessioni HTTP: non è trasparente"
+   ]
+  ],
+  "steps": [
+   "Routing per path → livello 7 → ALB.",
+   "Appliance trasparenti → GWLB.",
+   "NLB non legge il path.",
+   "CLB è di generazione precedente."
+  ],
+  "matrix": {
+   "cols": [
+    "Routing per path",
+    "Appliance trasparenti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "—",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "—",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} L'NLB lavora al livello 4 e non legge il path URL.",
+   "3": "{3} L'ALB termina le connessioni HTTP: non è trasparente per appliance in linea.",
+   "4": "{4} Il Classic Load Balancer non ha routing per path né supporto per appliance trasparenti."
+  },
+  "deep": {
+   "2": "Prestazioni non vogliono dire routing applicativo. **Il punto da ricordare:** path → ALB.",
+   "3": "Lo stesso servizio per due problemi diversi è una tentazione: l'ALB non è un inseritore di appliance. **Il punto da ricordare:** IPS/firewall in linea → GWLB.",
+   "4": "Il risparmio non conta se le funzioni mancano. **Il punto da ricordare:** CLB = distrattore."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Livello",
+    "Caso d'uso"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "7",
+     "HTTP con regole per path e host"
+    ],
+    [
+     "NLB",
+     "4",
+     "TCP/UDP, IP statici"
+    ],
+    [
+     "GWLB",
+     "3",
+     "Appliance di sicurezza in linea"
+    ],
+    [
+     "CLB",
+     "precedente",
+     "Solo legacy"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Path** → ALB; **appliance trasparenti** → GWLB."
+ ],
+ "tree": "Cosa deve fare il load balancer?\n├── Instradare HTTP per path → ALB\n├── TCP/UDP veloce, IP fissi → NLB\n└── Portare traffico ad appliance → GWLB",
+ "traps": [
+  "**ALB** non è trasparente per le appliance.",
+  "**NLB** non legge il path."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
+   "Gateway Load Balancer"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+   "Application Load Balancer"
+  ]
+ ],
+ "sum": "Path → ALB (L7)\nAppliance in linea → GWLB (L3, GENEVE)\nTCP/UDP → NLB (L4)"
+}

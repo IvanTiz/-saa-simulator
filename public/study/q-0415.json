@@ -1,0 +1,168 @@
+{
+ "id": "q-0415",
+ "h": "1873d720",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Predictive scaling con target tracking",
+ "topics": "Andamenti giornalieri ricorrenti, scaling anticipato, poco lavoro manuale",
+ "tr": {
+  "q": "L'applicazione web di un'azienda in un Auto Scaling group di EC2 ha un forte andamento giornaliero: il traffico sale di colpo ogni mattina dei giorni feriali e scende la notte. Il target tracking reagisce solo dopo l'arrivo del carico e le nuove istanze impiegano 10 minuti per partire, quindi ogni mattina gli utenti vedono risposte lente. L'andamento cambia lentamente nel corso dei mesi. Quale approccio di scaling soddisfa i requisiti con il minimo lavoro manuale?",
+  "o": [
+   "Azioni programmate che il team aggiorna ogni mese",
+   "Step scaling sul numero di richieste per target",
+   "Predictive scaling, insieme al target tracking",
+   "Una capacità minima più alta tenuta 24 ore su 24"
+  ]
+ },
+ "ok": {
+  "why": "{2}: il predictive scaling analizza la storia del carico, riconosce l'andamento giornaliero e lancia la capacità prima del picco previsto; si adatta da solo quando l'andamento cambia nei mesi. Il target tracking resta per le variazioni non previste.",
+  "req": [
+   [
+    "Capacità prima del picco del mattino",
+    "Previsione dalla storia del carico"
+   ],
+   [
+    "Andamento che cambia lentamente",
+    "La previsione si aggiorna da sola"
+   ],
+   [
+    "Minimo lavoro manuale",
+    "Nessun orario da mantenere"
+   ]
+  ],
+  "schema": "Storia del carico (giorni, settimane)\n        │ previsione\n        ▼\nPredictive: capacità ↑ prima delle 8\n        +\nTarget tracking: corregge l'imprevisto",
+  "example": "Il team crea una policy predittiva sulla CPU con buffer di 10 minuti per il lancio. Ogni mattina le istanze sono già pronte; quando i dipendenti iniziano più presto in un periodo dell'anno, la previsione si sposta da sola.",
+  "note": "Il predictive scaling si può provare prima in modalità solo previsione."
+ },
+ "an": {
+  "kw": [
+   [
+    "strong daily pattern",
+    "forte andamento giornaliero",
+    "Previsione possibile"
+   ],
+   [
+    "reacts only after the load arrives",
+    "reagisce solo dopo l'arrivo del carico",
+    "Serve anticipare"
+   ],
+   [
+    "changes slowly over the months",
+    "cambia lentamente nei mesi",
+    "Orari fissi da mantenere → no"
+   ],
+   [
+    "least manual effort",
+    "minimo lavoro manuale",
+    "Qualificatore"
+   ]
+  ],
+  "attr": [
+   "**Slowly over the months**: esclude gli orari fissi che andrebbero riscritti."
+  ],
+  "verbs": "\"Meets these requirements with the least manual effort\": anticipare senza mantenere orari.",
+  "impl": [
+   [
+    "Scaling predittivo",
+    "Usa il machine learning sulla storia delle metriche"
+   ],
+   [
+    "Policy combinate",
+    "Predictive e target tracking lavorano insieme"
+   ]
+  ],
+  "steps": [
+   "Il problema è il ritardo del target tracking.",
+   "Il carico è ricorrente: si può prevedere.",
+   "L'andamento cambia: gli orari fissi andrebbero aggiornati.",
+   "Predictive + target tracking anticipa e si adatta da solo."
+  ],
+  "matrix": {
+   "cols": [
+    "Anticipa il picco",
+    "Si adatta da solo",
+    "Costo contenuto"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: aggiornamenti manuali",
+     "Sì"
+    ],
+    "1": [
+     "No: reattivo",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Funziona, ma richiede di riscrivere gli orari a ogni cambiamento: lavoro manuale.",
+   "1": "{1} Lo step scaling è reattivo come il target tracking.",
+   "3": "{3} Una capacità minima alta spreca soldi fuori dal picco."
+  },
+  "deep": {
+   "0": "Gli orari fissi sono la risposta giusta quando l'orario non cambia (vedi i picchi alle 08:30). Qui cambia lentamente: servirebbe manutenzione. **Il punto da ricordare:** ricorrente ma variabile → predictive.",
+   "1": "Cambiare metrica non cambia la natura reattiva. **Il punto da ricordare:** reattivo = arriva dopo il carico.",
+   "3": "Risolve la lentezza pagando 24 ore su 24. **Il punto da ricordare:** l'esame premia la capacità che segue il carico."
+  },
+  "cmp": {
+   "cols": [
+    "Policy",
+    "Anticipa",
+    "Manutenzione"
+   ],
+   "rows": [
+    [
+     "Predictive",
+     "Sì, dalla storia",
+     "Bassa"
+    ],
+    [
+     "Scheduled",
+     "Sì, a orari fissi",
+     "Alta se l'orario cambia"
+    ],
+    [
+     "Target tracking",
+     "No",
+     "Bassa"
+    ],
+    [
+     "Step",
+     "No",
+     "Media"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Andamento ricorrente che cambia nel tempo** → predictive scaling + target tracking."
+ ],
+ "tree": "Il carico è prevedibile?\n├── Orario fisso → scheduled\n├── Ricorrente ma variabile → predictive\n└── Imprevedibile → target tracking",
+ "traps": [
+  "**Scheduled** è giusto solo se l'orario non cambia.",
+  "**Step scaling** resta reattivo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html",
+   "Predictive scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html",
+   "Come funziona il predictive scaling"
+  ]
+ ],
+ "sum": "Ricorrente + variabile → predictive\n+ target tracking per l'imprevisto\nOrario fisso → scheduled"
+}

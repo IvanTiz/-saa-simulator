@@ -1,0 +1,145 @@
+{
+ "id": "q-0292",
+ "h": "1fa3164c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Health check grace period dell'Auto Scaling group",
+ "topics": "Istanze sostituite in loop, tempo di avvio dell'applicazione",
+ "tr": {
+  "q": "Le nuove istanze di un Auto Scaling group vengono terminate e sostituite in un ciclo continuo. L'applicazione su ogni istanza impiega circa 4 minuti per avviarsi, gli health check ELB sono attivi sul gruppo e i log mostrano che le istanze vengono segnate come non sane poco dopo l'entrata in servizio. Cosa va cambiato?",
+  "o": [
+   "Disattivare gli health check ELB sul gruppo",
+   "Aumentare l'health check grace period",
+   "Usare un tipo di istanza più grande per avviarsi più in fretta",
+   "Impostare a zero la dimensione minima del gruppo"
+  ]
+ },
+ "ok": {
+  "why": "Il grace period è il tempo che Auto Scaling aspetta prima di considerare l'esito degli health check di un'istanza appena lanciata. Se è più breve dei 4 minuti di avvio, l'istanza viene giudicata non sana mentre si sta ancora avviando. {1} oltre i 4 minuti ferma il ciclo senza perdere il controllo dei guasti reali.",
+  "req": [
+   [
+    "Fermare il ciclo di sostituzioni",
+    "Grace period più lungo del tempo di avvio"
+   ],
+   [
+    "Tenere il rilevamento dei guasti",
+    "Gli health check ELB restano attivi"
+   ]
+  ],
+  "schema": "Avvio istanza ─────────────► app pronta (4 min)\nGrace 60 s: │check│ ✗ → terminata (loop)\nGrace 300 s:             │check│ ✓",
+  "example": "Il team porta il grace period da 60 a 300 secondi. Le istanze nuove completano l'avvio, passano gli health check e restano in servizio.",
+  "note": "Per avvii molto lunghi valuta anche un'AMI preparata o i lifecycle hook."
+ },
+ "an": {
+  "kw": [
+   [
+    "continuous loop",
+    "ciclo continuo",
+    "Sostituzione prematura"
+   ],
+   [
+    "about 4 minutes to start",
+    "circa 4 minuti per avviarsi",
+    "Tempo di avvio"
+   ],
+   [
+    "marked unhealthy shortly after they enter service",
+    "non sane poco dopo l'entrata in servizio",
+    "Grace period troppo corto"
+   ]
+  ],
+  "attr": [
+   "**Shortly after**: il controllo arriva prima che l'app sia pronta."
+  ],
+  "verbs": "\"What should be changed\": un'impostazione, non l'architettura.",
+  "impl": [
+   [
+    "Grace period",
+    "Tempo dopo il lancio in cui l'esito degli health check non causa sostituzioni"
+   ],
+   [
+    "ELB health check",
+    "Utile: va tenuto, non tolto"
+   ]
+  ],
+  "steps": [
+   "Le istanze sane vengono sostituite troppo presto.",
+   "Il controllo arriva prima della fine dell'avvio.",
+   "Il grace period decide quando contano i controlli.",
+   "Va portato oltre i 4 minuti."
+  ],
+  "matrix": {
+   "cols": [
+    "Ferma il ciclo",
+    "Mantiene il rilevamento dei guasti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Forse",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Fermerebbe il ciclo, ma nasconderebbe i guasti reali dell'applicazione.",
+   "2": "{2} L'avvio dipende dall'applicazione; un'istanza più grande non garantisce di stare nei tempi.",
+   "3": "{3} La dimensione minima non c'entra con gli health check."
+  },
+  "deep": {
+   "0": "È la soluzione \"spegni l'allarme\": il sintomo sparisce ma si perde la protezione. **Il punto da ricordare:** correggi il tempo, non togliere il controllo.",
+   "2": "Sembra ragionevole accelerare l'avvio, ma è costoso e incerto. **Il punto da ricordare:** grace period ≥ tempo di avvio.",
+   "3": "Ridurre il minimo non c'entra con le istanze giudicate malate. **Il punto da ricordare:** la capacità non è la causa."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione",
+    "Agisce su",
+    "Sintomo se sbagliata"
+   ],
+   "rows": [
+    [
+     "Grace period",
+     "Istanze appena lanciate",
+     "Sostituzioni in loop"
+    ],
+    [
+     "Health check type",
+     "Cosa conta come guasto",
+     "Istanze bloccate non sostituite"
+    ],
+    [
+     "Healthy threshold (ALB)",
+     "Ritorno in servizio di un target",
+     "Ritardo nel traffico"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze nuove sostituite in loop** → grace period più lungo del tempo di avvio."
+ ],
+ "tree": "Istanze sostituite subito dopo l'avvio?\n├── Avvio più lungo del grace period\n│     → aumenta il grace period\n└── App davvero rotta → correggi l'app",
+ "traps": [
+  "**Disattivare gli health check** toglie il sintomo e la protezione.",
+  "Il **grace period** vale solo per le istanze appena lanciate."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html",
+   "Health check grace period"
+  ]
+ ],
+ "sum": "Loop di sostituzioni → grace period corto\nGrace period ≥ tempo di avvio\nTieni gli ELB health check"
+}

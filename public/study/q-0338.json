@@ -1,0 +1,145 @@
+{
+ "id": "q-0338",
+ "h": "1af5d50d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Requisito delle subnet di un Application Load Balancer",
+ "topics": "ALB, subnet in almeno due AZ",
+ "tr": {
+  "q": "Un team di sviluppo prepara una prova veloce e cerca di creare un Application Load Balancer internet-facing per un'applicazione di test. Il VPC ha una sola subnet pubblica, in una sola Availability Zone, e la console non permette di creare il load balancer con quella subnet. Perché?",
+  "o": [
+   "Gli ALB richiedono subnet in due o più AZ",
+   "Un ALB deve essere creato in una subnet privata",
+   "Un ALB richiede un NAT gateway in ogni subnet",
+   "Un ALB può usare solo subnet con IPv6 attivo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un Application Load Balancer va creato con almeno due subnet in AZ diverse, così il load balancer stesso resta disponibile se una AZ si guasta. Con una sola subnet la creazione non è possibile.",
+  "req": [
+   [
+    "Capire il blocco della console",
+    "Regola dell'ALB: almeno due AZ"
+   ],
+   [
+    "ALB internet-facing",
+    "Le subnet devono essere pubbliche, in due AZ"
+   ]
+  ],
+  "schema": "VPC\n ├── subnet pubblica AZ-1  ✓\n └── subnet pubblica AZ-2  ✗ manca\nALB → servono ≥ 2 AZ",
+  "example": "Il team aggiunge una seconda subnet pubblica in un'altra AZ, con la route verso l'internet gateway, e crea l'ALB selezionando entrambe.",
+  "note": "Le istanze target possono anche stare in una sola AZ: il vincolo riguarda le subnet del load balancer."
+ },
+ "an": {
+  "kw": [
+   [
+    "internet-facing Application Load Balancer",
+    "ALB internet-facing",
+    "Subnet pubbliche"
+   ],
+   [
+    "only one public subnet",
+    "una sola subnet pubblica",
+    "Manca la seconda AZ"
+   ],
+   [
+    "single Availability Zone",
+    "una sola AZ",
+    "Regola delle due AZ"
+   ]
+  ],
+  "attr": [
+   "**Only one**: il numero di subnet è il problema."
+  ],
+  "verbs": "\"Why\": la domanda chiede una regola del servizio.",
+  "impl": [
+   [
+    "Nodi del load balancer",
+    "L'ALB mette un nodo in ogni subnet selezionata"
+   ],
+   [
+    "Disponibilità del load balancer",
+    "Due AZ evitano che il load balancer sia un punto unico di guasto"
+   ]
+  ],
+  "steps": [
+   "La console rifiuta una sola subnet.",
+   "La regola dell'ALB richiede almeno due AZ.",
+   "Le altre opzioni descrivono requisiti che non esistono.",
+   "Soluzione: aggiungere una subnet in un'altra AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Requisito reale dell'ALB",
+    "Spiega il blocco con una sola subnet"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: internet-facing usa subnet pubbliche",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: IPv6 è facoltativo",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un ALB internet-facing sta in subnet pubbliche; le subnet private servono per un ALB interno.",
+   "2": "{2} Un load balancer non richiede NAT gateway.",
+   "3": "{3} IPv6 è facoltativo (dualstack); IPv4 basta."
+  },
+  "deep": {
+   "1": "Confonde le subnet del load balancer con quelle delle istanze. **Il punto da ricordare:** internet-facing → subnet pubbliche.",
+   "2": "Il NAT gateway serve al traffico in uscita dalle subnet private, non a un load balancer. **Il punto da ricordare:** ALB ≠ NAT.",
+   "3": "IPv6 è un'opzione, non un requisito. **Il punto da ricordare:** il blocco viene dalla regola delle due AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Subnet minime",
+    "Note"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "Almeno 2 AZ",
+     "Un nodo per subnet"
+    ],
+    [
+     "NLB",
+     "Almeno 1 AZ",
+     "Consigliate più AZ"
+    ],
+    [
+     "GWLB",
+     "Almeno 1 AZ",
+     "Consigliate più AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ALB** → subnet in almeno due AZ."
+ ],
+ "tree": "La console rifiuta l'ALB?\n├── Una sola AZ → aggiungi una subnet\n│     in un'altra AZ\n└── Internet-facing → subnet pubbliche",
+ "traps": [
+  "L'**NLB** si può creare in una sola AZ, l'ALB no.",
+  "**NAT gateway** non è un requisito del load balancer."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html",
+   "Application Load Balancer: subnet e AZ"
+  ]
+ ],
+ "sum": "ALB → ≥ 2 AZ\nInternet-facing → subnet pubbliche\nInternal → subnet private"
+}

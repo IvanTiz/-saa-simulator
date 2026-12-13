@@ -1,0 +1,195 @@
+{
+ "id": "q-0967",
+ "h": "d5392619",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Application Load Balancer interno per servizi ECS su Fargate",
+ "topics": "Microservizi, service discovery, ECS e load balancing, routing per path",
+ "tr": {
+  "q": "Un'azienda gestisce circa 20 microservizi come servizi Amazon ECS su AWS Fargate in subnet private. I task vengono sostituiti molte volte al giorno, quindi i loro indirizzi IP cambiano di continuo. Gli altri servizi devono chiamare ogni servizio tramite un unico endpoint interno stabile, con le richieste inviate solo ai task sani e instradate in base al path dell'URL, come /orders o /payments. Cosa dovrebbe usare un solutions architect?",
+  "o": [
+   "Un Application Load Balancer interno con un target group e una regola basata sul path per ogni servizio",
+   "Una hosted zone pubblica di Route 53 con record A che elencano l'indirizzo IP di ogni task",
+   "Un file di configurazione con gli indirizzi IP dei task, aggiornato da ogni pipeline di deployment",
+   "Un Elastic IP assegnato a ogni task, così gli indirizzi non cambiano più"
+  ]
+ },
+ "ok": {
+  "why": "{0} soddisfa tutti i requisiti: il servizio ECS registra e toglie da solo i task nel target group, l'ALB manda traffico solo ai target sani, il suo nome DNS è l'endpoint stabile e le regole del listener instradano /orders e /payments verso target group diversi. Essendo interno, non ha indirizzi pubblici.",
+  "req": [
+   [
+    "IP dei task che cambiano",
+    "ECS registra i nuovi task nel target group e toglie quelli fermati"
+   ],
+   [
+    "Un endpoint **stabile**",
+    "Il nome DNS dell'ALB non cambia"
+   ],
+   [
+    "Solo task **sani**",
+    "Gli health check del target group escludono i task non sani"
+   ],
+   [
+    "Routing per **path**",
+    "Regole del listener con condizione path-pattern, una per servizio"
+   ],
+   [
+    "Traffico **interno**",
+    "ALB internal: solo indirizzi privati nelle subnet private"
+   ]
+  ],
+  "schema": "Servizi client (VPC)\n      │ http://internal-alb/...\n      ▼\n┌─────────────────────┐\n│ ALB interno         │\n│ /orders/*   → TG-1  │\n│ /payments/* → TG-2  │\n└─────────────────────┘\n   │            │\n   ▼            ▼\n task Fargate  task Fargate\n (registrati da ECS)",
+  "example": "Il servizio ordini viene distribuito di nuovo: ECS avvia tre task nuovi, li registra in TG-orders e, quando passano gli health check, toglie i vecchi. Chi chiama /orders/123 non si accorge di nulla, perché usa sempre il nome DNS dell'ALB.",
+  "note": "Con molti servizi esistono anche ECS Service Connect o Cloud Map; qui il requisito del routing per path indica l'ALB."
+ },
+ "an": {
+  "kw": [
+   [
+    "IP addresses change constantly",
+    "gli indirizzi IP cambiano di continuo",
+    "Niente IP fissi nei client"
+   ],
+   [
+    "one stable internal endpoint",
+    "un endpoint interno stabile",
+    "Load balancer interno"
+   ],
+   [
+    "only to healthy tasks",
+    "solo ai task sani",
+    "Health check"
+   ],
+   [
+    "routed by URL path",
+    "instradate in base al path dell'URL",
+    "Livello 7 → ALB"
+   ]
+  ],
+  "attr": [
+   "**Internal**: niente esposizione su internet.",
+   "**Stable**: l'indirizzo che usano i client non deve cambiare con i task.",
+   "**URL path**: serve un bilanciatore di livello 7."
+  ],
+  "verbs": "\"Must call ... through one stable endpoint\", \"sent only to healthy tasks\", \"routed by URL path\": tre requisiti che un ALB soddisfa insieme.",
+  "impl": [
+   [
+    "Integrazione ECS–ELB",
+    "Il servizio registra e deregistra i task nel target group"
+   ],
+   [
+    "ALB vs NLB",
+    "Il path dell'URL lo legge solo l'ALB (livello 7)"
+   ],
+   [
+    "Fargate in subnet private",
+    "Il task ha un'interfaccia con IP privato; non è un endpoint stabile"
+   ]
+  ],
+  "steps": [
+   "Gli IP cambiano: i client non devono conoscerli.",
+   "Serve un punto fisso davanti ai task con health check.",
+   "Il routing per path richiede il livello 7, quindi un ALB.",
+   "Il traffico è interno, quindi un ALB internal con un target group per servizio."
+  ],
+  "matrix": {
+   "cols": [
+    "Endpoint stabile",
+    "Solo task sani",
+    "Routing per path",
+    "Interno"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: record da aggiornare",
+     "No",
+     "No",
+     "No: zona pubblica"
+    ],
+    "2": [
+     "No",
+     "No",
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No",
+     "No: IP pubblici"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Record A statici diventano subito vecchi con task che cambiano spesso; una zona pubblica non serve a traffico interno e il DNS non fa health check né routing per path.",
+   "2": "{2} Un file di indirizzi è sempre in ritardo rispetto ai task reali e non sa quali sono sani.",
+   "3": "{3} Un Elastic IP è un indirizzo pubblico e non fa da endpoint di servizio stabile per task in subnet private sostituiti di continuo; non dà health check né routing."
+  },
+  "deep": {
+   "1": "L'idea è usare il DNS come rubrica. Ma il DNS restituisce indirizzi, non controlla la salute dei task e non guarda il path; inoltre una zona pubblica espone nomi interni. **Il punto da ricordare:** routing per path e health check → ALB.",
+   "2": "L'idea è aggiornare gli indirizzi a ogni deploy. Ma i task si sostituiscono anche senza deploy (guasti, scaling), quindi il file è subito vecchio. **Il punto da ricordare:** i client devono puntare a un nome stabile, non a indirizzi di task.",
+   "3": "L'idea è \"fissare\" gli indirizzi. Ma gli Elastic IP sono pubblici e servono a esporre risorse su internet, non a dare un endpoint interno; con task che cambiano non c'è un indirizzo da fissare. **Il punto da ricordare:** IP statico per i client esterni → NLB con Elastic IP, non per i task."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Livello",
+    "Routing per path",
+    "Quando sceglierla"
+   ],
+   "rows": [
+    [
+     "ALB interno + target group",
+     "7",
+     "Sì",
+     "HTTP tra servizi, path e health check"
+    ],
+    [
+     "NLB interno",
+     "4",
+     "No",
+     "TCP/UDP, prestazioni estreme"
+    ],
+    [
+     "ECS Service Connect / Cloud Map",
+     "Nomi di servizio",
+     "No",
+     "Scoperta dei servizi senza un ALB"
+    ],
+    [
+     "Record DNS statici",
+     "—",
+     "No",
+     "Solo con indirizzi che non cambiano"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Task che cambiano IP + endpoint stabile** → load balancer davanti al servizio ECS.",
+  "**Routing per path o host** → ALB (livello 7).",
+  "**Traffico solo interno** → schema internal, nelle subnet private."
+ ],
+ "tree": "I client devono raggiungere task che cambiano?\n├── HTTP con routing per path/host\n│     → ALB (internal se è traffico interno)\n├── TCP/UDP, IP statici per client esterni\n│     → NLB\n└── Solo scoperta per nome, senza routing\n      → Service Connect / Cloud Map",
+ "traps": [
+  "**Elastic IP** suona come \"indirizzo stabile\", ma è pubblico e non è un endpoint di servizio.",
+  "**DNS** non fa health check sui task né routing per path.",
+  "**NLB** non legge il path: se la domanda cita /orders o /payments, serve l'ALB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html",
+   "Load balancing dei servizi ECS"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html",
+   "Condizioni delle regole dell'ALB (path)"
+  ]
+ ],
+ "sum": "IP dei task variabili → nome stabile davanti\nPath/host → ALB (L7)\nInterno → ALB internal\nECS registra i task nel target group"
+}
