@@ -1,0 +1,149 @@
+{
+ "id": "q-0422",
+ "h": "fd86d2f5",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Kinesis Data Streams in modalità on-demand",
+ "topics": "Capacità automatica per traffico imprevedibile",
+ "tr": {
+  "q": "Un'azienda acquisisce dati di clickstream in Amazon Kinesis Data Streams. Il traffico è molto variabile e difficile da prevedere: può crescere di dieci volte durante le campagne di marketing e scendere quasi a zero di notte. Il team spesso non aggiunge shard in tempo, causando throttling, e non vuole gestire affatto il numero di shard. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Usare la modalità provisioned e aggiungere shard con uno script pianificato",
+   "Passare il data stream alla modalità di capacità on-demand",
+   "Sostituire lo stream con una coda SQS FIFO per ogni producer",
+   "Usare consumer con enhanced fan-out sullo stream esistente"
+  ]
+ },
+ "ok": {
+  "why": "In {1} Kinesis gestisce da solo gli shard per dare il throughput necessario. È la scelta per traffico molto variabile e imprevedibile, senza gestione della capacità.",
+  "req": [
+   [
+    "Traffico ×10 imprevedibile",
+    "Scaling automatico"
+   ],
+   [
+    "Niente gestione degli shard",
+    "On-demand"
+   ],
+   [
+    "Throttling da evitare",
+    "Capacità che segue il carico"
+   ]
+  ],
+  "schema": "Provisioned: shard scelti da te → throttling se in ritardo\nOn-demand:   shard gestiti da AWS → segue il carico\n             paghi per GB scritto/letto",
+  "example": "Il team passa lo stream a on-demand. Durante la campagna il traffico decuplica e lo stream si adatta; di notte non ci sono shard da ridurre a mano.",
+  "note": "Per traffico stabile e prevedibile la modalità provisioned può costare meno."
+ },
+ "an": {
+  "kw": [
+   [
+    "highly variable and hard to predict",
+    "molto variabile e imprevedibile",
+    "On-demand"
+   ],
+   [
+    "fails to add shards in time",
+    "non aggiunge shard in tempo",
+    "Gestione manuale"
+   ],
+   [
+    "does not want to manage shard counts at all",
+    "non vuole gestire gli shard",
+    "On-demand"
+   ]
+  ],
+  "attr": [
+   "**At all**: nessuno script."
+  ],
+  "verbs": "\"Does not want to manage\": capacità gestita.",
+  "impl": [
+   [
+    "Provisioned",
+    "Shard scelti e gestiti da te"
+   ],
+   [
+    "On-demand",
+    "Shard gestiti da Kinesis"
+   ]
+  ],
+  "steps": [
+   "Traffico imprevedibile.",
+   "Niente gestione degli shard.",
+   "On-demand.",
+   "Enhanced fan-out riguarda la lettura."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente gestione degli shard",
+    "Segue picchi improvvisi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "Cambia architettura"
+    ],
+    "3": [
+     "No",
+     "No: solo lettura"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Uno script pianificato non segue picchi imprevedibili e va mantenuto.",
+   "2": "{2} Code SQS FIFO cambiano l'architettura e non danno uno stream condiviso e rileggibile.",
+   "3": "{3} Enhanced fan-out aumenta la banda di lettura, non la capacità di scrittura."
+  },
+  "deep": {
+   "0": "Gestione manuale mascherata. **Il punto da ricordare:** imprevedibile → on-demand.",
+   "2": "Perde i vantaggi dello stream. **Il punto da ricordare:** Kinesis resta.",
+   "3": "Lato sbagliato. **Il punto da ricordare:** fan-out = lettura."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità Kinesis",
+    "Capacità",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Provisioned",
+     "Shard scelti da te",
+     "Traffico prevedibile"
+    ],
+    [
+     "On-demand",
+     "Gestita da AWS",
+     "Traffico variabile o nuovo"
+    ],
+    [
+     "Enhanced fan-out",
+     "Banda di lettura per consumer",
+     "Molti consumer"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Kinesis con traffico imprevedibile, niente gestione degli shard** → modalità on-demand."
+ ],
+ "tree": "Traffico dello stream?\n├── Prevedibile → provisioned\n└── Imprevedibile → on-demand",
+ "traps": [
+  "**Enhanced fan-out** non aggiunge scrittura.",
+  "**Script di resharding** non seguono i picchi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "Modalità di capacità di Kinesis"
+  ]
+ ],
+ "sum": "Imprevedibile → on-demand\nPrevedibile → provisioned\nFan-out = lettura"
+}

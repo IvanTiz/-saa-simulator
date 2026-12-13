@@ -1,0 +1,149 @@
+{
+ "id": "q-0445",
+ "h": "d7bfbc09",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "EventBridge Pipes: sorgente, filtro, arricchimento, target",
+ "topics": "Togliere il codice di integrazione punto a punto",
+ "tr": {
+  "q": "Un'azienda riceve nuovi record di clienti in una coda Amazon SQS. Ogni record va filtrato per tenere solo i clienti premium, arricchito con dati da un'API interna e poi avviato come esecuzione di un workflow Step Functions. Oggi una funzione Lambda personalizzata legge la coda e fa tutto questo, e il team vuole eliminare quel codice di collegamento. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un topic SNS con una filter policy che chiama il workflow",
+   "Una EventBridge pipe con un filtro, un passo di arricchimento e un target",
+   "Una pianificazione di EventBridge Scheduler che avvia il workflow ogni ora",
+   "Una dead-letter queue SQS che manda i record al workflow"
+  ]
+ },
+ "ok": {
+  "why": "{1} collega una sorgente come una coda SQS a un target come Step Functions, con filtro e arricchimento opzionali. È un'integrazione punto a punto senza codice di polling.",
+  "req": [
+   [
+    "Sorgente SQS",
+    "Pipe con sorgente SQS"
+   ],
+   [
+    "Solo premium",
+    "Filtro della pipe"
+   ],
+   [
+    "Arricchimento da API",
+    "Passo di enrichment"
+   ],
+   [
+    "Avvio del workflow",
+    "Target Step Functions"
+   ]
+  ],
+  "schema": "SQS ──▶ Pipe\n   1 filtro (tier = premium)\n   2 enrichment (API Destination / Lambda)\n   3 target: Step Functions StartExecution",
+  "example": "Il team crea una pipe con filtro sul campo tier, enrichment tramite una API destination e target il workflow. La Lambda di collegamento viene eliminata.",
+  "note": "Le pipe gestiscono da sole il polling e la cancellazione dei messaggi SQS."
+ },
+ "an": {
+  "kw": [
+   [
+    "filtered to keep only premium customers",
+    "filtrato per i clienti premium",
+    "Filtro"
+   ],
+   [
+    "enriched with data from an internal API",
+    "arricchito da un'API interna",
+    "Enrichment"
+   ],
+   [
+    "remove that glue code",
+    "eliminare il codice di collegamento",
+    "Pipes"
+   ]
+  ],
+  "attr": [
+   "**Point to point**: una sorgente, un target."
+  ],
+  "verbs": "\"Filtered, enriched, started\": i tre passi di una pipe.",
+  "impl": [
+   [
+    "EventBridge Pipes",
+    "Sorgente → filtro → arricchimento → target"
+   ],
+   [
+    "Event bus",
+    "Molti a molti con regole"
+   ]
+  ],
+  "steps": [
+   "Sorgente SQS.",
+   "Filtro + arricchimento.",
+   "Target Step Functions.",
+   "Pipe."
+  ],
+  "matrix": {
+   "cols": [
+    "Legge da SQS",
+    "Filtro + arricchimento"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo filtro"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le filter policy SNS non leggono da SQS né arricchiscono i dati.",
+   "2": "{2} Una pianificazione gira a orari fissi e non elabora ogni record.",
+   "3": "{3} Una dead-letter queue conserva i messaggi falliti, non integra servizi."
+  },
+  "deep": {
+   "0": "Direzione sbagliata. **Il punto da ricordare:** SQS → target con logica → Pipes.",
+   "2": "Batch, non per record. **Il punto da ricordare:** Scheduler = tempo.",
+   "3": "Fuori tema. **Il punto da ricordare:** DLQ = errori."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EventBridge",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Pipes",
+     "Punto a punto: sorgente → filtro → arricchimento → target"
+    ],
+    [
+     "Event bus + regole",
+     "Molti produttori, molti consumer"
+    ],
+    [
+     "Scheduler",
+     "Esecuzioni pianificate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Integrazione SQS/stream → servizio con filtro e arricchimento** → EventBridge Pipes."
+ ],
+ "tree": "Integrazione?\n├── Punto a punto → Pipes\n├── Molti a molti → event bus\n└── A orario → Scheduler",
+ "traps": [
+  "**SNS** non legge da SQS.",
+  "**Scheduler** non è per record."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html",
+   "EventBridge Pipes"
+  ]
+ ],
+ "sum": "Punto a punto → Pipes\nFiltro + enrichment\nNiente Lambda di collegamento"
+}

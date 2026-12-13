@@ -1,0 +1,145 @@
+{
+ "id": "q-0145",
+ "h": "0825ee53",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Coda SQS davanti a una Lambda con concorrenza limitata",
+ "topics": "Proteggere un servizio esterno fragile",
+ "tr": {
+  "q": "Un'applicazione serverless usa Amazon API Gateway, AWS Lambda e Amazon DynamoDB. Per ogni richiesta la funzione Lambda chiama anche un'API di terze parti che regge solo un numero limitato di chiamate simultanee. Nei test di carico l'API esterna va in sovraccarico e le richieste falliscono. Le richieste si possono elaborare in modo asincrono. Cosa va fatto per rendere il sistema resiliente?",
+  "o": [
+   "Aumentare la memoria della funzione Lambda perché le richieste finiscano prima",
+   "Una coda SQS davanti a una Lambda worker con concorrenza limitata",
+   "Sostituire API Gateway con una function URL di Lambda",
+   "Passare la tabella DynamoDB alla modalità on-demand"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} le richieste si accumulano in SQS e la Lambda worker, con reserved concurrency o maximum concurrency sull'event source mapping, chiama l'API esterna solo con il numero di chiamate simultanee che regge.",
+  "req": [
+   [
+    "API esterna con pochi slot",
+    "Concorrenza del worker limitata"
+   ],
+   [
+    "Asincrono accettato",
+    "Coda SQS"
+   ],
+   [
+    "Nessuna richiesta persa",
+    "I messaggi aspettano in coda"
+   ]
+  ],
+  "schema": "API GW ──▶ Lambda ──▶ SQS (buffer)\n                        │ max concurrency = 10\n                        ▼\n                  Lambda worker ──▶ API esterna\n                  (10 chiamate insieme al massimo)",
+  "example": "L'API esterna regge 10 chiamate. Il team imposta maximum concurrency = 10 sull'event source mapping SQS: durante un picco la coda cresce, ma l'API non va più in errore.",
+  "note": "I messaggi che falliscono più volte finiscono in una dead-letter queue."
+ },
+ "an": {
+  "kw": [
+   [
+    "limited number of concurrent calls",
+    "numero limitato di chiamate simultanee",
+    "Limitare la concorrenza"
+   ],
+   [
+    "gets overwhelmed",
+    "va in sovraccarico",
+    "Serve un buffer"
+   ],
+   [
+    "can be processed asynchronously",
+    "elaborabili in modo asincrono",
+    "SQS"
+   ]
+  ],
+  "attr": [
+   "**Asynchronously**: la risposta immediata non serve."
+  ],
+  "verbs": "\"Make the system resilient\": proteggere il punto debole.",
+  "impl": [
+   [
+    "Buffer",
+    "La coda assorbe i picchi"
+   ],
+   [
+    "Maximum concurrency",
+    "Limite di invocazioni dell'event source mapping SQS"
+   ]
+  ],
+  "steps": [
+   "Il collo di bottiglia è l'API esterna.",
+   "Servono buffer e limite.",
+   "SQS + worker a concorrenza limitata.",
+   "Le altre opzioni non limitano le chiamate."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita le chiamate esterne",
+    "Non perde richieste"
+   ],
+   "rows": {
+    "0": [
+     "No: peggiora",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Funzioni più veloci martellerebbero l'API esterna ancora di più.",
+   "2": "{2} Una function URL cambia solo l'ingresso, non le chiamate all'API esterna.",
+   "3": "{3} DynamoDB non è il collo di bottiglia."
+  },
+  "deep": {
+   "0": "Effetto opposto. **Il punto da ricordare:** downstream fragile → buffer + limite.",
+   "2": "Fuori tema. **Il punto da ricordare:** individua il collo di bottiglia.",
+   "3": "Componente sbagliato. **Il punto da ricordare:** leggi chi va in errore."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Effetto sul downstream"
+   ],
+   "rows": [
+    [
+     "SQS + concorrenza limitata",
+     "Ritmo costante, niente picchi"
+    ],
+    [
+     "Reserved concurrency",
+     "Tetto alle esecuzioni simultanee"
+    ],
+    [
+     "Throttling di API Gateway",
+     "Rifiuta l'eccesso (429)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio a valle fragile, elaborazione asincrona** → SQS + consumer a concorrenza limitata."
+ ],
+ "tree": "Downstream che non regge?\n├── Asincrono possibile → SQS + concorrenza limitata\n└── Sincrono → throttling all'ingresso",
+ "traps": [
+  "**Più memoria** aumenta il carico sull'API.",
+  "**DynamoDB on-demand** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html",
+   "Scaling di Lambda con SQS"
+  ]
+ ],
+ "sum": "Downstream fragile → SQS\nConcorrenza del worker limitata\nLa coda assorbe i picchi"
+}

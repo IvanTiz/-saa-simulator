@@ -1,0 +1,150 @@
+{
+ "id": "q-0148",
+ "h": "14e38ef2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Disaccoppiare con una coda SQS invece di una chiamata sincrona",
+ "topics": "Evitare che la lentezza di un servizio si propaghi agli altri",
+ "tr": {
+  "q": "Il servizio ordini di un negozio online chiama in modo sincrono via HTTP un servizio di inventario per ogni ordine. Quando l'inventario rallenta nelle ore di punta, le richieste d'ordine vanno in timeout e i clienti vedono errori, anche se l'aggiornamento dell'inventario potrebbe avvenire qualche secondo dopo. Quale modifica rende il sistema PIÙ resiliente?",
+  "o": [
+   "Mandare gli ordini in una coda SQS consumata dal servizio di inventario",
+   "Aumentare il timeout HTTP e aggiungere retry nel servizio ordini",
+   "Eseguire entrambi i servizi su un'unica istanza EC2 più grande per ridurre la latenza di rete",
+   "Attivare le sticky session sul load balancer del servizio di inventario"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} il servizio ordini accoda e risponde subito al cliente; l'inventario elabora quando può. La lentezza di un componente non si propaga più all'altro.",
+  "req": [
+   [
+    "Inventario lento nelle ore di punta",
+    "La coda assorbe"
+   ],
+   [
+    "Clienti senza errori",
+    "Il servizio ordini non aspetta"
+   ],
+   [
+    "Aggiornamento differito accettato",
+    "Elaborazione asincrona"
+   ]
+  ],
+  "schema": "Prima: ordini ──HTTP sync──▶ inventario (lento) → timeout\nDopo:  ordini ──▶ SQS ──▶ inventario (al suo ritmo)\n       cliente: risposta immediata",
+  "example": "Il servizio ordini scrive un messaggio per ogni ordine e conferma al cliente. Nelle ore di punta la coda arriva a qualche migliaio di messaggi e si svuota in pochi minuti.",
+  "note": "È il disaccoppiamento classico della domanda 2 della guida d'esame."
+ },
+ "an": {
+  "kw": [
+   [
+    "calls an inventory service synchronously",
+    "chiama l'inventario in modo sincrono",
+    "Accoppiamento stretto"
+   ],
+   [
+    "order requests time out",
+    "le richieste vanno in timeout",
+    "Propagazione"
+   ],
+   [
+    "could happen a few seconds later",
+    "potrebbe avvenire qualche secondo dopo",
+    "Asincrono"
+   ],
+   [
+    "MOST resilient",
+    "PIÙ resiliente",
+    "Disaccoppiare"
+   ]
+  ],
+  "attr": [
+   "**A few seconds later**: l'asincrono è accettabile."
+  ],
+  "verbs": "\"Makes the system most resilient\": rompere l'accoppiamento.",
+  "impl": [
+   [
+    "Accoppiamento sincrono",
+    "Il chiamante aspetta e soffre i rallentamenti"
+   ],
+   [
+    "Coda",
+    "Il produttore non dipende dal consumatore"
+   ]
+  ],
+  "steps": [
+   "La causa è la chiamata sincrona.",
+   "L'aggiornamento può aspettare.",
+   "Coda in mezzo.",
+   "Inventario come consumer."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie l'accoppiamento",
+    "Niente errori ai clienti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: aspettano di più"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Timeout più lunghi e retry mantengono l'accoppiamento e possono peggiorare il carico.",
+   "2": "{2} Un'istanza unica crea un punto di guasto e non risolve la lentezza.",
+   "3": "{3} Le sticky session non c'entrano con la lentezza dell'inventario."
+  },
+  "deep": {
+   "1": "Cura il sintomo. **Il punto da ricordare:** dipendenza lenta → asincrono.",
+   "2": "Peggiora la resilienza. **Il punto da ricordare:** niente punti unici di guasto.",
+   "3": "Fuori tema. **Il punto da ricordare:** sticky = sessioni."
+  },
+  "cmp": {
+   "cols": [
+    "Integrazione",
+    "Effetto di un servizio lento"
+   ],
+   "rows": [
+    [
+     "HTTP sincrono",
+     "Si propaga al chiamante"
+    ],
+    [
+     "Coda SQS",
+     "Il lavoro aspetta in coda"
+    ],
+    [
+     "Eventi (SNS/EventBridge)",
+     "Più consumer indipendenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio a valle lento, lavoro rinviabile** → coda SQS in mezzo."
+ ],
+ "tree": "Il chiamante deve aspettare la risposta?\n├── Sì → sincrono (con timeout/circuit breaker)\n└── No → coda SQS",
+ "traps": [
+  "**Più retry** aumentano il carico.",
+  "**Un'istanza più grande** è un punto unico di guasto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+   "Amazon SQS"
+  ]
+ ],
+ "sum": "Lavoro rinviabile → SQS\nIl chiamante non aspetta\nLa lentezza non si propaga"
+}

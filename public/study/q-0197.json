@@ -1,0 +1,154 @@
+{
+ "id": "q-0197",
+ "h": "098a60df",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Memoria di Lambda: da 128 MB a 10.240 MB, CPU proporzionale",
+ "topics": "Come si configura la potenza di una funzione Lambda",
+ "tr": {
+  "q": "Uno sviluppatore ottimizza una funzione AWS Lambda che ridimensiona immagini e non è sicuro di come si configurano memoria e CPU. Il team lead chiede un breve riassunto di come funziona la memoria di Lambda prima di portare la funzione in produzione. Quali affermazioni sulla configurazione della memoria di AWS Lambda sono corrette? (Scegline due.)",
+  "o": [
+   "La memoria si configura da 128 MB fino a 10.240 MB",
+   "La potenza della CPU è assegnata in proporzione alla memoria configurata",
+   "Il numero di vCPU si configura separatamente dalla memoria",
+   "La memoria massima che una funzione può usare è 3.008 MB",
+   "La memoria si può configurare solo a passi di 64 MB"
+  ]
+ },
+ "ok": {
+  "why": "{0} è il range attuale, a passi di 1 MB. {1}: non si sceglie la CPU, cresce con la memoria (circa una vCPU a 1.769 MB).",
+  "req": [
+   [
+    "Intervallo di memoria",
+    "128 MB – 10.240 MB"
+   ],
+   [
+    "CPU",
+    "Proporzionale alla memoria"
+   ],
+   [
+    "Passo",
+    "1 MB"
+   ]
+  ],
+  "schema": "Memoria:  128 MB ────────────── 10.240 MB\nCPU:      bassa ──────────────▶ fino a 6 vCPU\n          (≈ 1 vCPU a 1.769 MB)",
+  "example": "Lo sviluppatore passa la funzione da 512 MB a 2.048 MB: riceve più CPU, il ridimensionamento è più veloce e il costo per esecuzione resta simile perché dura meno.",
+  "note": "Timeout: il massimo classico è 15 minuti; dal 19/11/2026 le Event Functions on-demand arrivano a 30 minuti, ma per la regola dei 3 mesi all'esame resta 15."
+ },
+ "an": {
+  "kw": [
+   [
+    "how memory and CPU are configured",
+    "come si configurano memoria e CPU",
+    "Una sola manopola"
+   ],
+   [
+    "Lambda memory settings",
+    "impostazioni di memoria",
+    "128–10.240 MB"
+   ],
+   [
+    "moved to production",
+    "in produzione",
+    "Dimensionamento"
+   ]
+  ],
+  "attr": [
+   "**Memory and CPU**: in Lambda sono legate."
+  ],
+  "verbs": "\"Which statements are correct\": fatti sui limiti.",
+  "impl": [
+   [
+    "Memoria",
+    "Unica impostazione di potenza"
+   ],
+   [
+    "CPU",
+    "Assegnata in base alla memoria"
+   ]
+  ],
+  "steps": [
+   "Range: 128–10.240 MB.",
+   "CPU proporzionale.",
+   "3.008 MB e 64 MB sono limiti vecchi.",
+   "Due risposte."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero oggi",
+    "Nota"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Limite attuale"
+    ],
+    "1": [
+     "Sì",
+     "CPU segue la memoria"
+    ],
+    "2": [
+     "No",
+     "Non esiste l'impostazione"
+    ],
+    "3": [
+     "No",
+     "Limite vecchio"
+    ],
+    "4": [
+     "No",
+     "Passo vecchio; oggi 1 MB"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} In Lambda non si sceglie il numero di vCPU: dipende dalla memoria.",
+   "3": "{3} 3.008 MB era un limite del passato; oggi si arriva a 10.240 MB.",
+   "4": "{4} Oggi il passo è di 1 MB; i 64 MB erano una regola vecchia."
+  },
+  "deep": {
+   "2": "Vale per EC2, non per Lambda. **Il punto da ricordare:** Lambda = solo memoria.",
+   "3": "Materiale datato. **Il punto da ricordare:** 10.240 MB.",
+   "4": "Materiale datato. **Il punto da ricordare:** passi di 1 MB."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Memoria (128 MB – 10.240 MB)",
+     "Più memoria = più CPU"
+    ],
+    [
+     "Provisioned concurrency",
+     "Ambienti pronti, niente cold start"
+    ],
+    [
+     "Reserved concurrency",
+     "Garantisce e limita la concorrenza"
+    ],
+    [
+     "Architettura arm64",
+     "Graviton: prezzo per GB-s più basso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda** → memoria 128–10.240 MB, la CPU cresce con la memoria."
+ ],
+ "tree": "Funzione lenta e CPU-bound?\n└── Aumenta la memoria (più CPU)",
+ "traps": [
+  "**3.008 MB** è un limite vecchio.",
+  "**vCPU separate** non esistono in Lambda."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html",
+   "Memoria di Lambda"
+  ]
+ ],
+ "sum": "128–10.240 MB\nCPU ∝ memoria\nPassi di 1 MB"
+}

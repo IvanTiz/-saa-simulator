@@ -372,7 +372,8 @@ function openStudy(id,it,opener){if(locked())return;const q=BY_ID[id];if(!q)retu
   const show=html=>{if(sheetOpen()&&$("shT").textContent===title)$("shB").innerHTML=html};
   const data=STUDY[id]?Promise.resolve(STUDY[id]):fetch("study/"+id+".json").then(r=>{if(!r.ok)throw new Error("http "+r.status);return r.json()});
   Promise.all([import("./study.js"),data]).then(([m,x])=>{STUDY[id]=x;
-    show(m.studyHTML(q,it,x,L,{dn:DN[q.domain],task:GT[q.task]?.title,topic:T[q.topic]?.n}))})
+    const p0=(q.pat||[]).find(p=>LN.patterns[p]);
+    show(m.studyHTML(q,it,x,L,{dn:DN[q.domain],task:GT[q.task]?.title,topic:T[q.topic]?.n,pat:p0,patReq:p0?LN.patterns[p0].req:""}))})
   .catch(e=>{const off=!navigator.onLine||e instanceof TypeError;
     show(`<p>${off?"Spiegazione non disponibile offline: aprila una volta con la rete.":"Spiegazione non disponibile."}</p><button class="btn" data-shx>Chiudi</button>`)})}
 /* ---------- time per question (docs/specs/022-question-timing.md) ---------- */

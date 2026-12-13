@@ -261,6 +261,20 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
 
 ---
 
+## Phase 6b: Diagrammi dei pattern con icone AWS (richiesta dell'utente, 13/12/2026)
+
+**Goal**: ogni pattern d'esame ha un diagramma di architettura con le icone AWS, mostrato nella spiegazione di studio e nel foglio del pattern. Strumento scelto dall'utente: libreria Python `diagrams` (MIT) con Graphviz, la stessa della skill `aws-diagram`. Uno per pattern, PNG verticale per il telefono. Le icone AWS si usano secondo la pagina AWS Architecture Icons ("to create architecture diagrams").
+
+- [X] T060 Test prima: in `tests/study_expl_test.py` uno scenario che apre la spiegazione di una domanda con `pat` e verifica che l'immagine `diagrams/p-NNN.png` sia caricata (naturalWidth > 0), con `alt`, senza scroll orizzontale a 360 px; lo stesso nel foglio "Pattern d'esame".
+- [X] T061 `tools/pattern_diagrams.py`: un diagramma scritto a mano per ognuno dei 149 pattern (dall'`arch` di `learn.json`), PNG in `public/diagrams/p-NNN.png`; senza argomenti rigenera tutto, con id solo quelli. Graphviz da `C:\Program Files\Graphviz\bin` o dal PATH.
+- [X] T062 Controllo in `tools/learn_check.py`: ERROR se un pattern non ha `public/diagrams/<id>.png`, WARN se un PNG supera 200 KB o non corrisponde a nessun pattern.
+- [X] T063 App: `study.js` mostra il diagramma del primo pattern della domanda nella sezione dello schema (lo schema ASCII resta sotto, chiuso); `learn.js` lo mostra nel foglio del pattern. Immagini con `loading="lazy"`, `alt` dal campo `req`, sfondo bianco anche nel tema scuro (`.dgimg`).
+- [X] T064 Revisione dei `refs` dei pattern `origin: "mit-saa-c03"` (p-037 puntava a Flow Logs e classi di storage) con `check_refs.py`.
+- [X] T065 Crediti: provenienza delle icone (AWS Architecture Icons tramite `diagrams`, MIT) in `CREDITS.md` e `public/credits.txt`; `CLAUDE.md` (struttura, comando, regola).
+- [X] T066 Suite: `validate.py`, `study_expl_test.py`, `smoke_test.py`, `lesson_test.py`, `pwa_test.py`; screenshot a 360 px chiaro e scuro. Commit.
+
+---
+
 ## Phase 7: User Story 3 - Contenuti a blocchi per argomento (Priority: P2)
 
 **Goal**: spiegazione completa per il 100% delle domande (SC-004).
@@ -270,7 +284,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 - [X] T038 [US3] Spiegazioni di `sec` (48), in `public/study/`.
 - [X] T039 [US3] Spiegazioni di `iam` (47), in `public/study/`.
 - [X] T040 [US3] Spiegazioni di `sgnacl` (16) e `conn` (33), in `public/study/`.
-- [ ] T041 [US3] Spiegazioni di `msg`, prima metà (36), in `public/study/`.
+- [X] T041 [US3] Spiegazioni di `msg`, prima metà (36), in `public/study/`.
 - [ ] T042 [US3] Spiegazioni di `msg`, seconda metà (36), in `public/study/`.
 - [ ] T043 [US3] Spiegazioni di `dr` (25), `infra` (11) e `iac` (16), in `public/study/`.
 - [ ] T044 [US3] Spiegazioni di `db` (47), in `public/study/`.

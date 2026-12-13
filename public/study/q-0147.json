@@ -1,0 +1,154 @@
+{
+ "id": "q-0147",
+ "h": "5f09a257",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon MQ per applicazioni JMS su ActiveMQ",
+ "topics": "Broker gestito senza riscrivere il codice di messaggistica",
+ "tr": {
+  "q": "Un'azienda migra un'applicazione Java legacy che usa JMS per scambiare messaggi tramite un broker Apache ActiveMQ on premises. Il team vuole un broker di messaggi gestito su AWS e non ha tempo né budget per riscrivere il codice di messaggistica con API specifiche di AWS. Cosa va usato con il MINOR onere operativo?",
+  "o": [
+   "Amazon SQS",
+   "Amazon MQ",
+   "Amazon SNS",
+   "Amazon Kinesis"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un broker gestito ActiveMQ o RabbitMQ che supporta protocolli standard come JMS, AMQP, MQTT e STOMP. L'applicazione cambia solo l'indirizzo del broker, non il codice.",
+  "req": [
+   [
+    "JMS su ActiveMQ",
+    "Amazon MQ for ActiveMQ"
+   ],
+   [
+    "Broker gestito",
+    "AWS gestisce patch e failover"
+   ],
+   [
+    "Niente riscrittura",
+    "Protocolli standard supportati"
+   ]
+  ],
+  "schema": "App Java (JMS, invariata)\n   │ openwire / AMQP\n   ▼\nAmazon MQ (ActiveMQ)\n   active (AZ-a) / standby (AZ-b)",
+  "example": "Il team crea un broker ActiveMQ active/standby in due AZ e cambia l'URL di connessione nella configurazione. Code e topic JMS funzionano come prima.",
+  "note": "Per applicazioni nuove SQS e SNS sono più semplici e scalano meglio."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses JMS",
+    "usa JMS",
+    "Protocollo standard"
+   ],
+   [
+    "Apache ActiveMQ broker",
+    "broker ActiveMQ",
+    "Amazon MQ"
+   ],
+   [
+    "does not have the time or budget to rewrite",
+    "niente riscrittura",
+    "Lift and shift"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**JMS**: SQS e SNS hanno API proprie."
+  ],
+  "verbs": "\"Without rewriting\": stesso protocollo.",
+  "impl": [
+   [
+    "Amazon MQ",
+    "ActiveMQ / RabbitMQ gestiti, protocolli standard"
+   ],
+   [
+    "SQS / SNS",
+    "API AWS, richiedono modifiche al codice"
+   ]
+  ],
+  "steps": [
+   "App con JMS e ActiveMQ.",
+   "Niente riscrittura.",
+   "Serve un broker compatibile.",
+   "Amazon MQ."
+  ],
+  "matrix": {
+   "cols": [
+    "Supporta JMS/ActiveMQ",
+    "Senza riscrivere"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} SQS ha la sua API: il codice di messaggistica andrebbe cambiato.",
+   "2": "{2} SNS ha la sua API pub/sub: richiede modifiche.",
+   "3": "{3} Kinesis è uno stream di dati con la sua API, non un broker JMS."
+  },
+  "deep": {
+   "0": "Ottimo per app nuove. **Il punto da ricordare:** protocolli esistenti → Amazon MQ.",
+   "2": "Stesso problema. **Il punto da ricordare:** SNS ≠ JMS.",
+   "3": "Modello diverso. **Il punto da ricordare:** Kinesis = streaming."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Protocolli",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Amazon MQ",
+     "JMS, AMQP, MQTT, STOMP, OpenWire",
+     "Migrare app esistenti"
+    ],
+    [
+     "SQS / SNS",
+     "API AWS",
+     "App nuove, cloud native"
+    ],
+    [
+     "Amazon MSK",
+     "Apache Kafka",
+     "Client Kafka esistenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**App esistenti con JMS/AMQP/MQTT** → Amazon MQ."
+ ],
+ "tree": "Protocollo dell'app?\n├── JMS / AMQP / MQTT → Amazon MQ\n├── Kafka → MSK\n└── Nuova app → SQS / SNS",
+ "traps": [
+  "**SQS** richiede modifiche al codice.",
+  "**Kinesis** non è un broker JMS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html",
+   "Amazon MQ"
+  ]
+ ],
+ "sum": "JMS/ActiveMQ → Amazon MQ\nKafka → MSK\nApp nuove → SQS/SNS"
+}

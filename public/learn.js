@@ -126,10 +126,12 @@ const patText=p=>(p.req+" "+p.arch+" "+p.trap+" "+p.svc.map(relName).join(" ")).
 export function patFilter(f){const q=(f.q||"").trim().toLowerCase();
   return Object.keys(LN.patterns).sort().filter(k=>{const p=LN.patterns[k];
     return(!q||patText(p).includes(q))&&(!f.top||p.svc.some(x=>(LN.glossary[x]?.topics||[]).includes(f.top)))})}
+/* Pattern diagram drawn by tools/pattern_diagrams.py with the AWS Architecture Icons (spec 027, T063) */
+export function dgImg(k,req){return `<figure class="dgimg"><img src="diagrams/${esc(k)}.png" alt="${esc("Diagramma: "+(req||k))}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"><figcaption>Pattern d'esame ${esc(k)} · icone AWS Architecture Icons</figcaption></figure>`}
 export function patHTML(k,open){const p=LN.patterns[k];
   const svc=p.svc.map(x=>!x.startsWith("text:")&&LN.glossary[x]?`<button class="lnkt" data-sh="gl:${esc(x)}">${esc(relName(x))}</button>`:`<span>${esc(relName(x))}</span>`).join(" · ");
   return `<details class="glc pat" id="${esc(k)}"${open?" open":""}><summary><span class="gn">${esc(p.req)}</span><span class="go">→ ${esc(p.arch)}</span></summary><div class="glb">`
-    +`<div class="rel"><span>Servizi:</span> ${svc}</div><p><b>Trappola:</b> ${md(p.trap)}</p><div class="row">${cmpBtns(p.cmp)}</div>${src(p.refs)}`
+    +dgImg(k,p.req)+`<div class="rel"><span>Servizi:</span> ${svc}</div><p><b>Trappola:</b> ${md(p.trap)}</p><div class="row">${cmpBtns(p.cmp)}</div>${src(p.refs)}`
     +(p.origin==="mit-saa-c03"?`<div class="src"><a href="credits.txt" target="_blank" rel="noopener">Adattato da: repository open SAA-C03 (MIT) ↗</a></div>`:"")+`</div></details>`}
 export function patListHTML(keys,open){const out=[];for(const g of Object.keys(PATG)){const ks=keys.filter(k=>LN.patterns[k].group===g);
   if(ks.length)out.push(`<h3 class="glsh">${PATG[g]}</h3>`+ks.map(k=>patHTML(k,open)).join(""))}return out.join("")}

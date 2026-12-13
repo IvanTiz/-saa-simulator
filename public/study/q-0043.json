@@ -1,0 +1,149 @@
+{
+ "id": "q-0043",
+ "h": "597cbe09",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Dead-letter queue con maxReceiveCount",
+ "topics": "Mettere da parte i messaggi che falliscono sempre",
+ "tr": {
+  "q": "Una funzione Lambda consuma messaggi di ordini da una coda Amazon SQS standard. Alcuni messaggi malformati fanno fallire la funzione ogni volta: tornano in coda di continuo, consumano capacità e ritardano gli ordini validi. Il team vuole che i messaggi che falliscono vengano messi da parte in automatico per analizzarli dopo, mentre il resto della coda continua a scorrere. Cosa va fatto?",
+  "o": [
+   "Aumentare il timeout della funzione Lambda perché i messaggi malformati finiscano",
+   "Impostare una redrive policy verso una dead-letter queue con un maxReceiveCount",
+   "Passare a una coda SQS FIFO così che i messaggi falliti vengano ritentati in ordine",
+   "Abbassare a 1 minuto il periodo di retention della coda così che i messaggi falliti scadano"
+  ]
+ },
+ "ok": {
+  "why": "Con {1}, dopo maxReceiveCount ricezioni fallite SQS sposta il messaggio nella dead-letter queue. La coda principale continua a scorrere e i messaggi malformati restano da analizzare.",
+  "req": [
+   [
+    "Mettere da parte i messaggi falliti",
+    "Dead-letter queue"
+   ],
+   [
+    "In automatico",
+    "Redrive policy con maxReceiveCount"
+   ],
+   [
+    "Il resto continua",
+    "La coda principale si libera"
+   ]
+  ],
+  "schema": "SQS ordini ──▶ Lambda\n   │ ricevuto 5 volte senza successo\n   ▼\nDLQ (analisi, poi redrive)",
+  "example": "Con maxReceiveCount = 5, un ordine con JSON rotto viene ritentato cinque volte e poi finisce nella DLQ. Un allarme sulla DLQ avvisa il team, che corregge e usa il redrive per rimetterlo in coda.",
+  "note": "La DLQ di una coda standard deve essere standard; quella di una FIFO deve essere FIFO."
+ },
+ "an": {
+  "kw": [
+   [
+    "fail every time",
+    "falliscono ogni volta",
+    "Poison message"
+   ],
+   [
+    "set aside automatically for later analysis",
+    "messi da parte per analisi",
+    "DLQ"
+   ],
+   [
+    "the rest of the queue keeps flowing",
+    "il resto continua",
+    "Isolare"
+   ]
+  ],
+  "attr": [
+   "**Every time**: ritentare non serve."
+  ],
+  "verbs": "\"Set aside automatically\": un meccanismo nativo, non codice.",
+  "impl": [
+   [
+    "maxReceiveCount",
+    "Numero di ricezioni prima della DLQ"
+   ],
+   [
+    "Redrive",
+    "Rimettere i messaggi dalla DLQ alla coda d'origine"
+   ]
+  ],
+  "steps": [
+   "Alcuni messaggi falliscono sempre.",
+   "Vanno spostati.",
+   "DLQ con maxReceiveCount.",
+   "La coda principale scorre."
+  ],
+  "matrix": {
+   "cols": [
+    "Isola i messaggi rotti",
+    "Non perde i validi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: blocca il gruppo",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: scadono anche i validi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Più tempo non sistema un input malformato.",
+   "2": "{2} In una FIFO un messaggio che fallisce blocca il suo gruppo.",
+   "3": "{3} Una retention di un minuto cancellerebbe anche gli ordini validi."
+  },
+  "deep": {
+   "0": "Non è un problema di tempo. **Il punto da ricordare:** poison message → DLQ.",
+   "2": "Peggiora il blocco. **Il punto da ricordare:** FIFO + errore = gruppo fermo.",
+   "3": "Perde dati. **Il punto da ricordare:** retention ≠ gestione degli errori."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione SQS",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Dead-letter queue",
+     "Isolare i messaggi che falliscono"
+    ],
+    [
+     "Visibility timeout",
+     "Tempo per elaborare prima di tornare visibile"
+    ],
+    [
+     "Retention",
+     "Quanto resta un messaggio (fino a 14 giorni)"
+    ],
+    [
+     "Long polling",
+     "Meno risposte vuote"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Messaggi che falliscono sempre** → dead-letter queue con maxReceiveCount."
+ ],
+ "tree": "Messaggio che fallisce?\n├── Ogni volta → DLQ dopo N tentativi\n└── A volte → retry (visibility timeout)",
+ "traps": [
+  "**Retention corta** cancella anche i validi.",
+  "**FIFO** blocca il gruppo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html",
+   "Dead-letter queue"
+  ]
+ ],
+ "sum": "Poison message → DLQ\nmaxReceiveCount\nRedrive dopo la correzione"
+}

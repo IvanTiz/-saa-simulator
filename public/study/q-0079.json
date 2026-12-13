@@ -1,0 +1,150 @@
+{
+ "id": "q-0079",
+ "h": "648ca969",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda al posto di un'istanza EC2 quasi sempre inattiva",
+ "topics": "Pagare per richiesta e durata invece che per ora",
+ "tr": {
+  "q": "Un'azienda esegue un piccolo script di validazione delle immagini su un'istanza Amazon EC2 sempre accesa. Lo script gira qualche centinaio di volte al giorno quando arrivano file, e ogni esecuzione dura meno di 2 secondi. L'istanza è inattiva più del 99% del tempo, e il team vorrebbe anche smettere di aggiornare il server. Quale opzione è la PIÙ conveniente?",
+  "o": [
+   "Usare un tipo di istanza EC2 più piccolo",
+   "Spostare il codice in una funzione AWS Lambda",
+   "Comprare una Reserved Instance per il server",
+   "Eseguire il codice su un Dedicated Host"
+  ]
+ },
+ "ok": {
+  "why": "{1} si paga per richiesta e per millisecondo di esecuzione. Qualche centinaio di esecuzioni brevi al giorno costano molto meno di un server acceso tutto il giorno, e non c'è sistema operativo da aggiornare.",
+  "req": [
+   [
+    "Carico sporadico e breve",
+    "Pagamento per esecuzione"
+   ],
+   [
+    "Niente patch",
+    "Servizio serverless"
+   ],
+   [
+    "Più conveniente",
+    "Nessun costo quando è inattivo"
+   ]
+  ],
+  "schema": "File in arrivo ──evento──▶ Lambda (2 s)\n   ~300 volte al giorno\n   costo: richieste + GB-secondi\n   inattivo: 0",
+  "example": "Il team collega la funzione all'evento di arrivo dei file. 300 esecuzioni da 2 secondi al giorno rientrano quasi tutte nel piano gratuito, e l'istanza viene terminata.",
+  "note": "Lambda ha un limite di 15 minuti per esecuzione: qui è ampiamente rispettato."
+ },
+ "an": {
+  "kw": [
+   [
+    "a few hundred times per day",
+    "qualche centinaio di volte al giorno",
+    "Sporadico"
+   ],
+   [
+    "less than 2 seconds",
+    "meno di 2 secondi",
+    "Breve"
+   ],
+   [
+    "idle more than 99% of the time",
+    "inattiva oltre il 99%",
+    "Spreco"
+   ],
+   [
+    "stop patching the server",
+    "smettere di aggiornare il server",
+    "Serverless"
+   ]
+  ],
+  "attr": [
+   "**Idle 99%**: si paga un server per non fare nulla."
+  ],
+  "verbs": "\"MOST cost-effective\": paga solo l'uso.",
+  "impl": [
+   [
+    "Lambda",
+    "Per richiesta e per ms"
+   ],
+   [
+    "EC2",
+    "Per secondo di accensione"
+   ]
+  ],
+  "steps": [
+   "Carico breve e raro.",
+   "Server quasi sempre inattivo.",
+   "Lambda paga solo l'esecuzione.",
+   "Niente patch."
+  ],
+  "matrix": {
+   "cols": [
+    "Costo da inattivo",
+    "Niente patch"
+   ],
+   "rows": {
+    "0": [
+     "Sì, minore",
+     "No"
+    ],
+    "1": [
+     "Zero",
+     "Sì"
+    ],
+    "2": [
+     "Sì, scontato",
+     "No"
+    ],
+    "3": [
+     "Alto",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un'istanza più piccola costa meno, ma resta accesa e da aggiornare.",
+   "2": "{2} Una Reserved Instance sconta un server comunque inattivo per il 99% del tempo.",
+   "3": "{3} Un Dedicated Host è la scelta più costosa."
+  },
+  "deep": {
+   "0": "Ottimizza la cosa sbagliata. **Il punto da ricordare:** sporadico → serverless.",
+   "2": "Sconto su uno spreco. **Il punto da ricordare:** RI per carichi costanti.",
+   "3": "Fuori bersaglio. **Il punto da ricordare:** Dedicated Host = licenze o conformità."
+  },
+  "cmp": {
+   "cols": [
+    "Carico",
+    "Scelta conveniente"
+   ],
+   "rows": [
+    [
+     "Sporadico e breve",
+     "Lambda"
+    ],
+    [
+     "Costante 24/7",
+     "EC2 con Savings Plan o RI"
+    ],
+    [
+     "Interrompibile",
+     "Spot"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lavoro breve e sporadico su un server inattivo** → Lambda."
+ ],
+ "tree": "Il server è quasi sempre inattivo?\n├── Sì, esecuzioni < 15 min → Lambda\n└── No, carico costante → EC2 + sconti",
+ "traps": [
+  "**Reserved Instance** sconta uno spreco.",
+  "**Istanza più piccola** resta da aggiornare."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/lambda/pricing/",
+   "Prezzi di Lambda"
+  ]
+ ],
+ "sum": "Sporadico → Lambda\nPaghi richieste + ms\nNiente server da aggiornare"
+}

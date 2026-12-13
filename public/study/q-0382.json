@@ -1,0 +1,153 @@
+{
+ "id": "q-0382",
+ "h": "c7d8be53",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SNS FIFO con fan-out su code SQS FIFO",
+ "topics": "Ordine per strumento e niente duplicati verso più servizi",
+ "tr": {
+  "q": "Una società di trading pubblica aggiornamenti dei prezzi che devono arrivare a tre servizi sottoscrittori indipendenti, e ogni servizio legge dalla propria coda Amazon SQS. Per ogni strumento finanziario gli aggiornamenti devono essere elaborati nell'ordine esatto di pubblicazione, e non devono arrivare messaggi duplicati. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un topic SNS FIFO che fa fan-out su tre code SQS FIFO",
+   "Un topic SNS standard che fa fan-out su tre code SQS standard",
+   "Una sola coda SQS FIFO letta insieme dai tre servizi",
+   "Amazon Data Firehose che consegna a tre bucket S3 separati"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il topic SNS FIFO consegna alle code SQS FIFO sottoscritte mantenendo l'ordine stretto per message group (lo strumento) e deduplicando i messaggi. Ogni servizio ha la sua coda.",
+  "req": [
+   [
+    "Tre servizi",
+    "Fan-out su tre code"
+   ],
+   [
+    "Ordine per strumento",
+    "Message group = strumento"
+   ],
+   [
+    "Niente duplicati",
+    "Deduplicazione FIFO"
+   ]
+  ],
+  "schema": "Prezzi ──▶ SNS FIFO (group = strumento)\n     ┌─────────┼─────────┐\n     ▼         ▼         ▼\n SQS FIFO  SQS FIFO  SQS FIFO\n servizio A servizio B servizio C",
+  "example": "Il publisher invia ogni prezzo con MessageGroupId = ISIN e un ID di deduplicazione. I tre servizi ricevono ciascuno tutti gli aggiornamenti, in ordine per strumento.",
+  "note": "Un topic SNS FIFO può avere solo code SQS FIFO (o standard) come sottoscrizioni, non endpoint HTTP."
+ },
+ "an": {
+  "kw": [
+   [
+    "three independent subscriber services",
+    "tre servizi indipendenti",
+    "Fan-out"
+   ],
+   [
+    "exact order in which they were published",
+    "ordine esatto di pubblicazione",
+    "FIFO"
+   ],
+   [
+    "duplicate messages must not be delivered",
+    "niente duplicati",
+    "Deduplicazione"
+   ]
+  ],
+  "attr": [
+   "**For each financial instrument**: ordine per gruppo."
+  ],
+  "verbs": "\"Delivered to three\" + \"in exact order\": fan-out FIFO.",
+  "impl": [
+   [
+    "SNS FIFO",
+    "Fan-out ordinato e deduplicato"
+   ],
+   [
+    "SQS FIFO",
+    "Ordine per message group"
+   ]
+  ],
+  "steps": [
+   "Tre consumer.",
+   "Ordine e niente duplicati.",
+   "Fan-out FIFO.",
+   "SNS FIFO → SQS FIFO."
+  ],
+  "matrix": {
+   "cols": [
+    "Tutti ricevono tutto",
+    "Ordine + niente duplicati"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Topic e code standard danno ordine best-effort e consegna at-least-once.",
+   "2": "{2} In una coda condivisa ogni messaggio va a un solo servizio.",
+   "3": "{3} Firehose consegna a storage, non a servizi che elaborano in ordine."
+  },
+  "deep": {
+   "1": "Fan-out sì, garanzie no. **Il punto da ricordare:** ordine → FIFO end to end.",
+   "2": "Coda condivisa = competizione. **Il punto da ricordare:** più servizi → fan-out.",
+   "3": "Altro scopo. **Il punto da ricordare:** Firehose = consegna a storage."
+  },
+  "cmp": {
+   "cols": [
+    "Combinazione",
+    "Ordine",
+    "Duplicati"
+   ],
+   "rows": [
+    [
+     "SNS FIFO → SQS FIFO",
+     "Stretto per gruppo",
+     "Deduplicati"
+    ],
+    [
+     "SNS standard → SQS standard",
+     "Best-effort",
+     "Possibili"
+    ],
+    [
+     "Kinesis → più consumer",
+     "Per shard",
+     "Possibili (at-least-once)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fan-out con ordine e deduplicazione** → SNS FIFO → code SQS FIFO."
+ ],
+ "tree": "Più consumer?\n├── Serve ordine → SNS FIFO → SQS FIFO\n└── No → SNS standard → SQS standard",
+ "traps": [
+  "**Coda condivisa** consegna a uno solo.",
+  "**Standard** non garantisce l'ordine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/fifo-message-delivery.html",
+   "Consegna dei messaggi SNS FIFO"
+  ],
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/fifo-example-use-case.html",
+   "Esempio SNS FIFO"
+  ]
+ ],
+ "sum": "Fan-out ordinato → SNS FIFO\nCode SQS FIFO\nGroup = strumento"
+}

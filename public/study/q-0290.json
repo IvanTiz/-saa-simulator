@@ -1,0 +1,149 @@
+{
+ "id": "q-0290",
+ "h": "89311bcf",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Partial batch response (ReportBatchItemFailures)",
+ "topics": "Rimettere in coda solo i messaggi falliti di un batch",
+ "tr": {
+  "q": "Una funzione Lambda elabora messaggi da una coda Amazon SQS in batch da 10. Quando un messaggio di un batch fallisce, l'intero batch torna in coda e i 9 messaggi riusciti vengono rielaborati, creando record duplicati a valle. Il team vuole mantenere la dimensione del batch per il throughput. Cosa va fatto?",
+  "o": [
+   "Ridurre la dimensione del batch a un solo messaggio",
+   "Aumentare il visibility timeout della coda",
+   "Segnalare dalla funzione i messaggi falliti del batch",
+   "Sostituire la coda SQS con un topic SNS standard"
+  ]
+ },
+ "ok": {
+  "why": "Con {2} (ReportBatchItemFailures sull'event source mapping) la funzione restituisce gli ID dei soli messaggi falliti, e solo quelli tornano visibili. I 9 riusciti vengono cancellati.",
+  "req": [
+   [
+    "Niente duplicati dei riusciti",
+    "Solo i falliti tornano in coda"
+   ],
+   [
+    "Batch da 10",
+    "Throughput mantenuto"
+   ],
+   [
+    "Nessun codice di coda",
+    "Funzione nativa dell'event source mapping"
+   ]
+  ],
+  "schema": "Batch [m1..m10] ──▶ Lambda\n   risposta: batchItemFailures = [m7]\n   m1-m6, m8-m10 → cancellati\n   m7 → torna visibile (retry / DLQ)",
+  "example": "Il team attiva ReportBatchItemFailures e cambia la risposta della funzione. Quando m7 fallisce, solo m7 viene ritentato e i duplicati a valle spariscono.",
+  "note": "È utile rendere comunque idempotente l'elaborazione, perché SQS standard è at-least-once."
+ },
+ "an": {
+  "kw": [
+   [
+    "in batches of 10",
+    "batch da 10",
+    "Batch"
+   ],
+   [
+    "the whole batch returns to the queue",
+    "l'intero batch torna in coda",
+    "Partial batch response"
+   ],
+   [
+    "keep the batch size for throughput",
+    "mantenere la dimensione del batch",
+    "Niente batch da 1"
+   ]
+  ],
+  "attr": [
+   "**Keep the batch size**: esclude la soluzione più semplice."
+  ],
+  "verbs": "\"Processed again\": serve isolare i falliti.",
+  "impl": [
+   [
+    "ReportBatchItemFailures",
+    "Risposta con gli ID dei falliti"
+   ],
+   [
+    "Batch size",
+    "Messaggi per invocazione"
+   ]
+  ],
+  "steps": [
+   "Un fallimento rimanda tutto il batch.",
+   "Serve rimandare solo il fallito.",
+   "Partial batch response.",
+   "Batch size invariato."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente rielaborazione dei riusciti",
+    "Mantiene il throughput"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "—",
+     "No: niente buffer"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un batch da 1 evita le rielaborazioni ma riduce il throughput e aumenta il costo.",
+   "1": "{1} Il visibility timeout non cambia il fatto che tutto il batch torna visibile.",
+   "3": "{3} SNS non è un buffer con batch e retry per messaggio."
+  },
+  "deep": {
+   "0": "Funziona ma viola il requisito. **Il punto da ricordare:** batch + fallimenti parziali → ReportBatchItemFailures.",
+   "1": "Ritarda solo il problema. **Il punto da ricordare:** timeout ≠ gestione parziale.",
+   "3": "Cambia modello. **Il punto da ricordare:** SQS resta la coda giusta."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione SQS",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Retention (60 s – 14 giorni, default 4)",
+     "Quanto resta un messaggio"
+    ],
+    [
+     "Visibility timeout",
+     "Tempo per elaborare prima di tornare visibile"
+    ],
+    [
+     "Dead-letter queue",
+     "Isolare i messaggi che falliscono"
+    ],
+    [
+     "Long polling",
+     "Meno risposte vuote"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Un messaggio fallito rimanda tutto il batch** → partial batch response (ReportBatchItemFailures)."
+ ],
+ "tree": "Batch SQS → Lambda con fallimenti?\n├── Parziali → ReportBatchItemFailures\n└── Sempre → DLQ",
+ "traps": [
+  "**Batch da 1** costa throughput.",
+  "**Visibility timeout** non isola."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html",
+   "Errori con SQS e Lambda"
+  ]
+ ],
+ "sum": "Batch parzialmente fallito → ReportBatchItemFailures\nSolo i falliti tornano\nBatch size invariato"
+}

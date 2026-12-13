@@ -1,0 +1,149 @@
+{
+ "id": "q-0331",
+ "h": "05a95a67",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Retention dei messaggi SQS a 14 giorni",
+ "topics": "Non perdere messaggi durante una lunga interruzione del consumer",
+ "tr": {
+  "q": "Un consumer di una coda Amazon SQS standard resterà offline fino a 10 giorni durante una migrazione pianificata del data center. I producer continueranno a mandare messaggi, e nessun messaggio deve andare perso. La coda è stata creata con le impostazioni predefinite. Cosa va fatto prima della migrazione?",
+  "o": [
+   "Aumentare il periodo di retention dei messaggi a 14 giorni",
+   "Aumentare il visibility timeout a 12 ore",
+   "Attivare il long polling con un'attesa di 20 secondi",
+   "Aggiungere una dead-letter queue con maxReceiveCount 1"
+  ]
+ },
+ "ok": {
+  "why": "Per default SQS conserva i messaggi per 4 giorni; la retention va da 60 secondi a 14 giorni. Con {0} i messaggi sopravvivono ai 10 giorni di fermo.",
+  "req": [
+   [
+    "10 giorni di fermo",
+    "Retention > 10 giorni"
+   ],
+   [
+    "Impostazioni predefinite",
+    "Retention di 4 giorni"
+   ],
+   [
+    "Nessuna perdita",
+    "14 giorni"
+   ]
+  ],
+  "schema": "Default:  retention 4 giorni  → dopo 4 gg persi\nModifica: retention 14 giorni → 10 gg di fermo OK\n          (max SQS = 14 giorni)",
+  "example": "Il team imposta MessageRetentionPeriod a 1.209.600 secondi. Al rientro il consumer trova tutti i messaggi dei 10 giorni.",
+  "note": "Oltre i 14 giorni servirebbe salvare i messaggi altrove, per esempio in S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "offline for up to 10 days",
+    "offline fino a 10 giorni",
+    "Retention > 10 gg"
+   ],
+   [
+    "no message may be lost",
+    "nessun messaggio perso",
+    "Retention"
+   ],
+   [
+    "default settings",
+    "impostazioni predefinite",
+    "4 giorni"
+   ]
+  ],
+  "attr": [
+   "**Default**: 4 giorni non bastano."
+  ],
+  "verbs": "\"What should be done before\": un'impostazione della coda.",
+  "impl": [
+   [
+    "Retention",
+    "60 s – 14 giorni, default 4"
+   ],
+   [
+    "Visibility timeout",
+    "Massimo 12 ore, riguarda i messaggi ricevuti"
+   ]
+  ],
+  "steps": [
+   "Default 4 giorni.",
+   "Fermo di 10 giorni.",
+   "Massimo 14.",
+   "Retention a 14 giorni."
+  ],
+  "matrix": {
+   "cols": [
+    "I messaggi durano 10 giorni",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Retention 14 gg"
+    ],
+    "1": [
+     "No",
+     "Non cambia la conservazione"
+    ],
+    "2": [
+     "No",
+     "Riguarda la lettura"
+    ],
+    "3": [
+     "No",
+     "Sposta i messaggi falliti"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il visibility timeout riguarda i messaggi già ricevuti, non quanto restano in coda.",
+   "2": "{2} Il long polling riduce le risposte vuote, non cambia la conservazione.",
+   "3": "{3} Una DLQ con maxReceiveCount 1 sposterebbe i messaggi al primo errore, non li conserva più a lungo."
+  },
+  "deep": {
+   "1": "Impostazione sbagliata. **Il punto da ricordare:** conservazione → retention.",
+   "2": "Fuori tema. **Il punto da ricordare:** long polling = costo.",
+   "3": "Peggiora. **Il punto da ricordare:** DLQ = errori."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione SQS",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Retention (60 s – 14 giorni, default 4)",
+     "Quanto resta un messaggio"
+    ],
+    [
+     "Visibility timeout",
+     "Tempo per elaborare prima di tornare visibile"
+    ],
+    [
+     "Dead-letter queue",
+     "Isolare i messaggi che falliscono"
+    ],
+    [
+     "Long polling",
+     "Meno risposte vuote"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Consumer fermo per giorni** → retention SQS fino a 14 giorni."
+ ],
+ "tree": "Consumer fermo quanto?\n├── ≤ 14 giorni → aumenta la retention\n└── Di più → archivia (S3)",
+ "traps": [
+  "**Default 4 giorni**.",
+  "**Visibility timeout** non è conservazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
+   "Quote dei messaggi SQS"
+  ]
+ ],
+ "sum": "Retention default 4 giorni\nMassimo 14 giorni\nVisibility ≠ retention"
+}

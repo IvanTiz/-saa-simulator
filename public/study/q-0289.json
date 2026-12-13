@@ -1,0 +1,149 @@
+{
+ "id": "q-0289",
+ "h": "478251ff",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "On-failure destination per invocazioni asincrone di Lambda",
+ "topics": "Tenere traccia degli eventi falliti con i dettagli dell'errore",
+ "tr": {
+  "q": "Una funzione AWS Lambda è invocata in modo asincrono dalle notifiche di eventi di Amazon S3 per elaborare fatture caricate. Alcune invocazioni falliscono anche dopo tutti i retry automatici, e quelle fatture vengono saltate senza avvisi. Il team finanziario ha bisogno di un registro di ogni evento fallito, con i dettagli dell'errore, per rielaborare le fatture dopo. Cosa va configurato?",
+  "o": [
+   "La provisioned concurrency per la funzione",
+   "Una on-failure destination come una coda SQS",
+   "Un timeout più lungo e più memoria",
+   "La reserved concurrency impostata a un valore alto"
+  ]
+ },
+ "ok": {
+  "why": "Per le invocazioni asincrone Lambda può mandare a {1} un record di ogni invocazione fallita dopo tutti i retry, con l'evento e i dettagli dell'errore. Destinazioni possibili: SQS, SNS, Lambda, EventBridge o S3.",
+  "req": [
+   [
+    "Invocazione asincrona",
+    "Destinations supportate"
+   ],
+   [
+    "Registro di ogni fallimento",
+    "Record dopo l'ultimo retry"
+   ],
+   [
+    "Dettagli dell'errore",
+    "La destination li include (la DLQ no)"
+   ]
+  ],
+  "schema": "S3 ──async──▶ Lambda (2 retry)\n                │ fallisce ancora\n                ▼\n   on-failure destination (SQS)\n   evento + errore + stack",
+  "example": "Il team aggiunge una on-failure destination SQS. Ogni fattura fallita arriva in coda con il messaggio d'errore, e un job notturno le rielabora dopo la correzione.",
+  "note": "La dead-letter queue è l'alternativa più vecchia e tiene solo l'evento."
+ },
+ "an": {
+  "kw": [
+   [
+    "invoked asynchronously",
+    "invocata in modo asincrono",
+    "Destinations"
+   ],
+   [
+    "fail after all automatic retries",
+    "falliscono dopo tutti i retry",
+    "On-failure"
+   ],
+   [
+    "including the error details",
+    "con i dettagli dell'errore",
+    "Non la DLQ"
+   ]
+  ],
+  "attr": [
+   "**Error details**: la DLQ non li conserva."
+  ],
+  "verbs": "\"Needs a record\": catturare i fallimenti.",
+  "impl": [
+   [
+    "Invocazione asincrona",
+    "Lambda accoda l'evento e ritenta fino a 2 volte"
+   ],
+   [
+    "On-failure destination",
+    "Record con evento ed errore"
+   ]
+  ],
+  "steps": [
+   "Invocazione asincrona da S3.",
+   "Servono gli eventi falliti con l'errore.",
+   "On-failure destination.",
+   "Le altre opzioni non catturano nulla."
+  ],
+  "matrix": {
+   "cols": [
+    "Cattura i fallimenti",
+    "Con dettagli dell'errore"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La provisioned concurrency riduce i cold start, non registra i fallimenti.",
+   "2": "{2} Timeout e memoria possono ridurre alcuni errori, ma non registrano quelli che restano.",
+   "3": "{3} La reserved concurrency riguarda la capacità, non gli errori."
+  },
+  "deep": {
+   "0": "Prestazioni, non errori. **Il punto da ricordare:** fallimenti async → destination.",
+   "2": "Non risolve le fatture malformate. **Il punto da ricordare:** cattura sempre i fallimenti.",
+   "3": "Fuori tema. **Il punto da ricordare:** reserved = capacità."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Contenuto",
+    "Per"
+   ],
+   "rows": [
+    [
+     "On-failure destination",
+     "Evento + errore",
+     "Invocazioni asincrone"
+    ],
+    [
+     "Dead-letter queue",
+     "Solo evento",
+     "Invocazioni asincrone (vecchio)"
+    ],
+    [
+     "DLQ della coda SQS",
+     "Messaggio",
+     "Event source mapping SQS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Invocazioni asincrone fallite, con errore** → on-failure destination."
+ ],
+ "tree": "Lambda asincrona fallisce?\n├── Serve l'errore → on-failure destination\n└── Solo l'evento → DLQ",
+ "traps": [
+  "**DLQ** non include i dettagli dell'errore.",
+  "**Provisioned** non gestisce errori."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html",
+   "Destinations delle invocazioni asincrone"
+  ]
+ ],
+ "sum": "Async fallita → on-failure destination\nEvento + errore\nDLQ = solo evento"
+}

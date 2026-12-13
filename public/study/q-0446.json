@@ -1,0 +1,145 @@
+{
+ "id": "q-0446",
+ "h": "9a0ffb67",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Integrazione diretta API Gateway → SQS",
+ "topics": "Togliere una Lambda che inoltra soltanto",
+ "tr": {
+  "q": "Un'azienda espone tramite Amazon API Gateway un'API che riceve telemetria da milioni di dispositivi. Oggi una funzione Lambda inoltra soltanto ogni richiesta a una coda Amazon SQS, e nei picchi raggiunge i limiti di concorrenza e le richieste falliscono. I messaggi vengono elaborati dopo da worker. L'azienda vuole assorbire i picchi ed eliminare la funzione di inoltro. Cosa deve fare un solutions architect?",
+  "o": [
+   "Aumentare la reserved concurrency della funzione di inoltro",
+   "Integrare API Gateway direttamente con SQS usando SendMessage",
+   "Sostituire la coda con un topic Amazon SNS per i worker",
+   "Attivare la cache di API Gateway per l'endpoint di telemetria"
+  ]
+ },
+ "ok": {
+  "why": "API Gateway si integra direttamente con i servizi AWS. Con {1} ogni richiesta finisce nella coda senza Lambda in mezzo, con un ruolo che permette ad API Gateway di chiamare SQS; la coda assorbe i picchi.",
+  "req": [
+   [
+    "Eliminare la funzione di inoltro",
+    "Integrazione di servizio"
+   ],
+   [
+    "Assorbire i picchi",
+    "SQS come buffer"
+   ],
+   [
+    "Elaborazione dopo",
+    "Worker invariati"
+   ]
+  ],
+  "schema": "Dispositivi ──▶ API Gateway\n   integrazione SQS-SendMessage (ruolo IAM)\n        │\n        ▼\n     SQS ──▶ worker",
+  "example": "Il team configura l'integrazione SQS-SendMessage con un ruolo che permette sqs:SendMessage sulla coda. La Lambda sparisce e con lei i limiti di concorrenza nei picchi.",
+  "note": "Il throttling di API Gateway resta la protezione all'ingresso."
+ },
+ "an": {
+  "kw": [
+   [
+    "only forwards each request to an Amazon SQS queue",
+    "inoltra soltanto a SQS",
+    "Lambda inutile"
+   ],
+   [
+    "hits concurrency limits",
+    "raggiunge i limiti di concorrenza",
+    "Collo di bottiglia"
+   ],
+   [
+    "remove the forwarding function",
+    "eliminare la funzione di inoltro",
+    "Integrazione diretta"
+   ]
+  ],
+  "attr": [
+   "**Only forwards**: la funzione non aggiunge logica."
+  ],
+  "verbs": "\"Absorb peaks and remove\": coda diretta.",
+  "impl": [
+   [
+    "Integrazione di servizio AWS",
+    "API Gateway chiama un'azione AWS"
+   ],
+   [
+    "Ruolo di integrazione",
+    "Permesso di API Gateway sulla coda"
+   ]
+  ],
+  "steps": [
+   "La Lambda non fa nulla.",
+   "Diventa il limite.",
+   "API Gateway → SQS diretto.",
+   "La coda assorbe."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie la funzione",
+    "Assorbe i picchi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Parziale"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No: push senza buffer"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Più reserved concurrency tiene la funzione inutile e i suoi limiti.",
+   "2": "{2} SNS consegna subito ai sottoscrittori e non tiene i messaggi per dopo.",
+   "3": "{3} La cache serve alle letture ripetute, non alle scritture."
+  },
+  "deep": {
+   "0": "Allarga il collo di bottiglia. **Il punto da ricordare:** inoltro puro → integrazione diretta.",
+   "2": "Niente buffer. **Il punto da ricordare:** elaborazione dopo → SQS.",
+   "3": "Fuori tema. **Il punto da ricordare:** cache = GET ripetuti."
+  },
+  "cmp": {
+   "cols": [
+    "Integrazione API Gateway",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Lambda proxy",
+     "Serve logica"
+    ],
+    [
+     "Servizio AWS diretto (SQS, Kinesis, Step Functions...)",
+     "Solo inoltro"
+    ],
+    [
+     "HTTP",
+     "Backend HTTP esistente"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda che inoltra soltanto a un servizio AWS** → integrazione diretta di API Gateway."
+ ],
+ "tree": "La Lambda aggiunge logica?\n├── Sì → tienila\n└── No → integrazione diretta API Gateway",
+ "traps": [
+  "**Più concorrenza** tiene il collo di bottiglia.",
+  "**SNS** non bufferizza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html",
+   "Integrazioni con servizi AWS"
+  ]
+ ],
+ "sum": "Inoltro puro → integrazione diretta\nAPI Gateway → SQS\nLa coda assorbe"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0258",
+ "h": "d96abf4c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Retention di Kinesis Data Streams: 24 ore, fino a 365 giorni",
+ "topics": "Rileggere eventi passati dopo un bug",
+ "tr": {
+  "q": "Un team dati usa Amazon Kinesis Data Streams per gli eventi delle transazioni. Gli auditor vogliono che il team possa rielaborare gli eventi degli ultimi mesi dopo un bug in un consumer. Il team lead chiede per quanto tempo Kinesis Data Streams può conservare i record per il replay. Quale affermazione è corretta?",
+  "o": [
+   "24 ore, e il periodo di retention non si può cambiare",
+   "24 ore per default, estendibile fino a 365 giorni",
+   "Fino a 14 giorni, lo stesso massimo di Amazon SQS",
+   "I record vengono cancellati appena un consumer li legge"
+  ]
+ },
+ "ok": {
+  "why": "La retention predefinita è di 24 ore e si può estendere fino a 8.760 ore (365 giorni), con un costo in più oltre le 24 ore. I record restano nello stream anche dopo la lettura, quindi si possono rileggere: {1}.",
+  "req": [
+   [
+    "Ultimi mesi",
+    "Retention estesa fino a 365 giorni"
+   ],
+   [
+    "Replay",
+    "I record non si cancellano alla lettura"
+   ],
+   [
+    "Costo",
+    "Si paga la retention oltre 24 ore"
+   ]
+  ],
+  "schema": "Kinesis Data Stream\n  default: 24 ore\n  esteso:  fino a 365 giorni\n  consumer A legge → il record resta\n  consumer B rilegge dal timestamp",
+  "example": "Il team porta la retention a 180 giorni. Dopo un bug, il consumer riparte da un timestamp di due mesi prima e rielabora tutto.",
+  "note": "Per conservare più a lungo si archivia su S3 con Data Firehose."
+ },
+ "an": {
+  "kw": [
+   [
+    "reprocess events from the past several months",
+    "rielaborare gli ultimi mesi",
+    "Retention lunga"
+   ],
+   [
+    "how long Kinesis Data Streams can retain records",
+    "quanto conserva Kinesis",
+    "24 h – 365 giorni"
+   ],
+   [
+    "for replay",
+    "per il replay",
+    "I record restano"
+   ]
+  ],
+  "attr": [
+   "**Several months**: serve più di 14 giorni."
+  ],
+  "verbs": "\"Which statement is correct\": un limite di servizio.",
+  "impl": [
+   [
+    "Retention predefinita",
+    "24 ore"
+   ],
+   [
+    "Retention estesa",
+    "Fino a 8.760 ore, a pagamento"
+   ]
+  ],
+  "steps": [
+   "Default 24 ore.",
+   "Estendibile.",
+   "Massimo 365 giorni.",
+   "I record restano dopo la lettura."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Nota"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Si può estendere"
+    ],
+    "1": [
+     "Sì",
+     "Limite attuale"
+    ],
+    "2": [
+     "No",
+     "14 giorni è il massimo di SQS"
+    ],
+    "3": [
+     "No",
+     "Vale per SQS, non per Kinesis"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La retention si può aumentare oltre le 24 ore.",
+   "2": "{2} 14 giorni è il massimo di SQS, non di Kinesis.",
+   "3": "{3} In Kinesis i record restano dopo la lettura; è SQS che li cancella."
+  },
+  "deep": {
+   "0": "Solo il valore predefinito. **Il punto da ricordare:** estendibile a 365 giorni.",
+   "2": "Confonde i servizi. **Il punto da ricordare:** SQS 14 giorni; Kinesis 365.",
+   "3": "Comportamento delle code. **Il punto da ricordare:** stream = replay."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Conservazione massima",
+    "Rilettura"
+   ],
+   "rows": [
+    [
+     "Kinesis Data Streams",
+     "365 giorni",
+     "Sì"
+    ],
+    [
+     "SQS",
+     "14 giorni",
+     "No (cancellato dopo l'elaborazione)"
+    ],
+    [
+     "MSK (Kafka)",
+     "Configurabile",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Replay di mesi su Kinesis** → retention estesa fino a 365 giorni."
+ ],
+ "tree": "Quanto rileggere?\n├── Fino a 365 giorni → retention Kinesis\n└── Oltre → archivio S3",
+ "traps": [
+  "**14 giorni** è SQS.",
+  "**Cancellazione alla lettura** è SQS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+   "Retention di Kinesis"
+  ]
+ ],
+ "sum": "Kinesis: 24 h default\nFino a 365 giorni\nSQS: max 14 giorni"
+}

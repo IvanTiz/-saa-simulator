@@ -1,0 +1,145 @@
+{
+ "id": "q-0369",
+ "h": "a4446558",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Resource-based policy di Lambda per S3",
+ "topics": "Chi può invocare una funzione: la policy della funzione",
+ "tr": {
+  "q": "Un'azienda vuole che un bucket Amazon S3 invochi una funzione AWS Lambda ogni volta che viene caricato un nuovo oggetto. La funzione ha già un ruolo di esecuzione che le permette di leggere gli oggetti del bucket. Quando il team configura la notifica di evento, Amazon S3 segnala di non avere il permesso di invocare la funzione. Cosa deve fare un solutions architect per risolvere il problema seguendo il least privilege?",
+  "o": [
+   "Aggiungere lambda:InvokeFunction al ruolo di esecuzione della funzione",
+   "Aggiungere una bucket policy che permetta lambda:InvokeFunction per la funzione",
+   "Concedere s3:PutBucketNotification al ruolo IAM del team",
+   "Aggiungere un'istruzione per S3 alla resource-based policy della funzione"
+  ]
+ },
+ "ok": {
+  "why": "La resource-based policy di una funzione Lambda decide quali servizi e account possono invocarla. Con {3} il principal s3.amazonaws.com può chiamare lambda:InvokeFunction, limitato con condizioni come aws:SourceAccount e aws:SourceArn.",
+  "req": [
+   [
+    "S3 deve invocare la funzione",
+    "Permesso nella policy della funzione"
+   ],
+   [
+    "Least privilege",
+    "Condizioni su SourceArn e SourceAccount"
+   ],
+   [
+    "Il ruolo c'è già",
+    "Il ruolo riguarda ciò che fa la funzione"
+   ]
+  ],
+  "schema": "S3 bucket ──invoke──▶ Lambda\n   resource-based policy della funzione:\n   Principal: s3.amazonaws.com\n   Action: lambda:InvokeFunction\n   Condition: SourceArn = arn:aws:s3:::bucket",
+  "example": "Il team esegue aws lambda add-permission con principal s3.amazonaws.com, source-arn del bucket e source-account. Poi la notifica si salva senza errori.",
+  "note": "La console aggiunge spesso questa istruzione da sola quando si crea il trigger."
+ },
+ "an": {
+  "kw": [
+   [
+    "does not have permission to invoke the function",
+    "non ha il permesso di invocare",
+    "Policy della funzione"
+   ],
+   [
+    "already has an execution role",
+    "ha già un ruolo di esecuzione",
+    "Non è il ruolo"
+   ],
+   [
+    "least privilege",
+    "least privilege",
+    "Condizioni"
+   ]
+  ],
+  "attr": [
+   "**Invoke**: il permesso riguarda chi chiama la funzione."
+  ],
+  "verbs": "\"Fix the problem\": manca il permesso d'invocazione.",
+  "impl": [
+   [
+    "Resource-based policy",
+    "Chi può invocare la funzione"
+   ],
+   [
+    "Execution role",
+    "Cosa può fare la funzione"
+   ]
+  ],
+  "steps": [
+   "S3 non può invocare.",
+   "Chi invoca → resource policy della funzione.",
+   "Principal S3 + condizioni.",
+   "Il ruolo non c'entra."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Il ruolo è per la funzione"
+    ],
+    "1": [
+     "No",
+     "La bucket policy protegge il bucket"
+    ],
+    "2": [
+     "No",
+     "Il team può già configurare"
+    ],
+    "3": [
+     "Sì",
+     "Policy della funzione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il ruolo di esecuzione definisce cosa fa la funzione, non chi può chiamarla.",
+   "1": "{1} Una bucket policy controlla l'accesso al bucket, non alla funzione.",
+   "2": "{2} Il team riesce già a configurare la notifica: l'errore riguarda l'invocazione."
+  },
+  "deep": {
+   "0": "Direzione sbagliata. **Il punto da ricordare:** chi invoca → resource policy.",
+   "1": "Risorsa sbagliata. **Il punto da ricordare:** il permesso va sulla risorsa chiamata.",
+   "2": "Problema diverso. **Il punto da ricordare:** leggi il messaggio d'errore."
+  },
+  "cmp": {
+   "cols": [
+    "Policy di Lambda",
+    "Risponde a"
+   ],
+   "rows": [
+    [
+     "Execution role",
+     "Cosa può fare la funzione?"
+    ],
+    [
+     "Resource-based policy",
+     "Chi può invocare la funzione?"
+    ],
+    [
+     "Bucket policy",
+     "Chi può accedere al bucket?"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Un servizio AWS non può invocare Lambda** → istruzione nella resource-based policy della funzione."
+ ],
+ "tree": "Errore di permessi con Lambda?\n├── La funzione non accede a X → execution role\n└── X non invoca la funzione → resource policy",
+ "traps": [
+  "**Execution role** non decide chi invoca.",
+  "**Bucket policy** non protegge la funzione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
+   "Resource-based policy di Lambda"
+  ]
+ ],
+ "sum": "Chi invoca → resource policy\nCosa fa → execution role\nCondizioni SourceArn/Account"
+}

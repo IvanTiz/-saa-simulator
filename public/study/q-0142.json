@@ -1,0 +1,149 @@
+{
+ "id": "q-0142",
+ "h": "f67c1c72",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Delay queue (DelaySeconds)",
+ "topics": "Nascondere i nuovi messaggi per un tempo fisso dopo l'invio",
+ "tr": {
+  "q": "Un sistema di biglietteria manda task di conferma a una coda Amazon SQS. Poiché il record di pagamento a valle è disponibile circa un minuto dopo la creazione del biglietto, ogni nuovo messaggio della coda deve restare invisibile ai consumer per 60 secondi dopo l'invio. I producer non devono impostare nulla per messaggio. Quale funzione di SQS va usata?",
+  "o": [
+   "Visibility timeout",
+   "Delay queue (DelaySeconds)",
+   "Long polling",
+   "Periodo di retention dei messaggi"
+  ]
+ },
+ "ok": {
+  "why": "{1} nasconde ogni nuovo messaggio per un tempo fisso dopo l'invio, fino a 15 minuti. Impostato sulla coda, vale per tutti i messaggi senza che i producer facciano nulla.",
+  "req": [
+   [
+    "Invisibile per 60 s dopo l'invio",
+    "DelaySeconds = 60"
+   ],
+   [
+    "Ogni nuovo messaggio",
+    "Impostazione della coda"
+   ],
+   [
+    "Niente impostazioni per messaggio",
+    "Delay queue, non message timer"
+   ]
+  ],
+  "schema": "SendMessage ──▶ coda (DelaySeconds=60)\n   0-60 s: invisibile\n   dopo 60 s: visibile ai consumer\n   (visibility timeout: dopo la RICEZIONE)",
+  "example": "Il team imposta DelaySeconds a 60 sulla coda. Quando il consumer riceve il task, il record di pagamento esiste già.",
+  "note": "I message timer impostano il ritardo per singolo messaggio, ma qui i producer non devono farlo."
+ },
+ "an": {
+  "kw": [
+   [
+    "stay invisible to consumers for 60 seconds after it is sent",
+    "invisibile 60 s dopo l'invio",
+    "Delay queue"
+   ],
+   [
+    "every new message",
+    "ogni nuovo messaggio",
+    "Impostazione di coda"
+   ],
+   [
+    "should not need to set anything per message",
+    "niente impostazioni per messaggio",
+    "Non message timer"
+   ]
+  ],
+  "attr": [
+   "**After it is sent**: prima della ricezione, non dopo."
+  ],
+  "verbs": "\"Stay invisible ... after it is sent\": ritardo di consegna.",
+  "impl": [
+   [
+    "Delay queue",
+    "Ritardo per tutti i nuovi messaggi, fino a 15 min"
+   ],
+   [
+    "Visibility timeout",
+    "Nasconde il messaggio dopo la ricezione"
+   ]
+  ],
+  "steps": [
+   "Il ritardo parte dall'invio.",
+   "Vale per tutti.",
+   "Delay queue.",
+   "Il visibility timeout parte dalla ricezione."
+  ],
+  "matrix": {
+   "cols": [
+    "Ritardo dall'invio",
+    "Senza impostazioni per messaggio"
+   ],
+   "rows": {
+    "0": [
+     "No: dalla ricezione",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il visibility timeout nasconde il messaggio dopo che un consumer lo ha ricevuto, non dopo l'invio.",
+   "2": "{2} Il long polling decide quanto aspetta ReceiveMessage, non quando un messaggio diventa visibile.",
+   "3": "{3} La retention decide quanto a lungo resta il messaggio, non quando appare."
+  },
+  "deep": {
+   "0": "La confusione più frequente in SQS. **Il punto da ricordare:** invio → delay; ricezione → visibility.",
+   "2": "Impostazione di lettura. **Il punto da ricordare:** long polling = attesa della chiamata.",
+   "3": "Fuori tema. **Il punto da ricordare:** retention = fino a 14 giorni."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Quando agisce"
+   ],
+   "rows": [
+    [
+     "Delay queue",
+     "Dopo l'invio, per tutti i messaggi"
+    ],
+    [
+     "Message timer",
+     "Dopo l'invio, per un messaggio"
+    ],
+    [
+     "Visibility timeout",
+     "Dopo la ricezione"
+    ],
+    [
+     "Long polling",
+     "Durante la chiamata ReceiveMessage"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ritardare tutti i nuovi messaggi** → delay queue (DelaySeconds, fino a 15 minuti)."
+ ],
+ "tree": "Nascondere un messaggio?\n├── Dopo l'invio, tutti → delay queue\n├── Dopo l'invio, uno → message timer\n└── Dopo la ricezione → visibility timeout",
+ "traps": [
+  "**Visibility timeout** parte dalla ricezione.",
+  "**Long polling** non ritarda la consegna."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html",
+   "Delay queue"
+  ]
+ ],
+ "sum": "Dopo l'invio → delay queue\nDopo la ricezione → visibility\nMax 15 minuti"
+}

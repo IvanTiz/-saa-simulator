@@ -1,0 +1,149 @@
+{
+ "id": "q-0044",
+ "h": "56516774",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Visibility timeout più lungo del tempo di elaborazione",
+ "topics": "Perché un messaggio viene elaborato due volte",
+ "tr": {
+  "q": "Un servizio di transcodifica video usa istanze worker che leggono da una coda Amazon SQS standard. Ogni job dura circa 2 minuti. Il team operativo nota che molti video vengono transcodificati due volte, sprecando calcolo e producendo file duplicati. La coda è stata creata con le impostazioni predefinite, e i worker cancellano ogni messaggio solo a fine job. Qual è la correzione PIÙ probabile?",
+  "o": [
+   "Attivare il long polling con un tempo di attesa di 20 secondi",
+   "Aumentare il visibility timeout oltre il tempo di elaborazione",
+   "Sostituire la coda con un topic SNS che manda ai worker",
+   "Ridurre il numero di worker che leggono la coda"
+  ]
+ },
+ "ok": {
+  "why": "Il visibility timeout predefinito è di 30 secondi. Un job di 2 minuti lo supera: il messaggio torna visibile e un altro worker lo riprende. {1} lo tiene nascosto finché il job finisce.",
+  "req": [
+   [
+    "Job da 2 minuti",
+    "Timeout > 2 minuti"
+   ],
+   [
+    "Impostazioni predefinite",
+    "Timeout di 30 secondi"
+   ],
+   [
+    "Duplicati",
+    "Messaggio di nuovo visibile prima della cancellazione"
+   ]
+  ],
+  "schema": "t=0     worker A riceve (nascosto 30 s)\nt=30 s  messaggio di nuovo visibile!\nt=31 s  worker B lo riceve → doppio lavoro\nFix: visibility timeout ≥ 2-3 minuti",
+  "example": "Il team imposta il visibility timeout a 5 minuti. I job di 2 minuti finiscono e cancellano il messaggio prima che torni visibile, e i duplicati spariscono.",
+  "note": "Per job di durata variabile il worker può estendere il timeout con ChangeMessageVisibility."
+ },
+ "an": {
+  "kw": [
+   [
+    "about 2 minutes",
+    "circa 2 minuti",
+    "Più di 30 s"
+   ],
+   [
+    "transcoded twice",
+    "transcodificati due volte",
+    "Messaggio rivisto"
+   ],
+   [
+    "default settings",
+    "impostazioni predefinite",
+    "Timeout 30 s"
+   ]
+  ],
+  "attr": [
+   "**Delete ... only after the job completes**: corretto, ma il timeout scade prima."
+  ],
+  "verbs": "\"MOST likely fix\": confronta durata del job e timeout.",
+  "impl": [
+   [
+    "Visibility timeout",
+    "Predefinito 30 s, massimo 12 ore"
+   ],
+   [
+    "ChangeMessageVisibility",
+    "Estende il timeout durante il lavoro"
+   ]
+  ],
+  "steps": [
+   "Job di 2 minuti.",
+   "Timeout predefinito 30 secondi.",
+   "Il messaggio riappare.",
+   "Alza il timeout."
+  ],
+  "matrix": {
+   "cols": [
+    "Elimina i duplicati",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Riduce le risposte vuote"
+    ],
+    "1": [
+     "Sì",
+     "Il messaggio resta nascosto"
+    ],
+    "2": [
+     "No",
+     "SNS non coordina i worker"
+    ],
+    "3": [
+     "No",
+     "Il timeout scade comunque"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il long polling riduce le risposte vuote, non cambia la visibilità dei messaggi.",
+   "2": "{2} SNS manda a tutti i sottoscrittori: i duplicati aumenterebbero.",
+   "3": "{3} Meno worker non impediscono che il messaggio torni visibile dopo 30 secondi."
+  },
+  "deep": {
+   "0": "Impostazione reale ma per un altro problema. **Il punto da ricordare:** duplicati → visibility timeout.",
+   "2": "Peggiora. **Il punto da ricordare:** SNS = fan-out.",
+   "3": "Rallenta senza risolvere. **Il punto da ricordare:** timeout ≥ tempo di elaborazione."
+  },
+  "cmp": {
+   "cols": [
+    "Sintomo",
+    "Impostazione"
+   ],
+   "rows": [
+    [
+     "Elaborato due volte",
+     "Visibility timeout troppo corto"
+    ],
+    [
+     "Troppe richieste vuote",
+     "Long polling"
+    ],
+    [
+     "Messaggi che falliscono sempre",
+     "Dead-letter queue"
+    ],
+    [
+     "Consegna ritardata voluta",
+     "Delay queue"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Messaggi SQS elaborati due volte** → visibility timeout più lungo dell'elaborazione."
+ ],
+ "tree": "Duplicati in SQS standard?\n├── Timeout < durata → alza il timeout\n└── Altrimenti → idempotenza (at-least-once)",
+ "traps": [
+  "**Long polling** non c'entra con i duplicati.",
+  "**30 secondi** è il predefinito."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+   "Visibility timeout"
+  ]
+ ],
+ "sum": "Timeout ≥ durata del job\nPredefinito 30 s\nEstendi con ChangeMessageVisibility"
+}

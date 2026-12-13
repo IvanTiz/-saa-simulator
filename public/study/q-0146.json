@@ -1,0 +1,163 @@
+{
+ "id": "q-0146",
+ "h": "19a62df2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Step Functions Express per milioni di workflow brevi",
+ "topics": "Scegliere il tipo di workflow per volume, durata e costo",
+ "tr": {
+  "q": "Un'azienda IoT elabora milioni di piccoli eventi dei dispositivi all'ora. Ogni evento avvia un breve workflow di tre passi che finisce sempre in molto meno di un minuto. L'esecuzione at-least-once va bene perché i passi sono idempotenti, e l'azienda vuole il costo più basso per esecuzione. Quale tipo di workflow AWS Step Functions va scelto?",
+  "o": [
+   "Workflow Standard",
+   "Workflow Express",
+   "Activity worker su EC2",
+   "Decider SWF"
+  ]
+ },
+ "ok": {
+  "why": "{1} è pensato per carichi brevi (fino a 5 minuti) e ad altissimo volume, ed è fatturato per esecuzioni e durata. Con passi idempotenti l'at-least-once non è un problema.",
+  "req": [
+   [
+    "Milioni di esecuzioni all'ora",
+    "Alto volume"
+   ],
+   [
+    "Meno di un minuto",
+    "Entro i 5 minuti di Express"
+   ],
+   [
+    "Costo più basso",
+    "Prezzo per esecuzione e durata"
+   ],
+   [
+    "At-least-once accettato",
+    "Passi idempotenti"
+   ]
+  ],
+  "schema": "Evento IoT ──▶ Express workflow (< 1 min)\n   passo 1 → passo 2 → passo 3\n   milioni/ora, costo per esecuzione + durata",
+  "example": "Il team usa un workflow Express avviato da EventBridge per ogni evento. Il costo mensile scende rispetto a Standard, che si paga per transizione di stato.",
+  "note": "Standard si paga per transizione di stato e garantisce exactly-once."
+ },
+ "an": {
+  "kw": [
+   [
+    "millions of small device events per hour",
+    "milioni di eventi all'ora",
+    "Alto volume"
+   ],
+   [
+    "well under a minute",
+    "molto meno di un minuto",
+    "Breve"
+   ],
+   [
+    "At-least-once execution is acceptable",
+    "at-least-once accettato",
+    "Express"
+   ],
+   [
+    "lowest cost per execution",
+    "costo più basso per esecuzione",
+    "Express"
+   ]
+  ],
+  "attr": [
+   "**Idempotent**: rende accettabile l'at-least-once."
+  ],
+  "verbs": "\"Which workflow type\": confronto Standard/Express.",
+  "impl": [
+   [
+    "Express",
+    "Fino a 5 min, alto volume, per esecuzione e durata"
+   ],
+   [
+    "Standard",
+    "Fino a 1 anno, exactly-once, per transizione"
+   ]
+  ],
+  "steps": [
+   "Breve.",
+   "Altissimo volume.",
+   "At-least-once ok.",
+   "Express."
+  ],
+  "matrix": {
+   "cols": [
+    "Adatto al volume",
+    "Costo basso per esecuzione"
+   ],
+   "rows": {
+    "0": [
+     "Sì, ma caro",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No: server da gestire"
+    ],
+    "3": [
+     "—",
+     "No: servizio vecchio"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard costa per transizione di stato: con milioni di esecuzioni costa di più.",
+   "2": "{2} Gli activity worker su EC2 aggiungono server da gestire.",
+   "3": "{3} SWF è il servizio precedente: non è la scelta per un nuovo design."
+  },
+  "deep": {
+   "0": "Corretto ma non economico. **Il punto da ricordare:** breve e massivo → Express.",
+   "2": "Più lavoro. **Il punto da ricordare:** serverless dove possibile.",
+   "3": "Legacy. **Il punto da ricordare:** nuovi workflow → Step Functions."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Standard",
+    "Express"
+   ],
+   "rows": [
+    [
+     "Durata massima",
+     "1 anno",
+     "5 minuti"
+    ],
+    [
+     "Semantica",
+     "Exactly-once",
+     "At-least-once (asincrono)"
+    ],
+    [
+     "Prezzo",
+     "Per transizione di stato",
+     "Per esecuzione e durata"
+    ],
+    [
+     "Uso",
+     "Processi lunghi",
+     "Eventi ad alto volume"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Workflow brevi, milioni di esecuzioni, idempotenti** → Step Functions Express."
+ ],
+ "tree": "Durata?\n├── > 5 min o umani → Standard\n└── Breve e massivo → Express",
+ "traps": [
+  "**Standard** costa per transizione.",
+  "**SWF** è legacy."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html",
+   "Standard o Express"
+  ]
+ ],
+ "sum": "Breve + massivo → Express\nLungo + exactly-once → Standard\nIdempotenza per at-least-once"
+}

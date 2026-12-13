@@ -1,0 +1,153 @@
+{
+ "id": "q-0334",
+ "h": "c847424d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Retry con BackoffRate in Step Functions",
+ "topics": "Ritentare errori transitori con attese crescenti",
+ "tr": {
+  "q": "Un workflow AWS Step Functions chiama un'API di spedizioni di terze parti che a volte fallisce con errori transitori e si riprende dopo poco. Il workflow deve ritentare in automatico, aspettando di più dopo ogni tentativo fallito, e fallire solo dopo diversi tentativi. Il team non vuole scrivere codice di retry. Cosa va configurato?",
+  "o": [
+   "Un campo Retry con un BackoffRate esponenziale",
+   "Uno stato Wait che aspetta sempre 10 minuti",
+   "Uno stato Parallel che chiama l'API due volte",
+   "Un workflow Express invece di Standard"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} lo stato Task ritenta da solo: BackoffRate moltiplica l'intervallo dopo ogni tentativo (backoff esponenziale) e MaxAttempts limita i tentativi. Un Catch gestisce poi l'errore finale.",
+  "req": [
+   [
+    "Errori transitori",
+    "Retry automatico"
+   ],
+   [
+    "Attese crescenti",
+    "BackoffRate > 1"
+   ],
+   [
+    "Fallire dopo diversi tentativi",
+    "MaxAttempts + Catch"
+   ],
+   [
+    "Niente codice",
+    "Definizione dello stato"
+   ]
+  ],
+  "schema": "Task: CallShipping\n  Retry: IntervalSeconds 2, BackoffRate 2,\n         MaxAttempts 5\n  attese: 2 s, 4 s, 8 s, 16 s, 32 s\n  Catch → stato di errore",
+  "example": "Il team aggiunge Retry con IntervalSeconds 2, BackoffRate 2 e MaxAttempts 5. Un errore 503 temporaneo si risolve al terzo tentativo senza codice.",
+  "note": "JitterStrategy FULL aggiunge casualità alle attese per evitare picchi sincronizzati."
+ },
+ "an": {
+  "kw": [
+   [
+    "fails with transient errors",
+    "fallisce con errori transitori",
+    "Retry"
+   ],
+   [
+    "waiting longer after each failed attempt",
+    "aspettando di più ogni volta",
+    "Backoff esponenziale"
+   ],
+   [
+    "does not want to write custom retry code",
+    "niente codice di retry",
+    "Retry nativo"
+   ]
+  ],
+  "attr": [
+   "**Longer after each**: BackoffRate."
+  ],
+  "verbs": "\"Retry automatically\": campo Retry.",
+  "impl": [
+   [
+    "Retry",
+    "IntervalSeconds, BackoffRate, MaxAttempts"
+   ],
+   [
+    "Catch",
+    "Gestione dell'errore dopo i retry"
+   ]
+  ],
+  "steps": [
+   "Errori transitori.",
+   "Attese crescenti.",
+   "Retry con BackoffRate.",
+   "Catch alla fine."
+  ],
+  "matrix": {
+   "cols": [
+    "Ritenta con attese crescenti",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: attesa fissa e lunga",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno stato Wait fisso non ritenta da solo e aspetta sempre tanto.",
+   "2": "{2} Chiamare due volte in parallelo non è un retry e raddoppia il carico.",
+   "3": "{3} Il tipo di workflow non aggiunge retry; Retry funziona in entrambi."
+  },
+  "deep": {
+   "1": "Non è un retry. **Il punto da ricordare:** Retry + BackoffRate.",
+   "2": "Duplica le chiamate. **Il punto da ricordare:** Parallel = rami diversi.",
+   "3": "Fuori tema. **Il punto da ricordare:** Retry esiste in Standard ed Express."
+  },
+  "cmp": {
+   "cols": [
+    "Campo dello stato",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Retry",
+     "Ritentare errori, con backoff"
+    ],
+    [
+     "Catch",
+     "Andare a uno stato di errore"
+    ],
+    [
+     "TimeoutSeconds",
+     "Fallire se il task dura troppo"
+    ],
+    [
+     "HeartbeatSeconds",
+     "Fallire se il task non dà segni di vita"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errori transitori in Step Functions** → Retry con BackoffRate e MaxAttempts, poi Catch."
+ ],
+ "tree": "Errore in uno stato Task?\n├── Transitorio → Retry (backoff)\n└── Definitivo → Catch",
+ "traps": [
+  "**Wait** non ritenta.",
+  "**Parallel** duplica le chiamate."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html",
+   "Gestione degli errori in Step Functions"
+  ]
+ ],
+ "sum": "Transitorio → Retry\nBackoffRate = attese crescenti\nCatch alla fine"
+}

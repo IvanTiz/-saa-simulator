@@ -1,0 +1,149 @@
+{
+ "id": "q-0413",
+ "h": "f234398e",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Eventi EventBridge tra account: regola verso il bus dell'altro account",
+ "topics": "Integrazione event-driven tra team in account diversi",
+ "tr": {
+  "q": "Un'azienda ha un servizio ordini in un account AWS che pubblica eventi OrderPlaced su un event bus Amazon EventBridge. Un team spedizioni separato, in un altro account della stessa organizzazione, deve reagire a questi eventi con regole e target propri. I due team vogliono restare debolmente accoppiati ed evitare di condividere credenziali o fare polling. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una regola sul bus mittente che ha come target l'event bus dell'account spedizioni",
+   "Una funzione Lambda nell'account ordini che chiama l'API delle spedizioni",
+   "Una coda SQS nell'account ordini letta in polling dal servizio spedizioni",
+   "Gli eventi CloudTrail dell'account ordini inviati al team spedizioni"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} gli eventi passano da un bus all'altro. L'account spedizioni permette il mittente nella policy del suo event bus e poi usa le proprie regole e i propri target.",
+  "req": [
+   [
+    "Account diversi",
+    "Bus come target tra account"
+   ],
+   [
+    "Regole e target propri",
+    "Regole sul bus del destinatario"
+   ],
+   [
+    "Niente credenziali né polling",
+    "Push di EventBridge"
+   ]
+  ],
+  "schema": "Account ordini: bus ──regola OrderPlaced──▶\nAccount spedizioni: event bus\n   (policy: permette account ordini)\n   ├── regola A → Lambda\n   └── regola B → Step Functions",
+  "example": "L'account spedizioni aggiunge alla policy del suo bus aws:PrincipalOrgID. L'account ordini crea una regola che inoltra OrderPlaced a quel bus, e il team spedizioni gestisce da solo le sue regole.",
+  "note": "Si può anche usare un bus centrale dell'organizzazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "another account of the same organization",
+    "altro account della stessa organizzazione",
+    "Tra account"
+   ],
+   [
+    "react to these events with its own rules and targets",
+    "regole e target propri",
+    "Bus del destinatario"
+   ],
+   [
+    "avoid sharing credentials or polling",
+    "niente credenziali né polling",
+    "Push"
+   ]
+  ],
+  "attr": [
+   "**Loosely coupled**: nessuna chiamata diretta tra servizi."
+  ],
+  "verbs": "\"Must react\": consegna di eventi, non chiamate.",
+  "impl": [
+   [
+    "Event bus policy",
+    "Chi può mandare eventi al bus"
+   ],
+   [
+    "Target bus",
+    "Una regola può avere come target un altro bus"
+   ]
+  ],
+  "steps": [
+   "Eventi in un account.",
+   "Reazione in un altro.",
+   "Bus → bus.",
+   "Regole proprie nel destinatario."
+  ],
+  "matrix": {
+   "cols": [
+    "Debole accoppiamento",
+    "Senza polling né credenziali"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: polling e accessi"
+    ],
+    "3": [
+     "—",
+     "Non sono eventi di business"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una Lambda che chiama l'API delle spedizioni accoppia i due servizi.",
+   "2": "{2} Il polling di una coda in un altro account richiede accessi incrociati e non è event-driven.",
+   "3": "{3} CloudTrail registra chiamate API, non eventi di business come OrderPlaced."
+  },
+  "deep": {
+   "1": "Accoppiamento diretto. **Il punto da ricordare:** eventi tra account → bus → bus.",
+   "2": "Pull invece di push. **Il punto da ricordare:** EventBridge consegna.",
+   "3": "Fonte sbagliata. **Il punto da ricordare:** eventi di business → PutEvents."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Accoppiamento",
+    "Modello"
+   ],
+   "rows": [
+    [
+     "Bus → bus EventBridge",
+     "Debole",
+     "Push, regole del destinatario"
+    ],
+    [
+     "Chiamata API diretta",
+     "Forte",
+     "Sincrono"
+    ],
+    [
+     "Coda condivisa",
+     "Medio",
+     "Polling"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Eventi verso un altro account con regole proprie** → regola EventBridge che punta al bus del destinatario."
+ ],
+ "tree": "Eventi tra account?\n├── EventBridge → bus → bus (+ policy)\n└── Code → SQS con policy di accesso",
+ "traps": [
+  "**CloudTrail** non porta eventi di business.",
+  "**Chiamate dirette** accoppiano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html",
+   "Eventi tra account"
+  ]
+ ],
+ "sum": "Tra account → bus → bus\nPolicy sul bus destinatario\nRegole proprie"
+}

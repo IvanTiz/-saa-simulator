@@ -16,6 +16,7 @@ public/labs.js       9 laboratori interattivi: funzioni pure run(input) → {res
 public/credits.txt   crediti e licenza MIT del repository open SAA-C03 (copia pubblica di CREDITS.md, spec 025)
 public/study.js      renderer della spiegazione di studio (modulo ES caricato al primo tocco; spec 027)
 public/study/        spiegazioni di studio, un file q-NNNN.json per domanda, più index.json (spec 027)
+public/diagrams/     diagrammi dei 149 pattern d'esame con icone AWS (p-NNN.png), generati da tools/pattern_diagrams.py (spec 027)
 public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
 public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ, 149 pattern d'esame (spec 023, 025, 026, 027)
 public/bank.json     banca domande (764; crescita a blocchi, spec 005 … 019, 024, 025, 026), formato in docs/SPEC.md
@@ -29,6 +30,7 @@ tools/kinds.py       regole di tipo di ragionamento (kind) e qualificatore (qual
 tools/tasks.py       regole che propongono il task statement (task) di una domanda (spec 026)
 tools/guide_check.py controlli di guide.json, del campo task e report di copertura della guida, usati da validate.py (spec 026)
 tools/patterns.py    proposta dei pattern d'esame (pat) per le domande e copertura per argomento (spec 027)
+tools/pattern_diagrams.py  diagrammi dei pattern con la libreria Python diagrams + Graphviz (spec 027); --check per la copertura
 tools/classify.py    distribuzione di kind/qual; --propose per kind/qual, --tasks per il task delle domande nuove
 tools/pdftext.py, tools/originality.py, tools/td_report.py   analisi locale del materiale di terzi (solo numeri) e controllo di originalità
 tools/study_check.py controlli delle spiegazioni di studio, usati da validate.py; --index rigenera study/index.json (spec 027)
@@ -75,6 +77,7 @@ python3 tests/sync_test.py                         # con il server avviato
 python3 tests/study_test.py                        # con il server avviato
 python3 tests/study_expl_test.py                   # con il server avviato
 python3 tools/study_stamp.py                       # se hai modificato domande che hanno una spiegazione di studio
+.venv/Scripts/python tools/pattern_diagrams.py p-NNN   # se aggiungi o cambi un pattern (serve Graphviz: winget install Graphviz.Graphviz)
 python3 tests/ready_test.py                        # con il server avviato
 python3 tests/plan_test.py                         # con il server avviato
 python3 tests/timing_test.py                       # con il server avviato
@@ -96,6 +99,7 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Mini-lezioni:** le domande nuove (da `q-0627`) devono avere la loro mini-lezione, altrimenti `validate.py` dà errore. Se modifichi una domanda che ha una mini-lezione, rileggila e poi `python3 tools/lesson_stamp.py q-NNNN`. Gli id dei confronti (`k-NNN`), delle FAQ (`f-NNN`) e le chiavi del glossario non si cambiano e non si riusano. Regole di scrittura in `docs/QUESTION-GUIDE.md`.
 - **Materiale di terzi protetto** (set di pratica commerciali come Tutorials Dojo, libri come la Official Study Guide, cartella `exam prep 11/` e PDF esclusi da git): solo **analisi** (numeri e nomi di concetti). Mai testo, scenari o opzioni nel repository; ogni domanda nuova supera `tools/originality.py`.
 - **Spiegazioni di studio e pattern (spec 027):** ogni domanda può avere `public/study/q-NNNN.json`, scritto a mano in italiano sul modello dell'esempio dell'utente, **senza flashcard**; le opzioni si citano solo con segnaposto `{i}` (indice originale), mai con lettere. Le domande nuove (da `q-0965`) devono averla, altrimenti `validate.py` dà errore. Il campo `pat` di una domanda (1–2 id `p-NNN`) collega il pattern d'esame: proposte con `tools/patterns.py --propose`, riviste a mano; obiettivo ≥ 80% delle domande. Il pilastro non è un campo: si ricava dal dominio.
+- **Diagrammi dei pattern (spec 027):** ogni pattern di `learn.json` ha `public/diagrams/<id>.png`, disegnato a mano in `tools/pattern_diagrams.py` (nodi, gruppi, frecce) con le AWS Architecture Icons della libreria `diagrams`; `validate.py` dà errore se manca. Un pattern nuovo richiede la sua voce `P(...)` nello script e il PNG rigenerato. Formato verticale per il telefono, etichette in inglese, massimo 200 KB. Le icone si usano solo per diagrammi di architettura (crediti in `CREDITS.md`).
 - **Tipo e qualificatore:** ogni domanda ha `kind` (service, qualifier, config, troubleshoot, migration, concept) e `qual` (cost, overhead, secure, available, performance, fastest, none), coerenti con il testo (regole in `tools/kinds.py`, controllate da `validate.py`). Risposte multiple: 2 risposte = "(Choose two.)" e 5 opzioni, 3 risposte = "(Choose three.)" e 6 opzioni.
 - **Task statement e guida d'esame (spec 026):** ogni domanda ha `task` (es. "2.2", stesso dominio), proposto con `tools/classify.py --tasks` e rivisto. La fonte è **sempre la versione inglese** della exam guide (mai `/it_it/`, le liste non sono allineate); `public/guide.json` ne è la copia di lavoro con la data di lettura. `validate.py` avvisa se un task ha meno di 15 domande, un concetto della guida meno del suo minimo o un servizio in scope attivo nessuna risposta giusta.
 - **Contenuti open (MIT, spec 025):** dal repository `ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03` (commit `85e7e15`) si prende solo ciò che manca, **riscritto e riverificato** sulla doc AWS; ogni elemento derivato porta `origin: "mit-saa-c03"` (domande, pattern) o la riga di provenienza (laboratori, schemi) con link a `credits.txt`. L'avviso MIT sta in `CREDITS.md` e `public/credits.txt`. Gli id `q-0901`–`q-0924` sono il blocco della spec 025.

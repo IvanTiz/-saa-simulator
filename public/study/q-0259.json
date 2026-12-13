@@ -1,0 +1,149 @@
+{
+ "id": "q-0259",
+ "h": "9f34b0e3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cache di stage di API Gateway",
+ "topics": "Servire risposte ripetute senza chiamare il backend",
+ "tr": {
+  "q": "Una REST API di Amazon API Gateway restituisce il catalogo prodotti di un negozio online. Il catalogo cambia solo poche volte al giorno, ma le stesse risposte vengono richieste migliaia di volte al minuto, e costo e latenza della funzione Lambda di backend sono alti. L'azienda vuole un miglioramento rapido senza modifiche al codice. Cosa va fatto?",
+  "o": [
+   "Attivare la cache di API Gateway sullo stage",
+   "Aumentare il timeout della funzione Lambda",
+   "Passare a una WebSocket API di API Gateway",
+   "Mettere una coda SQS prima della funzione"
+  ]
+ },
+ "ok": {
+  "why": "{0} serve le risposte ripetute dalla cache per un TTL configurabile. Le chiamate alla Lambda crollano, insieme a costi e latenza.",
+  "req": [
+   [
+    "Stesse risposte migliaia di volte",
+    "Cache"
+   ],
+   [
+    "Catalogo che cambia raramente",
+    "TTL di minuti"
+   ],
+   [
+    "Niente codice",
+    "Impostazione dello stage"
+   ]
+  ],
+  "schema": "Client ──▶ API Gateway (cache, TTL 300 s)\n   hit  → risposta dalla cache\n   miss → Lambda → risposta (salvata)",
+  "example": "Il team attiva una cache da 0,5 GB con TTL di 5 minuti. Il 99% delle richieste del catalogo arriva dalla cache e la Lambda viene chiamata poche volte al minuto.",
+  "note": "La cache di API Gateway ha un costo orario in base alla dimensione."
+ },
+ "an": {
+  "kw": [
+   [
+    "changes only a few times per day",
+    "cambia poche volte al giorno",
+    "Cache"
+   ],
+   [
+    "thousands of times per minute",
+    "migliaia di volte al minuto",
+    "Ripetizioni"
+   ],
+   [
+    "without code changes",
+    "senza modifiche al codice",
+    "Impostazione"
+   ]
+  ],
+  "attr": [
+   "**Same responses**: dati ripetuti → cache."
+  ],
+  "verbs": "\"Quick improvement\": un'impostazione.",
+  "impl": [
+   [
+    "Cache di stage",
+    "Risposte per chiave, con TTL"
+   ],
+   [
+    "TTL",
+    "Quanto resta valida una risposta"
+   ]
+  ],
+  "steps": [
+   "Risposte ripetute.",
+   "Dati stabili.",
+   "Cache di API Gateway.",
+   "Meno chiamate al backend."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce le chiamate al backend",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il timeout non riduce né costi né latenza.",
+   "2": "{2} Una WebSocket API serve per comunicazioni push bidirezionali, non per il caching.",
+   "3": "{3} Una coda renderebbe asincrone richieste che devono rispondere subito."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** risposte ripetute → cache.",
+   "2": "Altro modello. **Il punto da ricordare:** WebSocket = push.",
+   "3": "Cambia la semantica. **Il punto da ricordare:** letture sincrone → cache."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di API Gateway",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Usage plan + API key",
+     "Quote e throttling per cliente"
+    ],
+    [
+     "Throttling di stage/metodo",
+     "Proteggere il backend dai picchi"
+    ],
+    [
+     "Cache di stage",
+     "Risposte ripetute senza chiamare il backend"
+    ],
+    [
+     "Authorizer Cognito / Lambda / IAM",
+     "Autenticare le richieste"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Risposte API ripetute e stabili** → cache di stage di API Gateway (o CloudFront)."
+ ],
+ "tree": "Backend chiamato per le stesse risposte?\n├── Sì → cache (API Gateway / CloudFront)\n└── No → ottimizza il backend",
+ "traps": [
+  "**SQS** non serve per letture sincrone.",
+  "**WebSocket** non è una cache."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html",
+   "Cache di API Gateway"
+  ]
+ ],
+ "sum": "Risposte ripetute → cache di stage\nTTL configurabile\nMeno chiamate a Lambda"
+}

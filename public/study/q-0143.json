@@ -1,0 +1,145 @@
+{
+ "id": "q-0143",
+ "h": "6009ec5b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Claim-check: payload in S3, riferimento nel messaggio SQS",
+ "topics": "Superare il limite di dimensione dei messaggi SQS",
+ "tr": {
+  "q": "Un sistema di elaborazione documenti manda i lavori tramite una coda Amazon SQS. Alcuni nuovi tipi di documento producono payload più grandi della dimensione massima di un messaggio SQS, e quei messaggi vengono rifiutati. Il team vuole continuare a usare SQS per il disaccoppiamento e non vuole perdere nessuna parte del payload. Qual è il pattern consigliato?",
+  "o": [
+   "Comprimere i messaggi nel producer finché ognuno ci sta",
+   "Salvare il payload in S3 e mandare un riferimento nel messaggio",
+   "Dividere ogni payload su più messaggi in una coda SQS FIFO",
+   "Mandare i messaggi tramite un topic SNS, che accetta payload più grandi"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} (pattern claim-check) il payload grande sta in S3 e il messaggio SQS porta solo il riferimento all'oggetto. La SQS Extended Client Library lo fa in automatico.",
+  "req": [
+   [
+    "Payload oltre il limite",
+    "Payload in S3"
+   ],
+   [
+    "Restare su SQS",
+    "Il messaggio porta il riferimento"
+   ],
+   [
+    "Nessuna perdita",
+    "L'oggetto intero resta in S3"
+   ]
+  ],
+  "schema": "Producer ──PUT──▶ S3 (payload 50 MB)\n   └──SendMessage {bucket, key}──▶ SQS\nConsumer ◀── messaggio ── SQS\n   └──GET──▶ S3 (payload completo)",
+  "example": "Il producer usa la Extended Client Library: i messaggi sopra il limite finiscono in S3 e il consumer, con la stessa libreria, li recupera in modo trasparente.",
+  "note": "Una regola di lifecycle su S3 può cancellare i payload dopo l'elaborazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "larger than the maximum SQS message size",
+    "più grandi del limite di SQS",
+    "Claim-check"
+   ],
+   [
+    "keep using SQS for decoupling",
+    "continuare con SQS",
+    "Riferimento nel messaggio"
+   ],
+   [
+    "does not want to lose any part of the payload",
+    "non perdere parti del payload",
+    "Payload intero in S3"
+   ]
+  ],
+  "attr": [
+   "**Any part**: dividere o comprimere è rischioso."
+  ],
+  "verbs": "\"Recommended pattern\": la soluzione documentata da AWS.",
+  "impl": [
+   [
+    "Claim-check",
+    "Dato grande in uno storage, riferimento nel messaggio"
+   ],
+   [
+    "Extended Client Library",
+    "Automatizza il pattern con S3"
+   ]
+  ],
+  "steps": [
+   "Il messaggio supera il limite.",
+   "SQS resta.",
+   "Il payload va in S3.",
+   "Nel messaggio solo il riferimento."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona sempre",
+    "Nessuna perdita"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Fragile",
+     "Rischio"
+    ],
+    "3": [
+     "No: limite simile",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La compressione non garantisce che ogni payload entri nel limite.",
+   "2": "{2} Dividere e ricomporre è codice fragile, con rischio di parti perse o incomplete.",
+   "3": "{3} SNS non accetta messaggi più grandi di SQS."
+  },
+  "deep": {
+   "0": "Funziona solo a volte. **Il punto da ricordare:** payload grandi → S3 + riferimento.",
+   "2": "Reinventa un pattern esistente. **Il punto da ricordare:** claim-check.",
+   "3": "Limite comparabile. **Il punto da ricordare:** SNS non risolve la dimensione."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Dimensione massima del messaggio"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Limite per messaggio (usa S3 oltre)"
+    ],
+    [
+     "SNS",
+     "Limite simile a SQS"
+    ],
+    [
+     "S3",
+     "Oggetti fino a 5 TB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Messaggio troppo grande per SQS** → payload in S3, riferimento nel messaggio (claim-check)."
+ ],
+ "tree": "Payload oltre il limite?\n├── Sì → S3 + riferimento (Extended Client)\n└── No → messaggio diretto",
+ "traps": [
+  "**Compressione** non garantisce il limite.",
+  "**SNS** non accetta messaggi più grandi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-s3-messages.html",
+   "Messaggi grandi con S3"
+  ]
+ ],
+ "sum": "Payload grande → S3\nMessaggio = riferimento\nExtended Client Library"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0242",
+ "h": "6bbdff66",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda su arm64 (Graviton)",
+ "topics": "Ridurre il costo di Lambda senza cambiare codice",
+ "tr": {
+  "q": "Un'azienda esegue centinaia di funzioni AWS Lambda scritte in Python sull'architettura predefinita x86_64. Il team finanziario chiede di ridurre la bolletta mensile di Lambda senza cambiare il codice né la logica di business. Le funzioni non usano binari nativi compilati per x86. Quale modifica dà di solito un miglior rapporto prezzo-prestazioni?",
+  "o": [
+   "Passare l'architettura delle funzioni ad arm64",
+   "Aumentare il timeout della funzione",
+   "Attivare sempre la provisioned concurrency",
+   "Spostare la funzione in una VPC con un NAT gateway"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} le funzioni girano su AWS Graviton, che ha un prezzo per GB-secondo più basso e spesso prestazioni migliori. Il codice Python interpretato di solito funziona senza modifiche.",
+  "req": [
+   [
+    "Ridurre la bolletta",
+    "Prezzo più basso per GB-s"
+   ],
+   [
+    "Niente modifiche al codice",
+    "Python interpretato"
+   ],
+   [
+    "Nessun binario x86",
+    "Compatibile con arm64"
+   ]
+  ],
+  "schema": "x86_64: prezzo per GB-s pieno\narm64 (Graviton): prezzo per GB-s più basso\n        + spesso più veloce",
+  "example": "Il team cambia l'architettura delle funzioni in arm64 con IaC e le prova in staging. La bolletta di Lambda scende senza toccare il codice.",
+  "note": "Le librerie con estensioni native vanno ricompilate o scaricate per arm64."
+ },
+ "an": {
+  "kw": [
+   [
+    "default x86_64 architecture",
+    "architettura x86_64 predefinita",
+    "Cambia architettura"
+   ],
+   [
+    "without changing the code",
+    "senza cambiare il codice",
+    "Python interpretato"
+   ],
+   [
+    "do not use any native binaries compiled for x86",
+    "nessun binario x86",
+    "arm64 sicuro"
+   ]
+  ],
+  "attr": [
+   "**No native binaries**: niente da ricompilare."
+  ],
+  "verbs": "\"Better price-performance\": Graviton.",
+  "impl": [
+   [
+    "arm64",
+    "AWS Graviton, prezzo più basso"
+   ],
+   [
+    "x86_64",
+    "Predefinita"
+   ]
+  ],
+  "steps": [
+   "Codice interpretato senza binari nativi.",
+   "arm64 costa meno.",
+   "Cambia solo la configurazione.",
+   "arm64."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Senza modifiche al codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No: costo in più",
+     "Sì"
+    ],
+    "3": [
+     "No: aggiunge NAT",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il timeout non cambia il prezzo.",
+   "2": "{2} La provisioned concurrency sempre attiva si paga anche quando non serve.",
+   "3": "{3} Una VPC con NAT gateway aggiunge costi."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** prezzo → architettura.",
+   "2": "Aumenta i costi. **Il punto da ricordare:** provisioned = costo fisso.",
+   "3": "Aumenta i costi. **Il punto da ricordare:** NAT = per ora e per GB."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Memoria (128 MB – 10.240 MB)",
+     "Più memoria = più CPU"
+    ],
+    [
+     "Provisioned concurrency",
+     "Ambienti pronti, niente cold start"
+    ],
+    [
+     "Reserved concurrency",
+     "Garantisce e limita la concorrenza"
+    ],
+    [
+     "Architettura arm64",
+     "Graviton: prezzo per GB-s più basso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ridurre il costo di Lambda senza toccare il codice** → arm64 (Graviton)."
+ ],
+ "tree": "Codice compatibile con arm64?\n├── Sì → arm64\n└── Binari x86 → ricompila prima",
+ "traps": [
+  "**Provisioned concurrency** costa di più.",
+  "**Binari nativi** vanno ricompilati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html",
+   "Architetture di Lambda"
+  ],
+  [
+   "https://aws.amazon.com/lambda/pricing/",
+   "Prezzi di Lambda"
+  ]
+ ],
+ "sum": "arm64 = Graviton\nPrezzo per GB-s più basso\nPython: niente modifiche"
+}

@@ -13,6 +13,10 @@ rules, summaries and glossary facts. Markup: only **bold** and `code`, no HTML.
 import hashlib
 import re
 from collections import Counter
+from pathlib import Path
+
+DIAGRAMS = Path(__file__).resolve().parent.parent / "public" / "diagrams"  # spec 027 T062: one PNG per pattern
+DIAGRAM_MAX_BYTES = 200_000
 
 LESSON_FROM = 627          # questions from q-0627 on must be born with their mini-lesson (research R8)
 CMP_ID = re.compile(r"^k-\d{3}$")
@@ -355,6 +359,16 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
             E.append(f"patterns: requirement {r!r} used by {c} patterns")
     pn = [int(k[2:]) for k in PT if PAT_ID.match(k)]
     info.append(f"patterns: {len(PT)} · next id p-{max(pn, default=0) + 1:03d}")
+    # ---------- Pattern diagrams (spec 027, T062): drawn by tools/pattern_diagrams.py ----------
+    pngs = {p.stem: p for p in DIAGRAMS.glob("p-*.png")} if DIAGRAMS.exists() else {}
+    for k in PT:
+        if k not in pngs:
+            E.append(f"pattern {k}: missing diagram public/diagrams/{k}.png (python tools/pattern_diagrams.py {k})")
+        elif pngs[k].stat().st_size > DIAGRAM_MAX_BYTES:
+            W.append(f"pattern {k}: diagram larger than {DIAGRAM_MAX_BYTES // 1000} KB")
+    for k in sorted(set(pngs) - set(PT)):
+        W.append(f"public/diagrams/{k}.png: no pattern with this id")
+    info.append(f"diagrams: {sum(k in pngs for k in PT)}/{len(PT)}")
 
     # ---------- FaqItem (data-model.md FaqItem) ----------
     for k, f in FQ.items():

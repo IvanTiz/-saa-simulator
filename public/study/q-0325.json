@@ -1,0 +1,145 @@
+{
+ "id": "q-0325",
+ "h": "388555ed",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Permesso nel ruolo di esecuzione di Lambda",
+ "topics": "Least privilege per una funzione che scrive su DynamoDB",
+ "tr": {
+  "q": "Un team distribuisce una nuova funzione AWS Lambda che scrive elementi d'ordine in una tabella Amazon DynamoDB nello stesso account. Il team di sicurezza chiede permessi di least privilege e vieta credenziali a lungo termine nel codice, nelle variabili d'ambiente o nei file di configurazione. Qual è il modo consigliato per permettere alla funzione di scrivere nella tabella?",
+  "o": [
+   "Salvare le access key di un utente IAM nelle variabili d'ambiente",
+   "Concedere dynamodb:PutItem nel ruolo di esecuzione della funzione",
+   "Aggiungere solo una resource-based policy alla tabella DynamoDB",
+   "Eseguire la funzione in una VPC con un endpoint DynamoDB"
+  ]
+ },
+ "ok": {
+  "why": "Il ruolo di esecuzione è il ruolo IAM che la funzione assume quando gira. Con {1} la funzione può scrivere solo ciò che serve, e Lambda fornisce in automatico credenziali temporanee.",
+  "req": [
+   [
+    "Least privilege",
+    "Solo PutItem sulla tabella"
+   ],
+   [
+    "Niente chiavi",
+    "Credenziali temporanee del ruolo"
+   ],
+   [
+    "Stesso account",
+    "Basta la policy del ruolo"
+   ]
+  ],
+  "schema": "Lambda ── assume ──▶ execution role\n   policy: dynamodb:PutItem\n           su table/Orders\n        │ credenziali temporanee\n        ▼\n   DynamoDB Orders",
+  "example": "Il team scrive una policy che permette dynamodb:PutItem solo su arn:aws:dynamodb:eu-west-1:111122223333:table/Orders e la collega al ruolo di esecuzione.",
+  "note": "Il ruolo di esecuzione dice cosa può fare la funzione; la resource-based policy dice chi può invocarla."
+ },
+ "an": {
+  "kw": [
+   [
+    "least-privilege permissions",
+    "permessi di least privilege",
+    "Policy minima"
+   ],
+   [
+    "forbids long-term credentials",
+    "vieta credenziali a lungo termine",
+    "Ruolo"
+   ],
+   [
+    "in the same account",
+    "nello stesso account",
+    "Policy di identità"
+   ]
+  ],
+  "attr": [
+   "**Same account**: non servono resource policy."
+  ],
+  "verbs": "\"Give the function permission\": il ruolo di esecuzione.",
+  "impl": [
+   [
+    "Execution role",
+    "Permessi della funzione"
+   ],
+   [
+    "Resource-based policy di Lambda",
+    "Chi può invocare la funzione"
+   ]
+  ],
+  "steps": [
+   "La funzione deve scrivere.",
+   "Niente chiavi.",
+   "Ruolo di esecuzione.",
+   "Solo PutItem sulla tabella."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente chiavi",
+    "Least privilege"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Dipende"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Non basta da sola: DynamoDB tabella"
+    ],
+    "3": [
+     "—",
+     "Non dà permessi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le access key nelle variabili d'ambiente sono credenziali a lungo termine vietate.",
+   "2": "{2} La funzione ha comunque bisogno di un ruolo; il modo consigliato è il permesso nel ruolo di esecuzione.",
+   "3": "{3} Una VPC con endpoint cambia il percorso di rete, non concede permessi."
+  },
+  "deep": {
+   "0": "Vietato. **Il punto da ricordare:** Lambda → ruolo di esecuzione.",
+   "2": "Modo non standard. **Il punto da ricordare:** stesso account → identity policy del ruolo.",
+   "3": "Rete ≠ permessi. **Il punto da ricordare:** IAM decide l'accesso."
+  },
+  "cmp": {
+   "cols": [
+    "Policy di Lambda",
+    "Risponde a"
+   ],
+   "rows": [
+    [
+     "Execution role",
+     "Cosa può fare la funzione?"
+    ],
+    [
+     "Resource-based policy",
+     "Chi può invocare la funzione?"
+    ],
+    [
+     "Permission boundary",
+     "Qual è il massimo del ruolo?"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda che accede ad altri servizi** → permessi minimi nel ruolo di esecuzione."
+ ],
+ "tree": "Permesso Lambda?\n├── La funzione fa qualcosa → execution role\n└── Qualcuno invoca la funzione → resource policy",
+ "traps": [
+  "**Chiavi nelle variabili d'ambiente** vietate.",
+  "**VPC endpoint** non dà permessi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html",
+   "Ruolo di esecuzione di Lambda"
+  ]
+ ],
+ "sum": "Lambda fa → execution role\nChi invoca → resource policy\nNiente chiavi"
+}

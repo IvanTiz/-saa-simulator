@@ -1,0 +1,171 @@
+{
+ "id": "q-0037",
+ "h": "514c0956",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Step Functions Standard con task token per l'approvazione umana",
+ "topics": "Workflow lunghi con attese di giorni, retry e visibilità",
+ "tr": {
+  "q": "Una banca automatizza il processo di approvazione dei prestiti. Il processo valida i documenti caricati, fa un controllo del credito con un fornitore esterno, aspetta un underwriter umano la cui approvazione può richiedere diversi giorni e poi avvisa il cliente. Ogni passo automatico richiede retry e gestione degli errori, e la banca vuole vedere a che punto è ogni pratica. Quale soluzione ha il MINOR onere operativo?",
+  "o": [
+   "Funzioni Lambda che si chiamano a vicenda in modo sincrono, con retry in ogni funzione",
+   "Workflow Step Functions Standard con un task token per l'approvazione",
+   "Code SQS tra i passi, elaborate da worker EC2 in Auto Scaling group",
+   "Workflow Step Functions Express con uno stato Wait per l'approvazione umana"
+  ]
+ },
+ "ok": {
+  "why": "{1} può durare fino a un anno, ha Retry e Catch integrati e mostra lo stato di ogni esecuzione. Con il pattern callback il workflow si mette in pausa con un task token finché l'underwriter non approva.",
+  "req": [
+   [
+    "Attesa di giorni",
+    "Standard: fino a un anno"
+   ],
+   [
+    "Retry ed errori",
+    "Retry e Catch nella definizione"
+   ],
+   [
+    "Visibilità",
+    "Storico di ogni esecuzione in console"
+   ],
+   [
+    "Approvazione umana",
+    "Task token (callback)"
+   ]
+  ],
+  "schema": "Valida ─▶ Controllo credito ─▶ Attesa approvazione\n (Retry)     (Retry/Catch)       task token\n                                    │ SendTaskSuccess\n                                    ▼\n                             Notifica cliente",
+  "example": "Lo stato di approvazione manda all'underwriter un link con il task token. Tre giorni dopo l'approvazione chiama SendTaskSuccess e il workflow avvisa il cliente.",
+  "note": "Express è per flussi brevi e ad alto volume, fino a 5 minuti."
+ },
+ "an": {
+  "kw": [
+   [
+    "can take several days",
+    "può richiedere giorni",
+    "Standard"
+   ],
+   [
+    "needs retries and error handling",
+    "retry e gestione errori",
+    "Retry/Catch"
+   ],
+   [
+    "visibility into where every application is",
+    "vedere a che punto è ogni pratica",
+    "Cronologia delle esecuzioni"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Orchestrazione gestita"
+   ]
+  ],
+  "attr": [
+   "**Several days**: esclude Express e Lambda sincrone."
+  ],
+  "verbs": "\"Waits for a human\": pausa con callback.",
+  "impl": [
+   [
+    "Standard workflow",
+    "Fino a 1 anno, exactly-once, cronologia"
+   ],
+   [
+    "Express workflow",
+    "Fino a 5 minuti, alto volume"
+   ],
+   [
+    "Task token",
+    "Pausa finché un sistema esterno risponde"
+   ]
+  ],
+  "steps": [
+   "Il processo dura giorni.",
+   "Servono retry e visibilità.",
+   "Step Functions Standard.",
+   "Task token per l'umano."
+  ],
+  "matrix": {
+   "cols": [
+    "Attende giorni",
+    "Retry e visibilità senza codice"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: tutto da costruire"
+    ],
+    "3": [
+     "No: max 5 min",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lambda sincrone non possono aspettare giorni e il coordinamento resta nel codice.",
+   "2": "{2} Code e worker funzionano, ma stato, retry e visibilità vanno costruiti a mano.",
+   "3": "{3} I workflow Express durano al massimo cinque minuti."
+  },
+  "deep": {
+   "0": "Timeout massimo 15 minuti. **Il punto da ricordare:** orchestrazione → Step Functions.",
+   "2": "Molto lavoro. **Il punto da ricordare:** \"least overhead\" → servizio di orchestrazione.",
+   "3": "Tipo sbagliato. **Il punto da ricordare:** lungo → Standard; breve e massivo → Express."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Standard",
+    "Express"
+   ],
+   "rows": [
+    [
+     "Durata massima",
+     "1 anno",
+     "5 minuti"
+    ],
+    [
+     "Esecuzione",
+     "Exactly-once",
+     "At-least-once (asincrono)"
+    ],
+    [
+     "Cronologia",
+     "In console",
+     "In CloudWatch Logs"
+    ],
+    [
+     "Uso tipico",
+     "Processi di business",
+     "Elaborazione di eventi ad alto volume"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Workflow lungo con attesa umana, retry e visibilità** → Step Functions Standard + task token."
+ ],
+ "tree": "Workflow?\n├── Durata > 5 min o attese umane → Standard\n└── Breve e ad alto volume → Express",
+ "traps": [
+  "**Express** non aspetta giorni.",
+  "**Lambda che si chiamano** sono fragili."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html",
+   "Standard o Express"
+  ],
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html",
+   "Pattern di integrazione"
+  ]
+ ],
+ "sum": "Lungo + umano → Standard + task token\nBreve + massivo → Express\nRetry/Catch integrati"
+}

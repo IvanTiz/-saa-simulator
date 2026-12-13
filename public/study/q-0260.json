@@ -1,0 +1,153 @@
+{
+ "id": "q-0260",
+ "h": "6be23b99",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Authorizer Cognito user pool su API Gateway",
+ "topics": "Accettare solo utenti autenticati senza codice di autenticazione",
+ "tr": {
+  "q": "Un'app mobile autentica gli utenti con un Amazon Cognito user pool. L'app chiama una REST API di Amazon API Gateway, e l'API deve accettare solo richieste di utenti che hanno fatto l'accesso a quel user pool. Il team vuole una soluzione gestita senza scrivere codice di autenticazione. Cosa va configurato?",
+  "o": [
+   "Un authorizer Cognito user pool sui metodi dell'API",
+   "Un utente IAM per ogni utente finale con autorizzazione IAM",
+   "Una resource policy che permette 0.0.0.0/0",
+   "Una API key obbligatoria su ogni metodo"
+  ]
+ },
+ "ok": {
+  "why": "{0} valida a ogni richiesta il token del user pool. Le richieste senza token valido vengono rifiutate prima di arrivare al backend, senza codice da scrivere.",
+  "req": [
+   [
+    "Solo utenti del user pool",
+    "Validazione del token Cognito"
+   ],
+   [
+    "Gestito",
+    "Authorizer nativo"
+   ],
+   [
+    "Niente codice",
+    "Configurazione dei metodi"
+   ]
+  ],
+  "schema": "App ──login──▶ Cognito user pool ──▶ token JWT\nApp ──Authorization: token──▶ API Gateway\n   authorizer Cognito: valido? → backend\n                       no      → 401",
+  "example": "Il team crea un authorizer di tipo Cognito user pool e lo assegna ai metodi. Una richiesta senza token riceve 401; una con token valido arriva alla Lambda con i dati dell'utente.",
+  "note": "Le API key servono agli usage plan, non all'autenticazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "Amazon Cognito user pool",
+    "Cognito user pool",
+    "Token JWT"
+   ],
+   [
+    "only requests from users who have signed in",
+    "solo utenti che hanno fatto l'accesso",
+    "Authorizer"
+   ],
+   [
+    "without writing custom authentication code",
+    "senza codice di autenticazione",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Signed in to that user pool**: l'identità è nel token Cognito."
+  ],
+  "verbs": "\"Must accept only\": autenticazione all'ingresso.",
+  "impl": [
+   [
+    "Authorizer Cognito",
+    "Valida i token del user pool"
+   ],
+   [
+    "Lambda authorizer",
+    "Logica personalizzata (token o parametri)"
+   ],
+   [
+    "Autorizzazione IAM",
+    "Firma SigV4 con credenziali AWS"
+   ]
+  ],
+  "steps": [
+   "Utenti in Cognito.",
+   "API Gateway deve verificare.",
+   "Authorizer Cognito.",
+   "Nessun codice."
+  ],
+  "matrix": {
+   "cols": [
+    "Verifica il login Cognito",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: utenti IAM per clienti"
+    ],
+    "2": [
+     "No: apre a tutti",
+     "Sì"
+    ],
+    "3": [
+     "No: identifica, non autentica",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Utenti IAM per ogni cliente non scalano e non usano il login Cognito.",
+   "2": "{2} Una resource policy aperta a tutti non verifica nessun utente.",
+   "3": "{3} Le API key identificano client per gli usage plan, non autenticano utenti."
+  },
+  "deep": {
+   "1": "Modello sbagliato. **Il punto da ricordare:** clienti → Cognito.",
+   "2": "Il contrario. **Il punto da ricordare:** 0.0.0.0/0 = pubblico.",
+   "3": "Errore frequente. **Il punto da ricordare:** API key ≠ autenticazione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di API Gateway",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Usage plan + API key",
+     "Quote e throttling per cliente"
+    ],
+    [
+     "Throttling di stage/metodo",
+     "Proteggere il backend dai picchi"
+    ],
+    [
+     "Cache di stage",
+     "Risposte ripetute senza chiamare il backend"
+    ],
+    [
+     "Authorizer Cognito / Lambda / IAM",
+     "Autenticare le richieste"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**API solo per utenti di un Cognito user pool** → authorizer Cognito su API Gateway."
+ ],
+ "tree": "Chi chiama l'API?\n├── Utenti Cognito → authorizer Cognito\n├── Servizi AWS / ruoli → IAM\n└── Schema proprio → Lambda authorizer",
+ "traps": [
+  "**API key** non autentica.",
+  "**Utenti IAM** non sono per i clienti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html",
+   "Authorizer Cognito"
+  ]
+ ],
+ "sum": "Utenti Cognito → authorizer Cognito\nAPI key = usage plan\nIAM = servizi"
+}

@@ -102,6 +102,9 @@ async def classification(browser, scheme, failures):
             fail(f"{q['id']}: sheet {got and (got['id'], got['n'], got['open'])}, expected the open card of {pid}")
         elif LEARN["patterns"][pid]["arch"] not in got["t"]:
             fail(f"{q['id']}: the sheet does not show the architecture of {pid}")
+        # T060: the pattern card shows its AWS diagram
+        if not await diagram_ok(page, pid):
+            fail(f"{q['id']}: diagram of {pid} not loaded in the pattern sheet")
         if await js(page, "document.documentElement.scrollWidth > 360"):
             fail("horizontal scroll with the pattern sheet open")
         await page.tap("#shX")
@@ -150,12 +153,22 @@ async def open_study(page):
     await page.wait_for_function("!!document.querySelector('#shB .st') || /non disponibile/.test(document.querySelector('#shB').textContent)")
 
 
+async def diagram_ok(page, pid):
+    """T060: the pattern diagram public/diagrams/<pid>.png is loaded in the open sheet, with alt text, inside 360 px."""
+    sel = f"#shB .dgimg img[src='diagrams/{pid}.png']"
+    try:
+        await page.wait_for_function(f"(()=>{{const i=document.querySelector(\"{sel}\");return i&&i.complete&&i.naturalWidth>0}})()", timeout=8000)
+    except Exception:  # noqa: BLE001
+        return False
+    return await js(page, f"(()=>{{const i=document.querySelector(\"{sel}\");const r=i.getBoundingClientRect();return !!i.alt && r.right<=361 && r.width>100}})()")
+
+
 async def study_sheet(browser, scheme, failures):
     """Scenarios 2, 3, 4, 5 and 7 of quickstart.md."""
     def fail(msg):
         failures.append(f"[{scheme}] study: {msg}")
 
-    single = next(i for i in STUDY_IDS if len(BY_ID[i]["answers"]) == 1)
+    single = next(i for i in STUDY_IDS if len(BY_ID[i]["answers"]) == 1 and BY_ID[i].get("pat"))
     multi = next(i for i in STUDY_IDS if len(BY_ID[i]["answers"]) > 1)
     study = {i: json.loads((ROOT / "public" / "study" / f"{i}.json").read_text(encoding="utf-8")) for i in (single, multi)}
     # 2. wrong answer with shuffled letters
@@ -188,6 +201,9 @@ async def study_sheet(browser, scheme, failures):
         fail(f"3.7 rows not in session order: {[r[0] for r in rows]}")
     if await js(page, "/\\{\\d+\\}/.test(document.querySelector('#shB').textContent)"):
         fail("a placeholder {i} was not replaced")
+    # T060: section 2 shows the diagram of the question's first pattern
+    if not await diagram_ok(page, q["pat"][0]):
+        fail(f"{single}: diagram of {q['pat'][0]} not loaded in section 2")
     # 5. layout with every section open
     await js(page, "document.querySelectorAll('#shB details').forEach(d=>d.open=true)")
     if await js(page, "document.documentElement.scrollWidth > 360"):

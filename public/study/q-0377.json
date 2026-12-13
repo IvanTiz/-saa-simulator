@@ -1,0 +1,162 @@
+{
+ "id": "q-0377",
+ "h": "109c8fdf",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Step Functions Map state in modalità Distributed",
+ "topics": "Elaborare milioni di oggetti S3 in parallelo con tracciamento dei fallimenti",
+ "tr": {
+  "q": "Un'azienda media conserva 3 milioni di immagini in un bucket Amazon S3. Ogni file va elaborato da una funzione AWS Lambda che crea miniature, e l'intero job deve finire in poche ore. Il team vuole un'orchestrazione gestita che elabori molti file in parallelo, tracci i fallimenti di ogni file e non richieda codice di gestione di code. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un workflow Step Functions con uno stato Map in modalità Inline",
+   "Una sola funzione Lambda che scorre tutte le chiavi degli oggetti del bucket",
+   "Un workflow Step Functions con uno stato Map in modalità Distributed",
+   "Una regola EventBridge che esegue la funzione una volta al minuto"
+  ]
+ },
+ "ok": {
+  "why": "{2} è fatto per carichi paralleli su larga scala: legge gli elementi da fonti S3 grandi e lancia batch come esecuzioni figlie, ognuna con la sua cronologia, fino a 10.000 in parallelo per default.",
+  "req": [
+   [
+    "3 milioni di file",
+    "Lettura diretta da S3"
+   ],
+   [
+    "Poche ore",
+    "Alto parallelismo"
+   ],
+   [
+    "Fallimenti per file",
+    "Esecuzioni figlie con cronologia"
+   ],
+   [
+    "Niente code proprie",
+    "Orchestrazione gestita"
+   ]
+  ],
+  "schema": "Map (Distributed)\n  ItemReader: S3 (3 M oggetti)\n  ├── child exec batch 1 → Lambda\n  ├── child exec batch 2 → Lambda\n  └── ... fino a 10.000 in parallelo\n  ResultWriter: S3 (successi/fallimenti)",
+  "example": "Il team crea uno stato Map Distributed con ItemReader sul bucket, batch da 100 oggetti e ResultWriter su S3. Il job finisce in tre ore e il report elenca i 214 file falliti.",
+  "note": "Inline arriva a 40 iterazioni concorrenti e tiene tutto nella cronologia del padre."
+ },
+ "an": {
+  "kw": [
+   [
+    "3 million image files",
+    "3 milioni di file",
+    "Larga scala"
+   ],
+   [
+    "processes many files in parallel",
+    "molti file in parallelo",
+    "Distributed"
+   ],
+   [
+    "tracks failures for each file",
+    "traccia i fallimenti di ogni file",
+    "Esecuzioni figlie"
+   ],
+   [
+    "no custom queue management code",
+    "niente gestione di code",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Millions**: Inline non regge."
+  ],
+  "verbs": "\"Processes many files in parallel\": Map su larga scala.",
+  "impl": [
+   [
+    "Map Inline",
+    "Fino a 40 iterazioni concorrenti"
+   ],
+   [
+    "Map Distributed",
+    "Fino a 10.000 esecuzioni figlie in parallelo, input da S3"
+   ]
+  ],
+  "steps": [
+   "Milioni di oggetti.",
+   "Parallelismo alto.",
+   "Tracciamento per file.",
+   "Map Distributed."
+  ],
+  "matrix": {
+   "cols": [
+    "Scala a milioni",
+    "Fallimenti per file"
+   ],
+   "rows": {
+    "0": [
+     "No: 40 concorrenti",
+     "Parziale"
+    ],
+    "1": [
+     "No: timeout 15 min",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Inline supporta fino a 40 iterazioni concorrenti e tiene tutto nella cronologia del padre.",
+   "1": "{1} Una sola funzione andrebbe oltre il timeout di 15 minuti.",
+   "3": "{3} Una regola pianificata non dà parallelismo orchestrato né tracciamento per file."
+  },
+  "deep": {
+   "0": "Map giusto, modalità sbagliata. **Il punto da ricordare:** milioni → Distributed.",
+   "1": "Non scala. **Il punto da ricordare:** Lambda max 15 minuti.",
+   "3": "Nessuna orchestrazione. **Il punto da ricordare:** batch grandi → Map Distributed."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità Map",
+    "Concorrenza",
+    "Input"
+   ],
+   "rows": [
+    [
+     "Inline",
+     "Fino a 40",
+     "Array nello stato"
+    ],
+    [
+     "Distributed",
+     "Fino a 10.000 (default)",
+     "S3: oggetti, CSV, JSON, inventario"
+    ],
+    [
+     "Una sola Lambda",
+     "1",
+     "Timeout di 15 minuti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Milioni di oggetti S3 da elaborare in parallelo** → Step Functions Map Distributed."
+ ],
+ "tree": "Iterare su elementi?\n├── Poche decine → Map Inline\n└── Migliaia/milioni da S3 → Map Distributed",
+ "traps": [
+  "**Inline** si ferma a 40 concorrenti.",
+  "**Una Lambda** va in timeout."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html",
+   "Map Distributed"
+  ],
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html",
+   "Map Inline"
+  ]
+ ],
+ "sum": "Milioni di oggetti → Map Distributed\nEsecuzioni figlie\nInline = max 40"
+}
