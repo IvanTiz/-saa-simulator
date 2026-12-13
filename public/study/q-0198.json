@@ -1,0 +1,149 @@
+{
+ "id": "q-0198",
+ "h": "f5d83756",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Più memoria per una Lambda CPU-bound",
+ "topics": "Migliorare le prestazioni solo con la configurazione",
+ "tr": {
+  "q": "Una funzione Lambda genera report PDF su richiesta ed è limitata dalla CPU. La sua durata è lunga, gli utenti aspettano il risultato nel browser e i reclami aumentano. Il codice non si può cambiare prima del prossimo rilascio, e il team vuole migliorare le prestazioni cambiando solo la configurazione della funzione. Cosa va fatto?",
+  "o": [
+   "Aumentare il timeout della funzione",
+   "Aumentare l'impostazione di memoria della funzione",
+   "Aggiungere una dead-letter queue per i fallimenti",
+   "Attivare il tracing attivo di AWS X-Ray"
+  ]
+ },
+ "ok": {
+  "why": "Lambda assegna la CPU in proporzione alla memoria. Con {1} il codice CPU-bound riceve più CPU e finisce prima; spesso il costo totale resta simile o scende.",
+  "req": [
+   [
+    "CPU-bound",
+    "Più CPU"
+   ],
+   [
+    "Solo configurazione",
+    "Impostazione di memoria"
+   ],
+   [
+    "Utenti che aspettano",
+    "Durata più breve"
+   ]
+  ],
+  "schema": "512 MB  → CPU bassa  → 12 s\n2048 MB → CPU ×4     →  3 s\ncosto ≈ memoria × durata (simile)",
+  "example": "Il team porta la funzione da 512 MB a 2.048 MB: la generazione scende da 12 a 3 secondi e il costo per report quasi non cambia.",
+  "note": "AWS Lambda Power Tuning aiuta a trovare la memoria migliore."
+ },
+ "an": {
+  "kw": [
+   [
+    "CPU-bound",
+    "limitata dalla CPU",
+    "Più memoria"
+   ],
+   [
+    "cannot be changed",
+    "non si può cambiare",
+    "Solo configurazione"
+   ],
+   [
+    "changing only the function's configuration",
+    "solo la configurazione",
+    "Memoria"
+   ]
+  ],
+  "attr": [
+   "**CPU-bound**: la CPU segue la memoria."
+  ],
+  "verbs": "\"Improve performance\": ridurre la durata.",
+  "impl": [
+   [
+    "Memoria",
+    "Più memoria, più CPU"
+   ],
+   [
+    "Timeout",
+    "Tempo massimo, non velocità"
+   ]
+  ],
+  "steps": [
+   "Collo di bottiglia: CPU.",
+   "In Lambda la CPU segue la memoria.",
+   "Aumenta la memoria.",
+   "Il resto non accelera."
+  ],
+  "matrix": {
+   "cols": [
+    "Accelera",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Permette solo di durare di più"
+    ],
+    "1": [
+     "Sì",
+     "Più CPU"
+    ],
+    "2": [
+     "No",
+     "Gestisce i fallimenti"
+    ],
+    "3": [
+     "No",
+     "Osserva, non accelera"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il timeout permette alla funzione di durare di più, non la rende più veloce.",
+   "2": "{2} Una dead-letter queue gestisce i fallimenti, non la velocità.",
+   "3": "{3} X-Ray mostra dove si perde tempo ma non lo riduce."
+  },
+  "deep": {
+   "0": "Confonde limite e prestazioni. **Il punto da ricordare:** CPU-bound → memoria.",
+   "2": "Fuori tema. **Il punto da ricordare:** DLQ = errori.",
+   "3": "Diagnosi, non cura. **Il punto da ricordare:** X-Ray = tracing."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Memoria (128 MB – 10.240 MB)",
+     "Più memoria = più CPU"
+    ],
+    [
+     "Provisioned concurrency",
+     "Ambienti pronti, niente cold start"
+    ],
+    [
+     "Reserved concurrency",
+     "Garantisce e limita la concorrenza"
+    ],
+    [
+     "Architettura arm64",
+     "Graviton: prezzo per GB-s più basso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda CPU-bound lenta senza cambiare codice** → più memoria."
+ ],
+ "tree": "Lambda lenta?\n├── CPU-bound → più memoria\n├── Cold start → provisioned concurrency\n└── Dipendenze lente → cache / asincrono",
+ "traps": [
+  "**Timeout** non è velocità.",
+  "**X-Ray** non accelera."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html",
+   "Memoria di Lambda"
+  ]
+ ],
+ "sum": "CPU-bound → più memoria\nCPU ∝ memoria\nCosto ≈ memoria × durata"
+}

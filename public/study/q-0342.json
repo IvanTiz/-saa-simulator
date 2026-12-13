@@ -1,0 +1,149 @@
+{
+ "id": "q-0342",
+ "h": "d2863037",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Lambda SnapStart",
+ "topics": "Ridurre i cold start senza pagare ambienti sempre caldi",
+ "tr": {
+  "q": "Una funzione AWS Lambda in Java 21 dietro Amazon API Gateway ha cold start di diversi secondi perché un framework inizializza molte classi all'avvio. Il traffico è imprevedibile e spesso scende a zero, e il team vuole ridurre la latenza di avvio senza pagare per tenere sempre caldi gli ambienti di esecuzione. Cosa va usato?",
+  "o": [
+   "Lambda SnapStart",
+   "Provisioned concurrency",
+   "Solo un'impostazione di memoria più grande",
+   "Reserved concurrency"
+  ]
+ },
+ "ok": {
+  "why": "{0} inizializza la funzione una volta, salva uno snapshot dell'ambiente inizializzato e avvia i nuovi ambienti da lì. L'avvio si accorcia senza pagare ambienti sempre pronti.",
+  "req": [
+   [
+    "Cold start lunghi da inizializzazione",
+    "Snapshot dell'ambiente già inizializzato"
+   ],
+   [
+    "Traffico che va a zero",
+    "Niente costo fisso"
+   ],
+   [
+    "Java 21",
+    "Runtime supportato"
+   ]
+  ],
+  "schema": "Pubblicazione versione:\n  init una volta → snapshot (Firecracker)\nNuovo ambiente:\n  ripristino dallo snapshot → avvio rapido",
+  "example": "Il team attiva SnapStart sulle versioni pubblicate e punta l'alias di API Gateway all'ultima versione. Il cold start passa da 6 secondi a meno di uno.",
+  "note": "SnapStart supporta Java, Python e .NET; il codice che crea dati unici all'avvio va rivisto."
+ },
+ "an": {
+  "kw": [
+   [
+    "multi-second cold starts",
+    "cold start di diversi secondi",
+    "Avvio lento"
+   ],
+   [
+    "often drops to zero",
+    "spesso a zero",
+    "Niente ambienti fissi"
+   ],
+   [
+    "without paying to keep execution environments warm",
+    "senza pagare ambienti caldi",
+    "Non provisioned"
+   ]
+  ],
+  "attr": [
+   "**Without paying ... warm**: esclude la provisioned concurrency."
+  ],
+  "verbs": "\"Cut start-up latency\": accorciare l'inizializzazione.",
+  "impl": [
+   [
+    "SnapStart",
+    "Avvio da snapshot, senza costo fisso"
+   ],
+   [
+    "Provisioned concurrency",
+    "Ambienti pronti, a pagamento"
+   ]
+  ],
+  "steps": [
+   "Cold start da inizializzazione Java.",
+   "Niente costi fissi.",
+   "SnapStart.",
+   "Provisioned costa."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il cold start",
+    "Senza costo fisso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Poco",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La provisioned concurrency toglie i cold start, ma si pagano gli ambienti tenuti pronti.",
+   "2": "{2} Più memoria aiuta un po', ma non elimina l'inizializzazione del framework.",
+   "3": "{3} La reserved concurrency non pre-inizializza ambienti."
+  },
+  "deep": {
+   "1": "Viola il vincolo sul costo. **Il punto da ricordare:** Java/Python/.NET senza costo fisso → SnapStart.",
+   "2": "Miglioramento parziale. **Il punto da ricordare:** init pesante → snapshot.",
+   "3": "Confusione classica. **Il punto da ricordare:** reserved = capacità."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione al cold start",
+    "Costo",
+    "Runtime"
+   ],
+   "rows": [
+    [
+     "SnapStart",
+     "Nessun costo fisso (costi di cache per Python/.NET)",
+     "Java, Python, .NET"
+    ],
+    [
+     "Provisioned concurrency",
+     "Ambienti pagati sempre",
+     "Tutti"
+    ],
+    [
+     "Più memoria",
+     "Per ms",
+     "Tutti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cold start Java/Python/.NET senza costi fissi** → Lambda SnapStart."
+ ],
+ "tree": "Cold start?\n├── Budget per ambienti caldi → provisioned\n└── Java/Python/.NET senza costi fissi → SnapStart",
+ "traps": [
+  "**Provisioned** costa sempre.",
+  "**Reserved** non riscalda."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html",
+   "Lambda SnapStart"
+  ]
+ ],
+ "sum": "Init pesante → SnapStart\nNiente costo fisso\nProvisioned = ambienti pagati"
+}

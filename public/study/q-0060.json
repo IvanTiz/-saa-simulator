@@ -1,0 +1,149 @@
+{
+ "id": "q-0060",
+ "h": "631be40c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Provisioned concurrency contro i cold start",
+ "topics": "Tempi di risposta costanti per un'API serverless",
+ "tr": {
+  "q": "Un'azienda espone un'API di prezzi sensibile alla latenza tramite Amazon API Gateway e AWS Lambda. Di notte il traffico è basso, e le prime richieste ogni mattina, e dopo altri periodi di inattività, sono lente perché vanno inizializzati nuovi ambienti di esecuzione. Il business vuole tempi di risposta costanti per ogni richiesta. Cosa deve fare un solutions architect?",
+  "o": [
+   "Aumentare il timeout della funzione",
+   "Configurare la provisioned concurrency",
+   "Impostare la reserved concurrency sulla funzione",
+   "Spostare la funzione in una VPC"
+  ]
+ },
+ "ok": {
+  "why": "{1} tiene già inizializzati un certo numero di ambienti di esecuzione, così le richieste non pagano il cold start. È la soluzione diretta per tempi di risposta costanti.",
+  "req": [
+   [
+    "Niente cold start",
+    "Ambienti già pronti"
+   ],
+   [
+    "Tempi costanti",
+    "Latenza prevedibile"
+   ],
+   [
+    "Dopo l'inattività",
+    "Gli ambienti restano caldi"
+   ]
+  ],
+  "schema": "Richiesta ──▶ API Gateway ──▶ Lambda\n   ambienti pre-inizializzati (provisioned)\n   → nessun cold start\n   oltre la soglia → ambienti on-demand",
+  "example": "Il team imposta 20 ambienti di provisioned concurrency sull'alias prod e una schedule che li porta a 50 nelle ore di punta. Le prime richieste del mattino rispondono come le altre.",
+  "note": "Per Java, Python e .NET anche SnapStart riduce il tempo di avvio."
+ },
+ "an": {
+  "kw": [
+   [
+    "latency-sensitive",
+    "sensibile alla latenza",
+    "Cold start da evitare"
+   ],
+   [
+    "new execution environments must be initialized",
+    "nuovi ambienti da inizializzare",
+    "Cold start"
+   ],
+   [
+    "consistent response times",
+    "tempi costanti",
+    "Provisioned concurrency"
+   ]
+  ],
+  "attr": [
+   "**Every request**: anche dopo l'inattività."
+  ],
+  "verbs": "\"Consistent response times\": eliminare l'inizializzazione.",
+  "impl": [
+   [
+    "Provisioned concurrency",
+    "Ambienti pre-inizializzati, a pagamento"
+   ],
+   [
+    "Reserved concurrency",
+    "Riserva o limita la concorrenza, nessuna pre-inizializzazione"
+   ]
+  ],
+  "steps": [
+   "La lentezza è il cold start.",
+   "Serve avere ambienti pronti.",
+   "Provisioned concurrency.",
+   "Reserved non pre-inizializza."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie il cold start",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Il timeout non accelera nulla"
+    ],
+    "1": [
+     "Sì",
+     "Ambienti pronti"
+    ],
+    "2": [
+     "No",
+     "Solo limite/garanzia"
+    ],
+    "3": [
+     "No",
+     "Può aggiungere latenza di rete"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il timeout è il tempo massimo di esecuzione, non la velocità di avvio.",
+   "2": "{2} La reserved concurrency garantisce o limita la concorrenza, ma non pre-inizializza ambienti.",
+   "3": "{3} Una VPC non riduce i cold start e non serve a questa API."
+  },
+  "deep": {
+   "0": "Confonde durata e avvio. **Il punto da ricordare:** cold start → provisioned.",
+   "2": "Confusione classica tra i due tipi. **Il punto da ricordare:** reserved = capacità; provisioned = pre-riscaldata.",
+   "3": "Fuori tema. **Il punto da ricordare:** VPC solo se servono risorse private."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Provisioned concurrency",
+     "Ambienti pronti, niente cold start"
+    ],
+    [
+     "Reserved concurrency",
+     "Garantisce e limita la concorrenza"
+    ],
+    [
+     "SnapStart",
+     "Avvio da snapshot (Java, Python, .NET)"
+    ],
+    [
+     "Memoria",
+     "Più memoria = più CPU"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Latenza costante, niente cold start** → provisioned concurrency (o SnapStart)."
+ ],
+ "tree": "Problema Lambda?\n├── Cold start → provisioned / SnapStart\n├── Troppa concorrenza → reserved\n└── Lento a eseguire → più memoria",
+ "traps": [
+  "**Reserved concurrency** non pre-riscalda.",
+  "**Timeout** non è velocità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html",
+   "Provisioned concurrency"
+  ]
+ ],
+ "sum": "Cold start → provisioned\nReserved = limite/garanzia\nMemoria = CPU"
+}

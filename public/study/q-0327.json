@@ -1,0 +1,145 @@
+{
+ "id": "q-0327",
+ "h": "943608aa",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Private REST API di API Gateway tramite interface endpoint",
+ "topics": "API raggiungibile solo dall'interno della VPC",
+ "tr": {
+  "q": "Un'azienda costruisce una REST API interna su Amazon API Gateway per le applicazioni HR, che girano su istanze EC2 in una VPC. L'API deve essere chiamabile solo dalle applicazioni nella VPC aziendale e non deve mai essere raggiungibile da internet, anche se qualcuno ottiene credenziali valide. Cosa va usato?",
+  "o": [
+   "Una API edge-optimized con una regola IP di WAF",
+   "Una API regionale con usage plan e API key",
+   "Una private API raggiunta tramite un interface VPC endpoint",
+   "Una API regionale dietro una distribuzione CloudFront"
+  ]
+ },
+ "ok": {
+  "why": "{2} è chiamabile solo dalla VPC tramite un interface VPC endpoint per API Gateway (PrivateLink). Una resource policy limita quali VPC o endpoint possono invocarla.",
+  "req": [
+   [
+    "Solo dalla VPC",
+    "Private API"
+   ],
+   [
+    "Mai da internet",
+    "Nessun endpoint pubblico"
+   ],
+   [
+    "Anche con credenziali rubate",
+    "Rete privata + resource policy"
+   ]
+  ],
+  "schema": "EC2 (VPC HR) ──▶ interface endpoint\n                  execute-api (PrivateLink)\n                       │\n                       ▼\n              Private REST API\n   resource policy: solo vpce-1234",
+  "example": "Il team crea l'endpoint execute-api nella VPC e una private API con resource policy che permette solo quell'endpoint. Da internet il nome dell'API non risponde.",
+  "note": "Le API key identificano client ma non tengono l'API fuori da internet."
+ },
+ "an": {
+  "kw": [
+   [
+    "callable only from applications running inside the company VPC",
+    "chiamabile solo dalla VPC",
+    "Private API"
+   ],
+   [
+    "never be reachable from the internet",
+    "mai raggiungibile da internet",
+    "Niente endpoint pubblico"
+   ],
+   [
+    "even if someone obtains valid credentials",
+    "anche con credenziali valide",
+    "Isolamento di rete"
+   ]
+  ],
+  "attr": [
+   "**Never reachable**: un filtro su un endpoint pubblico non basta."
+  ],
+  "verbs": "\"Must be callable only from\": tipo di endpoint privato.",
+  "impl": [
+   [
+    "Private API",
+    "Solo tramite interface endpoint"
+   ],
+   [
+    "Resource policy",
+    "Quali VPC o endpoint possono invocare"
+   ]
+  ],
+  "steps": [
+   "Solo dalla VPC.",
+   "Niente internet.",
+   "Private API.",
+   "Interface endpoint + resource policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Non raggiungibile da internet",
+    "Solo dalla VPC"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un'API edge-optimized è pubblica: una regola WAF filtra ma l'endpoint resta su internet.",
+   "1": "{1} Usage plan e API key identificano i client, ma l'API resta pubblica.",
+   "3": "{3} CloudFront espone l'API ancora di più su internet."
+  },
+  "deep": {
+   "0": "Filtrare non è nascondere. **Il punto da ricordare:** solo VPC → private API.",
+   "1": "API key ≠ isolamento. **Il punto da ricordare:** API key = identificazione.",
+   "3": "Il contrario. **Il punto da ricordare:** CloudFront = pubblico."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di endpoint",
+    "Raggiungibile da"
+   ],
+   "rows": [
+    [
+     "Edge-optimized",
+     "Internet, tramite edge CloudFront"
+    ],
+    [
+     "Regional",
+     "Internet, nella regione"
+    ],
+    [
+     "Private",
+     "Solo VPC tramite interface endpoint"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**API solo interna alla VPC** → private API + interface endpoint execute-api."
+ ],
+ "tree": "Chi chiama l'API?\n├── Solo la VPC → private\n├── Client nella regione → regional\n└── Client globali → edge-optimized",
+ "traps": [
+  "**API key** non rende privata l'API.",
+  "**WAF** filtra ma non nasconde."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html",
+   "Private API"
+  ]
+ ],
+ "sum": "Solo VPC → private API\nInterface endpoint execute-api\nResource policy"
+}

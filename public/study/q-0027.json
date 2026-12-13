@@ -1,0 +1,158 @@
+{
+ "id": "q-0027",
+ "h": "14543bae",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Coda SQS tra i tier e scaling sul backlog per istanza",
+ "topics": "Non perdere ordini e scalare il backend sul lavoro in attesa",
+ "tr": {
+  "q": "Un'azienda retail esegue un web tier di raccolta ordini su istanze Amazon EC2 che manda ogni ordine direttamente a un tier di elaborazione, anch'esso su EC2. Durante le vendite lampo il backend non regge, le richieste vanno in timeout e gli ordini si perdono quando le istanze backend si guastano. L'azienda non deve perdere ordini e il backend deve scalare in base al numero di ordini in attesa. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Spostare il backend su istanze più grandi e attivare il monitoraggio dettagliato su ogni istanza",
+   "Mettere una coda Amazon SQS tra i tier e scalare il backend sul backlog per istanza",
+   "Mettere un topic Amazon SNS tra i tier con sottoscrizioni HTTP che consegnano gli ordini al backend",
+   "Aggiungere un Application Load Balancer con sticky session davanti alle istanze backend"
+  ]
+ },
+ "ok": {
+  "why": "{1} conserva gli ordini in modo durevole: se un'istanza si guasta, il messaggio non cancellato torna visibile dopo il visibility timeout e un'altra lo elabora. Scalare l'Auto Scaling group sul backlog per istanza adatta la capacità agli ordini in attesa.",
+  "req": [
+   [
+    "Nessun ordine perso",
+    "Messaggi durevoli in SQS, cancellati solo a fine lavoro"
+   ],
+   [
+    "Picchi delle vendite lampo",
+    "La coda assorbe il carico"
+   ],
+   [
+    "Scalare sugli ordini in attesa",
+    "Target tracking sul backlog per istanza"
+   ]
+  ],
+  "schema": "Web tier ──SendMessage──▶ SQS (ordini)\n                              │ poll\n                              ▼\n          Backend ASG (scala su backlog/istanza)\n          guasto → il messaggio torna visibile",
+  "example": "Durante una vendita lampo arrivano 50.000 ordini in 10 minuti. La coda sale, l'Auto Scaling group passa da 4 a 25 istanze e nessun ordine si perde quando due istanze si guastano.",
+  "note": "Il backlog per istanza si calcola con ApproximateNumberOfMessagesVisible diviso il numero di istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "orders are lost when backend instances fail",
+    "ordini persi al guasto del backend",
+    "Serve un buffer durevole"
+   ],
+   [
+    "must not lose any orders",
+    "non perdere ordini",
+    "SQS"
+   ],
+   [
+    "scale with the number of pending orders",
+    "scalare sugli ordini in attesa",
+    "Backlog per istanza"
+   ]
+  ],
+  "attr": [
+   "**Pending orders**: la metrica di scaling è la coda, non la CPU."
+  ],
+  "verbs": "\"Must not lose\" + \"scale with\": buffer durevole e scaling sulla coda.",
+  "impl": [
+   [
+    "Visibility timeout",
+    "Il messaggio torna visibile se non viene cancellato"
+   ],
+   [
+    "Backlog per istanza",
+    "Messaggi visibili / istanze in servizio"
+   ]
+  ],
+  "steps": [
+   "Il problema è l'accoppiamento diretto.",
+   "Serve un buffer durevole.",
+   "SQS + scaling sulla coda.",
+   "Le altre opzioni non conservano gli ordini."
+  ],
+  "matrix": {
+   "cols": [
+    "Conserva gli ordini",
+    "Scala sugli ordini in attesa"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: push senza buffer",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Istanze più grandi perdono comunque gli ordini in corso quando si guastano.",
+   "2": "{2} SNS con HTTP consegna subito e non tiene gli ordini in attesa se il backend è giù o saturo.",
+   "3": "{3} Un ALB distribuisce richieste ma non le conserva quando il backend è sovraccarico."
+  },
+  "deep": {
+   "0": "Più capacità non è durabilità. **Il punto da ricordare:** non perdere lavoro → coda.",
+   "2": "SNS ritenta, ma non è un buffer per il lavoro. **Il punto da ricordare:** SNS = push; SQS = pull con attesa.",
+   "3": "Le sticky session non c'entrano. **Il punto da ricordare:** ALB = distribuzione, non buffer."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, schedule"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backend lento o che si guasta, niente perdite** → SQS tra i tier + scaling sul backlog per istanza."
+ ],
+ "tree": "Il consumer non regge o si guasta?\n├── Serve conservare il lavoro → SQS\n└── Scala su → backlog per istanza",
+ "traps": [
+  "**SNS** non conserva i messaggi in attesa.",
+  "**Scalare sulla CPU** non segue gli ordini in coda."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+   "Visibility timeout"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "Scaling su una coda SQS"
+  ]
+ ],
+ "sum": "Non perdere lavoro → SQS\nScala → backlog per istanza\nSNS = push, niente attesa"
+}

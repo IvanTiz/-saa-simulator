@@ -1,0 +1,154 @@
+{
+ "id": "q-0028",
+ "h": "de96cd5b",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SQS FIFO con l'ID del conto come message group ID",
+ "topics": "Ordine ed exactly-once per entità, parallelismo tra entità",
+ "tr": {
+  "q": "Una fintech costruisce una piattaforma di pagamenti. Le transazioni dello stesso conto devono essere elaborate esattamente una volta e nell'ordine in cui sono state inviate, ma quelle di conti diversi possono e devono essere elaborate in parallelo per reggere il volume. Il team vuole un servizio di messaggistica gestito e non vuole scrivere logica propria di ordinamento o deduplicazione. Quale soluzione ha il MINOR onere operativo?",
+  "o": [
+   "Coda SQS standard, con i duplicati filtrati nel codice del consumer",
+   "Topic SNS standard con una sottoscrizione Lambda separata per ogni conto",
+   "Coda SQS FIFO con l'ID del conto come message group ID",
+   "Regola EventBridge su un event bus personalizzato con una sola funzione Lambda come target"
+  ]
+ },
+ "ok": {
+  "why": "{2} garantisce elaborazione exactly-once e ordine stretto dentro ogni message group. Con l'ID del conto come gruppo, le transazioni di un conto restano in ordine e i conti diversi vanno in parallelo.",
+  "req": [
+   [
+    "Stesso conto: ordine ed exactly-once",
+    "Message group = conto, deduplicazione FIFO"
+   ],
+   [
+    "Conti diversi in parallelo",
+    "Gruppi diversi elaborati insieme"
+   ],
+   [
+    "Niente logica propria",
+    "Funzioni native della FIFO"
+   ]
+  ],
+  "schema": "Producer ──▶ SQS FIFO\n  gruppo conto-A: t1 → t2 → t3 (in ordine)\n  gruppo conto-B: t1 → t2      (in parallelo)\n  dedup ID: niente doppioni in 5 minuti",
+  "example": "Il producer invia ogni transazione con MessageGroupId uguale all'ID del conto e un MessageDeduplicationId. Dieci consumer lavorano in parallelo su conti diversi, mai due sullo stesso conto.",
+  "note": "La modalità high throughput alza il limite di messaggi al secondo delle code FIFO."
+ },
+ "an": {
+  "kw": [
+   [
+    "processed exactly once and in the order",
+    "exactly-once e in ordine",
+    "FIFO"
+   ],
+   [
+    "different accounts can and should be processed in parallel",
+    "conti diversi in parallelo",
+    "Message group"
+   ],
+   [
+    "does not want to write its own ordering or deduplication logic",
+    "niente logica propria",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Same account**: l'ordine serve per entità, non globale."
+  ],
+  "verbs": "\"Processed exactly once ... in parallel\": FIFO con più gruppi.",
+  "impl": [
+   [
+    "Message group ID",
+    "Unità di ordinamento"
+   ],
+   [
+    "Deduplication ID",
+    "Evita i duplicati nella finestra di 5 minuti"
+   ]
+  ],
+  "steps": [
+   "Ordine ed exactly-once → FIFO.",
+   "Parallelismo tra conti → più gruppi.",
+   "Gruppo = ID del conto.",
+   "Nessun codice di deduplicazione."
+  ],
+  "matrix": {
+   "cols": [
+    "Ordine per conto",
+    "Exactly-once senza codice",
+    "Parallelo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No: un solo target"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le code standard sono at-least-once con ordine best-effort, e la deduplicazione nel codice va mantenuta.",
+   "1": "{1} Un topic standard non garantisce ordine né exactly-once, e una sottoscrizione per conto non scala.",
+   "3": "{3} EventBridge non garantisce l'ordine né l'exactly-once."
+  },
+  "deep": {
+   "0": "È proprio la logica che il team non vuole scrivere. **Il punto da ricordare:** ordine + exactly-once → FIFO.",
+   "1": "Migliaia di sottoscrizioni sono ingestibili. **Il punto da ricordare:** SNS standard = best-effort.",
+   "3": "Ottimo per il routing, non per l'ordine. **Il punto da ricordare:** EventBridge ≠ ordinamento."
+  },
+  "cmp": {
+   "cols": [
+    "Coda",
+    "Consegna",
+    "Ordine"
+   ],
+   "rows": [
+    [
+     "SQS standard",
+     "At-least-once",
+     "Best-effort"
+    ],
+    [
+     "SQS FIFO",
+     "Exactly-once processing",
+     "Stretto per message group"
+    ],
+    [
+     "SNS FIFO",
+     "Fan-out ordinato verso code FIFO",
+     "Stretto per message group"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ordine ed exactly-once per entità, parallelo tra entità** → SQS FIFO con message group ID = entità."
+ ],
+ "tree": "Serve ordine?\n├── No → SQS standard\n└── Sì → FIFO\n    └── Parallelo per entità → un gruppo per entità",
+ "traps": [
+  "**Un solo gruppo** serializza tutto.",
+  "**Standard + codice** è più lavoro."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+   "Code FIFO"
+  ]
+ ],
+ "sum": "Ordine + exactly-once → FIFO\nGruppo = entità\nGruppi diversi = parallelo"
+}

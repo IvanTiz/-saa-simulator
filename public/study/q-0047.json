@@ -1,0 +1,163 @@
+{
+ "id": "q-0047",
+ "h": "c8d67f91",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Kinesis Data Streams per clickstream con più consumer e replay",
+ "topics": "Ordine per chiave, letture indipendenti e conservazione dei dati",
+ "tr": {
+  "q": "Un'azienda di e-commerce vuole acquisire in tempo reale gli eventi di clickstream del sito. Gli eventi di ogni utente devono restare in ordine. Diversi team indipendenti (frodi, raccomandazioni, analytics) devono leggere ciascuno l'intero stream al proprio ritmo, e il team analytics deve poter rileggere gli eventi fino a 7 giorni prima dopo la correzione di un bug. Quale servizio è il più adatto?",
+  "o": [
+   "Coda Amazon SQS FIFO con un message group per utente",
+   "Amazon Kinesis Data Streams",
+   "Topic Amazon SNS standard",
+   "Amazon MQ con ActiveMQ"
+  ]
+ },
+ "ok": {
+  "why": "{1} ordina i record per shard in base alla partition key, permette a più consumer di leggere gli stessi dati in modo indipendente e conserva i record per il replay: 24 ore per default, fino a 365 giorni.",
+  "req": [
+   [
+    "Ordine per utente",
+    "Partition key = ID utente"
+   ],
+   [
+    "Più team, ognuno al suo ritmo",
+    "Consumer indipendenti"
+   ],
+   [
+    "Replay di 7 giorni",
+    "Retention estesa"
+   ]
+  ],
+  "schema": "Sito ──put (key=user)──▶ Kinesis Data Stream\n                      shard 1 | shard 2 | ...\n          ┌──────────────┼──────────────┐\n          ▼              ▼              ▼\n       frodi      raccomandazioni   analytics\n                                   (replay 7 gg)",
+  "example": "Il team imposta la retention a 7 giorni. Dopo un bug, analytics riparte dal timestamp di tre giorni prima senza disturbare frodi e raccomandazioni.",
+  "note": "Con enhanced fan-out ogni consumer ha la sua banda di lettura dedicata."
+ },
+ "an": {
+  "kw": [
+   [
+    "in real time",
+    "in tempo reale",
+    "Streaming"
+   ],
+   [
+    "Events for each user must be kept in order",
+    "ordine per utente",
+    "Partition key"
+   ],
+   [
+    "read the full stream at their own pace",
+    "leggere tutto al proprio ritmo",
+    "Più consumer"
+   ],
+   [
+    "replay events from up to 7 days ago",
+    "rileggere fino a 7 giorni",
+    "Retention"
+   ]
+  ],
+  "attr": [
+   "**Replay**: le code cancellano i messaggi letti."
+  ],
+  "verbs": "\"Each read the full stream\": ogni consumer vede tutto.",
+  "impl": [
+   [
+    "Partition key",
+    "Decide lo shard e quindi l'ordine"
+   ],
+   [
+    "Retention",
+    "24 ore default, fino a 365 giorni"
+   ]
+  ],
+  "steps": [
+   "Ordine per utente.",
+   "Più lettori dello stesso stream.",
+   "Replay di giorni.",
+   "Kinesis Data Streams."
+  ],
+  "matrix": {
+   "cols": [
+    "Più consumer dello stesso dato",
+    "Replay"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma push senza conservazione",
+     "No"
+    ],
+    "3": [
+     "Limitato",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} In SQS un messaggio letto e cancellato sparisce: non lo leggono più team né si può rileggere.",
+   "2": "{2} SNS consegna e non conserva: niente replay.",
+   "3": "{3} Amazon MQ è un broker per protocolli esistenti, non uno stream con replay."
+  },
+  "deep": {
+   "0": "L'ordine c'è, il replay no. **Il punto da ricordare:** replay + più lettori → stream.",
+   "2": "Fan-out sì, storia no. **Il punto da ricordare:** SNS non conserva.",
+   "3": "Fuori bersaglio. **Il punto da ricordare:** MQ = JMS/AMQP."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, schedule"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stream in ordine per chiave, più consumer, replay** → Kinesis Data Streams."
+ ],
+ "tree": "Dati in tempo reale?\n├── Più lettori + replay → Kinesis Data Streams\n├── Consegna a destinazioni → Data Firehose\n└── Code di lavoro → SQS",
+ "traps": [
+  "**SQS FIFO** non ha replay.",
+  "**SNS** non conserva."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "Concetti di Kinesis Data Streams"
+  ],
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+   "Retention"
+  ]
+ ],
+ "sum": "Più lettori + replay → Kinesis\nOrdine per partition key\nRetention fino a 365 giorni"
+}

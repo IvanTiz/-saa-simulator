@@ -1,0 +1,149 @@
+{
+ "id": "q-0341",
+ "h": "da3258e4",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Enhanced fan-out di Kinesis Data Streams",
+ "topics": "Banda di lettura dedicata per ogni consumer",
+ "tr": {
+  "q": "Cinque applicazioni indipendenti leggono lo stesso data stream Amazon Kinesis con l'API GetRecords standard. Aggiungendo applicazioni, tutte hanno iniziato a restare indietro, perché si dividono il throughput di lettura di ogni shard. Il team vuole che ogni applicazione abbia il proprio throughput di lettura dedicato. Cosa va usato?",
+  "o": [
+   "Consumer con enhanced fan-out",
+   "Un periodo di retention più lungo",
+   "Amazon Data Firehose per ogni app",
+   "Record più piccoli dai producer"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} ogni consumer registrato riceve fino a 2 MB/s per shard dedicati, in push. Le applicazioni non competono più per il limite di lettura condiviso.",
+  "req": [
+   [
+    "Throughput dedicato per app",
+    "2 MB/s per shard per consumer"
+   ],
+   [
+    "Cinque applicazioni",
+    "Consumer registrati"
+   ],
+   [
+    "Niente ritardi",
+    "Push con SubscribeToShard"
+   ]
+  ],
+  "schema": "Shard ──2 MB/s condivisi──▶ app1..app5 (standard)\nShard ──2 MB/s──▶ app1 (enhanced fan-out)\n      ──2 MB/s──▶ app2\n      ──2 MB/s──▶ app3 ...",
+  "example": "Il team registra le cinque applicazioni come consumer enhanced fan-out. Ognuna riceve la sua banda e il ritardo di lettura torna sotto il secondo.",
+  "note": "Enhanced fan-out ha un costo per consumer e per GB letto."
+ },
+ "an": {
+  "kw": [
+   [
+    "Five independent applications",
+    "cinque applicazioni",
+    "Più consumer"
+   ],
+   [
+    "share the read throughput of each shard",
+    "dividono il throughput di lettura",
+    "Limite condiviso"
+   ],
+   [
+    "its own dedicated read throughput",
+    "throughput dedicato",
+    "Enhanced fan-out"
+   ]
+  ],
+  "attr": [
+   "**Dedicated**: la parola che porta a enhanced fan-out."
+  ],
+  "verbs": "\"Get its own\": banda per consumer.",
+  "impl": [
+   [
+    "Consumer standard",
+    "2 MB/s per shard condivisi"
+   ],
+   [
+    "Enhanced fan-out",
+    "2 MB/s per shard per consumer, push"
+   ]
+  ],
+  "steps": [
+   "Più consumer sullo stesso stream.",
+   "Si dividono la banda.",
+   "Serve banda dedicata.",
+   "Enhanced fan-out."
+  ],
+  "matrix": {
+   "cols": [
+    "Banda dedicata",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Per consumer"
+    ],
+    "1": [
+     "No",
+     "Conserva più a lungo"
+    ],
+    "2": [
+     "No",
+     "Consegna a destinazioni"
+    ],
+    "3": [
+     "No",
+     "Il limite resta condiviso"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una retention più lunga conserva i dati, non aumenta la banda di lettura.",
+   "2": "{2} Firehose consegna a destinazioni come S3, non dà banda dedicata alle applicazioni.",
+   "3": "{3} Record più piccoli non cambiano il limite di lettura condiviso."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** banda per consumer → enhanced fan-out.",
+   "2": "Altro servizio. **Il punto da ricordare:** Firehose = consegna.",
+   "3": "Non risolve. **Il punto da ricordare:** limite per shard condiviso."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità di lettura",
+    "Banda",
+    "Modello"
+   ],
+   "rows": [
+    [
+     "Standard (GetRecords)",
+     "2 MB/s per shard, condivisi",
+     "Pull"
+    ],
+    [
+     "Enhanced fan-out",
+     "2 MB/s per shard per consumer",
+     "Push (HTTP/2)"
+    ],
+    [
+     "Più shard",
+     "Più banda totale",
+     "Resharding"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più consumer Kinesis che si rallentano** → enhanced fan-out."
+ ],
+ "tree": "Consumer in ritardo?\n├── Si dividono la banda → enhanced fan-out\n└── Stream saturo in scrittura → più shard",
+ "traps": [
+  "**Retention** non è banda.",
+  "**Firehose** non serve alle app."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html",
+   "Enhanced fan-out"
+  ]
+ ],
+ "sum": "Banda dedicata → enhanced fan-out\n2 MB/s per shard per consumer\nStandard = condivisa"
+}

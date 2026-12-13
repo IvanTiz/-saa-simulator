@@ -1,0 +1,153 @@
+{
+ "id": "q-0144",
+ "h": "86c9802e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Usage plan con API key e throttling in API Gateway",
+ "topics": "Quote mensili per partner e protezione del backend",
+ "tr": {
+  "q": "Un'azienda espone a partner esterni una REST API di Amazon API Gateway. Il backend va protetto dai picchi improvvisi, e ogni partner ha un contratto che permette un numero fisso di richieste al mese. L'azienda vuole imporre entrambi i limiti in API Gateway senza cambiare il backend. Cosa va configurato?",
+  "o": [
+   "Solo la reserved concurrency sulle funzioni Lambda del backend",
+   "Usage plan con API key, più limiti di throttling",
+   "Cache di API Gateway sullo stage, con un TTL lungo",
+   "Un backend più grande con Auto Scaling sul numero di richieste"
+  ]
+ },
+ "ok": {
+  "why": "{1} fissa per ogni API key rate, burst e quota mensile, e il throttling di stage o metodo protegge il backend dai picchi. Tutto si configura in API Gateway.",
+  "req": [
+   [
+    "Quota mensile per partner",
+    "Quota dell'usage plan per API key"
+   ],
+   [
+    "Picchi improvvisi",
+    "Throttling (rate e burst)"
+   ],
+   [
+    "Backend invariato",
+    "Limiti in API Gateway"
+   ]
+  ],
+  "schema": "Partner A (API key) ─┐ usage plan Gold:\nPartner B (API key) ─┤   1M richieste/mese\n                     ▼   100 rps, burst 200\n              API Gateway ──▶ backend\n              oltre → 429 Too Many Requests",
+  "example": "Il partner A ha 1.000.000 di richieste al mese e 100 al secondo. Quando supera la quota riceve 429 e il backend non vede le richieste in eccesso.",
+  "note": "Le API key servono a identificare i clienti per gli usage plan, non ad autenticarli."
+ },
+ "an": {
+  "kw": [
+   [
+    "protected from sudden traffic spikes",
+    "protetto dai picchi",
+    "Throttling"
+   ],
+   [
+    "fixed number of requests per month",
+    "numero fisso di richieste al mese",
+    "Quota"
+   ],
+   [
+    "without changing the backend",
+    "senza cambiare il backend",
+    "In API Gateway"
+   ]
+  ],
+  "attr": [
+   "**Each partner**: serve un limite per cliente."
+  ],
+  "verbs": "\"Enforce both limits\": throttling e quota.",
+  "impl": [
+   [
+    "Usage plan",
+    "Rate, burst e quota per API key"
+   ],
+   [
+    "Throttling",
+    "Limite di richieste al secondo"
+   ]
+  ],
+  "steps": [
+   "Due limiti: picchi e quota mensile.",
+   "Per partner.",
+   "Usage plan + API key.",
+   "Throttling per il backend."
+  ],
+  "matrix": {
+   "cols": [
+    "Quota per partner",
+    "Protegge dai picchi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Parziale"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Parziale"
+    ],
+    "3": [
+     "No",
+     "Assorbe, non limita"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La reserved concurrency limita Lambda, ma non conta le richieste mensili di ogni partner.",
+   "2": "{2} La cache riduce le chiamate ripetute, ma non impone quote.",
+   "3": "{3} Scalare il backend non impone il limite contrattuale."
+  },
+  "deep": {
+   "0": "Limite globale, non per cliente. **Il punto da ricordare:** quota per cliente → usage plan.",
+   "2": "Utile per le prestazioni. **Il punto da ricordare:** cache ≠ quota.",
+   "3": "Spende di più invece di limitare. **Il punto da ricordare:** limiti → API Gateway."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di API Gateway",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Usage plan + API key",
+     "Quote e throttling per cliente"
+    ],
+    [
+     "Throttling di stage/metodo",
+     "Proteggere il backend dai picchi"
+    ],
+    [
+     "Cache di stage",
+     "Risposte ripetute senza chiamare il backend"
+    ],
+    [
+     "Authorizer Cognito / Lambda / IAM",
+     "Autenticare le richieste"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Quote per cliente e protezione dai picchi in API Gateway** → usage plan con API key + throttling."
+ ],
+ "tree": "Limitare un'API?\n├── Per cliente, al mese → usage plan + quota\n└── Picchi → throttling",
+ "traps": [
+  "**API key** non è autenticazione.",
+  "**Cache** non impone quote."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html",
+   "Usage plan"
+  ],
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html",
+   "Throttling"
+  ]
+ ],
+ "sum": "Quota per partner → usage plan\nPicchi → throttling\nAPI key ≠ autenticazione"
+}

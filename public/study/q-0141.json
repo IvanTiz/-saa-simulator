@@ -1,0 +1,154 @@
+{
+ "id": "q-0141",
+ "h": "865705e9",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Filter policy sulla sottoscrizione SNS",
+ "topics": "Ricevere solo i messaggi che interessano senza toccare il publisher",
+ "tr": {
+  "q": "Un servizio ordini pubblica ogni evento d'ordine su un topic Amazon SNS. Il servizio di fatturazione deve ricevere solo gli eventi 'order_placed' con importo maggiore di 1.000, mentre il servizio spedizioni ha bisogno di tutti gli eventi. Il team ordini non vuole cambiare il publisher, e il team fatturazione non vuole scrivere codice di filtro. Qual è il design più semplice?",
+  "o": [
+   "Due topic SNS separati, con il publisher che sceglie il topic per ogni evento",
+   "Un topic SNS con una filter policy sulla sottoscrizione della fatturazione",
+   "Una sola coda SQS condivisa da fatturazione e spedizioni",
+   "Un Kinesis data stream con ogni consumer che filtra gli eventi nel codice"
+  ]
+ },
+ "ok": {
+  "why": "Il filtro dei messaggi di SNS permette a ogni sottoscrizione di ricevere solo i messaggi che corrispondono, per attributi o contenuto. Con {1} il publisher non cambia, la fatturazione riceve solo ciò che le serve e le spedizioni, senza filtro, ricevono tutto.",
+  "req": [
+   [
+    "Fatturazione: solo order_placed > 1.000",
+    "Filter policy con condizione numerica"
+   ],
+   [
+    "Spedizioni: tutto",
+    "Sottoscrizione senza filtro"
+   ],
+   [
+    "Publisher invariato",
+    "Il filtro sta sulla sottoscrizione"
+   ]
+  ],
+  "schema": "Ordini ──▶ SNS topic\n   ├── fatturazione (filtro: type=order_placed,\n   │                amount > 1000)\n   └── spedizioni (nessun filtro: tutto)",
+  "example": "La filter policy della fatturazione è {\"type\":[\"order_placed\"],\"amount\":[{\"numeric\":[\">\",1000]}]}. Un ordine da 300 € arriva solo alle spedizioni.",
+  "note": "La filter policy può valere sugli attributi del messaggio o sul corpo (payload)."
+ },
+ "an": {
+  "kw": [
+   [
+    "only 'order_placed' events with an amount greater than 1,000",
+    "solo order_placed oltre 1.000",
+    "Filter policy"
+   ],
+   [
+    "does not want to change the publisher",
+    "non cambiare il publisher",
+    "Filtro lato sottoscrizione"
+   ],
+   [
+    "does not want to write filtering code",
+    "niente codice di filtro",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Greater than**: SNS supporta condizioni numeriche."
+  ],
+  "verbs": "\"Receive only\": il filtro va dove si riceve.",
+  "impl": [
+   [
+    "Filter policy",
+    "Regola JSON sulla sottoscrizione"
+   ],
+   [
+    "Scope",
+    "Attributi del messaggio o corpo"
+   ]
+  ],
+  "steps": [
+   "Un publisher, due consumer.",
+   "Il publisher non cambia.",
+   "Il filtro va sulla sottoscrizione.",
+   "Filter policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Publisher invariato",
+    "Niente codice di filtro"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: un solo consumer per messaggio"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Due topic obbligano il publisher a scegliere: va modificato.",
+   "2": "{2} In una coda condivisa ogni messaggio va a un solo servizio.",
+   "3": "{3} Filtrare nel codice è proprio ciò che la fatturazione non vuole."
+  },
+  "deep": {
+   "0": "Sposta la logica nel publisher. **Il punto da ricordare:** filtro → sottoscrizione.",
+   "2": "Coda condivisa = competizione tra consumer. **Il punto da ricordare:** fan-out → SNS.",
+   "3": "Più complesso del necessario. **Il punto da ricordare:** filtri nativi."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, schedule"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Un sottoscrittore vuole solo alcuni messaggi** → filter policy SNS sulla sottoscrizione."
+ ],
+ "tree": "Filtrare i messaggi?\n├── SNS → filter policy\n├── EventBridge → event pattern\n└── Codice → ultima risorsa",
+ "traps": [
+  "**Due topic** cambiano il publisher.",
+  "**Coda condivisa** non fa fan-out."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html",
+   "Filtro dei messaggi SNS"
+  ]
+ ],
+ "sum": "Filtrare per sottoscrittore → filter policy\nPublisher invariato\nAttributi o payload"
+}

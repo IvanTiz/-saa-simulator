@@ -1,0 +1,154 @@
+{
+ "id": "q-0035",
+ "h": "16e0c439",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Fan-out SNS verso tre code SQS",
+ "topics": "Ogni servizio con la sua copia dell'evento e i suoi retry",
+ "tr": {
+  "q": "Un'applicazione di condivisione foto conserva le immagini in un bucket Amazon S3. Per ogni nuova immagine devono girare tre servizi indipendenti: un generatore di miniature, un servizio di moderazione e un indicizzatore di metadati. Ogni servizio è di un team diverso, scala da solo e deve poter ritentare le elaborazioni fallite senza influire sugli altri due. Quale design soddisfa i requisiti?",
+  "o": [
+   "Notifica di evento S3 verso una sola coda SQS letta da tutti e tre i servizi",
+   "Notifica di evento S3 verso un topic SNS che fa fan-out su tre code SQS",
+   "S3 Cross-Region Replication verso tre bucket, uno per servizio",
+   "Un cron job su EC2 che ogni minuto elenca i nuovi oggetti e chiama ogni servizio"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} ogni servizio ha la sua coda con una copia di ogni evento. Ognuno elabora, scala e ritenta per conto suo, senza toccare gli altri.",
+  "req": [
+   [
+    "Tre servizi indipendenti",
+    "Una coda per servizio"
+   ],
+   [
+    "Ogni evento a tutti",
+    "Fan-out SNS"
+   ],
+   [
+    "Retry separati",
+    "Visibility timeout e DLQ per coda"
+   ]
+  ],
+  "schema": "S3 ObjectCreated ──▶ SNS topic\n        ┌──────────────┼──────────────┐\n        ▼              ▼              ▼\n   SQS miniature  SQS moderazione  SQS indice\n        ▼              ▼              ▼\n   servizio A     servizio B      servizio C",
+  "example": "Il servizio di moderazione si ferma per un'ora. I suoi messaggi restano nella sua coda, mentre miniature e indicizzazione continuano. Al riavvio recupera il lavoro arretrato.",
+  "note": "Anche EventBridge con tre target funziona."
+ },
+ "an": {
+  "kw": [
+   [
+    "three independent services must run",
+    "tre servizi indipendenti",
+    "Fan-out"
+   ],
+   [
+    "scales on its own",
+    "scala da solo",
+    "Code separate"
+   ],
+   [
+    "retry failed processing without affecting the other two",
+    "ritentare senza influire sugli altri",
+    "Isolamento"
+   ]
+  ],
+  "attr": [
+   "**Independent**: nessuna coda condivisa."
+  ],
+  "verbs": "\"Must run\" per ogni immagine: ogni servizio riceve ogni evento.",
+  "impl": [
+   [
+    "Fan-out",
+    "Un messaggio copiato a più destinazioni"
+   ],
+   [
+    "Coda per consumer",
+    "Isolamento di ritmo e retry"
+   ]
+  ],
+  "steps": [
+   "Ogni evento va a tre servizi.",
+   "Ognuno indipendente.",
+   "SNS copia, SQS isola.",
+   "SNS → tre code."
+  ],
+  "matrix": {
+   "cols": [
+    "Ogni servizio riceve ogni evento",
+    "Retry indipendenti"
+   ],
+   "rows": {
+    "0": [
+     "No: uno solo lo riceve",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma copia dati",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} In una coda condivisa ogni messaggio va a un solo consumer, quindi ogni immagine sarebbe elaborata da un solo servizio.",
+   "2": "{2} La replica tra regioni copia i dati, non distribuisce eventi; e costa per ogni copia.",
+   "3": "{3} Un cron su EC2 è codice proprio, con ritardi e senza retry indipendenti."
+  },
+  "deep": {
+   "0": "Errore classico. **Il punto da ricordare:** coda = un consumer per messaggio.",
+   "2": "Strumento sbagliato. **Il punto da ricordare:** eventi → SNS/EventBridge.",
+   "3": "Polling fatto in casa. **Il punto da ricordare:** usa gli eventi di S3."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, schedule"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Un evento, più consumer indipendenti** → SNS fan-out verso una coda SQS per consumer."
+ ],
+ "tree": "Quanti consumer per evento?\n├── Uno → SQS\n└── Molti, indipendenti → SNS → SQS per ciascuno",
+ "traps": [
+  "**Coda condivisa** consegna a uno solo.",
+  "**Replica S3** non è fan-out."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html",
+   "Fan-out SNS verso SQS"
+  ]
+ ],
+ "sum": "Più consumer → SNS fan-out\nUna coda per servizio\nRetry isolati"
+}

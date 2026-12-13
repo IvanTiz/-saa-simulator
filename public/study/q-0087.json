@@ -1,0 +1,149 @@
+{
+ "id": "q-0087",
+ "h": "f787a98e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Long polling di SQS",
+ "topics": "Ridurre le risposte vuote e il costo delle richieste",
+ "tr": {
+  "q": "Una flotta di consumer interroga di continuo una coda Amazon SQS in cerca di nuovi ordini. Gli ordini arrivano a ondate, e tra un'ondata e l'altra la maggior parte delle chiamate ReceiveMessage non restituisce messaggi. Il team finanziario nota che i costi delle richieste SQS sono molto più alti del previsto rispetto agli ordini elaborati. I consumer possono aspettare qualche secondo i nuovi messaggi. Cosa va fatto?",
+  "o": [
+   "Attivare il long polling con un tempo di attesa fino a 20 secondi",
+   "Ridurre il visibility timeout così che i messaggi tornino prima",
+   "Passare a una coda FIFO con un message group per consumer",
+   "Aumentare il periodo di retention della coda a 14 giorni"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} ReceiveMessage aspetta che arrivino messaggi, fino a 20 secondi, prima di rispondere. Le risposte vuote calano e con loro il numero di richieste pagate.",
+  "req": [
+   [
+    "Molte risposte vuote",
+    "Long polling"
+   ],
+   [
+    "Costi delle richieste",
+    "Meno chiamate"
+   ],
+   [
+    "Qualche secondo di attesa accettato",
+    "WaitTimeSeconds fino a 20"
+   ]
+  ],
+  "schema": "Short polling: chiedi → vuoto → chiedi → vuoto ...\nLong polling:  chiedi → (attendi ≤ 20 s) → messaggi\n               molte meno richieste",
+  "example": "Il team imposta ReceiveMessageWaitTimeSeconds a 20 sulla coda. Le richieste mensili calano di oltre il 90% tra un'ondata e l'altra.",
+  "note": "Il long polling interroga anche più server SQS, riducendo le risposte vuote false."
+ },
+ "an": {
+  "kw": [
+   [
+    "most ReceiveMessage calls return no messages",
+    "la maggior parte delle chiamate è vuota",
+    "Long polling"
+   ],
+   [
+    "SQS request costs are much higher than expected",
+    "costi delle richieste alti",
+    "Meno chiamate"
+   ],
+   [
+    "can tolerate waiting a few seconds",
+    "possono aspettare qualche secondo",
+    "Attesa accettata"
+   ]
+  ],
+  "attr": [
+   "**Return no messages**: lo spreco è nelle risposte vuote."
+  ],
+  "verbs": "\"What should be done\": un'impostazione della coda.",
+  "impl": [
+   [
+    "Short polling",
+    "Risponde subito, anche vuoto"
+   ],
+   [
+    "Long polling",
+    "Attende fino a 20 secondi"
+   ]
+  ],
+  "steps": [
+   "Molte risposte vuote.",
+   "Ogni risposta si paga.",
+   "Il long polling le riduce.",
+   "WaitTimeSeconds = 20."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce le richieste",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Attende i messaggi"
+    ],
+    "1": [
+     "No",
+     "Riguarda i messaggi già ricevuti"
+    ],
+    "2": [
+     "No",
+     "Non cambia il polling"
+    ],
+    "3": [
+     "No",
+     "Durata della conservazione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il visibility timeout riguarda i messaggi ricevuti, non le chiamate vuote.",
+   "2": "{2} Una coda FIFO non riduce le risposte vuote.",
+   "3": "{3} La retention dice quanto resta un messaggio, non quante richieste fai."
+  },
+  "deep": {
+   "1": "Impostazione sbagliata. **Il punto da ricordare:** risposte vuote → long polling.",
+   "2": "Cambia semantica, non costo. **Il punto da ricordare:** FIFO = ordine.",
+   "3": "Fuori tema. **Il punto da ricordare:** retention = conservazione."
+  },
+  "cmp": {
+   "cols": [
+    "Polling",
+    "Attesa",
+    "Risposte vuote"
+   ],
+   "rows": [
+    [
+     "Short",
+     "0 s",
+     "Molte"
+    ],
+    [
+     "Long",
+     "1–20 s",
+     "Poche"
+    ],
+    [
+     "Lambda event source",
+     "Gestito da Lambda (long polling)",
+     "Poche"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molte ReceiveMessage vuote e costi alti** → long polling (fino a 20 s)."
+ ],
+ "tree": "Costo delle richieste SQS alto?\n├── Risposte vuote → long polling\n└── Messaggi piccoli → batch fino a 10",
+ "traps": [
+  "**Visibility timeout** non riduce le chiamate.",
+  "**Retention** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html",
+   "Short e long polling"
+  ]
+ ],
+ "sum": "Risposte vuote → long polling\nMax 20 s\nMeno richieste pagate"
+}

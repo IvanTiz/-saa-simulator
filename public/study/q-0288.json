@@ -1,0 +1,149 @@
+{
+ "id": "q-0288",
+ "h": "326213b0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Archive e replay di EventBridge",
+ "topics": "Rielaborare eventi passati dopo un bug",
+ "tr": {
+  "q": "Un servizio ordini pubblica eventi su un event bus Amazon EventBridge, e diversi consumer reagiscono. Un bug in un consumer ha corrotto i dati degli ultimi due giorni. Dopo il fix, il team deve rielaborare gli stessi eventi e vuole poterlo fare facilmente anche per incidenti futuri. Cosa va configurato?",
+  "o": [
+   "Un archive EventBridge sull'event bus, poi un replay",
+   "Una dead-letter queue sul target della regola EventBridge",
+   "Data events di CloudTrail per il bus EventBridge",
+   "Una retry policy più lunga sulla regola EventBridge"
+  ]
+ },
+ "ok": {
+  "why": "{0} conserva gli eventi mandati al bus, e il replay li reinvia al bus per una finestra di tempo scelta. Così si rielaborano gli eventi dopo il fix, oggi e in futuro.",
+  "req": [
+   [
+    "Rielaborare due giorni di eventi",
+    "Replay su una finestra di tempo"
+   ],
+   [
+    "Anche in futuro",
+    "Archive sempre attivo"
+   ],
+   [
+    "Eventi consegnati ma elaborati male",
+    "Serve l'archivio, non i retry"
+   ]
+  ],
+  "schema": "Ordini ──▶ event bus ──▶ consumer\n              │ archive (retention N giorni)\n              ▼\n          replay (da lun 10:00 a mer 10:00)\n              └──▶ di nuovo sul bus",
+  "example": "Il team crea un archive con retention di 30 giorni. Dopo il fix avvia un replay degli ultimi due giorni limitato alla regola del consumer corretto.",
+  "note": "Gli eventi rigiocati hanno un campo replay-name e possono essere filtrati."
+ },
+ "an": {
+  "kw": [
+   [
+    "corrupted data for the last two days",
+    "dati corrotti degli ultimi due giorni",
+    "Serve rigiocare"
+   ],
+   [
+    "process the same events again",
+    "rielaborare gli stessi eventi",
+    "Replay"
+   ],
+   [
+    "easily for future incidents too",
+    "facilmente anche in futuro",
+    "Archive"
+   ]
+  ],
+  "attr": [
+   "**Same events**: servono gli eventi originali conservati."
+  ],
+  "verbs": "\"Process ... again\": rigiocare, non ritentare.",
+  "impl": [
+   [
+    "Archive",
+    "Conserva gli eventi di un bus"
+   ],
+   [
+    "Replay",
+    "Reinvia gli eventi archiviati di un intervallo"
+   ]
+  ],
+  "steps": [
+   "La consegna è riuscita, l'elaborazione no.",
+   "Retry e DLQ non servono.",
+   "Serve un archivio.",
+   "Archive + replay."
+  ],
+  "matrix": {
+   "cols": [
+    "Conserva gli eventi consegnati",
+    "Permette di rigiocare"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo i falliti",
+     "No"
+    ],
+    "2": [
+     "No: registra API",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una DLQ tiene solo gli eventi che non è stato possibile consegnare; qui la consegna era riuscita.",
+   "2": "{2} CloudTrail registra chiamate API, non permette di rigiocare gli eventi.",
+   "3": "{3} I retry servono quando la consegna fallisce, non quando l'elaborazione era sbagliata."
+  },
+  "deep": {
+   "1": "DLQ = consegne fallite. **Il punto da ricordare:** rigiocare → archive.",
+   "2": "Audit, non replay. **Il punto da ricordare:** CloudTrail ≠ archivio eventi.",
+   "3": "Problema diverso. **Il punto da ricordare:** retry ≠ replay."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EventBridge",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Archive + replay",
+     "Rielaborare eventi passati"
+    ],
+    [
+     "DLQ sul target",
+     "Eventi non consegnati"
+    ],
+    [
+     "Retry policy",
+     "Ritentare la consegna"
+    ],
+    [
+     "Pipes / Scheduler",
+     "Integrazioni e pianificazioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rielaborare eventi EventBridge già consegnati** → archive + replay."
+ ],
+ "tree": "Eventi da recuperare?\n├── Non consegnati → DLQ\n└── Consegnati ma elaborati male → replay dall'archive",
+ "traps": [
+  "**DLQ** non contiene eventi consegnati.",
+  "**Retry** non rigioca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html",
+   "Archive e replay"
+  ]
+ ],
+ "sum": "Rigiocare → archive + replay\nNon consegnati → DLQ\nRetry ≠ replay"
+}
