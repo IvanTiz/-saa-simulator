@@ -1,0 +1,157 @@
+{
+ "id": "q-0513",
+ "h": "813e8724",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Conversione in Parquet in Firehose",
+ "topics": "Formato colonnare senza un job ETL",
+ "tr": {
+  "q": "Un'azienda usa Amazon Data Firehose per consegnare record clickstream JSON ad Amazon S3. Gli analisti interrogano i dati con Amazon Athena, ma le query sono lente e costose perché leggono i file JSON interi. L'azienda vuole i dati in un formato colonnare che risparmi spazio e renda le query più veloci, senza aggiungere un job ETL separato né cambiare i producer. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare la conversione del formato dei record in Apache Parquet nello stream Firehose",
+   "Attivare la cifratura lato server con chiavi AWS KMS sul bucket di destinazione",
+   "Aumentare la dimensione del buffer di Firehose per scrivere meno file più grandi",
+   "Attivare la compressione GZIP per i file JSON che Firehose consegna in S3"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Firehose può convertire i dati da JSON ad Apache Parquet o ORC prima di salvarli in S3, usando uno schema dal Glue Data Catalog; i formati colonnari risparmiano spazio e velocizzano le query.",
+  "req": [
+   [
+    "Formato colonnare",
+    "Parquet/ORC"
+   ],
+   [
+    "Niente ETL",
+    "Conversione in Firehose"
+   ],
+   [
+    "Producer invariati",
+    "Ancora JSON in ingresso"
+   ]
+  ],
+  "schema": "Producer (JSON) ──▶ Firehose\n   conversione → Parquet (schema dal Data Catalog)\n   ──▶ S3 ◀── Athena (legge solo le colonne)",
+  "example": "Il team attiva la conversione con la tabella del Data Catalog. Le query di Athena leggono una frazione dei byte.",
+  "note": "GZIP riduce la dimensione ma il JSON resta riga per riga."
+ },
+ "an": {
+  "kw": [
+   [
+    "scan the full JSON files",
+    "leggono i JSON interi",
+    "Formato a righe"
+   ],
+   [
+    "columnar format that saves space and makes queries faster",
+    "formato colonnare",
+    "Parquet"
+   ],
+   [
+    "without adding a separate ETL job or changing the producers",
+    "niente ETL né cambi ai producer",
+    "Conversione in Firehose"
+   ]
+  ],
+  "attr": [
+   "**Columnar**: Parquet o ORC."
+  ],
+  "verbs": "\"Wants the data stored in a columnar format\": conversione.",
+  "impl": [
+   [
+    "Conversione Firehose",
+    "JSON → Parquet in consegna"
+   ],
+   [
+    "GZIP",
+    "Compressione, sempre a righe"
+   ]
+  ],
+  "steps": [
+   "JSON.",
+   "Colonnare.",
+   "Niente ETL.",
+   "Conversione Firehose."
+  ],
+  "matrix": {
+   "cols": [
+    "Colonnare",
+    "Senza ETL"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La cifratura non cambia il formato.",
+   "2": "{2} Buffer più grandi riducono il numero di file, ma Athena legge ancora tutte le colonne del JSON.",
+   "3": "{3} GZIP riduce la dimensione, ma Athena legge ancora ogni colonna dei record JSON."
+  },
+  "deep": {
+   "1": "Sicurezza. **Il punto da ricordare:** colonnare → conversione Parquet.",
+   "2": "Meno file, stesse colonne. **Il punto da ricordare:** formato.",
+   "3": "Ancora a righe. **Il punto da ricordare:** Parquet legge le colonne."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento del data lake",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Glue crawler",
+     "Schemi e partizioni nel Data Catalog"
+    ],
+    [
+     "Glue DataBrew",
+     "Pulizia visuale senza codice"
+    ],
+    [
+     "Firehose: partizionamento dinamico",
+     "Prefissi S3 per chiave"
+    ],
+    [
+     "Firehose: conversione formato",
+     "JSON → Parquet/ORC"
+    ],
+    [
+     "Athena workgroup",
+     "Limiti di dati letti"
+    ],
+    [
+     "Athena Federated Query",
+     "Join con database esterni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Firehose verso S3 in formato colonnare senza ETL** → record format conversion in Parquet/ORC."
+ ],
+ "tree": "Firehose per Athena?\n├── Colonnare → conversione Parquet\n└── Prefissi → partizionamento dinamico",
+ "traps": [
+  "**GZIP** non è colonnare.",
+  "**Buffer** non cambia il formato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html",
+   "Conversione del formato"
+  ]
+ ],
+ "sum": "JSON → Parquet in Firehose\nNiente ETL\nGZIP ≠ colonnare"
+}

@@ -1,0 +1,162 @@
+{
+ "id": "q-0671",
+ "h": "942a5c7f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Glue job bookmarks + output Parquet partizionato",
+ "topics": "Elaborare solo i dati nuovi e leggere meno in Athena",
+ "tr": {
+  "q": "Un job AWS Glue ETL gira ogni ora su un prefisso S3 che riceve di continuo nuovi file JSON. Ogni esecuzione rielabora tutti i file dall'inizio, quindi durata e costo crescono, e gli analisti interrogano l'output con Amazon Athena. Quale combinazione di modifiche riduce DI PIÙ i costi? (Scegline due.)",
+  "o": [
+   "Attivare i job bookmark sul job Glue così ogni esecuzione elabora solo i file nuovi",
+   "Scrivere l'output come file Apache Parquet partizionati per le query di Athena",
+   "Aumentare il numero di worker Glue così ogni esecuzione finisce prima",
+   "Convertire il job in un job Python shell che legge i file uno per uno",
+   "Copiare tutti i file in un nuovo prefisso prima di ogni esecuzione così il job vede un insieme pulito"
+  ]
+ },
+ "ok": {
+  "why": "{0} tiene lo stato tra le esecuzioni, così il job elabora solo i dati nuovi. {1} riduce i dati letti da Athena e quindi il suo costo.",
+  "req": [
+   [
+    "Rielabora tutto",
+    "Job bookmark"
+   ],
+   [
+    "Costo che cresce",
+    "Solo dati nuovi"
+   ],
+   [
+    "Query Athena",
+    "Parquet partizionato"
+   ]
+  ],
+  "schema": "Glue job (bookmark) → solo file nuovi dall'ultima esecuzione\n   → output Parquet partizionato\n   ◀── Athena (legge meno)",
+  "example": "Con i bookmark ogni esecuzione oraria elabora pochi MB invece di tutto lo storico.",
+  "note": "Più worker accorciano ma rielaborano tutto."
+ },
+ "an": {
+  "kw": [
+   [
+    "Each run reprocesses all files since the beginning",
+    "ogni esecuzione rielabora tutto",
+    "Bookmark"
+   ],
+   [
+    "run time and cost keep growing",
+    "durata e costo crescono",
+    "Solo nuovi"
+   ],
+   [
+    "analysts query the output with Amazon Athena",
+    "output interrogato con Athena",
+    "Parquet"
+   ]
+  ],
+  "attr": [
+   "**Every hour**: il costo si moltiplica."
+  ],
+  "verbs": "\"Reduce costs the MOST\": due leve.",
+  "impl": [
+   [
+    "Job bookmark",
+    "Stato tra le esecuzioni"
+   ],
+   [
+    "Parquet partizionato",
+    "Meno byte letti"
+   ]
+  ],
+  "steps": [
+   "Solo nuovi → bookmark.",
+   "Athena → Parquet.",
+   "Partizioni.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Solo dati nuovi"
+    ],
+    "1": [
+     "Sì",
+     "Meno byte in Athena"
+    ],
+    "2": [
+     "No",
+     "Rielabora tutto"
+    ],
+    "3": [
+     "No",
+     "Perde il parallelismo"
+    ],
+    "4": [
+     "No",
+     "Più richieste e storage"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Più worker accorciano le esecuzioni ma rielaborano tutto.",
+   "3": "{3} Un job Python shell perde il parallelismo di Spark.",
+   "4": "{4} Copiare i file aggiunge richieste S3 e storage."
+  },
+  "deep": {
+   "2": "Stessa quantità. **Il punto da ricordare:** incrementale → bookmark.",
+   "3": "Più lento. **Il punto da ricordare:** Spark per i volumi.",
+   "4": "Più costi. **Il punto da ricordare:** stato del job."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di analisi",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Athena",
+     "SQL serverless su S3"
+    ],
+    [
+     "Redshift Serverless",
+     "Warehouse intermittente"
+    ],
+    [
+     "QuickSight (AWS Quick)",
+     "Dashboard, row-level security"
+    ],
+    [
+     "Data Exchange",
+     "Dati di terzi in abbonamento"
+    ],
+    [
+     "Glue job bookmarks",
+     "Solo i dati nuovi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Glue che rielabora tutto ogni volta** → job bookmarks; **Athena costosa** → Parquet partizionato."
+ ],
+ "tree": "Costo ETL + query?\n├── Rielaborazione → bookmark\n└── Query → Parquet + partizioni",
+ "traps": [
+  "**Più worker** non riducono i dati.",
+  "**Copie** costano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
+   "AWS Glue"
+  ],
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+   "Formati colonnari"
+  ]
+ ],
+ "sum": "Solo nuovi → bookmark\nAthena → Parquet partizionato\nWorker ≠ meno dati"
+}

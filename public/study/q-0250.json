@@ -1,0 +1,162 @@
+{
+ "id": "q-0250",
+ "h": "a5689024",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Parquet compresso e partizioni per Athena",
+ "topics": "Ridurre i dati letti e il costo per query",
+ "tr": {
+  "q": "Un'azienda tiene anni di log dei web server in un data lake. Gli analisti interrogano terabyte di file CSV in Amazon S3 con Amazon Athena. Quasi tutte le query filtrano per data e leggono poche colonne, ma il costo per query è alto perché ogni query legge i file interi. Quale combinazione di modifiche riduce il costo di Athena? (Scegline due.)",
+  "o": [
+   "Convertire i dati in Parquet compresso",
+   "Partizionare i dati per data",
+   "Spostare i dati in S3 Glacier Deep Archive",
+   "Distribuire i dati su più bucket S3",
+   "Eseguire Athena da istanze EC2 più grandi"
+  ]
+ },
+ "ok": {
+  "why": "Athena si paga per dati letti. {0} legge solo le colonne servite, e {1} legge solo le date filtrate: i byte letti e i costi crollano.",
+  "req": [
+   [
+    "Poche colonne",
+    "Formato colonnare"
+   ],
+   [
+    "Filtro per data",
+    "Partizioni"
+   ],
+   [
+    "Costo per dati letti",
+    "Leggere meno"
+   ]
+  ],
+  "schema": "Prima: CSV, 1 TB letto per query\nDopo:  s3://logs/date=2026-12-01/*.parquet\n       → solo una data, solo 3 colonne → pochi GB",
+  "example": "Un job Glue converte i log in Parquet partizionato per data. Una query giornaliera passa da 1 TB a pochi GB letti.",
+  "note": "Anche la compressione riduce i byte letti."
+ },
+ "an": {
+  "kw": [
+   [
+    "filter by date and read only a few columns",
+    "filtrano per data e leggono poche colonne",
+    "Partizioni + colonnare"
+   ],
+   [
+    "each query scans the whole files",
+    "ogni query legge i file interi",
+    "Troppi byte"
+   ],
+   [
+    "reduces Athena cost",
+    "ridurre il costo di Athena",
+    "Meno dati"
+   ]
+  ],
+  "attr": [
+   "**CSV**: righe intere da leggere."
+  ],
+  "verbs": "\"Reduces Athena cost\": leggere meno byte.",
+  "impl": [
+   [
+    "Parquet",
+    "Colonnare e compresso"
+   ],
+   [
+    "Partizioni",
+    "Salta le date non filtrate"
+   ]
+  ],
+  "steps": [
+   "Colonne → Parquet.",
+   "Date → partizioni.",
+   "Meno byte.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce i byte letti",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Colonnare"
+    ],
+    "1": [
+     "Sì",
+     "Pruning"
+    ],
+    "2": [
+     "No",
+     "Non leggibile da Athena"
+    ],
+    "3": [
+     "No",
+     "Stessi file"
+    ],
+    "4": [
+     "No",
+     "Athena è serverless"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Athena non legge gli oggetti in Deep Archive.",
+   "3": "{3} Più bucket non riducono i byte letti.",
+   "4": "{4} Athena è serverless: le istanze EC2 non c'entrano."
+  },
+  "deep": {
+   "2": "Inaccessibile. **Il punto da ricordare:** meno byte → Parquet + partizioni.",
+   "3": "Inutile. **Il punto da ricordare:** layout dei dati.",
+   "4": "Fuori tema. **Il punto da ricordare:** costo per TB letto."
+  },
+  "cmp": {
+   "cols": [
+    "Ottimizzazione Athena",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Parquet / ORC",
+     "Legge solo le colonne"
+    ],
+    [
+     "Compressione",
+     "Meno byte"
+    ],
+    [
+     "Partizioni",
+     "Salta i dati non filtrati"
+    ],
+    [
+     "File non troppo piccoli",
+     "Meno overhead"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Costo Athena alto** → formato colonnare compresso + partizioni."
+ ],
+ "tree": "Athena costoso?\n├── Poche colonne → Parquet/ORC\n└── Filtri ricorrenti → partizioni",
+ "traps": [
+  "**Glacier** non è leggibile.",
+  "**EC2** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html",
+   "Ottimizzare Athena"
+  ],
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
+   "Formati colonnari"
+  ],
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/partitions.html",
+   "Partizioni"
+  ]
+ ],
+ "sum": "Colonne → Parquet\nFiltri → partizioni\nPaghi i byte letti"
+}

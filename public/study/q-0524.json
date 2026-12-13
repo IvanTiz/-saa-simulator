@@ -1,0 +1,149 @@
+{
+ "id": "q-0524",
+ "h": "782810d3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon EMR Serverless",
+ "topics": "Spark senza cluster inattivi",
+ "tr": {
+  "q": "Un'azienda esegue job Apache Spark su un cluster Amazon EMR sempre attivo. I job girano poche volte a settimana per circa due ore, e il resto del tempo il cluster è inattivo. Il team di data engineering vuole smettere di pagare capacità inattiva e di configurare e ottimizzare cluster, mantenendo il codice Spark esistente. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Eseguire i job Spark su Amazon EMR Serverless",
+   "Comprare Reserved Instances per i nodi del cluster",
+   "Riscrivere i job come funzioni AWS Lambda",
+   "Spostare il cluster su tipi di istanza più grandi"
+  ]
+ },
+ "ok": {
+  "why": "{0}: non si configurano né gestiscono cluster; il servizio prende le risorse quando il job parte e le rilascia alla fine, mantenendo framework come Spark.",
+  "req": [
+   [
+    "Pochi job a settimana",
+    "Niente cluster sempre acceso"
+   ],
+   [
+    "Niente tuning",
+    "Serverless"
+   ],
+   [
+    "Codice Spark invariato",
+    "EMR"
+   ]
+  ],
+  "schema": "job Spark → EMR Serverless\n   risorse create all'avvio\n   rilasciate a fine job → nessun costo da inattivo",
+  "example": "Il team crea un'applicazione EMR Serverless e lancia gli stessi job. La bolletta paga solo le due ore di esecuzione.",
+  "note": "Le Reserved Instances pagano anche le ore inattive."
+ },
+ "an": {
+  "kw": [
+   [
+    "idle the rest of the time",
+    "inattivo il resto del tempo",
+    "Serverless"
+   ],
+   [
+    "stop configuring and tuning clusters",
+    "niente configurazione di cluster",
+    "EMR Serverless"
+   ],
+   [
+    "keeping the existing Spark code",
+    "codice Spark esistente",
+    "EMR"
+   ]
+  ],
+  "attr": [
+   "**Long-running cluster**: il costo da eliminare."
+  ],
+  "verbs": "\"Stop paying for idle capacity\": capacità a richiesta.",
+  "impl": [
+   [
+    "EMR su EC2",
+    "Cluster da gestire"
+   ],
+   [
+    "EMR Serverless",
+    "Risorse per job"
+   ]
+  ],
+  "steps": [
+   "Uso raro.",
+   "Niente cluster.",
+   "Spark invariato.",
+   "EMR Serverless."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente costo da inattivo",
+    "Codice invariato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le Reserved Instances pagano comunque un cluster quasi sempre inattivo.",
+   "2": "{2} Riscrivere i job in Lambda cambia il codice.",
+   "3": "{3} Istanze più grandi aumentano il costo."
+  },
+  "deep": {
+   "1": "Paga l'inattività. **Il punto da ricordare:** intermittente → serverless.",
+   "2": "Riscrittura. **Il punto da ricordare:** Spark → EMR.",
+   "3": "Più caro. **Il punto da ricordare:** paghi l'uso."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EMR",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "EMR Serverless",
+     "Job intermittenti, niente cluster"
+    ],
+    [
+     "Cluster transitori + S3",
+     "Paghi solo durante i job"
+    ],
+    [
+     "Primary e core On-Demand",
+     "Stato e HDFS protetti"
+    ],
+    [
+     "Task node Spot",
+     "Solo calcolo, interrompibili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Job Spark intermittenti senza gestire cluster** → EMR Serverless."
+ ],
+ "tree": "Spark su AWS?\n├── Intermittente, niente tuning → EMR Serverless\n└── Controllo fine → EMR su EC2",
+ "traps": [
+  "**RI** pagano le ore inattive.",
+  "**Lambda** = riscrittura."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html",
+   "EMR Serverless"
+  ]
+ ],
+ "sum": "Spark intermittente → EMR Serverless\nNiente cluster\nCodice invariato"
+}

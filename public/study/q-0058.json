@@ -1,0 +1,153 @@
+{
+ "id": "q-0058",
+ "h": "6016ede3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Data Firehose",
+ "topics": "Consegna gestita verso S3 con buffer e compressione",
+ "tr": {
+  "q": "Migliaia di dispositivi IoT inviano di continuo piccole letture dei sensori. I dati devono arrivare in Amazon S3 quasi in tempo reale, raggruppati in file più grandi e compressi per ridurre i costi. L'azienda non vuole scrivere né gestire applicazioni consumer. Quale servizio soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Kinesis Data Streams con consumer personalizzati su EC2",
+   "Amazon Data Firehose",
+   "SQS con Lambda che scrive ogni messaggio su S3",
+   "AWS DataSync"
+  ]
+ },
+ "ok": {
+  "why": "{1} è completamente gestito: raccoglie in buffer, può trasformare e comprimere, poi consegna a S3, Redshift, OpenSearch e altri.",
+  "req": [
+   [
+    "Quasi tempo reale",
+    "Buffer brevi"
+   ],
+   [
+    "File più grandi",
+    "Buffering"
+   ],
+   [
+    "Compressione",
+    "Integrata"
+   ],
+   [
+    "Nessun consumer",
+    "Gestito"
+   ]
+  ],
+  "schema": "Dispositivi IoT ──▶ Firehose\n   buffer (es. 5 MB o 60 s) + gzip\n   ──▶ S3 (file grandi e compressi)",
+  "example": "Firehose raccoglie le letture per 60 secondi, comprime e scrive un file in S3. Nessun codice consumer.",
+  "note": "Firehose può convertire anche in Parquet."
+ },
+ "an": {
+  "kw": [
+   [
+    "delivered to Amazon S3 in near real time",
+    "in S3 quasi in tempo reale",
+    "Firehose"
+   ],
+   [
+    "batched into larger files and compressed",
+    "file più grandi e compressi",
+    "Buffer"
+   ],
+   [
+    "does not want to write or operate any consumer applications",
+    "nessun consumer",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Small readings**: vanno raggruppate."
+  ],
+  "verbs": "\"Delivered\": consegna gestita.",
+  "impl": [
+   [
+    "Firehose",
+    "Consegna gestita"
+   ],
+   [
+    "Data Streams",
+    "Consumer propri"
+   ]
+  ],
+  "steps": [
+   "Stream.",
+   "Verso S3.",
+   "Buffer e compressione.",
+   "Firehose."
+  ],
+  "matrix": {
+   "cols": [
+    "Nessun consumer",
+    "Buffer e compressione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Da scrivere"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: un file per messaggio"
+    ],
+    "3": [
+     "—",
+     "No: non è streaming"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Data Streams richiede consumer da scrivere e gestire.",
+   "2": "{2} Scrivere ogni messaggio su S3 crea milioni di piccoli file.",
+   "3": "{3} DataSync copia file da storage, non uno stream."
+  },
+  "deep": {
+   "0": "Onere. **Il punto da ricordare:** consegna a S3 → Firehose.",
+   "2": "Piccoli file. **Il punto da ricordare:** buffering.",
+   "3": "Strumento sbagliato. **Il punto da ricordare:** streaming → Firehose."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di streaming",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Kinesis Data Streams",
+     "Stream con consumer propri"
+    ],
+    [
+     "Data Firehose",
+     "Consegna gestita a S3, Redshift, OpenSearch"
+    ],
+    [
+     "Managed Service for Apache Flink",
+     "Elaborazione in tempo reale (SQL/Flink)"
+    ],
+    [
+     "MSK",
+     "Apache Kafka gestito"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stream verso S3 con buffer e compressione, senza codice** → Data Firehose."
+ ],
+ "tree": "Stream?\n├── Consegna a una destinazione → Firehose\n└── Elaborazione propria → Data Streams",
+ "traps": [
+  "**Data Streams** = consumer.",
+  "**Lambda per messaggio** = file piccoli."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html",
+   "Amazon Data Firehose"
+  ]
+ ],
+ "sum": "Stream → S3 → Firehose\nBuffer + compressione\nNessun consumer"
+}
