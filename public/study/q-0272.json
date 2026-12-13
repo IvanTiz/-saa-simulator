@@ -1,0 +1,153 @@
+{
+ "id": "q-0272",
+ "h": "dd298fa7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "StackSets con deployment automatico sulle OU",
+ "topics": "Baseline di sicurezza su tutti gli account, anche futuri",
+ "tr": {
+  "q": "Un'azienda crea diversi nuovi account AWS ogni mese. Una baseline di sicurezza con ruoli IAM, regole AWS Config e impostazioni di logging è definita in un template AWS CloudFormation. Va distribuita in ogni account dell'organizzazione, e in automatico in ogni account aggiunto in seguito, senza passi manuali. Cosa va usato?",
+  "o": [
+   "Uno stack CloudFormation distribuito a mano in ogni account",
+   "CloudFormation StackSets con deployment automatico sulle OU",
+   "Stack CloudFormation lanciati da ogni proprietario dopo la creazione dell'account",
+   "Un conformance pack di AWS Config nel management account"
+  ]
+ },
+ "ok": {
+  "why": "{1} con permessi gestiti dal servizio distribuisce lo stack negli account delle OU scelte, e il deployment automatico lo aggiunge agli account che entrano dopo.",
+  "req": [
+   [
+    "Ogni account",
+    "StackSets sulle OU"
+   ],
+   [
+    "Anche i nuovi",
+    "Automatic deployment"
+   ],
+   [
+    "Niente passi manuali",
+    "Permessi gestiti da Organizations"
+   ]
+  ],
+  "schema": "StackSet (management / admin delegato)\n   target: OU Workloads\n   automatic deployment: on\n   ├── account A ✓\n   └── account nuovo → stack creato da solo",
+  "example": "Il team crea uno StackSet con permessi service-managed sulla root. Un account creato la settimana dopo riceve ruoli, regole Config e logging senza interventi.",
+  "note": "Il deployment automatico può anche togliere gli stack quando un account esce dall'OU."
+ },
+ "an": {
+  "kw": [
+   [
+    "several new AWS accounts every month",
+    "nuovi account ogni mese",
+    "Automatico"
+   ],
+   [
+    "deployed to every account in the organization",
+    "in ogni account dell'organizzazione",
+    "StackSets"
+   ],
+   [
+    "automatically to every account added to the organization later",
+    "in automatico negli account futuri",
+    "Automatic deployment"
+   ]
+  ],
+  "attr": [
+   "**Later**: i nuovi account devono essere coperti."
+  ],
+  "verbs": "\"Must be deployed ... without manual steps\": distribuzione automatica.",
+  "impl": [
+   [
+    "StackSets",
+    "Stack su più account e regioni"
+   ],
+   [
+    "Automatic deployment",
+    "Stack nei nuovi account dell'OU"
+   ]
+  ],
+  "steps": [
+   "Molti account.",
+   "Anche futuri.",
+   "StackSets + OU.",
+   "Deployment automatico."
+  ],
+  "matrix": {
+   "cols": [
+    "Tutti gli account",
+    "Anche i futuri, senza passi manuali"
+   ],
+   "rows": {
+    "0": [
+     "Sì, a mano",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Dipende dai proprietari",
+     "No"
+    ],
+    "3": [
+     "No: valuta",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Distribuire a mano non segue i nuovi account.",
+   "2": "{2} Affidarsi ai proprietari è un passo manuale e incoerente.",
+   "3": "{3} Un conformance pack valuta la conformità, non crea ruoli e impostazioni."
+  },
+  "deep": {
+   "0": "Non scala. **Il punto da ricordare:** molti account → StackSets.",
+   "2": "Dipende dalle persone. **Il punto da ricordare:** niente passi manuali.",
+   "3": "Controlla, non distribuisce. **Il punto da ricordare:** Config = valutazione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFormation",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Change set",
+     "Vedere cosa cambierà prima dell'update"
+    ],
+    [
+     "Drift detection",
+     "Trovare modifiche fatte fuori da CloudFormation"
+    ],
+    [
+     "DeletionPolicy (Retain/Snapshot)",
+     "Proteggere i dati alla cancellazione"
+    ],
+    [
+     "StackSets",
+     "Stessa infrastruttura in molti account e regioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Stessa infrastruttura in tutti gli account, anche futuri** → StackSets con automatic deployment sulle OU."
+ ],
+ "tree": "Distribuire un template?\n├── Un account → stack\n└── Molti account / OU → StackSets (+ automatic deployment)",
+ "traps": [
+  "**Conformance pack** non crea risorse.",
+  "**Stack manuali** non seguono i nuovi account."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html",
+   "StackSets"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html",
+   "Deployment automatico"
+  ]
+ ],
+ "sum": "Molti account → StackSets\nNuovi account → automatic deployment\nConfig = valuta"
+}

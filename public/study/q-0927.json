@@ -1,0 +1,163 @@
+{
+ "id": "q-0927",
+ "h": "3478c6a1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Multi-site active/active",
+ "topics": "RTO e RPO quasi zero con utenti serviti in entrambe le regioni",
+ "tr": {
+  "q": "Una piattaforma di trading serve clienti negli Stati Uniti e in Europa da due regioni AWS. Il business non può accettare nemmeno pochi minuti di fermo se una regione cade, e quasi nessuna perdita di dati. In condizioni normali entrambe le regioni devono servire i loro utenti locali per tenere bassa la latenza. Il costo ha priorità più bassa di questi obiettivi. Quale strategia di DR soddisfa i requisiti?",
+  "o": [
+   "Multi-site active/active con il workload che serve utenti in entrambe le regioni",
+   "Warm standby con una copia ridotta della piattaforma nella regione europea",
+   "Pilot light con un database replicato e l'app tier spento",
+   "Backup and restore con copie orarie tra regioni di ogni database"
+  ]
+ },
+ "ok": {
+  "why": "{0} esegue il workload completo in entrambe le regioni insieme: ognuna serve i suoi utenti, e il guasto di una sposta solo il traffico, con RTO e RPO vicini a zero.",
+  "req": [
+   [
+    "Nemmeno pochi minuti di fermo",
+    "RTO ~0"
+   ],
+   [
+    "Quasi nessuna perdita",
+    "RPO ~0"
+   ],
+   [
+    "Utenti locali serviti",
+    "Entrambe attive"
+   ],
+   [
+    "Costo secondario",
+    "Active/active accettabile"
+   ]
+  ],
+  "schema": "Utenti US ──▶ us-east-1 (attiva)\n                  ▲ replica dati ▼\nUtenti EU ──▶ eu-west-1 (attiva)\nguasto → Route 53 sposta il traffico",
+  "example": "Route 53 con latency routing manda gli utenti alla regione vicina, i dati sono in DynamoDB global tables. Quando una regione cade, tutti vanno nell'altra in pochi secondi.",
+  "note": "Serve gestire conflitti di scrittura tra regioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "cannot accept even a few minutes of downtime",
+    "nemmeno pochi minuti di fermo",
+    "RTO ~0"
+   ],
+   [
+    "almost no data loss",
+    "quasi nessuna perdita",
+    "RPO ~0"
+   ],
+   [
+    "both Regions must serve their local users",
+    "entrambe servono utenti locali",
+    "Active/active"
+   ],
+   [
+    "Cost is a lower priority",
+    "costo secondario",
+    "Strategia più cara ammessa"
+   ]
+  ],
+  "attr": [
+   "**Both Regions must serve**: nessuna regione passiva."
+  ],
+  "verbs": "\"Meets these requirements\": RTO/RPO quasi zero.",
+  "impl": [
+   [
+    "Active/active",
+    "Tutte le regioni servono"
+   ],
+   [
+    "Warm standby",
+    "Seconda regione passiva"
+   ]
+  ],
+  "steps": [
+   "RTO e RPO quasi zero.",
+   "Entrambe servono utenti.",
+   "Costo secondario.",
+   "Active/active."
+  ],
+  "matrix": {
+   "cols": [
+    "RTO ~0",
+    "Utenti serviti in entrambe"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: minuti",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: ore",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Warm standby tiene la seconda regione passiva e il failover richiede minuti.",
+   "2": "{2} Pilot light tiene l'app spenta: failover più lungo e nessun utente servito.",
+   "3": "{3} Backup and restore ha RPO fino a un'ora e RTO di ore."
+  },
+  "deep": {
+   "1": "Passiva. **Il punto da ricordare:** entrambe attive → active/active.",
+   "2": "Troppo lento. **Il punto da ricordare:** RTO ~0 → tutto acceso.",
+   "3": "Il più lento. **Il punto da ricordare:** ore → backup and restore."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia DR",
+    "RTO / RPO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup and restore",
+     "Ore / ore",
+     "Minimo"
+    ],
+    [
+     "Pilot light",
+     "Decine di minuti / secondi-minuti (dati attivi, calcolo spento)",
+     "Basso"
+    ],
+    [
+     "Warm standby",
+     "Minuti / secondi (copia ridotta accesa)",
+     "Medio"
+    ],
+    [
+     "Multi-site active/active",
+     "Quasi zero",
+     "Massimo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RTO/RPO quasi zero e utenti serviti in tutte le regioni** → multi-site active/active."
+ ],
+ "tree": "Entrambe le regioni servono utenti?\n├── Sì → active/active\n└── No → warm standby / pilot light",
+ "traps": [
+  "**Warm standby** è passivo.",
+  "**Backup orari** = RPO di un'ora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "RTO/RPO ~0 → active/active\nEntrambe servono\nCosto massimo"
+}

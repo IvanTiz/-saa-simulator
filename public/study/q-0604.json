@@ -1,0 +1,162 @@
+{
+ "id": "q-0604",
+ "h": "12809d68",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Backup per tag con copia in un'altra regione",
+ "topics": "Backup giornalieri automatici e protezione dal guasto regionale",
+ "tr": {
+  "q": "Un'azienda esegue istanze EC2 critiche con volumi Amazon EBS in eu-central-1. I volumi hanno il tag backup=daily. Oggi un engineer fa gli snapshot a mano. L'azienda vuole backup giornalieri automatici conservati per 35 giorni, e una copia di ogni backup in eu-west-1 per ricostruire le istanze se l'intera regione diventa indisponibile. Quale combinazione di passi soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Attivare fast snapshot restore solo in eu-central-1 per ogni nuovo snapshot",
+   "Creare un backup plan di AWS Backup con una regola giornaliera che seleziona le risorse taggate",
+   "Costruire un array RAID 1 con due volumi nella stessa Availability Zone",
+   "Attivare EBS Multi-Attach così che una seconda istanza condivida i volumi",
+   "Aggiungere alla regola di backup una copy action verso un vault in eu-west-1"
+  ]
+ },
+ "ok": {
+  "why": "{1} seleziona le risorse per tag, gira ogni giorno e conserva i recovery point 35 giorni. {4} copia ogni recovery point in eu-west-1, proteggendo dal guasto regionale.",
+  "req": [
+   [
+    "Giornaliero e automatico",
+    "Regola del backup plan"
+   ],
+   [
+    "Risorse con tag",
+    "Selezione per tag"
+   ],
+   [
+    "35 giorni",
+    "Retention della regola"
+   ],
+   [
+    "Copia in eu-west-1",
+    "Copy action"
+   ]
+  ],
+  "schema": "Backup plan: giornaliero, 35 gg\n   selezione: tag backup=daily\n   recovery point (eu-central-1)\n        │ copy action\n        ▼\n   vault eu-west-1",
+  "example": "Il team crea il piano e la selezione per tag. Ogni notte gli snapshot vengono creati e copiati in eu-west-1; l'engineer smette di farli a mano.",
+  "note": "Per avviare istanze in DR servono anche le AMI: AWS Backup può fare backup delle istanze EC2 intere."
+ },
+ "an": {
+  "kw": [
+   [
+    "tagged with backup=daily",
+    "tag backup=daily",
+    "Selezione per tag"
+   ],
+   [
+    "automatic daily backups kept for 35 days",
+    "backup giornalieri per 35 giorni",
+    "Backup plan"
+   ],
+   [
+    "a copy of each backup in eu-west-1",
+    "copia di ogni backup in eu-west-1",
+    "Copy action"
+   ]
+  ],
+  "attr": [
+   "**Whole Region**: serve una copia fuori regione."
+  ],
+  "verbs": "\"Which combination\": piano + copia.",
+  "impl": [
+   [
+    "Backup plan",
+    "Regola, retention, selezione"
+   ],
+   [
+    "Copy action",
+    "Copia in un altro vault"
+   ]
+  ],
+  "steps": [
+   "Automatico → backup plan.",
+   "Tag → selezione.",
+   "Altra regione → copy action.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Backup giornalieri",
+    "Copia in un'altra regione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Con la copy action"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "Con il piano",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Fast snapshot restore accelera i ripristini nella regione d'origine, non fa backup.",
+   "2": "{2} RAID 1 nella stessa AZ è ridondanza, non backup né protezione regionale.",
+   "3": "{3} Multi-Attach condivide volumi nella stessa AZ, non è un backup."
+  },
+  "deep": {
+   "0": "Velocità, non copia. **Il punto da ricordare:** backup → AWS Backup.",
+   "2": "Ridondanza locale. **Il punto da ricordare:** RAID ≠ backup.",
+   "3": "Condivisione. **Il punto da ricordare:** Multi-Attach = una AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di AWS Backup",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Backup plan + regola",
+     "Frequenza, retention, selezione per tag"
+    ],
+    [
+     "Copy action",
+     "Copia in un vault di un'altra regione o account"
+    ],
+    [
+     "Lifecycle a cold storage",
+     "Costo più basso per retention lunghe"
+    ],
+    [
+     "Vault Lock",
+     "Backup immutabili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup giornalieri per tag con copia in un'altra regione** → backup plan + copy action."
+ ],
+ "tree": "Backup EBS?\n├── Automatici → backup plan (tag)\n└── DR regionale → copy action",
+ "traps": [
+  "**RAID** non è backup.",
+  "**Fast snapshot restore** non copia."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html",
+   "Creare un backup plan"
+  ],
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html",
+   "Backup tra regioni"
+  ]
+ ],
+ "sum": "Piano per tag, 35 giorni\nCopy action → altra regione\nRAID ≠ backup"
+}

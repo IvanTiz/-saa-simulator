@@ -1,0 +1,154 @@
+{
+ "id": "q-0045",
+ "h": "fe562c3f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Strategia di DR warm standby",
+ "topics": "Copia ridotta ma funzionante sempre accesa",
+ "tr": {
+  "q": "Una società di servizi finanziari ha bisogno di un ambiente di disaster recovery in un'altra regione AWS che possa prendere tutto il traffico di produzione in pochi minuti. Il management accetta il costo di tenere sempre attiva nella regione di DR una copia ridotta ma completamente funzionante dell'intero stack, che viene scalata durante un disastro. Quale strategia di DR è questa?",
+  "o": [
+   "Backup and restore",
+   "Pilot light",
+   "Warm standby",
+   "Cold site"
+  ]
+ },
+ "ok": {
+  "why": "{2} tiene sempre accesa una copia ridotta e funzionante, che viene scalata al failover. Dà un RTO di minuti, a un costo più alto del pilot light.",
+  "req": [
+   [
+    "Traffico pieno in minuti",
+    "Stack già acceso"
+   ],
+   [
+    "Copia ridotta sempre attiva",
+    "Definizione di warm standby"
+   ],
+   [
+    "Scalata nel disastro",
+    "Auto Scaling + DNS"
+   ]
+  ],
+  "schema": "Primaria: stack completo ──replica──▶\nDR: stack ridotto (sempre acceso, serve test)\n    disastro → scala al 100% + DNS",
+  "example": "Nella regione di DR girano 2 istanze invece di 20 e un database replicato. Al failover l'Auto Scaling group passa a 20 istanze e Route 53 sposta il traffico.",
+  "note": "La copia ridotta può anche servire una parte del traffico per verificarne il funzionamento."
+ },
+ "an": {
+  "kw": [
+   [
+    "within minutes",
+    "in pochi minuti",
+    "RTO breve"
+   ],
+   [
+    "scaled-down but fully functional copy",
+    "copia ridotta ma funzionante",
+    "Warm standby"
+   ],
+   [
+    "continuously in the DR Region",
+    "sempre attiva nella regione di DR",
+    "Calcolo acceso"
+   ]
+  ],
+  "attr": [
+   "**Fully functional**: tutto lo stack, non solo i dati."
+  ],
+  "verbs": "\"Which DR strategy is this\": riconoscere la definizione.",
+  "impl": [
+   [
+    "Warm standby",
+    "Stack ridotto acceso"
+   ],
+   [
+    "Pilot light",
+    "Solo dati e componenti di base"
+   ]
+  ],
+  "steps": [
+   "Minuti.",
+   "Copia ridotta accesa.",
+   "Scalata al failover.",
+   "Warm standby."
+  ],
+  "matrix": {
+   "cols": [
+    "RTO in minuti",
+    "Calcolo acceso"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Decine di minuti",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì, ridotto"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Backup and restore ripristina da zero, con RTO in ore.",
+   "1": "{1} Il pilot light tiene il calcolo spento; qui la copia è già funzionante.",
+   "3": "{3} Cold site non è una strategia del whitepaper AWS e indica un sito spento."
+  },
+  "deep": {
+   "0": "Troppo lento. **Il punto da ricordare:** ore → backup and restore.",
+   "1": "Confusione più frequente. **Il punto da ricordare:** calcolo acceso → warm standby.",
+   "3": "Termine generico. **Il punto da ricordare:** quattro strategie AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia DR",
+    "RTO / RPO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup and restore",
+     "Ore",
+     "Minimo"
+    ],
+    [
+     "Pilot light",
+     "Decine di minuti / minuti (dati replicati, calcolo spento)",
+     "Basso"
+    ],
+    [
+     "Warm standby",
+     "Minuti (copia ridotta sempre accesa)",
+     "Medio"
+    ],
+    [
+     "Multi-site active/active",
+     "Quasi zero",
+     "Massimo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Copia ridotta sempre accesa, scalata nel disastro** → warm standby."
+ ],
+ "tree": "Cosa gira in DR?\n├── Niente → backup and restore\n├── Solo dati → pilot light\n├── Stack ridotto → warm standby\n└── Stack pieno → active/active",
+ "traps": [
+  "**Pilot light** ha il calcolo spento.",
+  "**Cold site** non è un termine AWS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "Stack ridotto acceso → warm standby\nSolo dati → pilot light\nMinuti di RTO"
+}

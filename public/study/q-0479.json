@@ -1,0 +1,158 @@
+{
+ "id": "q-0479",
+ "h": "28996940",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Deployment immutable di Elastic Beanstalk",
+ "topics": "Nuova versione su istanze nuove con rollback pulito",
+ "tr": {
+  "q": "Un'azienda distribuisce un'applicazione web con AWS Elastic Beanstalk. Un recente deployment rolling è fallito a metà, lasciando alcune istanze sulla nuova versione e altre sulla vecchia, e il rollback è stato lento. Per i prossimi rilasci l'azienda vuole che la nuova versione giri su un insieme nuovo di istanze accanto alle vecchie, con un rollback rapido e pulito se gli health check falliscono. Quale deployment policy va usata?",
+  "o": [
+   "All at once",
+   "Rolling",
+   "Rolling with additional batch",
+   "Immutable"
+  ]
+ },
+ "ok": {
+  "why": "{3} avvia un insieme completo di nuove istanze con la nuova versione in un Auto Scaling group separato, accanto alle vecchie. Se l'update fallisce, il rollback è solo la terminazione del nuovo gruppo.",
+  "req": [
+   [
+    "Istanze nuove accanto alle vecchie",
+    "Nuovo ASG temporaneo"
+   ],
+   [
+    "Rollback rapido e pulito",
+    "Termina il nuovo gruppo"
+   ],
+   [
+    "Niente versioni miste",
+    "Nessuna modifica alle istanze esistenti"
+   ]
+  ],
+  "schema": "ASG vecchio (v1) ── traffico\nASG nuovo (v2) ── health check\n   ok   → v2 entra, v1 terminato\n   fail → termina ASG nuovo (v1 intatto)",
+  "example": "Il team imposta la policy Immutable. Al rilascio successivo la v2 fallisce gli health check e Beanstalk elimina il gruppo nuovo: la v1 non è mai stata toccata.",
+  "note": "Costa di più durante il deploy perché raddoppia temporaneamente le istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "failed halfway",
+    "fallito a metà",
+    "Rolling problematico"
+   ],
+   [
+    "fresh set of instances next to the old ones",
+    "nuove istanze accanto alle vecchie",
+    "Immutable"
+   ],
+   [
+    "quick, clean rollback",
+    "rollback rapido e pulito",
+    "Termina il nuovo ASG"
+   ]
+  ],
+  "attr": [
+   "**Fresh set**: niente modifiche alle istanze esistenti."
+  ],
+  "verbs": "\"Which deployment policy\": confronto delle policy.",
+  "impl": [
+   [
+    "Rolling",
+    "Aggiorna le istanze esistenti a gruppi"
+   ],
+   [
+    "Immutable",
+    "Istanze nuove in un ASG separato"
+   ]
+  ],
+  "steps": [
+   "Rolling è fallito a metà.",
+   "Servono istanze nuove.",
+   "Rollback pulito.",
+   "Immutable."
+  ],
+  "matrix": {
+   "cols": [
+    "Istanze nuove accanto",
+    "Rollback pulito"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: fermo"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Solo un batch",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} All at once aggiorna tutto insieme e causa un fermo.",
+   "1": "{1} Rolling aggiorna le istanze esistenti a gruppi: è ciò che è fallito a metà.",
+   "2": "{2} Rolling with additional batch aggiunge un batch ma aggiorna comunque le istanze esistenti."
+  },
+  "deep": {
+   "0": "Fermo garantito. **Il punto da ricordare:** zero fermo → immutable o blue/green.",
+   "1": "Il problema da risolvere. **Il punto da ricordare:** rolling = versioni miste.",
+   "2": "Mantiene la capacità, non l'isolamento. **Il punto da ricordare:** isolamento → immutable."
+  },
+  "cmp": {
+   "cols": [
+    "Deployment Elastic Beanstalk",
+    "Fermo",
+    "Rollback"
+   ],
+   "rows": [
+    [
+     "All at once",
+     "Sì",
+     "Nuovo deploy"
+    ],
+    [
+     "Rolling (+ batch)",
+     "Capacità ridotta / no",
+     "Lento, istanza per istanza"
+    ],
+    [
+     "Immutable",
+     "No",
+     "Termina il nuovo ASG"
+    ],
+    [
+     "Blue/green (swap URL)",
+     "No",
+     "Swap di ritorno immediato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Beanstalk: nuova versione su istanze nuove, rollback pulito** → deployment Immutable."
+ ],
+ "tree": "Deployment Beanstalk?\n├── Veloce, fermo ok → all at once\n├── Capacità piena → rolling + batch\n├── Rollback pulito → immutable\n└── Test su copia + swap → blue/green",
+ "traps": [
+  "**Rolling** lascia versioni miste.",
+  "**All at once** ferma."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html",
+   "Deployment policy"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environmentmgmt-updates-immutable.html",
+   "Aggiornamenti immutable"
+  ]
+ ],
+ "sum": "Istanze nuove → immutable\nRollback = termina il nuovo ASG\nRolling = versioni miste"
+}

@@ -1,0 +1,159 @@
+{
+ "id": "q-0925",
+ "h": "87916636",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Componenti di un design pilot light",
+ "topics": "Cosa deve già esistere nella regione di recupero",
+ "tr": {
+  "q": "Un'azienda protegge un sistema ordini critico con una strategia pilot light in una seconda regione AWS. La regione di produzione esegue un Auto Scaling group di 20 istanze EC2 dietro un ALB e un database Amazon RDS for PostgreSQL. Un auditor chiede quali risorse devono già esistere nella regione di recupero prima di un disastro. Quali risorse corrispondono a un design pilot light? (Scegline due.)",
+  "o": [
+   "Una read replica tra regioni che riceve di continuo i dati di produzione",
+   "Un template CloudFormation e AMI aggiornate per l'app tier, senza istanze in esecuzione",
+   "Un Auto Scaling group ridotto che serve già una piccola parte del traffico reale",
+   "Una copia a grandezza piena dell'app tier che riceve metà del traffico tramite Amazon Route 53",
+   "Solo snapshot giornalieri del database copiati nella regione, senza database in esecuzione"
+  ]
+ },
+ "ok": {
+  "why": "Nel pilot light lo strato dati è sempre acceso nella regione di recupero, come {0}. L'app tier è definito e pronto ma spento, come {1}, e si avvia al failover.",
+  "req": [
+   [
+    "Dati sempre aggiornati",
+    "Read replica cross-Region"
+   ],
+   [
+    "App tier pronto ma spento",
+    "Template + AMI"
+   ],
+   [
+    "Costo basso",
+    "Niente istanze accese"
+   ]
+  ],
+  "schema": "Regione di recupero (pilot light)\n  DB: read replica (accesa, aggiornata)\n  App: template + AMI (spenta)\n  disastro → promote DB + avvia app + DNS",
+  "example": "Il team mostra all'auditor la read replica in eu-central-1 e lo stack CloudFormation con le AMI copiate ogni settimana. Nel test, l'app tier parte in 40 minuti.",
+  "note": "Le AMI vanno mantenute aggiornate, altrimenti al failover si avvia codice vecchio."
+ },
+ "an": {
+  "kw": [
+   [
+    "pilot light strategy",
+    "strategia pilot light",
+    "Dati accesi, calcolo spento"
+   ],
+   [
+    "must already exist in the recovery Region",
+    "devono già esistere nella regione di recupero",
+    "Preparazione"
+   ],
+   [
+    "match a pilot light design",
+    "corrispondono al pilot light",
+    "Due elementi"
+   ]
+  ],
+  "attr": [
+   "**Already exist**: dati accesi, il resto pronto."
+  ],
+  "verbs": "\"Which resources match\": riconoscere i componenti.",
+  "impl": [
+   [
+    "Strato dati",
+    "Sempre acceso e replicato"
+   ],
+   [
+    "Strato applicativo",
+    "Definito ma spento"
+   ]
+  ],
+  "steps": [
+   "Pilot light = dati accesi.",
+   "App pronta ma spenta.",
+   "Read replica + template/AMI.",
+   "Gli altri sono altre strategie."
+  ],
+  "matrix": {
+   "cols": [
+    "È pilot light",
+    "Strategia"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Pilot light (dati)"
+    ],
+    "1": [
+     "Sì",
+     "Pilot light (app spenta)"
+    ],
+    "2": [
+     "No",
+     "Warm standby"
+    ],
+    "3": [
+     "No",
+     "Active/active"
+    ],
+    "4": [
+     "No",
+     "Backup and restore"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Una copia ridotta che serve già traffico è warm standby.",
+   "3": "{3} Una copia piena che riceve metà del traffico è active/active.",
+   "4": "{4} Solo snapshot senza database acceso è backup and restore."
+  },
+  "deep": {
+   "2": "Calcolo acceso. **Il punto da ricordare:** pilot light = app spenta.",
+   "3": "Tutto acceso. **Il punto da ricordare:** active/active = costo massimo.",
+   "4": "Dati non attivi. **Il punto da ricordare:** pilot light = dati attivi."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia DR",
+    "RTO / RPO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup and restore",
+     "Ore / ore",
+     "Minimo"
+    ],
+    [
+     "Pilot light",
+     "Decine di minuti / secondi-minuti (dati attivi, calcolo spento)",
+     "Basso"
+    ],
+    [
+     "Warm standby",
+     "Minuti / secondi (copia ridotta accesa)",
+     "Medio"
+    ],
+    [
+     "Multi-site active/active",
+     "Quasi zero",
+     "Massimo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pilot light** → dati sempre accesi e replicati; app tier definito (template, AMI) ma spento."
+ ],
+ "tree": "Cosa c'è nella regione di DR?\n├── Solo snapshot → backup and restore\n├── DB acceso, app spenta → pilot light\n├── Tutto ridotto acceso → warm standby\n└── Tutto pieno → active/active",
+ "traps": [
+  "**Copia ridotta accesa** è warm standby.",
+  "**Solo snapshot** è backup and restore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "Pilot light: DB acceso\nApp: template + AMI, spenta\nAMI sempre aggiornate"
+}

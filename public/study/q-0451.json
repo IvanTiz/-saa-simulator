@@ -1,0 +1,149 @@
+{
+ "id": "q-0451",
+ "h": "1a3cae4c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Copy action di AWS Backup verso un'altra regione",
+ "topics": "Copie automatiche di ogni backup lontano dalla produzione",
+ "tr": {
+  "q": "Un'azienda usa AWS Backup per proteggere volumi Amazon EBS, database Amazon RDS e tabelle Amazon DynamoDB in us-east-1. Per la business continuity gli auditor chiedono che i backup siano conservati anche in una seconda regione lontana dai dati di produzione, e che questo avvenga in automatico per ogni nuovo backup. Cosa deve fare un solutions architect?",
+  "o": [
+   "Aggiungere alle regole di backup una copia verso un vault in un'altra regione",
+   "Attivare la S3 Cross-Region Replication sul backup vault",
+   "Scrivere una funzione Lambda che esporta ogni nuovo backup su Amazon S3",
+   "Impostare una retention più lunga nelle regole di backup esistenti"
+  ]
+ },
+ "ok": {
+  "why": "AWS Backup copia i backup in un vault di un'altra regione, su richiesta o come parte di una regola. Con {0} ogni nuovo recovery point viene copiato in automatico.",
+  "req": [
+   [
+    "Seconda regione",
+    "Vault in un'altra regione"
+   ],
+   [
+    "Ogni nuovo backup",
+    "Copy action nella regola"
+   ],
+   [
+    "Automatico",
+    "Nessuno script"
+   ]
+  ],
+  "schema": "Backup rule (us-east-1)\n   recovery point ──copy action──▶ vault us-west-2\n   EBS, RDS, DynamoDB",
+  "example": "Il team aggiunge alla regola giornaliera una copy action verso il vault dr-vault in us-west-2 con retention di 35 giorni.",
+  "note": "Le copie cifrate usano una chiave KMS della regione di destinazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "second Region far from the production data",
+    "seconda regione lontana",
+    "Copia tra regioni"
+   ],
+   [
+    "automatically for every new backup",
+    "in automatico per ogni backup",
+    "Copy action"
+   ],
+   [
+    "uses AWS Backup to protect",
+    "usa AWS Backup per proteggere",
+    "Regola del piano"
+   ]
+  ],
+  "attr": [
+   "**Every new backup**: deve essere parte della regola."
+  ],
+  "verbs": "\"Stored in a second Region\": copia tra regioni.",
+  "impl": [
+   [
+    "Copy action",
+    "Copia di ogni recovery point"
+   ],
+   [
+    "Vault",
+    "Contenitore dei backup, regionale"
+   ]
+  ],
+  "steps": [
+   "Serve una seconda regione.",
+   "Per ogni backup.",
+   "Copy action.",
+   "Nessuno script."
+  ],
+  "matrix": {
+   "cols": [
+    "Copia in un'altra regione",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: un vault non è un bucket",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "No: codice tuo"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I backup vault non sono bucket S3 con impostazioni di replica.",
+   "2": "{2} Una funzione di export è lavoro inutile.",
+   "3": "{3} Una retention più lunga tiene i backup nella stessa regione."
+  },
+  "deep": {
+   "1": "Confonde i servizi. **Il punto da ricordare:** vault → copy action.",
+   "2": "Fai da te. **Il punto da ricordare:** funzione nativa.",
+   "3": "Fuori tema. **Il punto da ricordare:** retention ≠ posizione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di AWS Backup",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Backup plan + regola",
+     "Frequenza, retention, selezione per tag"
+    ],
+    [
+     "Copy action",
+     "Copia in un vault di un'altra regione o account"
+    ],
+    [
+     "Lifecycle a cold storage",
+     "Costo più basso per retention lunghe"
+    ],
+    [
+     "Vault Lock",
+     "Backup immutabili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup anche in un'altra regione, in automatico** → copy action nella regola di AWS Backup."
+ ],
+ "tree": "Dove copiare i backup?\n├── Altra regione → copy action\n└── Altro account → copy action cross-account",
+ "traps": [
+  "**Vault ≠ bucket S3**.",
+  "**Retention** non sposta i backup."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html",
+   "Backup tra regioni"
+  ]
+ ],
+ "sum": "Altra regione → copy action\nIn ogni regola\nKMS della destinazione"
+}

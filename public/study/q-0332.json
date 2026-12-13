@@ -1,0 +1,145 @@
+{
+ "id": "q-0332",
+ "h": "a66f6ebb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Copie dei backup in un account separato",
+ "topics": "Proteggere i backup da un account amministratore compromesso",
+ "tr": {
+  "q": "Un'azienda prende molto sul serio la sicurezza dei suoi backup. Esegue il backup di tutti i workload con AWS Backup nell'account di produzione. Il team di sicurezza teme che un account amministratore compromesso possa cancellare insieme i dati di produzione e i loro backup. Cosa aggiunge la protezione MAGGIORE ai backup?",
+  "o": [
+   "Copiare i recovery point in un vault di un account di backup separato",
+   "Fare backup più frequenti nello stesso vault",
+   "Conservare i backup nello stesso account in un'altra regione",
+   "Taggare tutti i recovery point come protetti"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} i recovery point stanno in un vault di un altro account dell'organizzazione: le credenziali compromesse nell'account di produzione non possono cancellarli. Con Vault Lock diventano anche immutabili.",
+  "req": [
+   [
+    "Admin di produzione compromesso",
+    "Backup fuori dal suo account"
+   ],
+   [
+    "Protezione maggiore",
+    "Isolamento tra account"
+   ],
+   [
+    "Usa già AWS Backup",
+    "Copy action tra account"
+   ]
+  ],
+  "schema": "Account produzione: dati + vault\n   │ copia tra account\n   ▼\nAccount backup: vault (+ Vault Lock)\n   admin di produzione: nessun accesso",
+  "example": "Il team crea un account backup nell'organizzazione e aggiunge al piano una copia verso il suo vault. Un attaccante con l'admin di produzione non vede né cancella quelle copie.",
+  "note": "Insieme a Vault Lock in compliance mode è la difesa più forte contro il ransomware."
+ },
+ "an": {
+  "kw": [
+   [
+    "compromised administrator account",
+    "account amministratore compromesso",
+    "Isolamento"
+   ],
+   [
+    "delete both the production data and its backups",
+    "cancellare dati e backup",
+    "Separare"
+   ],
+   [
+    "MOST protection",
+    "protezione MAGGIORE",
+    "Altro account"
+   ]
+  ],
+  "attr": [
+   "**Same time**: dati e backup nello stesso account sono il rischio."
+  ],
+  "verbs": "\"Adds the most protection\": confine di sicurezza diverso.",
+  "impl": [
+   [
+    "Copia tra account",
+    "Confine IAM diverso"
+   ],
+   [
+    "Copia tra regioni",
+    "Protegge dal guasto regionale, non dalle credenziali"
+   ]
+  ],
+  "steps": [
+   "Il rischio sono le credenziali.",
+   "Serve un altro confine.",
+   "Un altro account.",
+   "Copia tra account."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge dall'admin compromesso",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Altro account"
+    ],
+    "1": [
+     "No",
+     "Stesso vault"
+    ],
+    "2": [
+     "No",
+     "Stesso account"
+    ],
+    "3": [
+     "No",
+     "Un tag si toglie"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Backup più frequenti nello stesso vault restano cancellabili dallo stesso admin.",
+   "2": "{2} Un'altra regione dello stesso account resta sotto le stesse credenziali.",
+   "3": "{3} Un tag non impedisce la cancellazione."
+  },
+  "deep": {
+   "1": "Più copie, stesso rischio. **Il punto da ricordare:** isolamento → altro account.",
+   "2": "Protegge dal disastro, non dall'attaccante. **Il punto da ricordare:** regione ≠ account.",
+   "3": "Etichetta, non controllo. **Il punto da ricordare:** tag ≠ protezione."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione dei backup",
+    "Contro cosa"
+   ],
+   "rows": [
+    [
+     "Vault Lock compliance",
+     "Cancellazione da chiunque, root compreso"
+    ],
+    [
+     "Copia in un account di backup",
+     "Credenziali dell'account di produzione rubate"
+    ],
+    [
+     "Copia in un'altra regione",
+     "Guasto regionale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup al sicuro da un admin compromesso** → copia in un vault di un account di backup separato (+ Vault Lock)."
+ ],
+ "tree": "Minaccia ai backup?\n├── Credenziali rubate → altro account\n├── Cancellazione da chiunque → Vault Lock\n└── Guasto regionale → altra regione",
+ "traps": [
+  "**Altra regione** non è un altro account.",
+  "**Tag** non proteggono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html",
+   "Backup tra account"
+  ]
+ ],
+ "sum": "Admin compromesso → altro account\n+ Vault Lock\nRegione ≠ account"
+}

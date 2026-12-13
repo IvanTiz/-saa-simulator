@@ -1,0 +1,153 @@
+{
+ "id": "q-0262",
+ "h": "416e2c03",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Stabilità statica: capacità prevista per la perdita di una AZ",
+ "topics": "Quante istanze servono per reggere il guasto di una AZ",
+ "tr": {
+  "q": "Un'applicazione web ha bisogno di almeno 6 istanze sempre in esecuzione per reggere il carico di punta. Gira in un Auto Scaling group distribuito in modo uniforme sulle tre Availability Zone di una regione, e deve mantenere la capacità piena anche se una AZ si guasta, senza aspettare nuove istanze. Qual è il numero minimo di istanze da eseguire?",
+  "o": [
+   "6 (2 per AZ)",
+   "9 (3 per AZ)",
+   "12 (4 per AZ)",
+   "18 (6 per AZ)"
+  ]
+ },
+ "ok": {
+  "why": "Se cade una AZ, le due rimaste devono dare 6 istanze, quindi 3 per AZ: 3 × 3 = 9, cioè {1}. Prevedere la capacità per la perdita di una AZ si chiama stabilità statica.",
+  "req": [
+   [
+    "6 istanze sempre",
+    "Capacità minima"
+   ],
+   [
+    "Una AZ può cadere",
+    "Due AZ devono bastare"
+   ],
+   [
+    "Senza aspettare",
+    "Capacità già accesa"
+   ]
+  ],
+  "schema": "3 AZ × 3 istanze = 9\nguasto di AZ-c → AZ-a 3 + AZ-b 3 = 6 ✓\ncon 6 (2 per AZ) → restano 4 ✗",
+  "example": "Il team imposta min 9 con distribuzione uniforme. In un guasto di AZ restano 6 istanze e il servizio non rallenta, mentre l'ASG ricrea le altre.",
+  "note": "Formula: capacità necessaria / (numero di AZ − 1) per AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "at least 6 instances running at all times",
+    "almeno 6 istanze sempre",
+    "Capacità minima"
+   ],
+   [
+    "three Availability Zones",
+    "tre AZ",
+    "Due restano"
+   ],
+   [
+    "without waiting for new instances",
+    "senza aspettare nuove istanze",
+    "Stabilità statica"
+   ]
+  ],
+  "attr": [
+   "**Without waiting**: lo scaling non conta."
+  ],
+  "verbs": "\"Minimum number\": calcolo.",
+  "impl": [
+   [
+    "Stabilità statica",
+    "Capacità prevista per il guasto"
+   ],
+   [
+    "Auto Scaling",
+    "Ricrea capacità, ma non subito"
+   ]
+  ],
+  "steps": [
+   "6 servono anche con una AZ in meno.",
+   "Due AZ × 3 = 6.",
+   "Tre AZ × 3 = 9.",
+   "Minimo 9."
+  ],
+  "matrix": {
+   "cols": [
+    "Regge la perdita di una AZ",
+    "Minimo"
+   ],
+   "rows": {
+    "0": [
+     "No: restano 4",
+     "—"
+    ],
+    "1": [
+     "Sì: restano 6",
+     "Sì"
+    ],
+    "2": [
+     "Sì: restano 8",
+     "No"
+    ],
+    "3": [
+     "Sì: restano 12",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Con 6 istanze, dopo la perdita di una AZ ne restano 4.",
+   "2": "{2} 12 regge il guasto, ma non è il minimo.",
+   "3": "{3} 18 è molto più del necessario."
+  },
+  "deep": {
+   "0": "Dimentica il guasto. **Il punto da ricordare:** pianifica per N−1 AZ.",
+   "2": "Spreco. **Il punto da ricordare:** cerca il minimo.",
+   "3": "Raddoppia per niente. **Il punto da ricordare:** 6 / 2 = 3 per AZ."
+  },
+  "cmp": {
+   "cols": [
+    "AZ",
+    "Istanze per AZ",
+    "Totale (6 dopo un guasto)"
+   ],
+   "rows": [
+    [
+     "2",
+     "6",
+     "12"
+    ],
+    [
+     "3",
+     "3",
+     "9"
+    ],
+    [
+     "4",
+     "2",
+     "8"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Capacità piena dopo la perdita di una AZ** → per AZ: capacità / (AZ − 1)."
+ ],
+ "tree": "Quante istanze?\n└── capacità ÷ (numero di AZ − 1) × numero di AZ",
+ "traps": [
+  "**6** dimentica il guasto.",
+  "**12** non è il minimo."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/builders-library/static-stability-using-availability-zones/",
+   "Stabilità statica"
+  ],
+  [
+   "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html",
+   "Availability Zone"
+  ]
+ ],
+ "sum": "Capacità / (AZ − 1) per AZ\n3 AZ, 6 → 9\nStabilità statica"
+}

@@ -1,0 +1,154 @@
+{
+ "id": "q-0213",
+ "h": "b10565e2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Elastic Beanstalk",
+ "topics": "PaaS che gestisce l'ambiente lasciando accesso alle istanze",
+ "tr": {
+  "q": "Un piccolo team di sviluppatori Java vuole distribuire in fretta un'applicazione web su AWS. Vuole caricare l'applicazione e lasciare ad AWS provisioning, bilanciamento del carico, Auto Scaling e monitoraggio dello stato, potendo comunque accedere alle istanze EC2 sottostanti e regolarle se serve. Cosa va usato?",
+  "o": [
+   "AWS Elastic Beanstalk",
+   "Solo AWS CloudFormation",
+   "Amazon ECS su AWS Fargate",
+   "AWS Lambda"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un PaaS: carichi il codice e lui crea e gestisce EC2, Auto Scaling e load balancer, lasciandoti il controllo delle risorse sottostanti.",
+  "req": [
+   [
+    "Caricare l'app",
+    "Deploy di Elastic Beanstalk"
+   ],
+   [
+    "Provisioning, LB, scaling, salute",
+    "Gestiti da Beanstalk"
+   ],
+   [
+    "Accesso alle istanze",
+    "EC2 visibili e regolabili"
+   ]
+  ],
+  "schema": "Codice Java ──▶ Elastic Beanstalk\n   crea: ALB + Auto Scaling group + EC2\n   monitora: health\n   tu: accesso e tuning delle EC2",
+  "example": "Il team carica il .jar e sceglie la piattaforma Java. Beanstalk crea l'ambiente; più avanti il team cambia tipo di istanza e aggiunge configurazioni con .ebextensions.",
+  "note": "Beanstalk è gratuito: paghi le risorse che crea."
+ },
+ "an": {
+  "kw": [
+   [
+    "upload the application",
+    "caricare l'applicazione",
+    "PaaS"
+   ],
+   [
+    "provisioning, load balancing, Auto Scaling and health monitoring",
+    "provisioning, LB, scaling e salute",
+    "Beanstalk"
+   ],
+   [
+    "access and tune the underlying EC2 instances",
+    "accedere alle istanze EC2",
+    "Non Fargate"
+   ]
+  ],
+  "attr": [
+   "**Underlying EC2**: esclude Fargate e Lambda."
+  ],
+  "verbs": "\"Deploy ... quickly\": piattaforma gestita.",
+  "impl": [
+   [
+    "Elastic Beanstalk",
+    "PaaS su EC2"
+   ],
+   [
+    "Fargate",
+    "Container senza istanze visibili"
+   ]
+  ],
+  "steps": [
+   "Carica il codice.",
+   "AWS gestisce tutto.",
+   "Istanze accessibili.",
+   "Elastic Beanstalk."
+  ],
+  "matrix": {
+   "cols": [
+    "Gestisce l'ambiente",
+    "Istanze accessibili"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: lo scrivi tu",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} CloudFormation crea le risorse che descrivi, ma il template lo scrivi tu.",
+   "2": "{2} Fargate non ha istanze EC2 da raggiungere o regolare.",
+   "3": "{3} Lambda non ha istanze, ed è per funzioni, non per un'app web Java tradizionale."
+  },
+  "deep": {
+   "1": "Più lavoro. **Il punto da ricordare:** carica il codice → Beanstalk.",
+   "2": "Niente istanze. **Il punto da ricordare:** accesso EC2 → Beanstalk.",
+   "3": "Modello diverso. **Il punto da ricordare:** app web classica → Beanstalk."
+  },
+  "cmp": {
+   "cols": [
+    "Deployment Elastic Beanstalk",
+    "Fermo",
+    "Rollback"
+   ],
+   "rows": [
+    [
+     "All at once",
+     "Sì",
+     "Nuovo deploy"
+    ],
+    [
+     "Rolling (+ batch)",
+     "Capacità ridotta / no",
+     "Lento, istanza per istanza"
+    ],
+    [
+     "Immutable",
+     "No",
+     "Termina il nuovo ASG"
+    ],
+    [
+     "Blue/green (swap URL)",
+     "No",
+     "Swap di ritorno immediato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Carica il codice, AWS gestisce l'ambiente, istanze accessibili** → Elastic Beanstalk."
+ ],
+ "tree": "Quanta gestione?\n├── Carico il codice → Beanstalk\n├── Container senza server → Fargate\n└── Funzioni → Lambda",
+ "traps": [
+  "**Fargate** non ha istanze accessibili.",
+  "**CloudFormation** non è un PaaS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html",
+   "AWS Elastic Beanstalk"
+  ]
+ ],
+ "sum": "Codice → Beanstalk\nEC2 accessibili\nGratuito, paghi le risorse"
+}

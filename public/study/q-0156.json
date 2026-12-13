@@ -1,0 +1,149 @@
+{
+ "id": "q-0156",
+ "h": "8349f162",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DeletionPolicy: Snapshot su una risorsa RDS",
+ "topics": "Proteggere i dati quando si cancella uno stack",
+ "tr": {
+  "q": "Un team gestisce un database Amazon RDS di produzione all'interno di uno stack AWS CloudFormation. Il team sta per cancellare lo stack nell'ambito di una migrazione, ma il contenuto del database deve essere conservato come snapshot finale quando lo stack o la risorsa vengono cancellati. Cosa va impostato sulla risorsa del database?",
+  "o": [
+   "DependsOn",
+   "DeletionPolicy: Snapshot",
+   "UpdateReplacePolicy: Delete",
+   "Condition"
+  ]
+ },
+ "ok": {
+  "why": "{1} fa creare a CloudFormation uno snapshot finale quando lo stack o la risorsa vengono cancellati. Retain invece lascia la risorsa intatta.",
+  "req": [
+   [
+    "Stack da cancellare",
+    "DeletionPolicy"
+   ],
+   [
+    "Conservare i dati",
+    "Snapshot finale"
+   ],
+   [
+    "Sulla risorsa del DB",
+    "Attributo della risorsa"
+   ]
+  ],
+  "schema": "MyDB:\n  Type: AWS::RDS::DBInstance\n  DeletionPolicy: Snapshot\ndelete stack → snapshot finale creato",
+  "example": "Il team aggiunge DeletionPolicy: Snapshot, aggiorna lo stack e poi lo cancella. Lo snapshot rds:mydb-final resta disponibile per il ripristino.",
+  "note": "Anche la termination protection dello stack evita cancellazioni accidentali."
+ },
+ "an": {
+  "kw": [
+   [
+    "about to delete the stack",
+    "sta per cancellare lo stack",
+    "DeletionPolicy"
+   ],
+   [
+    "preserved as a final snapshot",
+    "conservato come snapshot finale",
+    "Snapshot"
+   ],
+   [
+    "when the stack or the resource is deleted",
+    "alla cancellazione",
+    "DeletionPolicy"
+   ]
+  ],
+  "attr": [
+   "**Final snapshot**: il valore è Snapshot."
+  ],
+  "verbs": "\"What should be set\": un attributo della risorsa.",
+  "impl": [
+   [
+    "DeletionPolicy",
+    "Cosa succede alla cancellazione (Delete, Retain, Snapshot)"
+   ],
+   [
+    "UpdateReplacePolicy",
+    "Cosa succede alla sostituzione in un update"
+   ]
+  ],
+  "steps": [
+   "Cancellazione dello stack.",
+   "Conservare i dati.",
+   "DeletionPolicy.",
+   "Valore Snapshot."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge alla cancellazione",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Ordine di creazione"
+    ],
+    "1": [
+     "Sì",
+     "Snapshot finale"
+    ],
+    "2": [
+     "No",
+     "Riguarda la sostituzione, e Delete cancella"
+    ],
+    "3": [
+     "No",
+     "Crea o meno la risorsa"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} DependsOn decide l'ordine di creazione delle risorse.",
+   "2": "{2} UpdateReplacePolicy riguarda la sostituzione in un update, e Delete cancellerebbe comunque.",
+   "3": "{3} Condition decide se creare la risorsa."
+  },
+  "deep": {
+   "0": "Ordine, non protezione. **Il punto da ricordare:** cancellazione → DeletionPolicy.",
+   "2": "Attributo vicino ma diverso. **Il punto da ricordare:** update replace ≠ delete.",
+   "3": "Fuori tema. **Il punto da ricordare:** Condition = creazione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFormation",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Change set",
+     "Vedere cosa cambierà prima dell'update"
+    ],
+    [
+     "Drift detection",
+     "Trovare modifiche fatte fuori da CloudFormation"
+    ],
+    [
+     "DeletionPolicy (Retain/Snapshot)",
+     "Proteggere i dati alla cancellazione"
+    ],
+    [
+     "StackSets",
+     "Stessa infrastruttura in molti account e regioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Conservare i dati alla cancellazione dello stack** → DeletionPolicy Snapshot o Retain."
+ ],
+ "tree": "Cosa vuoi alla cancellazione?\n├── Snapshot finale → Snapshot\n├── Risorsa intatta → Retain\n└── Niente → Delete (default per molte)",
+ "traps": [
+  "**UpdateReplacePolicy** è per le sostituzioni.",
+  "**DependsOn** è l'ordine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html",
+   "DeletionPolicy"
+  ]
+ ],
+ "sum": "Cancellazione → DeletionPolicy\nSnapshot o Retain\nSostituzione → UpdateReplacePolicy"
+}

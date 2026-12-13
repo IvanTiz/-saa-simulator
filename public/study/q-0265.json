@@ -1,0 +1,149 @@
+{
+ "id": "q-0265",
+ "h": "0de815a3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM è un servizio globale",
+ "topics": "Un ruolo IAM vale in tutte le regioni",
+ "tr": {
+  "q": "Un'azienda passa da una a due regioni AWS. Esegue gli stessi workload in eu-west-1 e us-east-1, distribuiti da una pipeline. Un amministratore chiede se i ruoli IAM usati da questi workload vadano creati separatamente in ogni regione, perché oggi la pipeline li crea due volte. Quale affermazione è corretta?",
+  "o": [
+   "I ruoli IAM sono regionali e vanno creati in ogni regione",
+   "I ruoli IAM vanno copiati nelle altre regioni con AWS RAM",
+   "I ruoli IAM funzionano solo nella regione in cui sono stati creati",
+   "IAM è un servizio globale; un ruolo si usa in ogni regione"
+  ]
+ },
+ "ok": {
+  "why": "IAM è globale (per partizione): utenti, gruppi, ruoli e policy si definiscono una volta per account e valgono in tutte le regioni, come dice {3}. La pipeline deve crearli una volta sola.",
+  "req": [
+   [
+    "Due regioni",
+    "Stesso account"
+   ],
+   [
+    "Ruoli usati in entrambe",
+    "IAM globale"
+   ],
+   [
+    "Pipeline che crea due volte",
+    "Basta una volta"
+   ]
+  ],
+  "schema": "Account\n  IAM (globale): ruolo app-role\n   ├── eu-west-1 workload → app-role ✓\n   └── us-east-1 workload → app-role ✓",
+  "example": "Il team sposta la creazione dei ruoli in uno stack globale eseguito una sola volta. I due stack regionali usano lo stesso ARN del ruolo.",
+  "note": "Creare due volte lo stesso nome di ruolo nello stesso account fallirebbe."
+ },
+ "an": {
+  "kw": [
+   [
+    "created separately in each Region",
+    "creati in ogni regione",
+    "No: globale"
+   ],
+   [
+    "the pipeline currently creates them twice",
+    "la pipeline li crea due volte",
+    "Basta una"
+   ],
+   [
+    "IAM roles",
+    "ruoli IAM",
+    "Globali"
+   ]
+  ],
+  "attr": [
+   "**Each Region**: IAM non ha regioni."
+  ],
+  "verbs": "\"Which statement is correct\": ambito di IAM.",
+  "impl": [
+   [
+    "Servizio globale",
+    "Definito una volta per account"
+   ],
+   [
+    "AWS RAM",
+    "Condivide risorse tra account"
+   ]
+  ],
+  "steps": [
+   "IAM è globale.",
+   "Un ruolo vale ovunque.",
+   "Niente copie.",
+   "Crea una volta."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "IAM è globale"
+    ],
+    "1": [
+     "No",
+     "RAM è tra account"
+    ],
+    "2": [
+     "No",
+     "Vale in tutte le regioni"
+    ],
+    "3": [
+     "Sì",
+     "Globale per partizione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I ruoli IAM non sono regionali.",
+   "1": "{1} AWS RAM condivide risorse tra account, non ruoli tra regioni.",
+   "2": "{2} Un ruolo IAM vale in tutte le regioni della partizione."
+  },
+  "deep": {
+   "0": "Confonde con le risorse regionali. **Il punto da ricordare:** IAM = globale.",
+   "1": "Strumento sbagliato. **Il punto da ricordare:** RAM = tra account.",
+   "2": "Limite inventato. **Il punto da ricordare:** un ruolo vale ovunque nella partizione."
+  },
+  "cmp": {
+   "cols": [
+    "Ambito",
+    "Esempi"
+   ],
+   "rows": [
+    [
+     "Globale",
+     "IAM, Route 53, CloudFront, Organizations"
+    ],
+    [
+     "Regionale",
+     "S3, DynamoDB, VPC, AMI, KMS (salvo multi-Region)"
+    ],
+    [
+     "Zonale (AZ)",
+     "EC2, EBS, subnet, EFS One Zone"
+    ],
+    [
+     "Edge",
+     "CloudFront, Route 53, Global Accelerator"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ruoli IAM in più regioni** → IAM è globale: si creano una volta per account."
+ ],
+ "tree": "La risorsa è...\n├── IAM → globale\n├── AMI, KMS, VPC → regionale\n└── EC2, EBS → zonale",
+ "traps": [
+  "**IAM regionale** non esiste.",
+  "**RAM** non copia ruoli."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html",
+   "Servizi globali"
+  ]
+ ],
+ "sum": "IAM = globale\nUna volta per account\nRAM = tra account"
+}

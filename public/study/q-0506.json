@@ -1,0 +1,154 @@
+{
+ "id": "q-0506",
+ "h": "3b9d87ce",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Storage Gateway Volume Gateway con stored volumes",
+ "topics": "Tutto il dataset on premises con snapshot in AWS",
+ "tr": {
+  "q": "Un'azienda esegue nel data center applicazioni che hanno bisogno di accesso a blocchi a bassa latenza sull'intero dataset di 20 TB tramite iSCSI. L'azienda vuole tenere tutto il dataset on premises, e le servono anche backup point-in-time dei volumi in AWS da usare se il data center va perso. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "AWS Storage Gateway Volume Gateway con stored volumes",
+   "AWS Storage Gateway Volume Gateway con cached volumes",
+   "Amazon S3 File Gateway con una cache locale dei file recenti",
+   "AWS DataSync con un task giornaliero che copia i file su S3"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} il gateway tiene tutti i dati in locale per accedere a bassa latenza all'intero dataset, e fa in modo asincrono snapshot point-in-time su AWS.",
+  "req": [
+   [
+    "Intero dataset in locale",
+    "Stored volumes"
+   ],
+   [
+    "iSCSI a blocchi",
+    "Volume Gateway"
+   ],
+   [
+    "Backup point-in-time in AWS",
+    "Snapshot EBS asincroni"
+   ]
+  ],
+  "schema": "App ──iSCSI──▶ Volume Gateway (stored)\n                 20 TB in locale\n                 │ snapshot asincroni\n                 ▼\n              AWS (snapshot EBS)",
+  "example": "Il team configura volumi stored da 20 TB e snapshot pianificati. Se il data center va perso, crea volumi EBS dagli snapshot e li usa su EC2.",
+  "note": "Con cached volumes i dati primari stanno in S3 e in locale solo i più usati."
+ },
+ "an": {
+  "kw": [
+   [
+    "entire 20 TB dataset over iSCSI",
+    "intero dataset da 20 TB via iSCSI",
+    "Volume Gateway"
+   ],
+   [
+    "keep the full dataset on premises",
+    "tutto il dataset on premises",
+    "Stored"
+   ],
+   [
+    "offsite point-in-time backups",
+    "backup point-in-time fuori sede",
+    "Snapshot"
+   ]
+  ],
+  "attr": [
+   "**Entire dataset**: la differenza tra stored e cached."
+  ],
+  "verbs": "\"Keep the full dataset\": copia primaria in locale.",
+  "impl": [
+   [
+    "Stored volumes",
+    "Tutto in locale, snapshot su AWS"
+   ],
+   [
+    "Cached volumes",
+    "Tutto su AWS, cache locale"
+   ]
+  ],
+  "steps": [
+   "Blocchi iSCSI → Volume Gateway.",
+   "Tutto in locale → stored.",
+   "Snapshot in AWS.",
+   "Stored volumes."
+  ],
+  "matrix": {
+   "cols": [
+    "Tutto il dataset in locale",
+    "Blocchi iSCSI"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo cache",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: file"
+    ],
+    "3": [
+     "Sì",
+     "No: file"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Con cached volumes i dati stanno in S3 e in locale c'è solo la copia dei dati più usati.",
+   "2": "{2} S3 File Gateway lavora con file (NFS/SMB), non con volumi iSCSI.",
+   "3": "{3} DataSync copia file e non offre volumi iSCSI."
+  },
+  "deep": {
+   "1": "Confusione classica. **Il punto da ricordare:** tutto in locale → stored.",
+   "2": "Protocollo sbagliato. **Il punto da ricordare:** iSCSI → Volume Gateway.",
+   "3": "Trasferimento, non volume. **Il punto da ricordare:** DataSync = copie."
+  },
+  "cmp": {
+   "cols": [
+    "Storage Gateway",
+    "Protocollo",
+    "Dati primari"
+   ],
+   "rows": [
+    [
+     "S3 File Gateway",
+     "NFS / SMB",
+     "S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI",
+     "S3 (cache locale)"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI",
+     "On premises (snapshot su AWS)"
+    ],
+    [
+     "Tape Gateway",
+     "iSCSI VTL",
+     "S3 / Glacier"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**iSCSI con tutto il dataset in locale e backup in AWS** → Volume Gateway stored volumes."
+ ],
+ "tree": "Volume Gateway?\n├── Tutto in locale → stored\n└── Tutto in AWS, cache locale → cached",
+ "traps": [
+  "**Cached** tiene solo la cache in locale.",
+  "**File Gateway** non è iSCSI."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+   "Volume Gateway"
+  ]
+ ],
+ "sum": "Tutto in locale → stored\nTutto in AWS → cached\niSCSI → Volume Gateway"
+}

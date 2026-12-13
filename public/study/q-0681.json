@@ -1,0 +1,158 @@
+{
+ "id": "q-0681",
+ "h": "9d3db062",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Blue/green su Elastic Beanstalk con swap degli URL",
+ "topics": "Provare la nuova versione su una copia completa e tornare indietro subito",
+ "tr": {
+  "q": "Un team distribuisce un'applicazione web con AWS Elastic Beanstalk. Un rilascio sbagliato il mese scorso ha fermato il sito mentre un deployment in-place veniva annullato istanza per istanza. Il team vuole provare una nuova versione su una copia completa della produzione e poter tornare alla versione precedente il più in fretta possibile. Cosa deve usare il team?",
+  "o": [
+   "Un deployment blue/green con un ambiente separato e lo swap degli URL degli ambienti",
+   "Una policy all at once con un allarme CloudWatch che avvisa il team",
+   "Una policy rolling con un batch di un'istanza alla volta",
+   "Uno snapshot manuale delle istanze EC2 prima di ogni deployment in-place"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} la nuova versione gira in un ambiente separato. Dopo i test, lo swap degli URL (CNAME) sposta il traffico, e uno swap di ritorno ripristina subito la versione precedente.",
+  "req": [
+   [
+    "Copia completa della produzione",
+    "Ambiente separato"
+   ],
+   [
+    "Tornare indietro subito",
+    "Swap di ritorno"
+   ],
+   [
+    "Niente modifiche in-place",
+    "Ambiente vecchio intatto"
+   ]
+  ],
+  "schema": "blue (v1) ◀── www.example.com\ngreen (v2) ── test\nswap URL → www → green\nproblema → swap di ritorno → blue",
+  "example": "Il team clona l'ambiente, distribuisce la v2 su green e la prova. Fa lo swap; un errore dopo 10 minuti si risolve con un secondo swap in pochi secondi.",
+  "note": "Il vecchio ambiente va tenuto finché la nuova versione è stabile."
+ },
+ "an": {
+  "kw": [
+   [
+    "test a new version on a full copy of production",
+    "provare su una copia completa",
+    "Blue/green"
+   ],
+   [
+    "return to the previous version as quickly as possible",
+    "tornare indietro il più in fretta possibile",
+    "Swap degli URL"
+   ],
+   [
+    "in-place deployment",
+    "deployment in-place",
+    "Da evitare"
+   ]
+  ],
+  "attr": [
+   "**Full copy**: un ambiente intero, non un batch."
+  ],
+  "verbs": "\"Return ... as quickly as possible\": un'operazione istantanea.",
+  "impl": [
+   [
+    "Blue/green",
+    "Due ambienti, swap del CNAME"
+   ],
+   [
+    "In-place",
+    "Aggiorna le istanze esistenti"
+   ]
+  ],
+  "steps": [
+   "Copia completa.",
+   "Test.",
+   "Swap.",
+   "Swap di ritorno se serve."
+  ],
+  "matrix": {
+   "cols": [
+    "Copia completa per i test",
+    "Ritorno immediato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No: lento"
+    ],
+    "3": [
+     "No",
+     "No: manuale"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} All at once cambia tutte le istanze di produzione insieme: un allarme non rende veloce il ritorno.",
+   "2": "{2} Rolling cambia le istanze di produzione in-place, un'istanza alla volta: è lento.",
+   "3": "{3} Gli snapshot delle istanze rendono il ritorno lento e manuale."
+  },
+  "deep": {
+   "1": "Fermo e ritorno lento. **Il punto da ricordare:** ritorno istantaneo → blue/green.",
+   "2": "Il problema del mese scorso. **Il punto da ricordare:** in-place = rollback lento.",
+   "3": "Fai da te. **Il punto da ricordare:** swap > restore."
+  },
+  "cmp": {
+   "cols": [
+    "Deployment Elastic Beanstalk",
+    "Fermo",
+    "Rollback"
+   ],
+   "rows": [
+    [
+     "All at once",
+     "Sì",
+     "Nuovo deploy"
+    ],
+    [
+     "Rolling (+ batch)",
+     "Capacità ridotta / no",
+     "Lento, istanza per istanza"
+    ],
+    [
+     "Immutable",
+     "No",
+     "Termina il nuovo ASG"
+    ],
+    [
+     "Blue/green (swap URL)",
+     "No",
+     "Swap di ritorno immediato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Provare su una copia completa e tornare indietro subito** → blue/green con swap degli URL."
+ ],
+ "tree": "Rollback?\n├── Istantaneo → blue/green (swap)\n├── Pulito → immutable\n└── Lento → rolling",
+ "traps": [
+  "**Rolling** è in-place.",
+  "**Snapshot** non sono rollback rapidi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html",
+   "Elastic Beanstalk"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html",
+   "Deployment policy"
+  ]
+ ],
+ "sum": "Copia + swap → blue/green\nRitorno = swap inverso\nIn-place = lento"
+}

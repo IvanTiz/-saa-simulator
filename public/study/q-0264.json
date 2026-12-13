@@ -1,0 +1,158 @@
+{
+ "id": "q-0264",
+ "h": "59c91439",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Servizi che rispondono dalle edge location: CloudFront e Route 53",
+ "topics": "Rete globale di edge location",
+ "tr": {
+  "q": "Un'azienda progetta l'architettura di un nuovo sito web per un pubblico globale. Per pianificarla, il team vuole capire quali servizi AWS rispondono agli utenti da edge location vicine a loro e non solo da una regione. Quali servizi AWS usano la rete globale di edge location per servire gli utenti finali? (Scegline due.)",
+  "o": [
+   "Amazon CloudFront",
+   "Amazon RDS Multi-AZ",
+   "Amazon Route 53",
+   "Snapshot di Amazon EBS",
+   "Amazon EFS One Zone"
+  ]
+ },
+ "ok": {
+  "why": "{0} mette in cache e consegna i contenuti dalle edge location, e {2} risponde alle query DNS da edge location in tutto il mondo. Anche Global Accelerator usa le edge location.",
+  "req": [
+   [
+    "Pubblico globale",
+    "Edge location"
+   ],
+   [
+    "Risposte vicine agli utenti",
+    "CloudFront e Route 53"
+   ],
+   [
+    "Non solo una regione",
+    "Servizi edge"
+   ]
+  ],
+  "schema": "Utente ──▶ edge location vicina\n   ├── Route 53: risposta DNS\n   └── CloudFront: contenuto in cache\n          │ miss\n          ▼\n       origine nella regione",
+  "example": "Un utente a Tokyo risolve il dominio con Route 53 in un'edge location giapponese e riceve le pagine dalla cache di CloudFront lì vicino.",
+  "note": "Global Accelerator usa le edge location per far entrare il traffico nella rete AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "global audience",
+    "pubblico globale",
+    "Edge"
+   ],
+   [
+    "edge locations close to them",
+    "edge location vicine",
+    "CloudFront, Route 53"
+   ],
+   [
+    "rather than only from a Region",
+    "non solo da una regione",
+    "Servizi edge"
+   ]
+  ],
+  "attr": [
+   "**Edge locations**: diverse da regioni e AZ."
+  ],
+  "verbs": "\"Use the global network of edge locations\": servizi edge.",
+  "impl": [
+   [
+    "Edge location",
+    "Punto di presenza per CloudFront, Route 53, Global Accelerator"
+   ],
+   [
+    "Region / AZ",
+    "Dove girano i servizi regionali"
+   ]
+  ],
+  "steps": [
+   "Quali servizi stanno all'edge?",
+   "CloudFront.",
+   "Route 53.",
+   "Gli altri sono regionali o zonali."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa le edge location",
+    "Ambito"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Edge"
+    ],
+    "1": [
+     "No",
+     "Regionale"
+    ],
+    "2": [
+     "Sì",
+     "Edge (DNS)"
+    ],
+    "3": [
+     "No",
+     "Regionale"
+    ],
+    "4": [
+     "No",
+     "Una AZ"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} RDS Multi-AZ è un servizio regionale con istanze in AZ.",
+   "3": "{3} Gli snapshot EBS sono risorse regionali.",
+   "4": "{4} EFS One Zone sta in una sola AZ."
+  },
+  "deep": {
+   "1": "Regionale. **Il punto da ricordare:** edge = CloudFront, Route 53, Global Accelerator.",
+   "3": "Regionale. **Il punto da ricordare:** snapshot = regione.",
+   "4": "Zonale. **Il punto da ricordare:** One Zone = una AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Ambito",
+    "Esempi"
+   ],
+   "rows": [
+    [
+     "Globale",
+     "IAM, Route 53, CloudFront, Organizations"
+    ],
+    [
+     "Regionale",
+     "S3, DynamoDB, VPC, AMI, KMS (salvo multi-Region)"
+    ],
+    [
+     "Zonale (AZ)",
+     "EC2, EBS, subnet, EFS One Zone"
+    ],
+    [
+     "Edge",
+     "CloudFront, Route 53, Global Accelerator"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizi alle edge location** → CloudFront, Route 53, Global Accelerator (e WAF/Shield su di essi)."
+ ],
+ "tree": "Dove gira il servizio?\n├── Edge → CloudFront, Route 53, Global Accelerator\n├── Regione → S3, RDS, DynamoDB\n└── AZ → EC2, EBS",
+ "traps": [
+  "**RDS Multi-AZ** non è edge.",
+  "**Snapshot** sono regionali."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/cloudfront/features/",
+   "Funzioni di CloudFront"
+  ],
+  [
+   "https://aws.amazon.com/route53/faqs/",
+   "FAQ di Route 53"
+  ]
+ ],
+ "sum": "Edge: CloudFront, Route 53\n+ Global Accelerator\nRDS/EBS/EFS: regione o AZ"
+}

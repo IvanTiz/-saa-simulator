@@ -1,0 +1,149 @@
+{
+ "id": "q-0284",
+ "h": "42b8d66b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Replication Time Control",
+ "topics": "Replica tra regioni con tempo garantito da SLA",
+ "tr": {
+  "q": "Un'azienda è soggetta a norme rigide di conservazione dei documenti e tiene i contratti in un bucket Amazon S3 in us-east-1. Per la compliance ogni oggetto deve essere copiato in un bucket di un'altra regione, e il business ha bisogno di un tempo di replica prevedibile garantito da uno SLA, con la maggior parte degli oggetti replicata entro 15 minuti. Cosa va configurato?",
+  "o": [
+   "S3 Cross-Region Replication con le impostazioni predefinite",
+   "CRR con S3 Replication Time Control",
+   "S3 Batch Operations che copia ogni notte i nuovi oggetti",
+   "Un task AWS DataSync pianificato ogni 15 minuti"
+  ]
+ },
+ "ok": {
+  "why": "{1} replica la maggior parte degli oggetti in secondi e il 99,9% entro 15 minuti, con uno SLA, metriche di replica e notifiche. La replica standard non ha garanzie di tempo.",
+  "req": [
+   [
+    "Altra regione",
+    "Cross-Region Replication"
+   ],
+   [
+    "Tempo prevedibile con SLA",
+    "Replication Time Control"
+   ],
+   [
+    "Entro 15 minuti",
+    "99,9% entro 15 minuti"
+   ]
+  ],
+  "schema": "Bucket us-east-1 ──CRR + RTC──▶ bucket eu-west-1\n   SLA: 99,9% entro 15 min\n   metriche: ritardo, operazioni in attesa\n   evento se oltre 15 min",
+  "example": "Il team attiva CRR con RTC e un allarme sugli eventi di replica in ritardo. Gli auditor ricevono le metriche come prova dello SLA.",
+  "note": "La replica richiede il versioning su entrambi i bucket."
+ },
+ "an": {
+  "kw": [
+   [
+    "copied to a bucket in another Region",
+    "copiato in un'altra regione",
+    "CRR"
+   ],
+   [
+    "predictable replication time backed by an SLA",
+    "tempo prevedibile con SLA",
+    "RTC"
+   ],
+   [
+    "within 15 minutes",
+    "entro 15 minuti",
+    "RTC"
+   ]
+  ],
+  "attr": [
+   "**SLA**: la replica standard non ne ha."
+  ],
+  "verbs": "\"Needs a predictable replication time\": garanzia di tempo.",
+  "impl": [
+   [
+    "CRR",
+    "Replica tra regioni, best-effort"
+   ],
+   [
+    "RTC",
+    "SLA 99,9% entro 15 minuti"
+   ]
+  ],
+  "steps": [
+   "Altra regione → CRR.",
+   "SLA di tempo → RTC.",
+   "Entro 15 minuti.",
+   "CRR + RTC."
+  ],
+  "matrix": {
+   "cols": [
+    "Tra regioni",
+    "SLA di 15 minuti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: notturno"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La replica predefinita non ha garanzie di tempo.",
+   "2": "{2} Una copia notturna può ritardare fino a un giorno.",
+   "3": "{3} DataSync ogni 15 minuti non ha SLA ed è più lavoro."
+  },
+  "deep": {
+   "0": "Manca la garanzia. **Il punto da ricordare:** SLA di replica → RTC.",
+   "2": "Troppo lento. **Il punto da ricordare:** Batch Operations = oggetti esistenti.",
+   "3": "Fai da te. **Il punto da ricordare:** replica nativa di S3."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di replica S3",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "CRR / SRR",
+     "Replica continua dei nuovi oggetti"
+    ],
+    [
+     "Replication Time Control",
+     "SLA di 15 minuti"
+    ],
+    [
+     "Batch Replication",
+     "Oggetti già esistenti"
+    ],
+    [
+     "Multi-Region Access Points",
+     "Accesso e failover tra regioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Replica S3 con SLA di tempo** → CRR con Replication Time Control."
+ ],
+ "tree": "Replica S3?\n├── Nuovi oggetti → CRR/SRR\n├── Con SLA → + RTC\n└── Esistenti → Batch Replication",
+ "traps": [
+  "**CRR standard** non ha SLA.",
+  "**Batch Operations** non è continua."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html",
+   "S3 Replication Time Control"
+  ]
+ ],
+ "sum": "SLA di replica → RTC\n99,9% entro 15 minuti\nVersioning obbligatorio"
+}

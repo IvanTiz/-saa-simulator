@@ -1,0 +1,145 @@
+{
+ "id": "q-0151",
+ "h": "9d2b928d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Backup Vault Lock in compliance mode",
+ "topics": "Backup immutabili anche per il root",
+ "tr": {
+  "q": "Dopo un attacco ransomware a un concorrente, un'azienda che considera il ransomware un rischio principale chiede che i suoi backup siano immutabili: nessuno, nemmeno gli amministratori e l'utente root, può cancellarli o modificarli prima della fine della retention. L'azienda usa già AWS Backup per tutti i workload. Cosa va usato?",
+  "o": [
+   "AWS Backup Vault Lock in compliance mode",
+   "S3 Versioning con MFA Delete sul bucket dei backup",
+   "Una IAM policy che nega backup:DeleteRecoveryPoint",
+   "AWS Backup Vault Lock in governance mode"
+  ]
+ },
+ "ok": {
+  "why": "{0} impone il WORM sui recovery point e non si può togliere dopo il periodo di grazia, nemmeno dal root. È l'unica opzione che resiste a chiunque.",
+  "req": [
+   [
+    "Nessuno, root compreso",
+    "Compliance mode"
+   ],
+   [
+    "Prima della fine della retention",
+    "Retention minima del vault"
+   ],
+   [
+    "Usa già AWS Backup",
+    "Vault Lock sul vault"
+   ]
+  ],
+  "schema": "Backup vault + Vault Lock (compliance)\n   grazia 3 giorni → poi immutabile\n   delete recovery point → negato a tutti\n   (root compreso) fino a fine retention",
+  "example": "Il team attiva Vault Lock in compliance mode con retention minima di 35 giorni. Dopo il periodo di grazia, anche un amministratore compromesso non può cancellare i backup.",
+  "note": "La compliance mode è irreversibile: va provata prima in governance mode."
+ },
+ "an": {
+  "kw": [
+   [
+    "immutable",
+    "immutabili",
+    "WORM"
+   ],
+   [
+    "including administrators and the root user",
+    "compresi amministratori e root",
+    "Compliance mode"
+   ],
+   [
+    "already uses AWS Backup",
+    "usa già AWS Backup",
+    "Vault Lock"
+   ]
+  ],
+  "attr": [
+   "**Root user**: esclude governance mode e IAM."
+  ],
+  "verbs": "\"Nobody ... may delete\": blocco assoluto.",
+  "impl": [
+   [
+    "Governance mode",
+    "Rimovibile con permessi speciali"
+   ],
+   [
+    "Compliance mode",
+    "Irremovibile dopo il periodo di grazia"
+   ]
+  ],
+  "steps": [
+   "Serve WORM.",
+   "Anche contro il root.",
+   "Compliance mode.",
+   "Sul vault di AWS Backup."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca il root",
+    "Per AWS Backup"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: il root può disattivare MFA Delete",
+     "No"
+    ],
+    "2": [
+     "No: IAM non limita il root",
+     "Sì"
+    ],
+    "3": [
+     "No: rimovibile",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} MFA Delete può essere disattivato dal root e non riguarda i vault di AWS Backup.",
+   "2": "{2} Una IAM policy non limita il root.",
+   "3": "{3} La governance mode può essere tolta da utenti con permessi sufficienti."
+  },
+  "deep": {
+   "1": "Protegge poco. **Il punto da ricordare:** immutabile → compliance.",
+   "2": "Il root è fuori dalle IAM policy. **Il punto da ricordare:** root → solo meccanismi WORM.",
+   "3": "Quasi giusta. **Il punto da ricordare:** governance = rimovibile."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione dei backup",
+    "Contro cosa"
+   ],
+   "rows": [
+    [
+     "Vault Lock compliance",
+     "Cancellazione da chiunque, root compreso"
+    ],
+    [
+     "Copia in un account di backup",
+     "Credenziali dell'account di produzione rubate"
+    ],
+    [
+     "Copia in un'altra regione",
+     "Guasto regionale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup immutabili anche per il root** → AWS Backup Vault Lock in compliance mode."
+ ],
+ "tree": "Immutabile per chi?\n├── Quasi tutti → governance\n└── Chiunque, root compreso → compliance",
+ "traps": [
+  "**Governance** si può togliere.",
+  "**IAM** non limita il root."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html",
+   "AWS Backup Vault Lock"
+  ]
+ ],
+ "sum": "Immutabile per tutti → compliance\nGovernance = rimovibile\nRoot fuori dalle IAM policy"
+}
