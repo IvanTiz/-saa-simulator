@@ -1,0 +1,163 @@
+{
+ "id": "q-0099",
+ "h": "33520200",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Regole predefinite di un security group nuovo",
+ "topics": "Nessun ingresso, tutta l'uscita",
+ "tr": {
+  "q": "Un security engineer crea un nuovo security group (non predefinito) in una VPC e lo collega a un'istanza senza aggiungere né togliere regole. Prima che l'istanza vada in produzione, deve documentare quale traffico è permesso per impostazione predefinita. Quali sono le regole predefinite di un security group appena creato? (Scegline due.)",
+  "o": [
+   "Nessun traffico in ingresso è permesso",
+   "Tutto il traffico in ingresso è permesso",
+   "Tutto il traffico in uscita è permesso",
+   "Tutto il traffico in uscita è negato",
+   "Il traffico in ingresso dalla stessa VPC è permesso"
+  ]
+ },
+ "ok": {
+  "why": "Un security group nuovo non ha regole in ingresso, quindi {0}. Ha invece una regola in uscita che permette tutto: {2}.",
+  "req": [
+   [
+    "Ingresso predefinito",
+    "Nessuna regola: niente entra"
+   ],
+   [
+    "Uscita predefinita",
+    "Una regola: tutto esce"
+   ],
+   [
+    "Gruppo non predefinito",
+    "Diverso dal default security group"
+   ]
+  ],
+  "schema": "Nuovo security group\n  Inbound:  (nessuna regola)      → niente\n  Outbound: ALL → 0.0.0.0/0        → tutto",
+  "example": "L'engineer documenta: in ingresso niente finché non si aggiunge, per esempio, 443; in uscita tutto permesso. Valuta poi se restringere l'uscita.",
+  "note": "Il default security group della VPC permette anche l'ingresso dai membri dello stesso gruppo."
+ },
+ "an": {
+  "kw": [
+   [
+    "new (non-default) security group",
+    "nuovo security group non predefinito",
+    "Regole di partenza"
+   ],
+   [
+    "without adding or removing any rules",
+    "senza aggiungere né togliere regole",
+    "Stato iniziale"
+   ],
+   [
+    "allowed by default",
+    "permesso per impostazione predefinita",
+    "Default"
+   ]
+  ],
+  "attr": [
+   "**Non-default**: non è il default security group della VPC."
+  ],
+  "verbs": "\"Document which traffic is allowed\": elenca le regole di partenza.",
+  "impl": [
+   [
+    "Nuovo SG",
+    "In: nessuna. Out: tutto"
+   ],
+   [
+    "Default SG",
+    "In: dallo stesso gruppo. Out: tutto"
+   ]
+  ],
+  "steps": [
+   "Gruppo nuovo, non predefinito.",
+   "Ingresso: nessuna regola.",
+   "Uscita: tutto permesso.",
+   "Due risposte."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero per un SG nuovo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Nessuna regola in ingresso"
+    ],
+    "1": [
+     "No",
+     "L'ingresso parte chiuso"
+    ],
+    "2": [
+     "Sì",
+     "Regola in uscita predefinita"
+    ],
+    "3": [
+     "No",
+     "L'uscita parte aperta"
+    ],
+    "4": [
+     "No",
+     "Vale per il default SG, e solo dallo stesso gruppo"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un SG nuovo non permette nulla in ingresso finché non si aggiungono regole.",
+   "3": "{3} La regola in uscita predefinita permette tutto.",
+   "4": "{4} Nemmeno il default SG permette tutta la VPC: solo i membri dello stesso gruppo."
+  },
+  "deep": {
+   "1": "Il contrario. **Il punto da ricordare:** ingresso chiuso per default.",
+   "3": "Confonde con una NACL personalizzata. **Il punto da ricordare:** uscita aperta per default.",
+   "4": "Confonde gruppo nuovo e default. **Il punto da ricordare:** default SG = stesso gruppo."
+  },
+  "cmp": {
+   "cols": [
+    "Oggetto",
+    "Ingresso predefinito",
+    "Uscita predefinita"
+   ],
+   "rows": [
+    [
+     "Nuovo security group",
+     "Niente",
+     "Tutto"
+    ],
+    [
+     "Default security group",
+     "Dallo stesso gruppo",
+     "Tutto"
+    ],
+    [
+     "Default NACL",
+     "Tutto",
+     "Tutto"
+    ],
+    [
+     "NACL personalizzata",
+     "Niente",
+     "Niente"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nuovo security group** → niente in ingresso, tutto in uscita."
+ ],
+ "tree": "Regole predefinite?\n├── SG nuovo → in: niente, out: tutto\n├── NACL predefinita → tutto\n└── NACL nuova → niente",
+ "traps": [
+  "**Default SG ≠ SG nuovo**.",
+  "**Uscita** è aperta per default."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/creating-security-groups.html",
+   "Creare un security group"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html",
+   "Default security group"
+  ]
+ ],
+ "sum": "SG nuovo: in niente, out tutto\nNACL nuova: niente\nNACL default: tutto"
+}

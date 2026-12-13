@@ -1,0 +1,153 @@
+{
+ "id": "q-0635",
+ "h": "d40390a3",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route 53 Resolver outbound endpoint con regola di inoltro",
+ "topics": "Risolvere dalla VPC i nomi di un dominio on premises",
+ "tr": {
+  "q": "Le applicazioni nelle VPC di un'azienda devono risolvere nomi host del dominio on premises corp.example.internal, servito da server DNS nel data center. Il data center è collegato tramite AWS Direct Connect. L'azienda non vuole gestire DNS forwarder su istanze EC2. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Un Route 53 Resolver outbound endpoint con una regola di inoltro per il dominio, condivisa con le VPC",
+   "Un Route 53 Resolver inbound endpoint in ogni VPC che punta ai DNS on premises",
+   "Una private hosted zone di Route 53 chiamata corp.example.internal con copie dei record on premises",
+   "Un DHCP options set che elenca solo i DNS on premises per ogni VPC dell'account"
+  ]
+ },
+ "ok": {
+  "why": "{0} fa inoltrare dal Resolver della VPC le query per corp.example.internal ai DNS on premises. La regola si può condividere con altre VPC e account tramite AWS RAM.",
+  "req": [
+   [
+    "Query dalla VPC verso on premises",
+    "Outbound endpoint"
+   ],
+   [
+    "Solo il dominio aziendale",
+    "Regola di inoltro"
+   ],
+   [
+    "Più VPC",
+    "Regola condivisa con RAM"
+   ],
+   [
+    "Niente forwarder su EC2",
+    "Endpoint gestito"
+   ]
+  ],
+  "schema": "App (VPC) ──▶ Resolver VPC\n   regola: corp.example.internal → outbound\n        │\n   outbound endpoint ══ DX ══▶ DNS on premises",
+  "example": "Il team crea un outbound endpoint in due AZ e una regola per corp.example.internal verso gli IP dei DNS aziendali, poi la condivide con RAM con gli altri account.",
+  "note": "Gli altri nomi, compresi quelli AWS, continuano a essere risolti dal Resolver della VPC."
+ },
+ "an": {
+  "kw": [
+   [
+    "Applications in a company's VPCs must resolve host names",
+    "le app nelle VPC devono risolvere",
+    "Query in uscita"
+   ],
+   [
+    "on-premises domain corp.example.internal",
+    "dominio on premises",
+    "Regola di inoltro"
+   ],
+   [
+    "does not want to run DNS forwarders on EC2",
+    "niente forwarder su EC2",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**From the VPC to on premises**: direzione in uscita."
+  ],
+  "verbs": "\"Must resolve\": le query partono dalla VPC.",
+  "impl": [
+   [
+    "Outbound endpoint",
+    "Inoltra query dalla VPC a DNS esterni"
+   ],
+   [
+    "Forwarding rule",
+    "Quale dominio inoltrare e dove"
+   ]
+  ],
+  "steps": [
+   "Chi chiede: la VPC.",
+   "Chi risponde: DNS on premises.",
+   "Outbound + regola.",
+   "Condivisione con RAM."
+  ],
+  "matrix": {
+   "cols": [
+    "Direzione giusta",
+    "Nomi AWS ancora risolti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: opposta",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma copie",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'inbound endpoint serve alla direzione opposta: on premises che risolve nomi AWS.",
+   "2": "{2} Una zona privata con record copiati va fuori sincronia.",
+   "3": "{3} Usare solo i DNS on premises rompe la risoluzione dei nomi AWS."
+  },
+  "deep": {
+   "1": "Confonde le direzioni. **Il punto da ricordare:** outbound = dalla VPC verso fuori.",
+   "2": "Due fonti per gli stessi nomi. **Il punto da ricordare:** inoltra, non copiare.",
+   "3": "Effetto collaterale grave. **Il punto da ricordare:** inoltra solo il dominio necessario."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint",
+    "Chi fa la query",
+    "Chi risponde"
+   ],
+   "rows": [
+    [
+     "Inbound",
+     "On premises",
+     "Resolver della VPC"
+    ],
+    [
+     "Outbound + regola",
+     "VPC",
+     "DNS on premises"
+    ],
+    [
+     "Nessuno",
+     "VPC",
+     "Resolver della VPC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**La VPC risolve un dominio on premises** → outbound endpoint + regola di inoltro."
+ ],
+ "tree": "DNS ibrido?\n├── AWS → on premises → outbound + regola\n└── On premises → AWS → inbound",
+ "traps": [
+  "**Inbound** è la direzione opposta.",
+  "**DHCP solo on premises** rompe i nomi AWS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html",
+   "Route 53 Resolver"
+  ]
+ ],
+ "sum": "Verso on premises → outbound\nRegola per il dominio\nCondivisa con RAM"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0229",
+ "h": "a8fb2144",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Costi di trasferimento tra AZ",
+ "topics": "Traffico privato nella stessa AZ gratuito, tra AZ a pagamento",
+ "tr": {
+  "q": "Un'azienda esegue due applicazioni in Availability Zone diverse della stessa regione, che si scambiano ogni giorno diversi terabyte su IP privati. Il team finanziario ha notato costi di trasferimento dati in bolletta e chiede come AWS addebita questo traffico. Quale affermazione sui costi di trasferimento è corretta?",
+  "o": [
+   "Il trasferimento tra AZ nella stessa regione è sempre gratuito",
+   "Il traffico tra AZ si paga; il traffico nella stessa AZ su IP privati è gratuito",
+   "AWS addebita solo il trasferimento verso internet",
+   "Il traffico tra AZ è gratuito quando le istanze usano IP privati"
+  ]
+ },
+ "ok": {
+  "why": "Come dice {1}, il traffico tra AZ costa per GB in ciascuna direzione, mentre il traffico nella stessa AZ su IP privati è gratuito. Le applicazioni molto \"chiacchierone\" tra AZ generano costi visibili.",
+  "req": [
+   [
+    "Applicazioni in AZ diverse",
+    "Traffico tra AZ a pagamento"
+   ],
+   [
+    "Terabyte al giorno",
+    "Costo per GB rilevante"
+   ],
+   [
+    "IP privati",
+    "Non rendono gratuito il traffico tra AZ"
+   ]
+  ],
+  "schema": "AZ-a app1 ──IP privato──▶ AZ-a app2   gratis\nAZ-a app1 ──IP privato──▶ AZ-b app2   per GB\n                                      (in ogni direzione)",
+  "example": "Il team scopre che app1 e app2 si scambiano 5 TB al giorno tra AZ. Valuta di mettere in cache i dati vicino a chi li usa, senza rinunciare al deploy su più AZ.",
+  "note": "Non sacrificare l'alta disponibilità per risparmiare sul traffico tra AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "different Availability Zones of the same Region",
+    "AZ diverse della stessa regione",
+    "Traffico tra AZ"
+   ],
+   [
+    "several terabytes of data every day",
+    "terabyte ogni giorno",
+    "Costo per GB"
+   ],
+   [
+    "over private IP addresses",
+    "su IP privati",
+    "Non lo rende gratuito"
+   ]
+  ],
+  "attr": [
+   "**Private IP addresses**: gratuito solo nella stessa AZ."
+  ],
+  "verbs": "\"How AWS charges\": regole di prezzo del trasferimento.",
+  "impl": [
+   [
+    "Stessa AZ, IP privato",
+    "Gratuito"
+   ],
+   [
+    "Tra AZ",
+    "Per GB in ogni direzione"
+   ],
+   [
+    "Verso internet",
+    "Per GB in uscita"
+   ]
+  ],
+  "steps": [
+   "Le app sono in AZ diverse.",
+   "Il traffico tra AZ si paga.",
+   "Gli IP privati non cambiano questo.",
+   "Risposta corretta: tra AZ a pagamento."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Tra AZ si paga"
+    ],
+    "1": [
+     "Sì",
+     "Regola di prezzo"
+    ],
+    "2": [
+     "No",
+     "Anche tra AZ e tra regioni si paga"
+    ],
+    "3": [
+     "No",
+     "Gratuito solo nella stessa AZ"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il traffico tra AZ nella stessa regione ha un costo per GB.",
+   "2": "{2} Si paga anche il traffico tra AZ e tra regioni, non solo verso internet.",
+   "3": "{3} Gli IP privati rendono gratuito solo il traffico nella stessa AZ."
+  },
+  "deep": {
+   "0": "Errore comune. **Il punto da ricordare:** tra AZ = costo.",
+   "2": "Visione parziale. **Il punto da ricordare:** in uscita, tra regioni e tra AZ si paga.",
+   "3": "Confonde le due regole. **Il punto da ricordare:** gratis = stessa AZ + IP privato."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di traffico",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Da internet verso AWS",
+     "Gratuito"
+    ],
+    [
+     "Stessa AZ, IP privato",
+     "Gratuito"
+    ],
+    [
+     "Tra AZ",
+     "Per GB in ogni direzione"
+    ],
+    [
+     "Tra regioni",
+     "Per GB"
+    ],
+    [
+     "Verso internet",
+     "Per GB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico tra AZ** → a pagamento; nella stessa AZ su IP privati → gratuito."
+ ],
+ "tree": "Costo del trasferimento?\n├── In ingresso da internet → gratis\n├── Stessa AZ, IP privato → gratis\n└── Tra AZ / regioni / verso internet → a pagamento",
+ "traps": [
+  "**IP privati** non rendono gratis il traffico tra AZ.",
+  "**Non solo internet** si paga."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/ec2/pricing/on-demand/",
+   "Prezzi di EC2 e trasferimento dati"
+  ]
+ ],
+ "sum": "Stessa AZ privato = gratis\nTra AZ = per GB\nIngresso = gratis"
+}

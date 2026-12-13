@@ -1,0 +1,163 @@
+{
+ "id": "q-0690",
+ "h": "9a45a3cf",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Catena di security group: riferimenti e comportamento stateful",
+ "topics": "Leggere regole di tre livelli e capire chi raggiunge cosa",
+ "tr": {
+  "q": "Un'applicazione a tre livelli usa queste regole: il security group web permette TCP 443 in ingresso da 0.0.0.0/0; il security group app permette TCP 8080 in ingresso dal security group web; il security group del database permette TCP 3306 in ingresso dal security group app. Tutti i gruppi mantengono la regola in uscita predefinita. Quali affermazioni sono corrette? (Scegline due.)",
+  "o": [
+   "Solo le istanze del security group web possono raggiungere l'app tier sulla porta 8080",
+   "Le risposte dal database all'app tier sono permesse senza regole aggiuntive",
+   "Il database ha bisogno di una regola in uscita verso il security group app perché le risposte tornino",
+   "Le istanze del web tier possono aprire connessioni dirette al database sulla porta 3306",
+   "Se cambia l'IP di un'istanza web bisogna aggiornare la regola del security group app"
+  ]
+ },
+ "ok": {
+  "why": "{0}: una regola che si riferisce a un security group permette il traffico da ogni interfaccia di quel gruppo. {1}: i security group sono stateful, quindi le risposte alle connessioni permesse tornano da sole.",
+  "req": [
+   [
+    "Accesso all'app",
+    "Solo dal SG web"
+   ],
+   [
+    "Risposte del database",
+    "Stateful"
+   ],
+   [
+    "IP che cambiano",
+    "Nessun aggiornamento"
+   ]
+  ],
+  "schema": "Internet ─443─▶ web ─8080─▶ app ─3306─▶ db\nweb ─3306─▶ db  ✗ (db accetta solo da app)\ndb ─risposta─▶ app ✓ (stateful)",
+  "example": "Un'istanza web nuova parla subito con l'app senza modifiche. Un tentativo di connessione dal web al database sulla 3306 va in timeout.",
+  "note": "La regola in uscita predefinita permette tutto, ma per le risposte non servirebbe comunque."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows inbound TCP 8080 from the web security group",
+    "8080 dal SG web",
+    "Riferimento"
+   ],
+   [
+    "allows inbound TCP 3306 from the app security group",
+    "3306 dal SG app",
+    "Solo l'app"
+   ],
+   [
+    "keep the default outbound rule",
+    "regola in uscita predefinita",
+    "Uscita aperta"
+   ]
+  ],
+  "attr": [
+   "**From the ... security group**: le regole non usano IP."
+  ],
+  "verbs": "\"Which statements are correct\": verifica ogni affermazione contro le regole.",
+  "impl": [
+   [
+    "Riferimento a SG",
+    "Sorgente = ENI del gruppo"
+   ],
+   [
+    "Stateful",
+    "Ritorno automatico"
+   ]
+  ],
+  "steps": [
+   "App: solo dal SG web → vero.",
+   "Risposte del db: stateful → vero.",
+   "Web → db: non permesso.",
+   "IP: non contano."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sorgente = SG web"
+    ],
+    "1": [
+     "Sì",
+     "Stateful"
+    ],
+    "2": [
+     "No",
+     "Le risposte non servono regole"
+    ],
+    "3": [
+     "No",
+     "Il DB accetta solo dal SG app"
+    ],
+    "4": [
+     "No",
+     "Il riferimento non usa IP"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} I security group sono stateful: le risposte non hanno bisogno di regole in uscita.",
+   "3": "{3} Il database permette 3306 solo dal security group app, non da quello web.",
+   "4": "{4} Il riferimento al SG non dipende dagli IP: nessuna modifica è necessaria."
+  },
+  "deep": {
+   "2": "Ragionamento da NACL. **Il punto da ricordare:** SG stateful.",
+   "3": "Salta un livello. **Il punto da ricordare:** ogni tier accetta solo dal precedente.",
+   "4": "Ragionamento da regole con IP. **Il punto da ricordare:** riferimento al SG = niente IP."
+  },
+  "cmp": {
+   "cols": [
+    "Da",
+    "A",
+    "Permesso"
+   ],
+   "rows": [
+    [
+     "Internet",
+     "Web :443",
+     "Sì"
+    ],
+    [
+     "Web",
+     "App :8080",
+     "Sì"
+    ],
+    [
+     "App",
+     "DB :3306",
+     "Sì"
+    ],
+    [
+     "Web",
+     "DB :3306",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Catena di SG** → ogni tier raggiunge solo il successivo; le risposte tornano da sole."
+ ],
+ "tree": "Chi può parlare con il DB?\n└── Solo le ENI con il SG indicato come sorgente",
+ "traps": [
+  "**Regole in uscita per le risposte** non servono nei SG.",
+  "**IP che cambiano** non toccano i riferimenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "Regole dei security group"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html",
+   "Security group"
+  ]
+ ],
+ "sum": "Riferimento SG = niente IP\nStateful = risposte libere\nOgni tier solo dal precedente"
+}

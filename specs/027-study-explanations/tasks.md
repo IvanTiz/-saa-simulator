@@ -269,7 +269,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 
 - [X] T038 [US3] Spiegazioni di `sec` (48), in `public/study/`.
 - [X] T039 [US3] Spiegazioni di `iam` (47), in `public/study/`.
-- [ ] T040 [US3] Spiegazioni di `sgnacl` (16) e `conn` (33), in `public/study/`.
+- [X] T040 [US3] Spiegazioni di `sgnacl` (16) e `conn` (33), in `public/study/`.
 - [ ] T041 [US3] Spiegazioni di `msg`, prima metà (36), in `public/study/`.
 - [ ] T042 [US3] Spiegazioni di `msg`, seconda metà (36), in `public/study/`.
 - [ ] T043 [US3] Spiegazioni di `dr` (25), `infra` (11) e `iac` (16), in `public/study/`.

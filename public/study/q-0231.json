@@ -1,0 +1,153 @@
+{
+ "id": "q-0231",
+ "h": "0aa984c4",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPC di uscita centralizzata con NAT, raggiunta via Transit Gateway",
+ "topics": "Ridurre i NAT gateway mantenendo il controllo dell'uscita",
+ "tr": {
+  "q": "Un'azienda ha dieci VPC, e ognuna ha i suoi NAT gateway usati solo per scaricare patch del sistema operativo da internet. Il team finanziario vuole ridurre il numero di NAT gateway e i loro costi orari, mentre il team di sicurezza vuole mantenere un controllo centralizzato del traffico in uscita verso internet. Come si ottiene?",
+  "o": [
+   "Una route verso un internet gateway in ogni subnet privata invece del NAT",
+   "Una VPC di uscita condivisa con NAT, raggiunta tramite Transit Gateway",
+   "VPC peering a maglia completa per condividere un solo NAT gateway",
+   "Togliere ogni accesso a internet dalle dieci VPC"
+  ]
+ },
+ "ok": {
+  "why": "{1} concentra i NAT gateway in una sola VPC: meno costi orari e un unico punto di controllo dell'uscita. Le VPC spoke ci arrivano tramite le route del Transit Gateway.",
+  "req": [
+   [
+    "Meno NAT gateway",
+    "NAT solo nella VPC di uscita"
+   ],
+   [
+    "Controllo centralizzato",
+    "Un solo punto di uscita"
+   ],
+   [
+    "Dieci VPC",
+    "Collegate al Transit Gateway"
+   ]
+  ],
+  "schema": "VPC 1..10 ──▶ Transit Gateway ──▶ VPC di uscita\n                                   NAT (AZ-a, AZ-b)\n                                   │\n                                   ▼\n                               internet",
+  "example": "Il team crea una VPC egress con un NAT gateway per AZ e manda 0.0.0.0/0 delle VPC spoke al Transit Gateway. Da 20 NAT gateway passa a 2.",
+  "note": "Bisogna considerare i costi di elaborazione del Transit Gateway; tieni un NAT per AZ per l'alta disponibilità."
+ },
+ "an": {
+  "kw": [
+   [
+    "each one has its own NAT gateways",
+    "ogni VPC ha i suoi NAT",
+    "Molti costi orari"
+   ],
+   [
+    "reduce the number of NAT gateways",
+    "ridurre i NAT gateway",
+    "Centralizzare"
+   ],
+   [
+    "centralized control of outbound internet traffic",
+    "controllo centralizzato dell'uscita",
+    "VPC di uscita"
+   ]
+  ],
+  "attr": [
+   "**Centralized**: un solo punto di uscita."
+  ],
+  "verbs": "\"Reduce ... while ... keep\": due obiettivi insieme.",
+  "impl": [
+   [
+    "Egress VPC",
+    "NAT condivisi per tutte le VPC"
+   ],
+   [
+    "Transit Gateway",
+    "Routing transitivo hub-and-spoke"
+   ]
+  ],
+  "steps": [
+   "Troppi NAT gateway.",
+   "Serve un'uscita condivisa.",
+   "Il peering non è transitivo.",
+   "TGW + VPC di uscita."
+  ],
+  "matrix": {
+   "cols": [
+    "Meno NAT",
+    "Controllo centralizzato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: istanze esposte"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No: non funziona"
+    ],
+    "3": [
+     "Sì",
+     "No: niente patch"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Instradare le subnet private verso l'internet gateway le rende pubbliche e toglie il controllo centrale.",
+   "2": "{2} Il peering non permette di usare un NAT gateway in un'altra VPC (niente edge-to-edge routing).",
+   "3": "{3} Togliere internet impedisce di scaricare le patch."
+  },
+  "deep": {
+   "0": "Rende pubbliche le subnet. **Il punto da ricordare:** private → NAT, non IGW.",
+   "2": "Limite del peering. **Il punto da ricordare:** NAT condiviso → TGW.",
+   "3": "Elimina il requisito. **Il punto da ricordare:** le patch servono."
+  },
+  "cmp": {
+   "cols": [
+    "Architettura",
+    "NAT gateway",
+    "Controllo"
+   ],
+   "rows": [
+    [
+     "NAT in ogni VPC",
+     "Molti",
+     "Distribuito"
+    ],
+    [
+     "Egress VPC + TGW",
+     "Pochi",
+     "Centralizzato"
+    ],
+    [
+     "Peering verso un NAT",
+     "Non funziona",
+     "—"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molte VPC con NAT proprio** → VPC di uscita centralizzata via Transit Gateway."
+ ],
+ "tree": "Uscita internet di molte VPC?\n├── Poche VPC → NAT per VPC\n└── Molte VPC → egress VPC + TGW",
+ "traps": [
+  "**Peering** non condivide un NAT.",
+  "**IGW nelle subnet private** le rende pubbliche."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-egress-to-internet.html",
+   "Uscita centralizzata"
+  ],
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/using-nat-gateway-for-centralized-egress.html",
+   "NAT gateway per l'uscita centralizzata"
+  ]
+ ],
+ "sum": "Molti NAT → egress VPC\nTGW per arrivarci\nPeering non transitivo"
+}

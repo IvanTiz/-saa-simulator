@@ -1,0 +1,158 @@
+{
+ "id": "q-0634",
+ "h": "deb8762c",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Più VPN con ECMP sul transit gateway",
+ "topics": "Aumentare la banda VPN oltre il limite di un tunnel",
+ "tr": {
+  "q": "Un'azienda collega il suo data center a 40 VPC tramite un AWS Transit Gateway con una Site-to-Site VPN. Un singolo tunnel VPN è limitato a circa 1,25 Gbps, e i job di replica notturni ora richiedono più banda. Direct Connect è previsto per l'anno prossimo. Quale modifica migliora di PIÙ la banda subito? (Scegline due.)",
+  "o": [
+   "Creare altre connessioni Site-to-Site VPN verso il transit gateway",
+   "Attivare il routing equal-cost multi-path (ECMP) sul transit gateway",
+   "Sostituire il transit gateway con VPC peering verso ognuna delle 40 VPC",
+   "Spostare la VPN su un virtual private gateway collegato a una VPC hub",
+   "Aumentare l'MTU dei tunnel VPN a 9001 byte per i jumbo frame"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} e routing dinamico BGP, il transit gateway distribuisce il traffico su più tunnel. Così {0} aumenta la banda complessiva: più tunnel attivi in parallelo.",
+  "req": [
+   [
+    "Oltre 1,25 Gbps",
+    "Più tunnel in parallelo"
+   ],
+   [
+    "Distribuire il traffico",
+    "ECMP sul TGW"
+   ],
+   [
+    "Subito",
+    "Niente Direct Connect"
+   ]
+  ],
+  "schema": "Data center ══ VPN 1 (2 tunnel) ══╗\n            ══ VPN 2 (2 tunnel) ══╬═▶ TGW (ECMP)\n            ══ VPN 3 (2 tunnel) ══╝      │\n                                  40 VPC",
+  "example": "Il team aggiunge tre VPN al transit gateway, attiva ECMP e usa BGP. I job notturni usano più tunnel in parallelo e finiscono in metà tempo.",
+  "note": "Anche il router on premises deve supportare ECMP."
+ },
+ "an": {
+  "kw": [
+   [
+    "single VPN tunnel is limited to about 1.25 Gbps",
+    "un tunnel è limitato a 1,25 Gbps",
+    "Limite per tunnel"
+   ],
+   [
+    "need more bandwidth than that",
+    "serve più banda",
+    "Più tunnel"
+   ],
+   [
+    "MOST improve throughput now",
+    "migliora di più la banda subito",
+    "ECMP"
+   ]
+  ],
+  "attr": [
+   "**Transit Gateway**: supporta ECMP sulle VPN."
+  ],
+  "verbs": "\"Improve throughput now\": aggrega tunnel.",
+  "impl": [
+   [
+    "ECMP",
+    "Distribuisce il traffico su percorsi di uguale costo"
+   ],
+   [
+    "BGP",
+    "Routing dinamico necessario per ECMP"
+   ]
+  ],
+  "steps": [
+   "Un tunnel ha un limite.",
+   "Servono più tunnel.",
+   "Il TGW li usa insieme con ECMP.",
+   "Due passi: più VPN + ECMP."
+  ],
+  "matrix": {
+   "cols": [
+    "Aumenta la banda",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì, con ECMP",
+     "Sì"
+    ],
+    "1": [
+     "Sì, con più VPN",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Non vale per on premises"
+    ],
+    "3": [
+     "No",
+     "La VGW non fa ECMP tra VPN"
+    ],
+    "4": [
+     "No",
+     "No: niente jumbo frame in VPN"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Il peering collega VPC tra loro, non il traffico on premises.",
+   "3": "{3} Un virtual private gateway non supporta ECMP tra più connessioni VPN.",
+   "4": "{4} I tunnel VPN non supportano i jumbo frame."
+  },
+  "deep": {
+   "2": "Fuori tema. **Il punto da ricordare:** on premises → VPN o DX.",
+   "3": "Passo indietro. **Il punto da ricordare:** ECMP VPN → transit gateway.",
+   "4": "Inventato. **Il punto da ricordare:** VPN = MTU limitata."
+  },
+  "cmp": {
+   "cols": [
+    "Terminazione VPN",
+    "ECMP tra VPN",
+    "Banda"
+   ],
+   "rows": [
+    [
+     "Virtual private gateway",
+     "No",
+     "Un tunnel attivo"
+    ],
+    [
+     "Transit Gateway",
+     "Sì",
+     "Somma dei tunnel"
+    ],
+    [
+     "Direct Connect",
+     "—",
+     "Fino alla velocità della porta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più banda VPN subito** → più connessioni VPN sul transit gateway + ECMP."
+ ],
+ "tree": "Banda VPN insufficiente?\n├── Subito → più VPN + ECMP sul TGW\n└── Poi → Direct Connect",
+ "traps": [
+  "**VGW** non fa ECMP.",
+  "**Jumbo frame** non esistono in VPN."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+   "Site-to-Site VPN"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+   "Transit Gateway"
+  ]
+ ],
+ "sum": "Tunnel ≈ 1,25 Gbps\nPiù VPN + ECMP (TGW)\nVGW = niente ECMP"
+}

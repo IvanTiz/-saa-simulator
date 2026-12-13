@@ -1,0 +1,149 @@
+{
+ "id": "q-0421",
+ "h": "0d14f079",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route 53 Resolver inbound endpoint",
+ "topics": "Risolvere da on premises i nomi di una private hosted zone",
+ "tr": {
+  "q": "Un'azienda ha un collegamento Direct Connect tra data center e VPC. I server on premises devono risolvere i nomi dei record di una private hosted zone di Route 53 associata alla VPC, come db.internal.example.com. Oggi queste query falliscono perché la zona privata è visibile solo dall'interno della VPC. Cosa deve fare un solutions architect?",
+  "o": [
+   "Rendere pubblica la private hosted zone e limitarla con una policy",
+   "Creare un Route 53 Resolver inbound endpoint e inoltrargli le query",
+   "Creare un Route 53 Resolver outbound endpoint con una regola di inoltro",
+   "Eseguire un server DNS su EC2 che copi i record della zona ogni ora"
+  ]
+ },
+ "ok": {
+  "why": "{1} riceve le query DNS da on premises su Direct Connect o VPN. Il DNS aziendale inoltra il dominio internal.example.com agli IP dell'endpoint, e il Resolver della VPC risponde dalla zona privata.",
+  "req": [
+   [
+    "Query da on premises",
+    "Inbound endpoint"
+   ],
+   [
+    "Zona privata",
+    "Risposte dal Resolver della VPC"
+   ],
+   [
+    "Collegamento esistente",
+    "Query su Direct Connect"
+   ]
+  ],
+  "schema": "Server on premises ──▶ DNS aziendale\n   forward internal.example.com\n        │ Direct Connect\n        ▼\nInbound endpoint (IP nella VPC)\n        ▼\nResolver VPC → private hosted zone",
+  "example": "Il team crea un inbound endpoint con due IP in due AZ e aggiunge al DNS aziendale un conditional forwarder per internal.example.com verso quegli IP.",
+  "note": "Inbound = verso la VPC; outbound = dalla VPC verso on premises."
+ },
+ "an": {
+  "kw": [
+   [
+    "Servers on premises must resolve the names",
+    "server on premises devono risolvere i nomi",
+    "Query in ingresso"
+   ],
+   [
+    "Route 53 private hosted zone",
+    "private hosted zone",
+    "Visibile solo nella VPC"
+   ],
+   [
+    "visible only from inside the VPC",
+    "visibile solo dentro la VPC",
+    "Serve un endpoint"
+   ]
+  ],
+  "attr": [
+   "**From on premises**: la direzione della query è verso AWS."
+  ],
+  "verbs": "\"Must resolve\": le query entrano nella VPC.",
+  "impl": [
+   [
+    "Inbound endpoint",
+    "Query da on premises verso la VPC"
+   ],
+   [
+    "Outbound endpoint",
+    "Query dalla VPC verso il DNS on premises"
+   ]
+  ],
+  "steps": [
+   "Chi chiede: on premises.",
+   "Chi risponde: la zona privata.",
+   "La query entra nella VPC.",
+   "Inbound endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Direzione giusta",
+    "Nomi restano privati"
+   ],
+   "rows": {
+    "0": [
+     "—",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: opposta",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma con ritardi e lavoro"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una zona pubblica esporrebbe i nomi interni su internet.",
+   "2": "{2} L'outbound endpoint inoltra le query dalla VPC al DNS on premises: la direzione opposta.",
+   "3": "{3} Copiare i record su un DNS proprio aggiunge lavoro e ritardi."
+  },
+  "deep": {
+   "0": "Contrario alla sicurezza. **Il punto da ricordare:** nomi interni restano privati.",
+   "2": "Confonde le direzioni. **Il punto da ricordare:** inbound = da on premises verso AWS.",
+   "3": "Funziona, ma non è gestito. **Il punto da ricordare:** Resolver endpoint gestiti."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint",
+    "Chi fa la query",
+    "Chi risponde"
+   ],
+   "rows": [
+    [
+     "Inbound",
+     "On premises",
+     "Resolver della VPC (zone private)"
+    ],
+    [
+     "Outbound + regola",
+     "VPC",
+     "DNS on premises"
+    ],
+    [
+     "Nessuno",
+     "VPC",
+     "Resolver della VPC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**On premises risolve nomi privati di AWS** → Route 53 Resolver inbound endpoint."
+ ],
+ "tree": "DNS ibrido?\n├── On premises → AWS → inbound endpoint\n└── AWS → on premises → outbound endpoint + regola",
+ "traps": [
+  "**Outbound** è la direzione opposta.",
+  "**Zona pubblica** espone i nomi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html",
+   "Route 53 Resolver"
+  ]
+ ],
+ "sum": "Da on premises → inbound\nVerso on premises → outbound\nNomi privati restano privati"
+}

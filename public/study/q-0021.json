@@ -1,0 +1,154 @@
+{
+ "id": "q-0021",
+ "h": "fbf71a15",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Security group a strati: riferimento tra gruppi e HTTPS pubblico",
+ "topics": "Least privilege in un'applicazione a tre livelli",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione a tre livelli in una VPC: un web tier pubblico, un application tier e un tier di database MySQL, ognuno con il suo security group. Una revisione ha trovato regole troppo permissive. L'azienda vuole regole di least privilege con l'applicazione funzionante. Quale combinazione di regole va usata? (Scegline due.)",
+  "o": [
+   "SG del database: permettere TCP 3306 dal SG dell'app tier",
+   "SG del database: permettere TCP 3306 in ingresso da 0.0.0.0/0",
+   "SG web: permettere TCP 443 in ingresso da 0.0.0.0/0",
+   "SG app: permettere tutto il traffico in ingresso da 0.0.0.0/0",
+   "Mettere il database in una subnet pubblica con un Elastic IP"
+  ]
+ },
+ "ok": {
+  "why": "{0} limita il database alle sole istanze dell'app tier, qualunque sia il loro IP. {2} serve perché il web tier deve accettare HTTPS da internet. Le altre opzioni allargano l'esposizione.",
+  "req": [
+   [
+    "Database raggiungibile solo dall'app",
+    "Sorgente = SG dell'app"
+   ],
+   [
+    "Web pubblico",
+    "443 da 0.0.0.0/0"
+   ],
+   [
+    "Least privilege",
+    "Solo le porte necessarie"
+   ]
+  ],
+  "schema": "Internet ──443──▶ SG web\n              SG web ──8080──▶ SG app\n                       SG app ──3306──▶ SG db",
+  "example": "Il team toglie le regole 0.0.0.0/0 dal database e dall'app tier. Il database permette 3306 solo da sg-app, il web tier 443 da internet.",
+  "note": "La catena di security group che si riferiscono a vicenda è il modello standard a tre livelli."
+ },
+ "an": {
+  "kw": [
+   [
+    "three-tier application",
+    "applicazione a tre livelli",
+    "Catena di SG"
+   ],
+   [
+    "rules are too permissive",
+    "regole troppo permissive",
+    "Least privilege"
+   ],
+   [
+    "follow least privilege while the application keeps working",
+    "least privilege con l'app funzionante",
+    "Solo il necessario"
+   ]
+  ],
+  "attr": [
+   "**Keeps working**: il web tier deve restare pubblico."
+  ],
+  "verbs": "\"Which combination\": una regola per il database, una per il web.",
+  "impl": [
+   [
+    "Riferimento a un SG",
+    "Sorgente = tutte le ENI di quel gruppo"
+   ],
+   [
+    "CIDR 0.0.0.0/0",
+    "Tutto internet"
+   ]
+  ],
+  "steps": [
+   "Il web deve essere pubblico su 443.",
+   "Il database solo dall'app.",
+   "Riferimento al SG dell'app.",
+   "Scarta tutto ciò che apre a 0.0.0.0/0 oltre il web."
+  ],
+  "matrix": {
+   "cols": [
+    "Least privilege",
+    "App funzionante"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ],
+    "4": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} 3306 da tutto internet espone il database a chiunque.",
+   "3": "{3} Tutto il traffico da internet verso l'app tier è il contrario del least privilege.",
+   "4": "{4} Un database in subnet pubblica con IP pubblico aumenta l'esposizione."
+  },
+  "deep": {
+   "1": "Il classico errore da correggere. **Il punto da ricordare:** database → solo dal SG dell'app.",
+   "3": "L'app tier non deve essere pubblico. **Il punto da ricordare:** solo il web tier parla con internet.",
+   "4": "Mai database pubblici. **Il punto da ricordare:** database in subnet private."
+  },
+  "cmp": {
+   "cols": [
+    "Tier",
+    "Sorgente in ingresso",
+    "Porta"
+   ],
+   "rows": [
+    [
+     "Web",
+     "0.0.0.0/0",
+     "443"
+    ],
+    [
+     "App",
+     "SG web",
+     "8080 (esempio)"
+    ],
+    [
+     "Database",
+     "SG app",
+     "3306"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Tre livelli con least privilege** → ogni tier accetta solo dal SG del tier precedente; solo il web da internet."
+ ],
+ "tree": "Chi deve raggiungere il tier?\n├── Internet → web tier (443)\n└── Un altro tier → riferimento al suo SG",
+ "traps": [
+  "**0.0.0.0/0** sul database.",
+  "**Subnet pubblica** per il database."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "Regole dei security group"
+  ]
+ ],
+ "sum": "Web ← internet 443\nApp ← SG web\nDB ← SG app"
+}

@@ -1,0 +1,154 @@
+{
+ "id": "q-0103",
+ "h": "de71b687",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Interface endpoint per S3 raggiungibile da on premises",
+ "topics": "Perché il gateway endpoint non funziona da Direct Connect",
+ "tr": {
+  "q": "Un'azienda collega il suo data center a una VPC con AWS Direct Connect. I server on premises devono caricare file grandi su Amazon S3, e il team di sicurezza chiede che questo traffico usi indirizzi IP privati su Direct Connect e non passi mai da internet. L'azienda non vuole gestire server proxy nella VPC. Cosa va usato?",
+  "o": [
+   "Un gateway VPC endpoint per S3 nella VPC",
+   "Un interface VPC endpoint per S3",
+   "Un NAT gateway in una subnet pubblica della VPC",
+   "S3 Transfer Acceleration su Direct Connect"
+  ]
+ },
+ "ok": {
+  "why": "I gateway endpoint funzionano solo per il traffico che parte dalla VPC. {1} crea ENI con IP privati nelle subnet, raggiungibili da on premises tramite Direct Connect o VPN.",
+  "req": [
+   [
+    "Da on premises",
+    "Interface endpoint raggiungibile via DX"
+   ],
+   [
+    "IP privati",
+    "ENI nelle subnet"
+   ],
+   [
+    "Nessun proxy",
+    "Endpoint gestito"
+   ]
+  ],
+  "schema": "Data center ──Direct Connect (private VIF)──▶ VPC\n                                  │\n                     interface endpoint S3 (10.0.1.25)\n                                  │ PrivateLink\n                                  ▼\n                              Amazon S3",
+  "example": "Il team crea un interface endpoint per S3 e configura i client on premises con il nome DNS specifico dell'endpoint. I caricamenti viaggiano su Direct Connect verso un IP privato.",
+  "note": "Un'alternativa è una public VIF di Direct Connect, ma usa IP pubblici di AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "On-premises servers must upload large files to Amazon S3",
+    "server on premises caricano su S3",
+    "Origine fuori dalla VPC"
+   ],
+   [
+    "use private IP addresses over Direct Connect",
+    "IP privati su Direct Connect",
+    "Interface endpoint"
+   ],
+   [
+    "does not want to run proxy servers",
+    "niente proxy",
+    "Gateway endpoint non usabile"
+   ]
+  ],
+  "attr": [
+   "**On-premises**: il gateway endpoint non è raggiungibile da fuori la VPC."
+  ],
+  "verbs": "\"Use private IP addresses\": serve un IP privato a cui puntare.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Solo traffico originato nella VPC"
+   ],
+   [
+    "Interface endpoint",
+    "IP privati, raggiungibili da reti collegate"
+   ]
+  ],
+  "steps": [
+   "Origine on premises.",
+   "Gateway endpoint: solo dalla VPC.",
+   "Interface endpoint: IP privati raggiungibili.",
+   "Risposta: interface endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Usabile da on premises",
+    "IP privati"
+   ],
+   "rows": {
+    "0": [
+     "No (senza proxy)",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Uscita su internet"
+    ],
+    "3": [
+     "No",
+     "No: IP pubblici"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il gateway endpoint è un target di route table: vale solo per il traffico nato nella VPC.",
+   "2": "{2} Un NAT gateway manda il traffico su internet, ed è per le istanze della VPC.",
+   "3": "{3} Transfer Acceleration usa gli edge pubblici di CloudFront, non IP privati."
+  },
+  "deep": {
+   "0": "Gratuito ma non raggiungibile da fuori. **Il punto da ricordare:** da on premises → interface.",
+   "2": "Il contrario del requisito. **Il punto da ricordare:** NAT = internet.",
+   "3": "Accelera, ma su rete pubblica. **Il punto da ricordare:** Transfer Acceleration = edge pubblici."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e servizi PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Come funziona",
+     "Route nella route table",
+     "ENI con IP privato nella subnet"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**S3 da on premises su IP privati** → interface endpoint per S3."
+ ],
+ "tree": "Chi accede a S3?\n├── Istanze nella VPC → gateway endpoint\n└── On premises via DX/VPN → interface endpoint",
+ "traps": [
+  "**Gateway endpoint** non è raggiungibile da on premises.",
+  "**Transfer Acceleration** usa IP pubblici."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html",
+   "Interface endpoint per S3"
+  ]
+ ],
+ "sum": "VPC → gateway endpoint\nOn premises → interface endpoint\nNAT = internet"
+}

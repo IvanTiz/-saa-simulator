@@ -1,0 +1,149 @@
+{
+ "id": "q-0487",
+ "h": "66002413",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Transit gateway peering tra regioni",
+ "topics": "Collegare due hub regionali sulla rete AWS con traffico cifrato",
+ "tr": {
+  "q": "Un'azienda ha un transit gateway in us-east-1 che collega 30 VPC e un altro transit gateway in eu-west-1 che collega 20 VPC. I workload delle due regioni devono comunicare in privato sulla rete AWS, con traffico cifrato tra le regioni, senza creare centinaia di connessioni VPC peering. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una maglia completa di connessioni VPC peering tra le VPC",
+   "Un peering attachment tra i due transit gateway",
+   "Una connessione Site-to-Site VPN tra i due transit gateway",
+   "Un nuovo transit gateway che copra entrambe le regioni"
+  ]
+ },
+ "ok": {
+  "why": "I transit gateway si collegano tra regioni con {1}, e route statiche mandano il traffico all'attachment. Il traffico tra regioni resta sulla rete AWS ed è cifrato.",
+  "req": [
+   [
+    "Due hub in due regioni",
+    "Peering tra transit gateway"
+   ],
+   [
+    "Rete AWS, cifrato",
+    "Peering inter-Region cifrato"
+   ],
+   [
+    "Niente centinaia di peering",
+    "Una sola connessione tra hub"
+   ]
+  ],
+  "schema": "30 VPC ── TGW us-east-1\n              ║ peering attachment (cifrato)\n20 VPC ── TGW eu-west-1\nroute statiche verso l'attachment",
+  "example": "Il team crea il peering attachment, lo accetta in eu-west-1 e aggiunge route statiche per i CIDR dell'altra regione nelle route table dei due TGW.",
+  "note": "Il peering tra transit gateway usa route statiche, non propagazione dinamica."
+ },
+ "an": {
+  "kw": [
+   [
+    "transit gateway in us-east-1",
+    "transit gateway in us-east-1",
+    "Hub 1"
+   ],
+   [
+    "another transit gateway in eu-west-1",
+    "altro transit gateway in eu-west-1",
+    "Hub 2"
+   ],
+   [
+    "without creating hundreds of VPC peering connections",
+    "senza centinaia di peering",
+    "Peering tra TGW"
+   ]
+  ],
+  "attr": [
+   "**Hundreds**: 30 × 20 peering sono 600."
+  ],
+  "verbs": "\"Must communicate privately\": collegare i due hub.",
+  "impl": [
+   [
+    "TGW peering attachment",
+    "Collega TGW tra regioni"
+   ],
+   [
+    "Route statiche",
+    "Mandano il traffico all'attachment"
+   ]
+  ],
+  "steps": [
+   "Due TGW regionali.",
+   "Serve collegarli.",
+   "Un TGW non attraversa le regioni.",
+   "Peering attachment."
+  ],
+  "matrix": {
+   "cols": [
+    "Pochi collegamenti",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "No: centinaia",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì, ma tunnel e banda limitata"
+    ],
+    "3": [
+     "—",
+     "No: TGW regionale"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una maglia completa tra 50 VPC significa centinaia di peering da gestire.",
+   "2": "{2} Una VPN aggiunge tunnel e limiti di banda rispetto al peering nativo.",
+   "3": "{3} Un transit gateway è una risorsa regionale e non copre più regioni."
+  },
+  "deep": {
+   "0": "Il problema da evitare. **Il punto da ricordare:** hub regionali → peering tra TGW.",
+   "2": "Funziona, ma è inferiore. **Il punto da ricordare:** tra TGW AWS → peering attachment.",
+   "3": "Inventato. **Il punto da ricordare:** TGW = regionale; globale → Cloud WAN."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Ambito"
+   ],
+   "rows": [
+    [
+     "Transit Gateway",
+     "Una regione"
+    ],
+    [
+     "TGW peering attachment",
+     "Due TGW, anche tra regioni"
+    ],
+    [
+     "AWS Cloud WAN",
+     "Rete globale da policy"
+    ],
+    [
+     "VPC peering",
+     "Due VPC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Collegare TGW di regioni diverse** → transit gateway peering attachment."
+ ],
+ "tree": "Rete multi-Region?\n├── Pochi TGW → peering tra TGW\n└── Molte regioni e segmenti → Cloud WAN",
+ "traps": [
+  "**TGW** non copre più regioni.",
+  "**Maglia di peering** non scala."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering.html",
+   "Peering tra transit gateway"
+  ]
+ ],
+ "sum": "TGW = regionale\nTra regioni → peering attachment\nRoute statiche"
+}

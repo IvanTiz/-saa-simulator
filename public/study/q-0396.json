@@ -1,0 +1,158 @@
+{
+ "id": "q-0396",
+ "h": "23ea0606",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "VPC peering come collegamento più economico tra due VPC",
+ "topics": "Costi di peering, Transit Gateway e VPN",
+ "tr": {
+  "q": "Un'azienda ha due VPC nella stessa regione AWS i cui server si scambiano circa 300 TB al mese. Nessun'altra VPC o rete on premises deve collegarsi, e non serve il routing transitivo. Il team finanziario vuole il collegamento privato più economico tra le due VPC. Quale opzione deve scegliere un solutions architect?",
+  "o": [
+   "Un transit gateway con entrambe le VPC collegate",
+   "Una connessione VPC peering tra le VPC",
+   "Una Site-to-Site VPN tra le due VPC",
+   "Traffico tramite NAT gateway e internet"
+  ]
+ },
+ "ok": {
+  "why": "Creare un peering è gratuito, e si paga solo il traffico che attraversa AZ o regioni. {1} è quindi il più economico per due VPC. Il transit gateway costa per ora e per GB elaborato, troppo con 300 TB al mese.",
+  "req": [
+   [
+    "Due VPC, nessun'altra",
+    "Non serve un hub"
+   ],
+   [
+    "Nessun routing transitivo",
+    "Il peering basta"
+   ],
+   [
+    "Costo più basso",
+    "Peering senza costi di elaborazione"
+   ]
+  ],
+  "schema": "VPC A ═══ peering (gratis) ═══ VPC B\n  costo: solo traffico tra AZ\nVPC A ──▶ TGW ──▶ VPC B\n  costo: attachment/ora + GB elaborati",
+  "example": "Il team crea il peering, aggiunge le route nei due sensi e aggiorna i security group. Il costo mensile si riduce al traffico tra AZ, senza la quota del transit gateway sui 300 TB.",
+  "note": "Il transit gateway conviene con molte VPC o routing transitivo."
+ },
+ "an": {
+  "kw": [
+   [
+    "two VPCs in the same AWS Region",
+    "due VPC nella stessa regione",
+    "Peering"
+   ],
+   [
+    "about 300 TB of data every month",
+    "circa 300 TB al mese",
+    "Costi per GB"
+   ],
+   [
+    "does not need transitive routing",
+    "non serve routing transitivo",
+    "Niente TGW"
+   ],
+   [
+    "lowest cost",
+    "più economico",
+    "Peering"
+   ]
+  ],
+  "attr": [
+   "**300 TB**: il costo per GB del TGW diventa enorme."
+  ],
+  "verbs": "\"Lowest cost\": niente costi di elaborazione.",
+  "impl": [
+   [
+    "VPC peering",
+    "Nessun costo fisso, nessun costo di elaborazione"
+   ],
+   [
+    "Transit Gateway",
+    "Costo per attachment/ora e per GB"
+   ]
+  ],
+  "steps": [
+   "Solo due VPC.",
+   "Nessun bisogno di transitività.",
+   "Grande volume di dati.",
+   "Peering."
+  ],
+  "matrix": {
+   "cols": [
+    "Privato",
+    "Costo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Alto con 300 TB"
+    ],
+    "1": [
+     "Sì",
+     "Il più basso"
+    ],
+    "2": [
+     "Sì",
+     "Costi orari e banda limitata"
+    ],
+    "3": [
+     "No",
+     "Alto"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il transit gateway costa per ogni attachment e per ogni GB elaborato: con 300 TB al mese è caro.",
+   "2": "{2} Una VPN aggiunge costi orari e ha banda limitata.",
+   "3": "{3} NAT e internet aggiungono costi di elaborazione e non sono privati."
+  },
+  "deep": {
+   "0": "Ottimo con molte VPC. **Il punto da ricordare:** due VPC → peering.",
+   "2": "Non serve per due VPC AWS. **Il punto da ricordare:** VPN = verso on premises.",
+   "3": "Né economico né privato. **Il punto da ricordare:** tra VPC → peering o TGW."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Costo fisso",
+    "Costo per GB"
+   ],
+   "rows": [
+    [
+     "VPC peering",
+     "Nessuno",
+     "Solo tra AZ o regioni"
+    ],
+    [
+     "Transit Gateway",
+     "Per attachment/ora",
+     "Per GB elaborato"
+    ],
+    [
+     "Site-to-Site VPN",
+     "Per connessione/ora",
+     "Trasferimento in uscita"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Due VPC, molto traffico, niente transitività** → VPC peering."
+ ],
+ "tree": "Quante VPC?\n├── 2 o poche → peering\n└── Molte o transitività → Transit Gateway",
+ "traps": [
+  "**TGW** costa per GB.",
+  "**NAT e internet** non sono privati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+   "VPC peering"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+   "Transit Gateway"
+  ]
+ ],
+ "sum": "Due VPC → peering\nPeering: niente costo di elaborazione\nTGW: per ora e per GB"
+}

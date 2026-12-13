@@ -1,0 +1,154 @@
+{
+ "id": "q-0276",
+ "h": "8ba2ada7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Security group stateful: le risposte escono senza regole in uscita",
+ "topics": "Cosa cambia togliendo le regole in uscita di un SG",
+ "tr": {
+  "q": "Un'azienda gestisce un sito pubblico su Amazon EC2. Il security group di un web server permette TCP 443 in ingresso da 0.0.0.0/0. Per ridurre la superficie d'attacco, un amministratore toglie tutte le regole in uscita dal security group. La network ACL permette tutto. Cosa succede alle richieste HTTPS degli utenti verso il web server?",
+  "o": [
+   "Funzionano ancora: il traffico di risposta è permesso in automatico",
+   "Falliscono finché non si permettono di nuovo le porte effimere in uscita",
+   "Funzionano solo se la network ACL permette 443 in uscita",
+   "Falliscono, perché ogni regola in ingresso richiede una regola in uscita"
+  ]
+ },
+ "ok": {
+  "why": "I security group sono stateful: le risposte alle richieste permesse in ingresso escono qualunque siano le regole in uscita. Quindi {0}. Il server però non può più avviare connessioni proprie.",
+  "req": [
+   [
+    "Ingresso 443 permesso",
+    "La richiesta entra"
+   ],
+   [
+    "Nessuna regola in uscita",
+    "Le risposte escono comunque"
+   ],
+   [
+    "NACL permette tutto",
+    "Nessun blocco a livello di subnet"
+   ]
+  ],
+  "schema": "Utente ──443──▶ server   (SG in: 443 ✓)\nserver ──risposta──▶ utente (stateful ✓)\nserver ──nuova conn.──▶ internet ✗ (out: niente)",
+  "example": "Il sito continua a funzionare. Il giorno dopo l'aggiornamento automatico dei pacchetti fallisce, perché il server non può più aprire connessioni in uscita.",
+  "note": "Con una NACL personalizzata servirebbero invece le porte effimere in uscita."
+ },
+ "an": {
+  "kw": [
+   [
+    "removes all outbound rules from the security group",
+    "toglie tutte le regole in uscita",
+    "SG stateful"
+   ],
+   [
+    "The network ACL allows all traffic",
+    "la NACL permette tutto",
+    "Nessun blocco"
+   ],
+   [
+    "HTTPS requests from users",
+    "richieste HTTPS degli utenti",
+    "Traffico avviato da fuori"
+   ]
+  ],
+  "attr": [
+   "**From users**: le connessioni partono da fuori, quindi le risposte sono tracciate."
+  ],
+  "verbs": "\"What happens\": applica la logica stateful.",
+  "impl": [
+   [
+    "Stateful",
+    "Il ritorno di una connessione permessa passa da solo"
+   ],
+   [
+    "Connessioni avviate dal server",
+    "Richiedono regole in uscita"
+   ]
+  ],
+  "steps": [
+   "La connessione parte dall'utente.",
+   "Il SG la permette in ingresso.",
+   "Stateful: la risposta esce.",
+   "Funziona ancora."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Stateful"
+    ],
+    "1": [
+     "No",
+     "Vale per le NACL"
+    ],
+    "2": [
+     "No",
+     "La NACL permette già tutto"
+    ],
+    "3": [
+     "No",
+     "Non per i SG"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le porte effimere in uscita servono alle NACL, che sono stateless, non ai security group.",
+   "2": "{2} La NACL permette già tutto, e comunque le risposte vanno alle porte effimere, non alla 443.",
+   "3": "{3} I security group non richiedono una regola in uscita per le risposte."
+  },
+  "deep": {
+   "1": "Confonde SG e NACL. **Il punto da ricordare:** SG stateful.",
+   "2": "Doppio errore. **Il punto da ricordare:** risposte → porte effimere, e solo per le NACL.",
+   "3": "Regola inventata. **Il punto da ricordare:** stateful = ritorno automatico."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Security group",
+    "Network ACL"
+   ],
+   "rows": [
+    [
+     "Livello",
+     "Interfaccia di rete (ENI)",
+     "Subnet"
+    ],
+    [
+     "Stato",
+     "Stateful",
+     "Stateless"
+    ],
+    [
+     "Regole",
+     "Solo allow",
+     "Allow e deny"
+    ],
+    [
+     "Valutazione",
+     "Tutte le regole insieme",
+     "In ordine di numero, prima corrispondenza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SG senza regole in uscita** → le risposte passano; le connessioni avviate dal server no."
+ ],
+ "tree": "Chi avvia la connessione?\n├── Il client → risposta permessa (SG stateful)\n└── Il server → serve regola in uscita",
+ "traps": [
+  "**Porte effimere** sono un problema delle NACL.",
+  "**Ogni ingresso non richiede un'uscita** nei SG."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html",
+   "Security group"
+  ]
+ ],
+ "sum": "SG stateful\nRisposte sempre permesse\nNuove connessioni → regole out"
+}

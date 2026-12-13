@@ -1,0 +1,149 @@
+{
+ "id": "q-0586",
+ "h": "2f3da556",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Gateway endpoint per DynamoDB con endpoint policy sulla tabella",
+ "topics": "Rete privata e difesa in profondità contro policy IAM troppo ampie",
+ "tr": {
+  "q": "Un'applicazione su istanze Amazon EC2 in subnet private legge e scrive una tabella Amazon DynamoDB nella stessa regione. Una nuova policy di sicurezza dice che questo traffico deve restare sulla rete AWS e che le istanze possono raggiungere solo la tabella dell'applicazione, mai altre tabelle DynamoDB dell'account, anche se una IAM policy è troppo ampia. Quale soluzione soddisfa il requisito?",
+  "o": [
+   "Un gateway VPC endpoint per DynamoDB con una endpoint policy per quella tabella",
+   "Un NAT gateway in una subnet pubblica con una route dalle subnet private",
+   "Una network ACL sulla tabella DynamoDB che permetta solo le subnet private",
+   "Cifratura at rest di DynamoDB con una customer managed key di AWS KMS"
+  ]
+ },
+ "ok": {
+  "why": "{0} porta il traffico a DynamoDB sulla rete AWS, e la sua endpoint policy permette solo la tabella dell'applicazione. Anche con una IAM policy troppo ampia, le altre tabelle restano irraggiungibili da quella VPC.",
+  "req": [
+   [
+    "Traffico sulla rete AWS",
+    "Gateway endpoint"
+   ],
+   [
+    "Solo la tabella dell'app",
+    "Endpoint policy con l'ARN della tabella"
+   ],
+   [
+    "Anche con IAM troppo ampia",
+    "Difesa in profondità"
+   ]
+  ],
+  "schema": "EC2 ──▶ gateway endpoint DynamoDB\n   endpoint policy: Allow su table/orders\n   ├── orders    ✓\n   └── payroll   ✗ (anche se IAM permette)",
+  "example": "Il team crea il gateway endpoint e scrive una endpoint policy che permette le azioni DynamoDB solo su arn:aws:dynamodb:eu-west-1:111122223333:table/orders. Una prova su un'altra tabella riceve AccessDenied.",
+  "note": "La richiesta deve essere permessa sia dalla IAM policy sia dalla endpoint policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "must stay on the AWS network",
+    "restare sulla rete AWS",
+    "Gateway endpoint"
+   ],
+   [
+    "only the application's own table",
+    "solo la tabella dell'applicazione",
+    "Endpoint policy"
+   ],
+   [
+    "even if an IAM policy is too broad",
+    "anche con IAM troppo ampia",
+    "Difesa in profondità"
+   ]
+  ],
+  "attr": [
+   "**Even if an IAM policy is too broad**: serve un secondo controllo, fuori da IAM."
+  ],
+  "verbs": "\"May reach only\": limitare le risorse raggiungibili dalla rete.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Percorso privato verso DynamoDB"
+   ],
+   [
+    "Endpoint policy",
+    "Limite sulle risorse raggiungibili"
+   ]
+  ],
+  "steps": [
+   "Rete privata → gateway endpoint.",
+   "Solo una tabella → endpoint policy.",
+   "Indipendente da IAM.",
+   "Entrambe insieme."
+  ],
+  "matrix": {
+   "cols": [
+    "Rete AWS",
+    "Limita le tabelle"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "—",
+     "No: le NACL sono sulle subnet"
+    ],
+    "3": [
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il NAT manda il traffico all'endpoint pubblico su internet e non limita le tabelle.",
+   "2": "{2} Le network ACL si collegano alle subnet, non alle tabelle DynamoDB.",
+   "3": "{3} La cifratura at rest protegge i dati salvati, ma non controlla percorso né tabelle raggiungibili."
+  },
+  "deep": {
+   "1": "Né privato né restrittivo. **Il punto da ricordare:** DynamoDB privato → gateway endpoint.",
+   "2": "Le NACL non esistono sulle tabelle. **Il punto da ricordare:** NACL = subnet.",
+   "3": "Cifrare non è controllare l'accesso di rete. **Il punto da ricordare:** at rest ≠ accesso."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo",
+    "Cosa limita"
+   ],
+   "rows": [
+    [
+     "IAM policy",
+     "Cosa può fare il principal"
+    ],
+    [
+     "Endpoint policy",
+     "Cosa si raggiunge dall'endpoint"
+    ],
+    [
+     "Resource-based policy della tabella",
+     "Chi accede alla tabella"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DynamoDB privato e limitato a una tabella** → gateway endpoint + endpoint policy."
+ ],
+ "tree": "Limitare le risorse raggiungibili dalla VPC?\n└── Endpoint policy (oltre a IAM)",
+ "traps": [
+  "**NACL** non si applicano alle tabelle.",
+  "**Cifratura** non limita l'accesso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html",
+   "Gateway endpoint per DynamoDB"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+   "Endpoint policy"
+  ]
+ ],
+ "sum": "Privato → gateway endpoint\nSolo una tabella → endpoint policy\nDifesa in profondità"
+}

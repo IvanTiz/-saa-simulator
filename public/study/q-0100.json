@@ -1,0 +1,149 @@
+{
+ "id": "q-0100",
+ "h": "17025353",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Ordine delle regole NACL: vince la prima corrispondenza",
+ "topics": "Perché una regola deny con numero alto non blocca",
+ "tr": {
+  "q": "Una network ACL su una subnet pubblica ha la regola in ingresso 100: ALLOW TCP 443 da 0.0.0.0/0, e la regola in ingresso 200: DENY tutto il traffico da 203.0.113.0/24. Il team di sicurezza si aspettava che il deny bloccasse un attaccante. Un host a 203.0.113.10 manda richieste HTTPS a un server nella subnet. Cosa succede?",
+  "o": [
+   "È permesso: la regola 100 corrisponde per prima e la valutazione si ferma",
+   "È negato, perché le regole deny hanno sempre la precedenza",
+   "È negato, perché il CIDR più specifico vince sempre",
+   "È permesso solo se il security group non ha una regola deny"
+  ]
+ },
+ "ok": {
+  "why": "Le regole NACL si valutano in ordine crescente di numero e si applica la prima che corrisponde. La 100 permette 443 da ovunque, quindi vale {0} e la 200 non viene mai letta.",
+  "req": [
+   [
+    "Regola 100 ALLOW 443",
+    "Corrisponde per prima"
+   ],
+   [
+    "Regola 200 DENY",
+    "Mai raggiunta per HTTPS"
+   ],
+   [
+    "Per bloccare",
+    "Deny con numero più basso (es. 90)"
+   ]
+  ],
+  "schema": "203.0.113.10 → TCP 443\n  rule 100 ALLOW 443 0.0.0.0/0  ← corrisponde, STOP\n  rule 200 DENY 203.0.113.0/24  (mai letta)\nFix: rule 90 DENY 203.0.113.0/24",
+  "example": "Il team sposta il deny alla regola 90. Ora la richiesta dell'attaccante corrisponde per prima al deny ed è bloccata.",
+  "note": "Lasciare spazi tra i numeri (10, 20, 30...) rende facile inserire regole."
+ },
+ "an": {
+  "kw": [
+   [
+    "inbound rule 100: ALLOW TCP 443",
+    "regola 100 ALLOW 443",
+    "Prima"
+   ],
+   [
+    "inbound rule 200: DENY",
+    "regola 200 DENY",
+    "Dopo"
+   ],
+   [
+    "expected the deny rule to block",
+    "si aspettava che il deny bloccasse",
+    "Aspettativa sbagliata"
+   ]
+  ],
+  "attr": [
+   "**Rule number**: decide l'ordine."
+  ],
+  "verbs": "\"What happens\": applica l'ordine di valutazione.",
+  "impl": [
+   [
+    "Ordine NACL",
+    "Dal numero più basso, prima corrispondenza"
+   ],
+   [
+    "Ordine SG",
+    "Tutte le regole insieme, solo allow"
+   ]
+  ],
+  "steps": [
+   "Valuta la regola 100: 443 da ovunque.",
+   "Corrisponde.",
+   "La valutazione si ferma.",
+   "Permesso."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Prima corrispondenza"
+    ],
+    "1": [
+     "No",
+     "Questo vale per IAM, non per le NACL"
+    ],
+    "2": [
+     "No",
+     "Conta il numero, non la specificità"
+    ],
+    "3": [
+     "No",
+     "I SG non hanno deny"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Nelle NACL non vince il deny: vince la prima regola che corrisponde.",
+   "2": "{2} La specificità del CIDR non conta: conta il numero della regola.",
+   "3": "{3} I security group non hanno regole deny."
+  },
+  "deep": {
+   "1": "È la regola di IAM, applicata nel posto sbagliato. **Il punto da ricordare:** NACL = ordine numerico.",
+   "2": "È la regola delle route table. **Il punto da ricordare:** route = più specifica; NACL = numero più basso.",
+   "3": "Fuori tema. **Il punto da ricordare:** SG = solo allow."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Chi vince"
+   ],
+   "rows": [
+    [
+     "Network ACL",
+     "La regola con il numero più basso che corrisponde"
+    ],
+    [
+     "Policy IAM",
+     "Il Deny esplicito"
+    ],
+    [
+     "Route table",
+     "La route più specifica"
+    ],
+    [
+     "Security group",
+     "Basta un allow"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Deny NACL che non blocca** → il suo numero è più alto di un allow che corrisponde prima."
+ ],
+ "tree": "Regola NACL ignorata?\n└── C'è una regola con numero più basso che corrisponde? → vince quella",
+ "traps": [
+  "**Deny vince sempre** è la regola di IAM.",
+  "**CIDR più specifico** è la regola delle route."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html",
+   "Regole delle network ACL"
+  ]
+ ],
+ "sum": "NACL: numero più basso prima\nPrima corrispondenza = decisione\nDeny prima degli allow"
+}

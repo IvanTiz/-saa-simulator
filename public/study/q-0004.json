@@ -1,0 +1,153 @@
+{
+ "id": "q-0004",
+ "h": "eb21c7c0",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Endpoint service PrivateLink dietro un Network Load Balancer",
+ "topics": "Esporre un solo servizio a molti clienti con CIDR sovrapposti",
+ "tr": {
+  "q": "Un'azienda SaaS espone un'API interna di prezzi che gira nella sua VPC. Centinaia di clienti vogliono chiamare l'API in privato dalle loro VPC, e molte di queste VPC usano gli stessi CIDR della VPC SaaS o CIDR sovrapposti. I clienti devono poter raggiungere solo questa API, non altre risorse della VPC SaaS. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "VPC peering tra la VPC dell'API e ogni VPC cliente",
+   "AWS Transit Gateway che collega tutte le VPC dei clienti",
+   "Un endpoint service PrivateLink dietro un Network Load Balancer",
+   "Un endpoint pubblico di API Gateway con una allow list di IP"
+  ]
+ },
+ "ok": {
+  "why": "{2} espone un solo servizio tramite interface endpoint nelle VPC dei clienti. Funziona con CIDR sovrapposti, perché il cliente usa un IP della propria subnet, e non dà accesso di rete al resto della VPC.",
+  "req": [
+   [
+    "Accesso privato",
+    "Interface endpoint nelle VPC dei clienti"
+   ],
+   [
+    "CIDR sovrapposti",
+    "Nessun routing tra le VPC"
+   ],
+   [
+    "Solo l'API",
+    "Esposto solo il servizio dietro l'NLB"
+   ],
+   [
+    "Centinaia di clienti",
+    "Endpoint service condiviso"
+   ]
+  ],
+  "schema": "VPC cliente (10.0.0.0/16)\n  interface endpoint (ENI 10.0.5.20)\n        │ PrivateLink\n        ▼\nVPC SaaS (10.0.0.0/16)\n  NLB → API di prezzi\n  resto della VPC: invisibile",
+  "example": "L'azienda crea un endpoint service sull'NLB dell'API e autorizza gli account dei clienti. Ogni cliente crea un interface endpoint e chiama l'API con il nome DNS privato.",
+  "note": "L'endpoint service può richiedere l'accettazione manuale di ogni connessione."
+ },
+ "an": {
+  "kw": [
+   [
+    "Hundreds of customers",
+    "centinaia di clienti",
+    "Scala"
+   ],
+   [
+    "same or overlapping CIDR ranges",
+    "CIDR uguali o sovrapposti",
+    "Esclude peering e TGW"
+   ],
+   [
+    "reach only this API",
+    "raggiungere solo questa API",
+    "PrivateLink"
+   ]
+  ],
+  "attr": [
+   "**Overlapping CIDR**: elimina tutte le soluzioni basate sul routing."
+  ],
+  "verbs": "\"Reach only this API\": esporre un servizio, non una rete.",
+  "impl": [
+   [
+    "Endpoint service",
+    "Lato fornitore, dietro un NLB (o GWLB)"
+   ],
+   [
+    "Interface endpoint",
+    "Lato cliente, ENI nella sua subnet"
+   ]
+  ],
+  "steps": [
+   "CIDR sovrapposti: niente routing.",
+   "Solo un servizio esposto.",
+   "PrivateLink fa entrambe le cose.",
+   "Endpoint service dietro NLB."
+  ],
+  "matrix": {
+   "cols": [
+    "Funziona con CIDR sovrapposti",
+    "Solo l'API"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: tutta la VPC"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma pubblico"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il peering richiede CIDR non sovrapposti e apre il routing tra le VPC.",
+   "1": "{1} Anche il Transit Gateway richiede CIDR non sovrapposti e collega reti intere.",
+   "3": "{3} Un endpoint pubblico non è privato, e gli IP dei clienti non sono sempre noti."
+  },
+  "deep": {
+   "0": "Funziona per poche VPC senza sovrapposizioni. **Il punto da ricordare:** CIDR sovrapposti → PrivateLink.",
+   "1": "Ottimo per reti interne. **Il punto da ricordare:** TGW collega reti, PrivateLink espone servizi.",
+   "3": "Il testo chiede accesso privato. **Il punto da ricordare:** privato → PrivateLink."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "CIDR sovrapposti",
+    "Espone"
+   ],
+   "rows": [
+    [
+     "VPC peering",
+     "No",
+     "Tutta la VPC (routing)"
+    ],
+    [
+     "Transit Gateway",
+     "No",
+     "Reti intere"
+    ],
+    [
+     "PrivateLink",
+     "Sì",
+     "Un solo servizio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio per molti clienti, privato, con CIDR sovrapposti** → PrivateLink (endpoint service + NLB)."
+ ],
+ "tree": "Collegare VPC?\n├── Reti intere senza sovrapposizioni → peering / TGW\n└── Un servizio, anche con sovrapposizioni → PrivateLink",
+ "traps": [
+  "**Peering** non accetta CIDR sovrapposti.",
+  "**TGW** collega reti, non espone servizi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html",
+   "Condividere servizi con PrivateLink"
+  ]
+ ],
+ "sum": "Un servizio a molti → PrivateLink\nCIDR sovrapposti ok\nNLB davanti"
+}

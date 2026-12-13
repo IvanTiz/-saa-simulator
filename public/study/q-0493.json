@@ -1,0 +1,157 @@
+{
+ "id": "q-0493",
+ "h": "01bceca3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Gateway endpoint per S3 invece dell'interface endpoint",
+ "topics": "Quando l'interface endpoint per S3 non serve",
+ "tr": {
+  "q": "Le applicazioni di un'azienda su istanze EC2 in subnet private leggono e scrivono diversi terabyte al giorno su Amazon S3 nella stessa regione. Un consulente propone un interface VPC endpoint per S3. Nessun sistema on premises o altra regione deve usare l'endpoint. Quale opzione dà accesso privato a S3 al costo più basso?",
+  "o": [
+   "Un interface VPC endpoint per S3 in ogni AZ",
+   "Un gateway VPC endpoint per S3 nelle route table",
+   "Un NAT gateway in ogni AZ che trasporta il traffico S3",
+   "AWS PrivateLink verso un endpoint service di S3"
+  ]
+ },
+ "ok": {
+  "why": "{1} non ha costi aggiuntivi e dà accesso privato a S3 con una voce nelle route table. L'interface endpoint costa per ora e per GB e serve soprattutto da on premises o da altre regioni.",
+  "req": [
+   [
+    "Accesso privato",
+    "Endpoint"
+   ],
+   [
+    "Solo dalla VPC",
+    "Il gateway endpoint basta"
+   ],
+   [
+    "Costo più basso",
+    "Gratuito"
+   ]
+  ],
+  "schema": "EC2 (privata) ── route pl-s3 ──▶ gateway endpoint ──▶ S3\n   costo endpoint: 0\nInterface endpoint: per ora × AZ + per GB",
+  "example": "Il team respinge la proposta del consulente e crea un gateway endpoint per S3. Con diversi terabyte al giorno evita i costi per GB dell'interface endpoint.",
+  "note": "Interface endpoint per S3: utile da on premises, da altre regioni o con DNS privato."
+ },
+ "an": {
+  "kw": [
+   [
+    "several terabytes per day",
+    "diversi terabyte al giorno",
+    "Costo per GB"
+   ],
+   [
+    "No on-premises systems or other Regions",
+    "niente on premises né altre regioni",
+    "Basta il gateway"
+   ],
+   [
+    "lowest cost",
+    "costo più basso",
+    "Gratuito"
+   ]
+  ],
+  "attr": [
+   "**No on-premises**: toglie l'unico motivo per l'interface endpoint."
+  ],
+  "verbs": "\"Lowest cost\": gratuito batte a pagamento.",
+  "impl": [
+   [
+    "Gateway endpoint",
+    "Gratuito, solo dalla VPC"
+   ],
+   [
+    "Interface endpoint",
+    "A pagamento, raggiungibile da reti collegate"
+   ]
+  ],
+  "steps": [
+   "Traffico solo dalla VPC.",
+   "Nessun on premises.",
+   "Gateway endpoint gratuito.",
+   "Scegli il gateway."
+  ],
+  "matrix": {
+   "cols": [
+    "Privato",
+    "Costo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Per ora e per GB"
+    ],
+    "1": [
+     "Sì",
+     "Gratuito"
+    ],
+    "2": [
+     "No",
+     "Per ora e per GB"
+    ],
+    "3": [
+     "—",
+     "Non esiste così"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'interface endpoint funziona, ma costa per ora in ogni AZ e per GB.",
+   "2": "{2} I NAT gateway aggiungono costi orari e per GB e mandano il traffico verso internet.",
+   "3": "{3} S3 non si raggiunge tramite un endpoint service di un fornitore: si usa l'endpoint gestito di S3."
+  },
+  "deep": {
+   "0": "Proposta valida ma costosa. **Il punto da ricordare:** solo dalla VPC → gateway.",
+   "2": "Il più caro. **Il punto da ricordare:** NAT = costo per GB.",
+   "3": "Confonde i termini. **Il punto da ricordare:** endpoint service = servizi tuoi o di partner."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "Gateway endpoint",
+    "Interface endpoint"
+   ],
+   "rows": [
+    [
+     "Servizi",
+     "Solo S3 e DynamoDB",
+     "Molti servizi AWS e PrivateLink"
+    ],
+    [
+     "Costo",
+     "Gratuito",
+     "Per ora e per GB"
+    ],
+    [
+     "Da on premises",
+     "No",
+     "Sì, via DX o VPN"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**S3 solo dalla VPC, al minor costo** → gateway endpoint."
+ ],
+ "tree": "Accesso privato a S3?\n├── Solo dalla VPC → gateway (gratis)\n└── Da on premises / altre regioni → interface",
+ "traps": [
+  "**Interface endpoint** costa.",
+  "**NAT** non è privato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html",
+   "Interface endpoint per S3"
+  ],
+  [
+   "https://aws.amazon.com/privatelink/pricing/",
+   "Prezzi di PrivateLink"
+  ]
+ ],
+ "sum": "Dalla VPC → gateway, gratis\nDa fuori → interface, a pagamento\nNAT = per GB"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0633",
+ "h": "4f3a4d99",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Direct Connect gateway verso VPC di più regioni",
+ "topics": "Una connessione DX per raggiungere VPC in regioni diverse",
+ "tr": {
+  "q": "Un'azienda ha VPC in us-east-1, eu-west-1 e ap-southeast-2. Il suo data center si collega ad AWS con una sola connessione AWS Direct Connect in una location vicina a us-east-1. L'azienda vuole che i server on premises raggiungano le risorse private delle VPC in tutte e tre le regioni su questa connessione, senza creare una connessione separata per regione. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Un Direct Connect gateway associato ai virtual private gateway delle tre VPC, con una private VIF",
+   "Tre VPC peering dalla VPC di us-east-1 alle altre VPC e route statiche on premises",
+   "Una public virtual interface e connessioni Site-to-Site VPN verso ogni VPC sulla public VIF",
+   "Una seconda e una terza connessione Direct Connect in location vicine alle altre regioni"
+  ]
+ },
+ "ok": {
+  "why": "Il Direct Connect gateway è una risorsa globale. Con {0} una sola private VIF raggiunge i virtual private gateway delle VPC in qualunque regione.",
+  "req": [
+   [
+    "Tre regioni",
+    "DX gateway globale"
+   ],
+   [
+    "Una sola connessione",
+    "Una private VIF"
+   ],
+   [
+    "Risorse private",
+    "Virtual private gateway delle VPC"
+   ]
+  ],
+  "schema": "Data center ══ DX ══ private VIF\n                       │\n                 Direct Connect gateway (globale)\n        ┌──────────────┼──────────────┐\n        ▼              ▼              ▼\n   VGW us-east-1  VGW eu-west-1  VGW ap-southeast-2",
+  "example": "Il team crea un DX gateway, collega la private VIF esistente e associa i virtual private gateway delle tre VPC. I server on premises raggiungono subito le tre regioni.",
+  "note": "Con molte VPC si associa il DX gateway a transit gateway tramite una transit VIF."
+ },
+ "an": {
+  "kw": [
+   [
+    "us-east-1, eu-west-1 and ap-southeast-2",
+    "tre regioni",
+    "Serve una risorsa globale"
+   ],
+   [
+    "single AWS Direct Connect connection",
+    "una sola connessione DX",
+    "Una VIF"
+   ],
+   [
+    "without creating a separate connection per Region",
+    "senza una connessione per regione",
+    "DX gateway"
+   ]
+  ],
+  "attr": [
+   "**All three Regions**: la VIF da sola arriva a una VGW."
+  ],
+  "verbs": "\"Reach private resources\": private VIF verso più VPC.",
+  "impl": [
+   [
+    "Direct Connect gateway",
+    "Globale, collega VIF a VGW o TGW di più regioni"
+   ],
+   [
+    "Private VIF",
+    "Accesso privato alle VPC"
+   ]
+  ],
+  "steps": [
+   "Tre regioni.",
+   "Una sola DX.",
+   "Serve un punto globale.",
+   "DX gateway."
+  ],
+  "matrix": {
+   "cols": [
+    "Tre regioni con una DX",
+    "Privato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: peering non transitivo",
+     "Sì"
+    ],
+    "2": [
+     "Sì, con tunnel",
+     "Cifrato ma su IP pubblici"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma nuove connessioni"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il peering non è transitivo: il traffico on premises non attraversa la VPC di us-east-1.",
+   "2": "{2} VPN su una public VIF aggiungono tunnel da gestire.",
+   "3": "{3} Nuove connessioni per regione sono ciò che l'azienda vuole evitare."
+  },
+  "deep": {
+   "1": "Errore classico. **Il punto da ricordare:** niente transito tramite VPC.",
+   "2": "Possibile ma complicato. **Il punto da ricordare:** più regioni via DX → DX gateway.",
+   "3": "Costoso e lento. **Il punto da ricordare:** una DX + DX gateway."
+  },
+  "cmp": {
+   "cols": [
+    "Componente",
+    "Ambito",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Private VIF",
+     "Una connessione",
+     "Accesso privato"
+    ],
+    [
+     "Direct Connect gateway",
+     "Globale",
+     "Più VPC in più regioni"
+    ],
+    [
+     "Transit VIF + TGW",
+     "Regionale per TGW",
+     "Molte VPC"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una DX verso VPC di più regioni** → Direct Connect gateway."
+ ],
+ "tree": "DX verso più VPC?\n├── Poche VPC, più regioni → DX gateway + VGW\n└── Molte VPC → DX gateway + transit VIF + TGW",
+ "traps": [
+  "**Peering** non è transitivo.",
+  "**Nuove DX** non servono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+   "AWS Direct Connect"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+   "Basi del VPC peering"
+  ]
+ ],
+ "sum": "DX gateway = globale\nUna VIF, più regioni\nPeering non transitivo"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0254",
+ "h": "dc4fd16d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Prerequisito del peering: CIDR non sovrapposti",
+ "topics": "Cosa serve per creare un VPC peering",
+ "tr": {
+  "q": "Un'azienda sta acquisendo un'altra attività e vuole collegare una delle sue VPC a una VPC dell'account AWS dell'azienda acquisita con un VPC peering. Prima di pianificare il collegamento, il team di rete controlla i prerequisiti e gli indirizzi IP delle due VPC. Quale requisito deve essere soddisfatto per creare un VPC peering?",
+  "o": [
+   "Le due VPC devono essere nello stesso account AWS",
+   "Le VPC non devono avere blocchi CIDR sovrapposti",
+   "Le due VPC devono essere nella stessa regione",
+   "Le due VPC devono usare le stesse regole di network ACL"
+  ]
+ },
+ "ok": {
+  "why": "Il peering funziona tra account e tra regioni, ma i CIDR non devono sovrapporsi, come dice {1}. Poi servono le route in entrambe le route table e le regole nei security group.",
+  "req": [
+   [
+    "Account diversi",
+    "Supportato"
+   ],
+   [
+    "Regioni diverse",
+    "Supportato"
+   ],
+   [
+    "CIDR",
+    "Non sovrapposti"
+   ]
+  ],
+  "schema": "VPC A 10.0.0.0/16  ═══ peering ═══  VPC B 10.1.0.0/16  ✓\nVPC A 10.0.0.0/16  ═══ peering ═══  VPC B 10.0.0.0/16  ✗",
+  "example": "Il team scopre che la VPC dell'azienda acquisita usa 10.0.0.0/16 come la sua. Collega un'altra VPC con 10.20.0.0/16, oppure usa PrivateLink per i servizi della VPC sovrapposta.",
+  "note": "Con CIDR sovrapposti si usa PrivateLink per esporre singoli servizi."
+ },
+ "an": {
+  "kw": [
+   [
+    "another business",
+    "un'altra attività",
+    "Probabile sovrapposizione"
+   ],
+   [
+    "acquired company's AWS account",
+    "account dell'azienda acquisita",
+    "Tra account: ok"
+   ],
+   [
+    "IP addressing of both VPCs",
+    "indirizzi IP delle due VPC",
+    "CIDR"
+   ]
+  ],
+  "attr": [
+   "**IP addressing**: il prerequisito riguarda i CIDR."
+  ],
+  "verbs": "\"Must be met\": un requisito tecnico, non una preferenza.",
+  "impl": [
+   [
+    "Peering",
+    "Tra account e regioni, CIDR non sovrapposti"
+   ],
+   [
+    "PrivateLink",
+    "Accetta CIDR sovrapposti, solo servizi"
+   ]
+  ],
+  "steps": [
+   "Tra account: va bene.",
+   "Tra regioni: va bene.",
+   "CIDR sovrapposti: no.",
+   "Requisito: niente sovrapposizioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Requisito reale",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Funziona tra account"
+    ],
+    "1": [
+     "Sì",
+     "Il routing non può distinguere indirizzi uguali"
+    ],
+    "2": [
+     "No",
+     "Funziona tra regioni"
+    ],
+    "3": [
+     "No",
+     "Le NACL sono indipendenti"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il peering funziona tra account diversi.",
+   "2": "{2} Il peering funziona anche tra regioni diverse.",
+   "3": "{3} Le network ACL di ciascuna VPC sono indipendenti."
+  },
+  "deep": {
+   "0": "Limite inventato. **Il punto da ricordare:** peering cross-account ok.",
+   "2": "Limite inventato. **Il punto da ricordare:** peering inter-Region ok.",
+   "3": "Non c'entra. **Il punto da ricordare:** il vincolo è sui CIDR."
+  },
+  "cmp": {
+   "cols": [
+    "Condizione",
+    "Peering possibile"
+   ],
+   "rows": [
+    [
+     "Account diversi",
+     "Sì"
+    ],
+    [
+     "Regioni diverse",
+     "Sì"
+    ],
+    [
+     "CIDR sovrapposti",
+     "No"
+    ],
+    [
+     "Più di due VPC in catena",
+     "Sì, ma non transitivo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**VPC peering** → CIDR non sovrapposti; account e regioni diversi vanno bene."
+ ],
+ "tree": "CIDR sovrapposti?\n├── No → peering\n└── Sì → PrivateLink (servizi) o renumbering",
+ "traps": [
+  "**Stesso account** non è richiesto.",
+  "**Stessa regione** non è richiesta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html",
+   "Basi del VPC peering"
+  ]
+ ],
+ "sum": "Peering: CIDR distinti\nTra account ok\nTra regioni ok"
+}

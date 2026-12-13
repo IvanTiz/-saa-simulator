@@ -1,0 +1,149 @@
+{
+ "id": "q-0309",
+ "h": "386cd71f",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPC endpoint policy che permette solo i bucket aziendali",
+ "topics": "Ridurre il rischio di esfiltrazione tramite gli endpoint",
+ "tr": {
+  "q": "Istanze in una VPC accedono ad Amazon S3 tramite un gateway VPC endpoint e trattano dati riservati dei clienti. Per ridurre il rischio di esfiltrazione, il team di sicurezza chiede che, tramite questo endpoint, le istanze possano accedere solo ai bucket dell'azienda e a nessun altro bucket in AWS. Cosa va configurato?",
+  "o": [
+   "Una voce nella route table per ogni ARN di bucket permesso",
+   "Un security group collegato al gateway endpoint",
+   "Una VPC endpoint policy che permette solo quei bucket",
+   "Un NAT gateway che filtra i nomi dei bucket"
+  ]
+ },
+ "ok": {
+  "why": "{2} è una resource-based policy sull'endpoint che limita principal, azioni e risorse raggiungibili attraverso di esso. Elencando solo gli ARN dei bucket aziendali, le istanze non possono copiare dati in bucket esterni.",
+  "req": [
+   [
+    "Solo bucket aziendali",
+    "Resource nella endpoint policy"
+   ],
+   [
+    "Tramite l'endpoint",
+    "Policy sull'endpoint"
+   ],
+   [
+    "Ridurre l'esfiltrazione",
+    "Niente upload verso bucket di altri"
+   ]
+  ],
+  "schema": "EC2 ──▶ gateway endpoint (policy)\n   Allow s3:* su arn:aws:s3:::corp-*\n   │\n   ├── corp-data     ✓\n   └── attacker-bkt  ✗",
+  "example": "Il team scrive una endpoint policy che permette s3:GetObject e s3:PutObject solo sugli ARN dei bucket corp-*. Un tentativo di caricare dati in un bucket personale viene negato.",
+  "note": "Si può usare anche la condizione aws:ResourceOrgID per permettere tutti i bucket dell'organizzazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "gateway VPC endpoint",
+    "gateway VPC endpoint",
+    "Endpoint policy"
+   ],
+   [
+    "data exfiltration",
+    "esfiltrazione di dati",
+    "Limitare le destinazioni"
+   ],
+   [
+    "only the company's own buckets",
+    "solo i bucket dell'azienda",
+    "Resource nella policy"
+   ]
+  ],
+  "attr": [
+   "**Through this endpoint**: il controllo va sull'endpoint."
+  ],
+  "verbs": "\"Can access only\": limitare le risorse raggiungibili.",
+  "impl": [
+   [
+    "Endpoint policy",
+    "Limita cosa si raggiunge tramite l'endpoint"
+   ],
+   [
+    "Bucket policy",
+    "Limita chi accede al bucket (lato risorsa)"
+   ]
+  ],
+  "steps": [
+   "Il traffico passa dall'endpoint.",
+   "Serve limitare i bucket raggiungibili.",
+   "L'endpoint policy lo fa.",
+   "Le route non distinguono i bucket."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita i bucket",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: la route usa la prefix list di S3"
+    ],
+    "1": [
+     "No",
+     "No: niente SG sui gateway endpoint"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le route dei gateway endpoint puntano alla prefix list di tutto S3, non a singoli bucket.",
+   "1": "{1} I gateway endpoint non hanno security group.",
+   "3": "{3} Un NAT gateway non filtra per nome di bucket."
+  },
+  "deep": {
+   "0": "Le route lavorano su IP. **Il punto da ricordare:** filtrare risorse → policy.",
+   "1": "Gli interface endpoint hanno SG, i gateway no. **Il punto da ricordare:** gateway endpoint → policy.",
+   "3": "Il NAT traduce, non filtra. **Il punto da ricordare:** NAT ≠ firewall."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo",
+    "Dove",
+    "Cosa limita"
+   ],
+   "rows": [
+    [
+     "Endpoint policy",
+     "VPC endpoint",
+     "Risorse raggiungibili dall'endpoint"
+    ],
+    [
+     "Bucket policy con aws:SourceVpce",
+     "Bucket",
+     "Accesso solo tramite l'endpoint"
+    ],
+    [
+     "Security group",
+     "Interface endpoint",
+     "Chi raggiunge l'ENI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Limitare i bucket raggiungibili da una VPC** → VPC endpoint policy."
+ ],
+ "tree": "Esfiltrazione verso S3?\n├── Limita le destinazioni → endpoint policy\n└── Limita gli accessi al bucket → bucket policy",
+ "traps": [
+  "**Gateway endpoint** non ha security group.",
+  "**Route per bucket** non esistono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html",
+   "Endpoint policy"
+  ]
+ ],
+ "sum": "Bucket permessi → endpoint policy\nGateway endpoint: niente SG\nBucket policy = lato risorsa"
+}
