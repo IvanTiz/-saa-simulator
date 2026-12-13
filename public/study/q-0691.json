@@ -1,0 +1,154 @@
+{
+ "id": "q-0691",
+ "h": "27dd24ce",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Cifratura predefinita SSE-KMS + bucket policy che nega le altre chiavi",
+ "topics": "Imporre una specifica chiave KMS per tutti gli upload in un bucket",
+ "tr": {
+  "q": "Una regola di conformità dice che ogni oggetto caricato in un bucket deve essere cifrato con SSE-KMS usando una specifica customer managed key, e gli upload che provano a usare un'altra chiave KMS vanno rifiutati. A volte le applicazioni caricano senza header di cifratura, e il team può cambiare le impostazioni e la policy del bucket. Quale combinazione di configurazioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Impostare la cifratura predefinita del bucket su SSE-KMS con la chiave richiesta",
+   "Aggiungere una bucket policy che nega PutObject quando indica un'altra chiave KMS",
+   "Attivare S3 Object Lock in governance mode sul bucket",
+   "Attivare S3 Versioning così da conservare le versioni non cifrate",
+   "Richiedere l'MFA nella bucket policy per ogni chiamata PutObject"
+  ]
+ },
+ "ok": {
+  "why": "{0} applica SSE-KMS con la chiave scelta agli upload senza header di cifratura. {1} usa la condizione s3:x-amz-server-side-encryption-aws-kms-key-id per rifiutare gli upload che chiedono un'altra chiave.",
+  "req": [
+   [
+    "Upload senza header",
+    "Cifratura predefinita con la chiave giusta"
+   ],
+   [
+    "Upload con un'altra chiave",
+    "Deny nella bucket policy"
+   ],
+   [
+    "Una sola chiave",
+    "Le due regole insieme"
+   ]
+  ],
+  "schema": "PUT senza header ──▶ default SSE-KMS (chiave X) ✓\nPUT con chiave X ──▶ accettato ✓\nPUT con chiave Y ──▶ bucket policy Deny ✗",
+  "example": "Il team imposta la cifratura predefinita con la chiave compliance-key e aggiunge un Deny su s3:PutObject quando la condizione sul key ID è diversa dall'ARN di compliance-key. Un upload di prova con un'altra chiave riceve AccessDenied.",
+  "note": "Il Deny va scritto con StringNotEqualsIfExists, così gli upload senza header passano e ricevono la cifratura predefinita."
+ },
+ "an": {
+  "kw": [
+   [
+    "one specific customer managed key",
+    "una specifica customer managed key",
+    "Default encryption"
+   ],
+   [
+    "uploads that try to use any other KMS key must be rejected",
+    "rifiutare gli upload con un'altra chiave",
+    "Bucket policy Deny"
+   ],
+   [
+    "upload without encryption headers",
+    "upload senza header di cifratura",
+    "Cifratura predefinita"
+   ]
+  ],
+  "attr": [
+   "**Sometimes ... without headers**: la sola bucket policy non cifrerebbe questi upload."
+  ],
+  "verbs": "\"Must be rejected\": serve un Deny esplicito.",
+  "impl": [
+   [
+    "Default encryption",
+    "Si applica quando la richiesta non indica cifratura"
+   ],
+   [
+    "Condizione sul key ID",
+    "s3:x-amz-server-side-encryption-aws-kms-key-id"
+   ]
+  ],
+  "steps": [
+   "Upload senza header → cifratura predefinita.",
+   "Upload con altra chiave → Deny.",
+   "Object Lock, Versioning e MFA non riguardano la chiave.",
+   "Le due configurazioni insieme."
+  ],
+  "matrix": {
+   "cols": [
+    "Cifra gli upload senza header",
+    "Rifiuta altre chiavi"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Object Lock protegge gli oggetti da cancellazione e modifica, non sceglie la chiave.",
+   "3": "{3} Il Versioning conserva le versioni, non controlla la cifratura.",
+   "4": "{4} L'MFA sulle PutObject non controlla quale chiave viene usata."
+  },
+  "deep": {
+   "2": "Conformità sì, ma di retention. **Il punto da ricordare:** Object Lock = WORM.",
+   "3": "Conservare versioni non cifrate peggiora le cose. **Il punto da ricordare:** Versioning ≠ cifratura.",
+   "4": "Le applicazioni non usano l'MFA. **Il punto da ricordare:** MFA = persone."
+  },
+  "cmp": {
+   "cols": [
+    "Configurazione",
+    "Cosa fa sugli upload"
+   ],
+   "rows": [
+    [
+     "Default encryption SSE-KMS",
+     "Cifra chi non chiede nulla"
+    ],
+    [
+     "Bucket policy Deny sul key ID",
+     "Rifiuta chi chiede un'altra chiave"
+    ],
+    [
+     "Bucket policy Deny senza header",
+     "Rifiuta chi non chiede cifratura (in alternativa al default)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una sola chiave KMS per tutti gli upload** → cifratura predefinita con quella chiave + bucket policy che nega le altre."
+ ],
+ "tree": "Upload in arrivo\n├── Senza header → cifratura predefinita (chiave X)\n├── Chiave X → accettato\n└── Altra chiave → Deny",
+ "traps": [
+  "**Solo la bucket policy** non cifra gli upload senza header.",
+  "**Object Lock** non riguarda la cifratura."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS in Amazon S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html",
+   "Bucket policy"
+  ]
+ ],
+ "sum": "Default encryption = chiave giusta\nDeny = niente altre chiavi\nObject Lock ≠ cifratura"
+}

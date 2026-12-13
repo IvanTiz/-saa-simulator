@@ -1,0 +1,158 @@
+{
+ "id": "q-0022",
+ "h": "4226b940",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Envelope encryption con GenerateDataKey",
+ "topics": "Limite di 4 KB dell'API Encrypt di KMS e cifratura di file grandi",
+ "tr": {
+  "q": "Una funzione Lambda deve cifrare file caricati di circa 50 MB con una customer managed key di AWS KMS prima di salvarli in Amazon S3. Quando la funzione chiama l'API Encrypt di KMS con il contenuto del file, KMS rifiuta la richiesta. Il team di sicurezza vuole che la chiave KMS resti in controllo della cifratura. Cosa deve fare il solutions architect?",
+  "o": [
+   "Chiedere un aumento di quota per la dimensione del payload di Encrypt",
+   "Envelope encryption con una data key ottenuta da GenerateDataKey",
+   "Dividere ogni file in blocchi da 4 KB e chiamare Encrypt per ciascuno",
+   "Passare a una AWS managed key, che non ha limiti di dimensione"
+  ]
+ },
+ "ok": {
+  "why": "Encrypt accetta al massimo 4 KB. Con {1} KMS restituisce una data key in chiaro e la stessa cifrata: la funzione cifra il file in locale e salva accanto la data key cifrata. Per decifrare serve di nuovo KMS, quindi la chiave KMS resta in controllo.",
+  "req": [
+   [
+    "File da 50 MB",
+    "Cifratura locale con la data key"
+   ],
+   [
+    "Encrypt rifiutato",
+    "Limite fisso di 4 KB"
+   ],
+   [
+    "Chiave KMS in controllo",
+    "La data key si decifra solo con KMS"
+   ]
+  ],
+  "schema": "Lambda ──GenerateDataKey──▶ KMS\n   ◀── data key (chiaro + cifrata)\n   │ cifra 50 MB in locale\n   ▼\nS3: file cifrato + data key cifrata\n(chiaro cancellato dalla memoria)",
+  "example": "La funzione chiama GenerateDataKey con la chiave app-key, cifra il file con AES-256, salva l'oggetto e mette la data key cifrata nei metadati. Per leggere chiama Decrypt sulla data key e poi decifra il file.",
+  "note": "Lo stesso schema è usato da SSE-KMS e dall'AWS Encryption SDK."
+ },
+ "an": {
+  "kw": [
+   [
+    "about 50 MB",
+    "circa 50 MB",
+    "Molto oltre 4 KB"
+   ],
+   [
+    "KMS rejects the request",
+    "KMS rifiuta la richiesta",
+    "Limite dell'API Encrypt"
+   ],
+   [
+    "KMS key to remain in control of the encryption",
+    "la chiave KMS resta in controllo",
+    "Envelope encryption"
+   ]
+  ],
+  "attr": [
+   "**Rejects**: è un limite dell'API, non un errore di permessi."
+  ],
+  "verbs": "\"Remain in control\": la chiave KMS deve proteggere la data key.",
+  "impl": [
+   [
+    "Encrypt",
+    "Fino a 4.096 byte: pensato per piccoli segreti"
+   ],
+   [
+    "GenerateDataKey",
+    "Restituisce data key in chiaro e cifrata"
+   ]
+  ],
+  "steps": [
+   "50 MB contro un limite di 4 KB.",
+   "Il limite non si alza.",
+   "La soluzione standard è l'envelope encryption.",
+   "La data key cifrata si salva con il file."
+  ],
+  "matrix": {
+   "cols": [
+    "Supera il limite",
+    "KMS in controllo",
+    "Pratico"
+   ],
+   "rows": {
+    "0": [
+     "No: non è una quota modificabile",
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "No: migliaia di chiamate"
+    ],
+    "3": [
+     "No",
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il limite di 4 KB di Encrypt è fisso, non è una quota da aumentare.",
+   "2": "{2} Blocchi da 4 KB vorrebbero dire migliaia di chiamate per file: lento e costoso.",
+   "3": "{3} Anche le AWS managed key hanno lo stesso limite, e il controllo passa ad AWS."
+  },
+  "deep": {
+   "0": "Molti limiti AWS si alzano, questo no. **Il punto da ricordare:** Encrypt = max 4 KB.",
+   "2": "Tecnicamente possibile ma assurdo e soggetto ai limiti di richieste. **Il punto da ricordare:** dati grandi → data key.",
+   "3": "Il tipo di chiave non cambia il limite dell'API. **Il punto da ricordare:** il limite è dell'operazione, non della chiave."
+  },
+  "cmp": {
+   "cols": [
+    "API",
+    "Uso",
+    "Dimensione"
+   ],
+   "rows": [
+    [
+     "Encrypt",
+     "Piccoli segreti",
+     "Fino a 4 KB"
+    ],
+    [
+     "GenerateDataKey",
+     "Envelope encryption",
+     "Qualsiasi (cifri in locale)"
+    ],
+    [
+     "Decrypt",
+     "Decifra ciphertext o data key",
+     "Ciphertext prodotto da KMS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati oltre 4 KB con KMS** → envelope encryption (GenerateDataKey)."
+ ],
+ "tree": "Dati da cifrare con KMS?\n├── ≤ 4 KB → Encrypt\n└── > 4 KB → GenerateDataKey + cifratura locale",
+ "traps": [
+  "**Aumento di quota**: il limite di 4 KB non si alza.",
+  "**AWS managed key** non cambia il limite."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html",
+   "API Encrypt di KMS"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html",
+   "Envelope encryption"
+  ]
+ ],
+ "sum": "Encrypt ≤ 4 KB\nFile grandi → data key\nData key cifrata accanto al file"
+}

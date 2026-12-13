@@ -1,0 +1,154 @@
+{
+ "id": "q-0007",
+ "h": "b9b3a8e1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS WAF sull'ALB con managed rule groups",
+ "topics": "Proteggere un'applicazione web dagli attacchi Layer 7",
+ "tr": {
+  "q": "Un negozio online esegue l'applicazione web su istanze Amazon EC2 dietro un Application Load Balancer. I log del team di sicurezza mostrano frequenti tentativi di SQL injection e cross-site scripting nelle richieste HTTP; l'azienda vuole bloccarle prima che raggiungano l'applicazione, usando regole gestite dove possibile. Quale servizio va usato?",
+  "o": [
+   "AWS Shield Standard sull'ALB",
+   "Amazon GuardDuty con Runtime Monitoring",
+   "Scansioni di Amazon Inspector sulle istanze",
+   "AWS WAF associato all'ALB"
+  ]
+ },
+ "ok": {
+  "why": "{3} ispeziona ogni richiesta HTTP al Layer 7 e la blocca se corrisponde a una regola. Le managed rule groups di AWS coprono già SQL injection e XSS, e la web ACL si associa direttamente all'ALB.",
+  "req": [
+   [
+    "SQL injection e XSS",
+    "Managed rule groups per SQLi e XSS"
+   ],
+   [
+    "Bloccare prima dell'applicazione",
+    "Web ACL sull'ALB"
+   ],
+   [
+    "Regole gestite",
+    "AWS Managed Rules"
+   ]
+  ],
+  "schema": "Client ──HTTP──▶ ALB + web ACL (WAF)\n                    │ regola SQLi/XSS?\n          ┌─────────┴─────────┐\n          ▼                   ▼\n     Block (403)       Allow → EC2",
+  "example": "Il team crea una web ACL con le regole Core rule set e SQL database, la associa all'ALB e la prova in modalità Count. Dopo una settimana passa le regole a Block.",
+  "note": "WAF si associa anche a CloudFront, API Gateway e AppSync."
+ },
+ "an": {
+  "kw": [
+   [
+    "SQL injection and cross-site scripting",
+    "SQL injection e cross-site scripting",
+    "Attacchi Layer 7 → WAF"
+   ],
+   [
+    "blocked before they reach the application",
+    "bloccate prima dell'applicazione",
+    "Filtro davanti all'ALB"
+   ],
+   [
+    "using managed rules where possible",
+    "regole gestite dove possibile",
+    "AWS Managed Rules"
+   ]
+  ],
+  "attr": [
+   "**Blocked**: serve un servizio che blocca, non uno che rileva o scansiona."
+  ],
+  "verbs": "\"Blocked before they reach\": prevenzione inline sulle richieste, cioè un web application firewall.",
+  "impl": [
+   [
+    "Web ACL",
+    "Insieme di regole associato a una risorsa"
+   ],
+   [
+    "Managed rule group",
+    "Regole scritte e aggiornate da AWS o dal Marketplace"
+   ]
+  ],
+  "steps": [
+   "SQLi e XSS sono attacchi nelle richieste HTTP.",
+   "Serve un firewall applicativo inline.",
+   "Shield = DDoS, GuardDuty = rilevamento, Inspector = vulnerabilità.",
+   "Risposta: WAF sull'ALB."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca richieste HTTP",
+    "Copre SQLi/XSS"
+   ],
+   "rows": {
+    "0": [
+     "No: solo DDoS L3/L4",
+     "No"
+    ],
+    "1": [
+     "No: rileva",
+     "No"
+    ],
+    "2": [
+     "No: scansiona",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Shield Standard protegge dagli attacchi DDoS di rete e trasporto, non ispeziona il contenuto delle richieste.",
+   "1": "{1} GuardDuty rileva minacce e produce findings, ma non blocca richieste HTTP.",
+   "2": "{2} Inspector trova vulnerabilità nel software delle istanze, non filtra il traffico."
+  },
+  "deep": {
+   "0": "Shield attira perché si parla di attacchi. **Il punto da ricordare:** DDoS → Shield; SQLi/XSS → WAF.",
+   "1": "GuardDuty è rilevamento, non prevenzione. **Il punto da ricordare:** rilevare ≠ bloccare.",
+   "2": "Inspector cerca CVE, non attacchi in corso. **Il punto da ricordare:** vulnerabilità → Inspector; richieste malevole → WAF."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Cosa fa",
+    "Livello"
+   ],
+   "rows": [
+    [
+     "AWS WAF",
+     "Filtra richieste HTTP con regole",
+     "Layer 7"
+    ],
+    [
+     "Shield Standard",
+     "Protezione DDoS automatica e gratuita",
+     "Layer 3/4"
+    ],
+    [
+     "GuardDuty",
+     "Rileva minacce dai log",
+     "Account e workload"
+    ],
+    [
+     "Inspector",
+     "Scansiona vulnerabilità",
+     "Software"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SQL injection, XSS, filtri HTTP** → AWS WAF su ALB, CloudFront o API Gateway."
+ ],
+ "tree": "Che attacco?\n├── SQLi / XSS / bot / IP → WAF\n├── DDoS di rete → Shield\n└── Minaccia da scoprire → GuardDuty",
+ "traps": [
+  "**Shield** è per i DDoS, non per gli attacchi applicativi.",
+  "**GuardDuty** rileva ma non blocca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html",
+   "AWS WAF"
+  ]
+ ],
+ "sum": "SQLi/XSS → WAF\nDDoS → Shield\nRilevare → GuardDuty\nCVE → Inspector"
+}

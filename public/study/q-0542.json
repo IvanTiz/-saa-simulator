@@ -1,0 +1,153 @@
+{
+ "id": "q-0542",
+ "h": "1e4d8a8a",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Riferimento di Parameter Store a un segreto di Secrets Manager",
+ "topics": "Rotazione automatica continuando a leggere tutto da Parameter Store",
+ "tr": {
+  "q": "Un'applicazione legge tutta la configurazione da AWS Systems Manager Parameter Store per percorso. La password del database è ora salvata lì come parametro SecureString, e il team di sicurezza chiede che la password ruoti in automatico. Il team di sviluppo vuole continuare a leggere ogni valore con l'API di Parameter Store, senza aggiungere un secondo client SDK all'applicazione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Salvare la password in AWS Secrets Manager con rotazione automatica e leggerla tramite un riferimento di Parameter Store al segreto.",
+   "Attivare la rotazione automatica del parametro SecureString in Parameter Store e impostare una pianificazione di 30 giorni.",
+   "Portare il parametro SecureString al tier advanced e collegare una parameter policy che ruoti il valore ogni 30 giorni.",
+   "Cifrare il parametro SecureString con una customer managed key di KMS e attivare invece la rotazione automatica del materiale ogni 90 giorni."
+  ]
+ },
+ "ok": {
+  "why": "Parameter Store non ruota i segreti. Con {0} Secrets Manager ruota la password, e l'applicazione la legge con la stessa API di Parameter Store usando il percorso di riferimento /aws/reference/secretsmanager/.",
+  "req": [
+   [
+    "Rotazione automatica",
+    "Secrets Manager"
+   ],
+   [
+    "Solo API di Parameter Store",
+    "Riferimento al segreto da Parameter Store"
+   ],
+   [
+    "Nessun secondo SDK",
+    "GetParameter con il percorso di riferimento"
+   ]
+  ],
+  "schema": "App ──GetParameter──▶ Parameter Store\n  /aws/reference/secretsmanager/prod-db\n                          │\n                          ▼\n               Secrets Manager (rotazione)",
+  "example": "Il team crea il segreto prod-db con rotazione ogni 30 giorni. Nel codice cambia solo il nome del parametro da leggere: /aws/reference/secretsmanager/prod-db con WithDecryption.",
+  "note": "Il riferimento si legge con GetParameter, non con GetParametersByPath."
+ },
+ "an": {
+  "kw": [
+   [
+    "requires the password to be rotated automatically",
+    "password ruotata in automatico",
+    "Secrets Manager"
+   ],
+   [
+    "keep reading every value through the Parameter Store API",
+    "leggere tutto con l'API di Parameter Store",
+    "Riferimento"
+   ],
+   [
+    "without adding a second SDK client",
+    "senza un secondo client SDK",
+    "Stessa API"
+   ]
+  ],
+  "attr": [
+   "**Every value**: anche il segreto deve arrivare da Parameter Store."
+  ],
+  "verbs": "\"Keep reading ... through\": l'interfaccia non cambia, cambia dove vive il segreto.",
+  "impl": [
+   [
+    "Parameter Store",
+    "Nessuna rotazione nativa dei segreti"
+   ],
+   [
+    "Riferimento a Secrets Manager",
+    "Percorso /aws/reference/secretsmanager/ letto da Parameter Store"
+   ]
+  ],
+  "steps": [
+   "Parameter Store non ruota.",
+   "Secrets Manager sì.",
+   "Il riferimento evita il secondo SDK.",
+   "Risposta: segreto in Secrets Manager + riferimento."
+  ],
+  "matrix": {
+   "cols": [
+    "Rotazione della password",
+    "Solo API Parameter Store"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: non esiste",
+     "Sì"
+    ],
+    "2": [
+     "No: le policy non ruotano",
+     "Sì"
+    ],
+    "3": [
+     "No: ruota la chiave, non la password",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Parameter Store non ha una rotazione automatica per i SecureString.",
+   "2": "{2} Le parameter policy impostano per esempio una scadenza o una notifica, ma non ruotano le credenziali.",
+   "3": "{3} Ruotare la chiave KMS cambia il materiale di cifratura, non la password del database."
+  },
+  "deep": {
+   "1": "Sembra ovvio che ci sia, ma non c'è. **Il punto da ricordare:** rotazione → Secrets Manager.",
+   "2": "Le parameter policy sono reali, ma fanno altro. **Il punto da ricordare:** policy = scadenza e notifiche.",
+   "3": "Confonde due rotazioni diverse. **Il punto da ricordare:** chiave KMS ≠ password."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Parameter Store",
+    "Secrets Manager"
+   ],
+   "rows": [
+    [
+     "Rotazione automatica",
+     "No",
+     "Sì"
+    ],
+    [
+     "Costo",
+     "Standard gratuito",
+     "Per segreto"
+    ],
+    [
+     "Lettura tramite l'altro",
+     "Riferimento /aws/reference/secretsmanager/",
+     "—"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rotazione con lettura da Parameter Store** → segreto in Secrets Manager + riferimento da Parameter Store."
+ ],
+ "tree": "Il segreto deve ruotare?\n├── No → SecureString\n└── Sì → Secrets Manager\n    └── App usa Parameter Store → riferimento",
+ "traps": [
+  "**Parameter policy** non ruotano le credenziali.",
+  "**Rotazione della chiave KMS** non cambia la password."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_parameterstore.html",
+   "Secrets Manager da Parameter Store"
+  ],
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html",
+   "Parametri advanced e policy"
+  ]
+ ],
+ "sum": "Rotazione → Secrets Manager\nAPI Parameter Store → riferimento\nChiave KMS ≠ password"
+}

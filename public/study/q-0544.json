@@ -1,0 +1,154 @@
+{
+ "id": "q-0544",
+ "h": "bf6052cd",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Segreto condiviso tra account: customer managed key e resource policy",
+ "topics": "Perché aws/secretsmanager impedisce l'accesso da un altro account",
+ "tr": {
+  "q": "Un segreto di AWS Secrets Manager nell'account A contiene le credenziali di un database condiviso. Un ruolo applicativo nell'account B deve leggere il segreto, oggi cifrato con la AWS managed key aws/secretsmanager. Il team di sicurezza vuole dare l'accesso senza copiare il segreto nell'account B. Quale combinazione di modifiche è necessaria?",
+  "o": [
+   "Cifrare il segreto con una customer managed key la cui key policy permetta il ruolo, e aggiungere al segreto una resource-based policy che permetta al ruolo di leggerlo.",
+   "Aggiungere al segreto una resource-based policy che permetta al ruolo di leggerlo, e aggiungere il ruolo dell'account B alla key policy della AWS managed key aws/secretsmanager.",
+   "Replicare il segreto nell'account B con la replica di Secrets Manager, e far leggere al ruolo la replica cifrata con la chiave gestita.",
+   "Collegare al ruolo nell'account B una IAM policy che permetta secretsmanager:GetSecretValue sull'ARN del segreto, senza cambiare nulla al segreto né alla sua chiave KMS."
+  ]
+ },
+ "ok": {
+  "why": "Per l'accesso tra account servono due cose: una resource-based policy sul segreto che permetta al ruolo esterno di leggerlo, e il permesso di usare la chiave KMS che lo cifra. La key policy di aws/secretsmanager non si può cambiare, quindi, come dice {0}, serve una customer managed key.",
+  "req": [
+   [
+    "Ruolo di un altro account",
+    "Resource-based policy sul segreto"
+   ],
+   [
+    "Decifrare il segreto",
+    "Key policy della CMK che permette il ruolo"
+   ],
+   [
+    "Nessuna copia",
+    "Il segreto resta nell'account A"
+   ]
+  ],
+  "schema": "Account B: ruolo ──GetSecretValue──▶\nAccount A: segreto\n   resource policy: Allow ruolo B ✓\n   cifrato con CMK\n      key policy: Allow ruolo B (Decrypt) ✓",
+  "example": "Il team crea la chiave shared-db-key con una key policy che permette kms:Decrypt al ruolo dell'account B, ricifra il segreto con quella chiave e aggiunge la resource policy. Il ruolo dell'account B legge il segreto indicando il suo ARN completo.",
+  "note": "Anche il ruolo nell'account B deve avere una IAM policy che permetta GetSecretValue e kms:Decrypt."
+ },
+ "an": {
+  "kw": [
+   [
+    "An application role in Account B must read this secret",
+    "un ruolo dell'account B deve leggerlo",
+    "Accesso tra account"
+   ],
+   [
+    "AWS managed key aws/secretsmanager",
+    "AWS managed key aws/secretsmanager",
+    "Policy non modificabile"
+   ],
+   [
+    "without copying the secret into Account B",
+    "senza copiare il segreto",
+    "Niente replica"
+   ]
+  ],
+  "attr": [
+   "**AWS managed key**: blocca qualunque accesso da un altro account."
+  ],
+  "verbs": "\"Grant this access without copying\": accesso al segreto originale, con permessi da entrambi i lati.",
+  "impl": [
+   [
+    "Resource-based policy",
+    "Chi può leggere il segreto"
+   ],
+   [
+    "Key policy della CMK",
+    "Chi può decifrare il segreto"
+   ]
+  ],
+  "steps": [
+   "Il segreto va letto da un altro account.",
+   "Servono permesso sul segreto e sulla chiave.",
+   "aws/secretsmanager non si modifica.",
+   "CMK + resource policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Permesso sul segreto",
+    "Permesso sulla chiave",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No",
+     "No: policy non modificabile"
+    ],
+    "2": [
+     "—",
+     "—",
+     "No: replica tra regioni"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La key policy di una AWS managed key non si può modificare.",
+   "2": "{2} La replica di Secrets Manager copia i segreti in altre regioni dello stesso account, non in un altro account.",
+   "3": "{3} Per una risorsa di un altro account la sola IAM policy non basta: servono anche la resource policy e il permesso sulla chiave."
+  },
+  "deep": {
+   "1": "È metà della risposta giusta, con una chiave sbagliata. **Il punto da ricordare:** cross-account → customer managed key.",
+   "2": "La replica è per il DR multi-Region. **Il punto da ricordare:** replica ≠ condivisione tra account.",
+   "3": "Nell'accesso tra account entrambi i lati devono permettere. **Il punto da ricordare:** IAM + resource policy + key policy."
+  },
+  "cmp": {
+   "cols": [
+    "Elemento",
+    "Dove",
+    "Cosa permette"
+   ],
+   "rows": [
+    [
+     "Resource-based policy",
+     "Segreto (account A)",
+     "Lettura al ruolo di B"
+    ],
+    [
+     "Key policy",
+     "CMK (account A)",
+     "kms:Decrypt al ruolo di B"
+    ],
+    [
+     "IAM policy",
+     "Ruolo (account B)",
+     "GetSecretValue e kms:Decrypt"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Segreto letto da un altro account** → customer managed key + resource policy sul segreto (+ IAM policy del ruolo)."
+ ],
+ "tree": "Segreto per un altro account?\n├── Chiave aws/secretsmanager → passa a CMK\n├── Resource policy sul segreto\n└── IAM policy nel ruolo esterno",
+ "traps": [
+  "**AWS managed key** non permette l'accesso tra account.",
+  "**Replica** è tra regioni, non tra account."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html",
+   "Accesso ai segreti tra account"
+  ]
+ ],
+ "sum": "Cross-account → CMK\nResource policy sul segreto\nKey policy + IAM policy"
+}

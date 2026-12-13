@@ -1,0 +1,154 @@
+{
+ "id": "q-0401",
+ "h": "2a2fc2bc",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Private CA per certificati TLS interni",
+ "topics": "Gerarchia di CA privata gestita al posto di una CA on premises",
+ "tr": {
+  "q": "Un'azienda esegue decine di microservizi interni su Amazon EC2 e Amazon EKS. Il team di sicurezza vuole TLS tra tutti i servizi, con certificati della gerarchia di certificate authority dell'azienda, mai esposta a internet. Gestire una CA on premises è diventato costoso e difficile. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Certificati pubblici di AWS Certificate Manager per ogni servizio",
+   "AWS Private CA con una CA root e una subordinata per i servizi",
+   "Certificati self-signed generati da ogni servizio all'avvio",
+   "Una CA open source su un Auto Scaling group di Amazon EC2"
+  ]
+ },
+ "ok": {
+  "why": "{1} crea e gestisce gerarchie di CA private, con root e subordinate, senza i costi di una CA on premises. Emette certificati privati per il TLS tra servizi interni, che si fidano tutti della stessa root aziendale.",
+  "req": [
+   [
+    "CA propria dell'azienda",
+    "Gerarchia root + subordinata"
+   ],
+   [
+    "Mai esposta a internet",
+    "CA privata, certificati privati"
+   ],
+   [
+    "Minor onere",
+    "CA gestita da AWS"
+   ]
+  ],
+  "schema": "Root CA (Private CA)\n      │\n      ▼\nSubordinate CA (Private CA)\n  ├── cert servizio-a (EC2)\n  ├── cert servizio-b (EKS)\n  └── cert servizio-c (EKS)",
+  "example": "Il team crea una root CA e una CA subordinata in Private CA. I servizi su EKS ottengono i certificati tramite un issuer collegato alla CA subordinata, e i servizi su EC2 tramite ACM con certificati privati.",
+  "note": "ACM può emettere certificati privati da Private CA e rinnovarli in automatico."
+ },
+ "an": {
+  "kw": [
+   [
+    "company's own certificate authority hierarchy",
+    "gerarchia di CA dell'azienda",
+    "CA privata"
+   ],
+   [
+    "never exposed to the internet",
+    "mai esposta a internet",
+    "Niente certificati pubblici"
+   ],
+   [
+    "costly and hard to maintain",
+    "costosa e difficile da gestire",
+    "Servizio gestito"
+   ],
+   [
+    "LEAST operational overhead",
+    "minor onere operativo",
+    "Private CA"
+   ]
+  ],
+  "attr": [
+   "**Own CA hierarchy**: ACM pubblico usa CA di Amazon, non dell'azienda."
+  ],
+  "verbs": "\"Has become costly and hard to maintain\": il problema è gestire la CA, quindi la soluzione è una CA gestita.",
+  "impl": [
+   [
+    "ACM pubblico",
+    "Certificati per domini pubblici, validati su internet"
+   ],
+   [
+    "Private CA",
+    "CA privata gestita, certificati per nomi interni"
+   ]
+  ],
+  "steps": [
+   "Servono certificati della CA aziendale.",
+   "Uso solo interno.",
+   "La CA va gestita da AWS.",
+   "Risposta: Private CA."
+  ],
+  "matrix": {
+   "cols": [
+    "CA aziendale",
+    "Basso onere"
+   ],
+   "rows": {
+    "0": [
+     "No: CA pubblica",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: fiducia e rinnovi"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I certificati pubblici ACM sono per domini pubblici validati su internet, non per la gerarchia aziendale.",
+   "2": "{2} I self-signed non risalgono a una CA aziendale e sono difficili da rendere attendibili e da ruotare.",
+   "3": "{3} Una CA su EC2 mantiene tutto il lavoro che l'azienda vuole eliminare."
+  },
+  "deep": {
+   "0": "ACM è il servizio dei certificati, per questo attira. **Il punto da ricordare:** nomi interni e CA propria → Private CA.",
+   "2": "Ogni servizio dovrebbe fidarsi di ogni altro certificato. **Il punto da ricordare:** self-signed = niente catena di fiducia.",
+   "3": "Funziona ma è come la CA on premises, solo su EC2. **Il punto da ricordare:** \"least overhead\" → servizio gestito."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Chi è la CA",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "ACM pubblico",
+     "Amazon (pubblica)",
+     "Siti e API pubbliche"
+    ],
+    [
+     "AWS Private CA",
+     "La tua, gestita da AWS",
+     "Servizi interni, mTLS, dispositivi"
+    ],
+    [
+     "Self-signed",
+     "Nessuna",
+     "Test"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Certificati interni da una CA privata gestita** → AWS Private CA."
+ ],
+ "tree": "Il certificato serve...\n├── su internet → ACM pubblico\n└── solo all'interno → Private CA",
+ "traps": [
+  "**ACM pubblico** non serve per una CA aziendale.",
+  "**CA su EC2** è ancora tutta da gestire."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html",
+   "AWS Private CA"
+  ]
+ ],
+ "sum": "Pubblico → ACM\nCA privata → Private CA\nSelf-signed = niente fiducia"
+}

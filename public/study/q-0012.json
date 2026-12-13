@@ -1,0 +1,162 @@
+{
+ "id": "q-0012",
+ "h": "57a90868",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "GuardDuty con findings inoltrati tramite EventBridge",
+ "topics": "Rilevamento gestito delle minacce senza pipeline di log propria",
+ "tr": {
+  "q": "Un'azienda esegue centinaia di istanze Amazon EC2 in diversi account AWS. Il team di sicurezza vuole un avviso automatico quando un'istanza comunica con indirizzi IP noti come malevoli o mostra un comportamento da mining di criptovalute. Il team non vuole costruire né mantenere un'analisi dei log o feed di threat intelligence propri. Quale soluzione soddisfa i requisiti con il MINOR sforzo operativo?",
+  "o": [
+   "Attivare Amazon GuardDuty e inviare i findings al team tramite EventBridge",
+   "Attivare Amazon Macie in ogni account e generare avvisi sui findings con Amazon SNS",
+   "Usare regole di AWS Config per valutare le istanze e avvisare in caso di non conformità",
+   "Inviare i VPC Flow Logs ad Amazon S3 e analizzarli con una funzione Lambda personalizzata"
+  ]
+ },
+ "ok": {
+  "why": "{0} analizza da solo VPC Flow Logs, log DNS ed eventi CloudTrail con threat intelligence e machine learning. Produce findings come comunicazioni con IP malevoli o mining, e EventBridge li inoltra al team senza codice di analisi.",
+  "req": [
+   [
+    "IP malevoli e mining",
+    "Tipi di finding di GuardDuty per EC2"
+   ],
+   [
+    "Avviso automatico",
+    "Regola EventBridge sui findings"
+   ],
+   [
+    "Nessuna analisi o feed propri",
+    "Threat intelligence inclusa in GuardDuty"
+   ],
+   [
+    "Più account",
+    "Account amministratore delegato"
+   ]
+  ],
+  "schema": "Flow Logs + DNS + CloudTrail\n            │ (letti da GuardDuty)\n            ▼\n       GuardDuty ──finding──▶ EventBridge\n                                  │\n                                  ▼\n                           SNS → team",
+  "example": "L'account di sicurezza diventa amministratore delegato di GuardDuty per l'organizzazione. Una regola EventBridge manda i findings di severità alta a un topic SNS. Un'istanza che contatta un pool di mining genera un finding in pochi minuti.",
+  "note": "GuardDuty non richiede di attivare i Flow Logs: legge i propri flussi in modo indipendente."
+ },
+ "an": {
+  "kw": [
+   [
+    "known malicious IP addresses",
+    "IP noti come malevoli",
+    "Threat intelligence"
+   ],
+   [
+    "cryptocurrency mining",
+    "mining di criptovalute",
+    "Finding tipico di GuardDuty"
+   ],
+   [
+    "does not want to build or maintain its own log analysis",
+    "non vuole costruire un'analisi dei log",
+    "Servizio gestito"
+   ],
+   [
+    "LEAST operational effort",
+    "minor sforzo operativo",
+    "Nessun codice"
+   ]
+  ],
+  "attr": [
+   "**Known malicious**: serve una fonte di threat intelligence già pronta."
+  ],
+  "verbs": "\"Be alerted automatically\": rilevamento gestito più instradamento degli eventi.",
+  "impl": [
+   [
+    "GuardDuty",
+    "Rilevamento di minacce da log, senza agenti per le fonti di base"
+   ],
+   [
+    "EventBridge",
+    "Instrada i findings verso SNS, Lambda o ticketing"
+   ]
+  ],
+  "steps": [
+   "Il problema è rilevare minacce su EC2.",
+   "Il team non vuole pipeline o feed propri.",
+   "Macie e Config fanno altro.",
+   "GuardDuty + EventBridge."
+  ],
+  "matrix": {
+   "cols": [
+    "Rileva IP malevoli/mining",
+    "Nessuna analisi propria"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: dati sensibili in S3",
+     "Sì"
+    ],
+    "2": [
+     "No: configurazioni",
+     "Sì"
+    ],
+    "3": [
+     "Forse",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Macie trova dati sensibili in S3, non minacce sulle istanze.",
+   "2": "{2} Config valuta la configurazione delle risorse, non il loro comportamento di rete.",
+   "3": "{3} Una pipeline di Flow Logs con Lambda è proprio l'analisi che il team non vuole mantenere."
+  },
+  "deep": {
+   "1": "Macie è un servizio di sicurezza e per questo attira. **Il punto da ricordare:** Macie = PII in S3.",
+   "2": "Config dice se una risorsa è configurata bene, non se è compromessa. **Il punto da ricordare:** configurazione → Config; minaccia → GuardDuty.",
+   "3": "Funzionerebbe, ma senza threat intelligence e con molto lavoro. **Il punto da ricordare:** \"non costruire\" → servizio gestito."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Domanda a cui risponde"
+   ],
+   "rows": [
+    [
+     "GuardDuty",
+     "Qualcuno mi sta attaccando o sono compromesso?"
+    ],
+    [
+     "Macie",
+     "Dove sono i dati sensibili in S3?"
+    ],
+    [
+     "Config",
+     "Le risorse sono configurate secondo le regole?"
+    ],
+    [
+     "Inspector",
+     "Il software ha vulnerabilità note?"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Minacce, IP malevoli, mining, account compromessi** → GuardDuty."
+ ],
+ "tree": "Cosa vuoi scoprire?\n├── Attività malevola → GuardDuty\n├── Dati sensibili → Macie\n├── Configurazione → Config\n└── CVE → Inspector",
+ "traps": [
+  "**Flow Logs + Lambda** funziona ma è lavoro che il testo esclude.",
+  "**Macie** è sicurezza dei dati, non delle istanze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+   "Amazon GuardDuty"
+  ],
+  [
+   "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html",
+   "Findings di GuardDuty in EventBridge"
+  ]
+ ],
+ "sum": "Minacce → GuardDuty\nAvvisi → EventBridge + SNS\nPII → Macie\nConfig → configurazione"
+}

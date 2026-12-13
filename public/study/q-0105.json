@@ -1,0 +1,163 @@
+{
+ "id": "q-0105",
+ "h": "589b908f",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS CloudHSM: HSM single-tenant controllati dal cliente",
+ "topics": "Differenza tra CloudHSM e KMS per i requisiti regolatori",
+ "tr": {
+  "q": "Una banca sposta un'applicazione di pagamento su AWS. Un regolatore chiede che le chiavi di cifratura risiedano in hardware security module single-tenant controllati esclusivamente dalla banca. AWS non deve avere accesso alle chiavi né agli utenti dell'HSM, e la banca gestirà da sola utenti e chiavi. Cosa va usato?",
+  "o": [
+   "AWS KMS con customer managed keys",
+   "AWS CloudHSM",
+   "AWS Secrets Manager",
+   "AWS KMS con AWS managed keys"
+  ]
+ },
+ "ok": {
+  "why": "{1} fornisce un cluster di HSM dedicati nella tua VPC. Utenti e chiavi li crei e li gestisci tu, e AWS non ha accesso alle credenziali né alle chiavi. KMS invece è un servizio gestito multi-tenant.",
+  "req": [
+   [
+    "HSM single-tenant",
+    "Cluster CloudHSM dedicato"
+   ],
+   [
+    "Controllo esclusivo della banca",
+    "Utenti dell'HSM gestiti dal cliente"
+   ],
+   [
+    "Nessun accesso di AWS alle chiavi",
+    "AWS gestisce solo l'hardware"
+   ]
+  ],
+  "schema": "VPC della banca\n ┌──────────────────────────┐\n │ App ──▶ ENI CloudHSM     │\n │   cluster: HSM AZ-1, AZ-2│\n │   utenti e chiavi: banca │\n └──────────────────────────┘",
+  "example": "La banca crea un cluster CloudHSM con due HSM in due AZ, inizializza il cluster e crea gli utenti crypto. L'applicazione usa la libreria client per firmare le transazioni.",
+  "note": "KMS può usare CloudHSM come custom key store se servono entrambe le cose."
+ },
+ "an": {
+  "kw": [
+   [
+    "single-tenant hardware security modules",
+    "HSM single-tenant",
+    "CloudHSM"
+   ],
+   [
+    "controls exclusively",
+    "controllati esclusivamente",
+    "Gestione del cliente"
+   ],
+   [
+    "AWS must have no access to the keys",
+    "AWS non deve accedere alle chiavi",
+    "Esclude KMS"
+   ],
+   [
+    "manage the users and keys itself",
+    "gestirà da sola utenti e chiavi",
+    "Onere accettato"
+   ]
+  ],
+  "attr": [
+   "**Single-tenant**: KMS è multi-tenant, anche se usa HSM certificati."
+  ],
+  "verbs": "\"Will manage the users and keys itself\": il testo accetta il lavoro in più.",
+  "impl": [
+   [
+    "CloudHSM",
+    "HSM dedicati, gestione di utenti e chiavi a carico tuo"
+   ],
+   [
+    "KMS",
+    "Servizio gestito, HSM condivisi, integrazione nativa con i servizi"
+   ]
+  ],
+  "steps": [
+   "Single-tenant ed esclusivo sono le parole decisive.",
+   "KMS è gestito e multi-tenant.",
+   "Secrets Manager non è un HSM.",
+   "Risposta: CloudHSM."
+  ],
+  "matrix": {
+   "cols": [
+    "Single-tenant",
+    "Utenti e chiavi della banca"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Policy sì, HSM no"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le customer managed keys danno il controllo della policy, ma gli HSM di KMS sono condivisi e gestiti da AWS.",
+   "2": "{2} Secrets Manager conserva segreti, non è un modulo hardware per chiavi.",
+   "3": "{3} Con le AWS managed keys il cliente ha ancora meno controllo."
+  },
+  "deep": {
+   "0": "È la risposta giusta nella maggior parte delle domande sulle chiavi, per questo confonde. **Il punto da ricordare:** single-tenant / controllo esclusivo → CloudHSM.",
+   "2": "Si parla di segreti ma non di chiavi in HSM. **Il punto da ricordare:** Secrets Manager ≠ HSM.",
+   "3": "È l'opposto del requisito. **Il punto da ricordare:** AWS managed = gestita da AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "KMS",
+    "CloudHSM"
+   ],
+   "rows": [
+    [
+     "Tenancy",
+     "Multi-tenant",
+     "Single-tenant"
+    ],
+    [
+     "Chi gestisce utenti HSM",
+     "AWS",
+     "Il cliente"
+    ],
+    [
+     "Integrazione con servizi AWS",
+     "Nativa",
+     "Tramite custom key store"
+    ],
+    [
+     "Onere operativo",
+     "Basso",
+     "Alto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HSM dedicato, single-tenant, controllo esclusivo** → CloudHSM."
+ ],
+ "tree": "Il regolatore chiede HSM dedicati?\n├── Sì → CloudHSM\n└── No → KMS (customer managed key)",
+ "traps": [
+  "**KMS** usa HSM certificati, ma condivisi.",
+  "**Customer managed key** non vuol dire HSM dedicato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html",
+   "AWS CloudHSM"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/data-protection.html",
+   "Protezione dei dati in KMS"
+  ]
+ ],
+ "sum": "Dedicato/esclusivo → CloudHSM\nGestito/integrato → KMS\nSegreti → Secrets Manager"
+}

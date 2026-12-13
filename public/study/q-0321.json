@@ -1,0 +1,153 @@
+{
+ "id": "q-0321",
+ "h": "7c063c21",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPC Traffic Mirroring verso un'appliance IDS",
+ "topics": "Copiare i pacchetti completi senza agenti né modifiche alle applicazioni",
+ "tr": {
+  "q": "Un'azienda ha requisiti rigidi di monitoraggio della rete. Il team di sicurezza gestisce un'appliance di rilevamento delle intrusioni su Amazon EC2, che deve ricevere una copia dei pacchetti di rete completi, non solo dei metadati, da alcune istanze applicative, per ispezionarne il contenuto e monitorare le minacce, senza modificare le applicazioni né installare agenti sulle istanze. Cosa va usato?",
+  "o": [
+   "VPC Flow Logs inviati a CloudWatch Logs",
+   "VPC Traffic Mirroring",
+   "Data events di AWS CloudTrail",
+   "Findings di Amazon GuardDuty"
+  ]
+ },
+ "ok": {
+  "why": "{1} copia il traffico delle interfacce di rete (ENI) scelte e lo invia a un target, come l'ENI dell'appliance o un NLB davanti a più appliance. Arrivano i pacchetti completi, e non serve nessun agente sulle istanze.",
+  "req": [
+   [
+    "Pacchetti completi",
+    "Copia del traffico, non metadati"
+   ],
+   [
+    "Solo alcune istanze",
+    "Sessione di mirroring per ENI sorgente"
+   ],
+   [
+    "Nessun agente né modifica",
+    "La copia avviene nella rete della VPC"
+   ]
+  ],
+  "schema": "ENI app-1 ─┐ copia pacchetti\nENI app-2 ─┼──────────────▶ target\n           │                (ENI / NLB / GWLB)\n           ▼                     │\n   traffico normale              ▼\n                           appliance IDS",
+  "example": "Il team crea un target sull'ENI dell'appliance IDS, un filtro che copia solo TCP 443 e 22, e una sessione per ogni ENI delle istanze da controllare.",
+  "note": "Traffic Mirroring è disponibile solo su alcuni tipi di istanza (basati su Nitro)."
+ },
+ "an": {
+  "kw": [
+   [
+    "full network packets, not just metadata",
+    "pacchetti completi, non solo metadati",
+    "Esclude Flow Logs"
+   ],
+   [
+    "intrusion detection appliance",
+    "appliance di rilevamento delle intrusioni",
+    "Destinazione della copia"
+   ],
+   [
+    "without changing the applications or installing agents",
+    "senza modifiche né agenti",
+    "Copia a livello di rete"
+   ]
+  ],
+  "attr": [
+   "**Not just metadata**: è la frase che esclude i Flow Logs."
+  ],
+  "verbs": "\"Receive a copy\": il traffico originale continua normalmente, l'appliance riceve un duplicato.",
+  "impl": [
+   [
+    "Mirror source",
+    "ENI da cui copiare"
+   ],
+   [
+    "Mirror target",
+    "ENI, NLB o endpoint di Gateway Load Balancer"
+   ],
+   [
+    "Mirror filter",
+    "Quale traffico copiare"
+   ]
+  ],
+  "steps": [
+   "Servono i pacchetti completi.",
+   "I Flow Logs danno solo metadati.",
+   "CloudTrail registra API, non pacchetti.",
+   "Risposta: Traffic Mirroring."
+  ],
+  "matrix": {
+   "cols": [
+    "Contenuto dei pacchetti",
+    "Senza agenti"
+   ],
+   "rows": {
+    "0": [
+     "No: solo metadati",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: chiamate API",
+     "Sì"
+    ],
+    "3": [
+     "No: findings",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I Flow Logs registrano indirizzi, porte e accept/reject, non il contenuto.",
+   "2": "{2} I data events di CloudTrail registrano chiamate API su dati come S3, non pacchetti di rete.",
+   "3": "{3} GuardDuty produce findings, non passa i pacchetti a un'appliance."
+  },
+  "deep": {
+   "0": "Flow Logs è il servizio di rete più noto. **Il punto da ricordare:** metadati → Flow Logs; pacchetti → Traffic Mirroring.",
+   "2": "CloudTrail è audit di API. **Il punto da ricordare:** CloudTrail = chi ha chiamato quale API.",
+   "3": "GuardDuty analizza, ma non consegna il traffico. **Il punto da ricordare:** IDS proprio → serve la copia del traffico."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Cosa registra"
+   ],
+   "rows": [
+    [
+     "VPC Flow Logs",
+     "Metadati dei flussi IP"
+    ],
+    [
+     "Traffic Mirroring",
+     "Copia dei pacchetti completi"
+    ],
+    [
+     "CloudTrail",
+     "Chiamate API"
+    ],
+    [
+     "GuardDuty",
+     "Findings di minaccia"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pacchetti completi verso IDS/IPS, senza agenti** → VPC Traffic Mirroring."
+ ],
+ "tree": "Cosa serve del traffico?\n├── Chi parla con chi → Flow Logs\n└── Il contenuto → Traffic Mirroring",
+ "traps": [
+  "**Flow Logs** non contengono i payload.",
+  "**CloudTrail** non vede il traffico di rete."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html",
+   "VPC Traffic Mirroring"
+  ]
+ ],
+ "sum": "Pacchetti → Traffic Mirroring\nMetadati → Flow Logs\nAPI → CloudTrail"
+}

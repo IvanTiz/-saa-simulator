@@ -1,0 +1,149 @@
+{
+ "id": "q-0318",
+ "h": "53066c64",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Key policy che non abilita le IAM policy",
+ "topics": "Rapporto tra key policy e IAM policy nell'accesso alle chiavi KMS",
+ "tr": {
+  "q": "Una IAM policy collegata a un ruolo concede kms:Decrypt su una customer managed key di KMS, ma ogni chiamata Decrypt del ruolo viene negata. La chiave è stata creata con una key policy personalizzata che elenca solo gli amministratori della chiave, senza altri principal né altre istruzioni. Qual è la causa PIÙ probabile?",
+  "o": [
+   "La key policy non permette alle IAM policy di dare accesso",
+   "Le chiavi KMS possono essere usate solo dall'utente root dell'account",
+   "La rotazione automatica della chiave è disattivata",
+   "Il ruolo ha bisogno anche di una SCP che permetta kms:Decrypt"
+  ]
+ },
+ "ok": {
+  "why": "Per le chiavi KMS la key policy è il punto di partenza. Le IAM policy contano solo se la key policy lo permette, cosa che la policy predefinita fa con un'istruzione per l'account. Senza quell'istruzione, come dice {0}, il permesso IAM non ha effetto.",
+  "req": [
+   [
+    "IAM concede Decrypt",
+    "Non basta da solo"
+   ],
+   [
+    "Key policy personalizzata",
+    "Manca l'istruzione che abilita IAM"
+   ],
+   [
+    "Ogni chiamata negata",
+    "Errore di permessi, non di configurazione"
+   ]
+  ],
+  "schema": "Ruolo ──Decrypt──▶ chiave KMS\n  IAM policy: Allow  ✓\n  key policy: abilita IAM?  ✗\n           ▼\n     AccessDenied",
+  "example": "Il team aggiunge alla key policy l'istruzione che dà all'account (principal arn:aws:iam::111122223333:root) l'accesso kms:*. Da quel momento la IAM policy del ruolo funziona.",
+  "note": "In alternativa si può nominare il ruolo direttamente nella key policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "grants kms:Decrypt",
+    "concede kms:Decrypt",
+    "Il permesso IAM c'è"
+   ],
+   [
+    "every Decrypt call from the role is denied",
+    "ogni chiamata Decrypt viene negata",
+    "Manca qualcosa nella key policy"
+   ],
+   [
+    "lists only the key administrators",
+    "elenca solo gli amministratori",
+    "Nessuna istruzione per l'account"
+   ]
+  ],
+  "attr": [
+   "**Custom key policy**: si è persa l'istruzione predefinita."
+  ],
+  "verbs": "\"MOST likely cause\": cerca la regola di valutazione specifica di KMS.",
+  "impl": [
+   [
+    "Key policy predefinita",
+    "Include l'account come principal: le IAM policy funzionano"
+   ],
+   [
+    "Key policy personalizzata",
+    "Se manca quell'istruzione, IAM non basta"
+   ]
+  ],
+  "steps": [
+   "IAM concede ma l'accesso è negato.",
+   "Per KMS serve anche la key policy.",
+   "La policy elenca solo gli admin.",
+   "Le IAM policy non sono abilitate."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega il diniego"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì, ma irrilevante",
+     "No"
+    ],
+    "3": [
+     "No: le SCP non concedono",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le chiavi KMS possono essere usate da qualunque principal autorizzato, non solo dal root.",
+   "2": "{2} La rotazione cambia il materiale della chiave, non i permessi.",
+   "3": "{3} Le SCP limitano i permessi, non li concedono mai."
+  },
+  "deep": {
+   "1": "Il root compare nella policy predefinita come rappresentante dell'account. **Il punto da ricordare:** root nella key policy = abilita le IAM policy dell'account.",
+   "2": "Rotazione e accesso sono indipendenti. **Il punto da ricordare:** rotazione ≠ permessi.",
+   "3": "Una SCP potrebbe negare, mai concedere. **Il punto da ricordare:** SCP = guardrail."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Concede accesso alla chiave?"
+   ],
+   "rows": [
+    [
+     "Key policy",
+     "Sì, è obbligatoria"
+    ],
+    [
+     "IAM policy",
+     "Sì, solo se la key policy lo abilita"
+    ],
+    [
+     "Grant",
+     "Sì, temporaneo e specifico"
+    ],
+    [
+     "SCP",
+     "No, solo limiti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IAM concede KMS ma l'accesso è negato** → la key policy non abilita le IAM policy."
+ ],
+ "tree": "Accesso negato a una chiave KMS?\n├── key policy abilita l'account? No → causa\n├── IAM policy concede? No → causa\n└── SCP o permission boundary negano? → causa",
+ "traps": [
+  "**SCP** non concedono mai permessi.",
+  "**Root nella key policy** non vuol dire \"solo root\"."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html",
+   "Key policy predefinita"
+  ]
+ ],
+ "sum": "KMS: key policy prima di tutto\nIAM vale se la key policy lo permette\nSCP non concede"
+}

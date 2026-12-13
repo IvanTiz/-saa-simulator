@@ -1,0 +1,149 @@
+{
+ "id": "q-0407",
+ "h": "5ac896d6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "GuardDuty Malware Protection for S3",
+ "topics": "Scansione antimalware automatica dei nuovi oggetti caricati in S3",
+ "tr": {
+  "q": "Un'azienda permette ai clienti di caricare documenti in un bucket Amazon S3 tramite un portale web. Le applicazioni a valle leggono i file subito dopo il caricamento. Il team di sicurezza teme che i clienti carichino file con malware e vuole che ogni nuovo oggetto sia scansionato in automatico da un servizio gestito, senza installare antivirus su server. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Scoperta automatica di Amazon Macie sul bucket di upload",
+   "GuardDuty Malware Protection for S3 sul bucket di upload",
+   "Scansioni di Amazon Inspector sugli oggetti del bucket di upload",
+   "Controlli di AWS Security Hub attivati per il bucket di upload"
+  ]
+ },
+ "ok": {
+  "why": "{1} avvia da solo una scansione antimalware ogni volta che un oggetto, o una sua nuova versione, viene caricato nel bucket scelto. È un servizio gestito, senza server né antivirus da mantenere.",
+  "req": [
+   [
+    "Ogni nuovo oggetto",
+    "Scansione automatica a ogni upload"
+   ],
+   [
+    "Malware",
+    "Motore antimalware di GuardDuty"
+   ],
+   [
+    "Nessun antivirus su server",
+    "Servizio gestito"
+   ]
+  ],
+  "schema": "Cliente ──upload──▶ bucket S3\n                      │ evento\n                      ▼\n      GuardDuty Malware Protection\n             │ esito scansione\n             ▼\n  tag sull'oggetto + finding / EventBridge",
+  "example": "Il team attiva la protezione sul bucket uploads e abilita i tag sugli oggetti. Le applicazioni a valle leggono solo gli oggetti con tag NO_THREATS_FOUND, grazie a una bucket policy basata sul tag.",
+  "note": "Il risultato della scansione può diventare un tag sull'oggetto, utile per bloccare la lettura dei file infetti."
+ },
+ "an": {
+  "kw": [
+   [
+    "files that contain malware",
+    "file con malware",
+    "Antimalware"
+   ],
+   [
+    "every newly uploaded object to be scanned automatically",
+    "ogni nuovo oggetto scansionato in automatico",
+    "Scansione all'upload"
+   ],
+   [
+    "without deploying antivirus software on servers",
+    "senza antivirus su server",
+    "Servizio gestito"
+   ]
+  ],
+  "attr": [
+   "**Malware**: né Macie né Inspector cercano malware negli oggetti S3."
+  ],
+  "verbs": "\"Scanned automatically\": la scansione parte dall'upload, senza pipeline propria.",
+  "impl": [
+   [
+    "Malware Protection for S3",
+    "Scansione dei nuovi oggetti nei bucket scelti"
+   ],
+   [
+    "Object tagging",
+    "Esito della scansione sull'oggetto"
+   ]
+  ],
+  "steps": [
+   "Il rischio è il malware nei file.",
+   "Serve una scansione automatica a ogni upload.",
+   "GuardDuty ha una protezione dedicata a S3.",
+   "Gli altri servizi fanno altro."
+  ],
+  "matrix": {
+   "cols": [
+    "Cerca malware",
+    "Scansiona gli oggetti S3"
+   ],
+   "rows": {
+    "0": [
+     "No: dati sensibili",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: EC2, ECR, Lambda"
+    ],
+    "3": [
+     "No",
+     "No: configurazione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Macie scopre dati sensibili come informazioni personali, non malware.",
+   "2": "{2} Inspector scansiona EC2, immagini container e funzioni Lambda, non gli oggetti S3.",
+   "3": "{3} I controlli di Security Hub verificano la configurazione del bucket, non il contenuto dei file."
+  },
+  "deep": {
+   "0": "Macie legge il contenuto degli oggetti, ma cerca altro. **Il punto da ricordare:** PII → Macie; malware → GuardDuty.",
+   "2": "Inspector scansiona, ma software e immagini. **Il punto da ricordare:** Inspector = CVE.",
+   "3": "Un bucket ben configurato può contenere malware. **Il punto da ricordare:** configurazione ≠ contenuto."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Cosa cerca negli oggetti S3"
+   ],
+   "rows": [
+    [
+     "GuardDuty Malware Protection for S3",
+     "Malware"
+    ],
+    [
+     "Macie",
+     "Dati sensibili"
+    ],
+    [
+     "Inspector",
+     "Niente: lavora su EC2, ECR, Lambda"
+    ],
+    [
+     "Security Hub",
+     "Niente: controlla la configurazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Malware nei file caricati in S3** → GuardDuty Malware Protection for S3."
+ ],
+ "tree": "Cosa cerchi nei file S3?\n├── Malware → GuardDuty Malware Protection\n└── Dati sensibili → Macie",
+ "traps": [
+  "**Macie** cerca PII, non malware.",
+  "**Inspector** non scansiona oggetti S3."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/guardduty/latest/ug/gdu-malware-protection-s3.html",
+   "GuardDuty Malware Protection for S3"
+  ]
+ ],
+ "sum": "Malware in S3 → GuardDuty\nPII in S3 → Macie\nCVE → Inspector"
+}

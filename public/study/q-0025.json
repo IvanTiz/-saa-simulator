@@ -1,0 +1,162 @@
+{
+ "id": "q-0025",
+ "h": "ff2ab1df",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Certificato pubblico ACM sul listener HTTPS dell'ALB",
+ "topics": "Certificati TLS gratuiti e rinnovati in automatico",
+ "tr": {
+  "q": "Un'azienda lancia un sito pubblico su istanze Amazon EC2 dietro un Application Load Balancer. Il sito riceverà traffico da clienti di molti paesi e deve essere servito in HTTPS con un certificato pubblicamente attendibile. Il team operativo non vuole controllare le scadenze dei certificati né pagarli. Cosa va usato?",
+  "o": [
+   "Un certificato self-signed caricato nell'archivio certificati di IAM",
+   "Un certificato pubblico ACM sul listener HTTPS",
+   "Un certificato e la chiave privata salvati in Secrets Manager",
+   "Un certificato di terze parti rinnovato a mano ogni anno"
+  ]
+ },
+ "ok": {
+  "why": "{1} è emesso da un'autorità pubblica, quindi i browser lo accettano. È gratuito con servizi integrati come ALB e CloudFront e ACM lo rinnova da solo prima della scadenza.",
+  "req": [
+   [
+    "Certificato pubblicamente attendibile",
+    "Certificato pubblico ACM"
+   ],
+   [
+    "Nessun controllo delle scadenze",
+    "Managed renewal di ACM"
+   ],
+   [
+    "Nessun costo",
+    "Gratuito con ALB e CloudFront"
+   ]
+  ],
+  "schema": "Browser ──HTTPS──▶ ALB :443\n                    │ certificato ACM\n                    │ (rinnovo automatico)\n                    ▼\n                EC2 (HTTP o HTTPS)",
+  "example": "Il team chiede ad ACM un certificato per www.example.com con validazione DNS, aggiunge il record CNAME in Route 53 e seleziona il certificato nel listener HTTPS dell'ALB. Da quel momento il rinnovo è automatico.",
+  "note": "La validazione DNS permette il rinnovo automatico finché il record CNAME resta al suo posto."
+ },
+ "an": {
+  "kw": [
+   [
+    "publicly trusted certificate",
+    "certificato pubblicamente attendibile",
+    "Esclude self-signed"
+   ],
+   [
+    "does not want to track certificate expiration dates",
+    "non vuole controllare le scadenze",
+    "Rinnovo automatico"
+   ],
+   [
+    "or pay for certificates",
+    "né pagare i certificati",
+    "ACM pubblico gratuito"
+   ]
+  ],
+  "attr": [
+   "**Publicly trusted**: un certificato self-signed mostrerebbe un errore nel browser."
+  ],
+  "verbs": "\"Does not want to track ... or pay\": rinnovo gestito e costo zero.",
+  "impl": [
+   [
+    "ACM pubblico",
+    "Gratuito sui servizi integrati, rinnovo gestito"
+   ],
+   [
+    "Validazione DNS",
+    "Record CNAME che abilita il rinnovo"
+   ]
+  ],
+  "steps": [
+   "Serve un certificato pubblico.",
+   "Niente scadenze da seguire e niente costi.",
+   "ACM sull'ALB soddisfa tutto.",
+   "Scarta self-signed e rinnovi manuali."
+  ],
+  "matrix": {
+   "cols": [
+    "Attendibile",
+    "Rinnovo automatico",
+    "Gratuito"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Dipende",
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un self-signed non è attendibile per i browser dei clienti.",
+   "2": "{2} Secrets Manager non si collega a un listener ALB e non rinnova certificati.",
+   "3": "{3} Un rinnovo manuale annuale e un costo sono esattamente ciò che il team vuole evitare."
+  },
+  "deep": {
+   "0": "Gratuito, ma inutile per un sito pubblico. **Il punto da ricordare:** pubblico → CA pubblica (ACM).",
+   "2": "Conservare la chiave non rende il certificato gestito. **Il punto da ricordare:** certificati per ALB/CloudFront → ACM.",
+   "3": "Funziona ma richiede lavoro e soldi. **Il punto da ricordare:** nessuna scadenza da seguire → ACM."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Attendibile",
+    "Rinnovo",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "ACM pubblico",
+     "Sì",
+     "Automatico",
+     "Gratuito sui servizi integrati"
+    ],
+    [
+     "Importato in ACM",
+     "Sì",
+     "Manuale",
+     "Dell'emittente"
+    ],
+    [
+     "Self-signed",
+     "No",
+     "Manuale",
+     "Gratuito"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HTTPS su ALB/CloudFront senza scadenze né costi** → certificato pubblico ACM."
+ ],
+ "tree": "Certificato per ALB/CloudFront?\n├── Pubblico → ACM pubblico (gratuito)\n└── Importato → rinnovo a carico tuo",
+ "traps": [
+  "**Self-signed** non è attendibile.",
+  "**Certificati importati** in ACM non si rinnovano da soli."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
+   "AWS Certificate Manager"
+  ],
+  [
+   "https://aws.amazon.com/certificate-manager/pricing/",
+   "Prezzi di ACM"
+  ]
+ ],
+ "sum": "HTTPS pubblico → ACM\nGratuito + rinnovo automatico\nImportato = rinnovo tuo"
+}

@@ -1,0 +1,154 @@
+{
+ "id": "q-0410",
+ "h": "01730617",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS WAF Bot Control",
+ "topics": "Bloccare scraper e scanner lasciando passare i motori di ricerca",
+ "tr": {
+  "q": "Un negozio online protegge la vetrina con AWS WAF su una distribuzione Amazon CloudFront. Scraper automatici copiano i prezzi dei prodotti molte volte al minuto, e crawler che fanno scansioni di vulnerabilità aggiungono altro carico indesiderato. L'azienda vuole identificare e bloccare questi bot lasciando che i motori di ricerca indicizzino il sito, con regole gestite invece che scritte a mano. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un abbonamento AWS Shield Advanced per la distribuzione",
+   "Restrizioni geografiche di CloudFront sui paesi da cui arrivano gli scraper",
+   "Un managed rule group AWS WAF Bot Control nella web ACL",
+   "Un filtro sui findings di Amazon GuardDuty per la distribuzione"
+  ]
+ },
+ "ok": {
+  "why": "{2} riconosce le categorie di bot, come scraper, scanner e crawler, e permette di monitorarli, bloccarli o limitarli. I bot verificati come i motori di ricerca si possono lasciare passare.",
+  "req": [
+   [
+    "Bloccare scraper e scanner",
+    "Categorie di bot di Bot Control"
+   ],
+   [
+    "Lasciare i motori di ricerca",
+    "Bot verificati consentiti"
+   ],
+   [
+    "Regole gestite",
+    "Managed rule group di AWS"
+   ]
+  ],
+  "schema": "Richiesta ──▶ CloudFront + web ACL\n               │ Bot Control\n     ┌─────────┼──────────┐\n     ▼         ▼          ▼\n  utente   motore di    scraper /\n  → Allow  ricerca →    scanner →\n           Allow        Block",
+  "example": "Il team aggiunge Bot Control a livello common alla web ACL, prima in modalità Count. Dopo aver controllato le etichette, blocca scraper e scanner e lascia passare i bot verificati.",
+  "note": "Il livello targeted riconosce anche bot più sofisticati, a un costo maggiore."
+ },
+ "an": {
+  "kw": [
+   [
+    "Automated scrapers",
+    "scraper automatici",
+    "Bot"
+   ],
+   [
+    "identify and block these bots",
+    "identificare e bloccare i bot",
+    "Bot Control"
+   ],
+   [
+    "still allowing search engines to index the site",
+    "lasciando indicizzare i motori di ricerca",
+    "Bot verificati"
+   ],
+   [
+    "using managed rules",
+    "con regole gestite",
+    "Managed rule group"
+   ]
+  ],
+  "attr": [
+   "**Allowing search engines**: serve distinguere i bot buoni da quelli cattivi."
+  ],
+  "verbs": "\"Identify and block\": riconoscere il tipo di client, non solo contare richieste.",
+  "impl": [
+   [
+    "Bot Control common",
+    "Bot che si dichiarano, come scraper e crawler"
+   ],
+   [
+    "Bot Control targeted",
+    "Bot sofisticati che si fingono browser"
+   ]
+  ],
+  "steps": [
+   "Il problema sono i bot.",
+   "Servono regole gestite.",
+   "Bisogna lasciare i motori di ricerca.",
+   "Risposta: Bot Control."
+  ],
+  "matrix": {
+   "cols": [
+    "Riconosce i bot",
+    "Lascia i motori di ricerca"
+   ],
+   "rows": {
+    "0": [
+     "No: DDoS",
+     "—"
+    ],
+    "1": [
+     "No: paesi interi",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: non blocca",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Shield Advanced protegge dai DDoS, non dallo scraping.",
+   "1": "{1} Le restrizioni geografiche bloccano paesi interi, clienti compresi, e i bot possono usare altri paesi.",
+   "3": "{3} I filtri di GuardDuty gestiscono i findings; GuardDuty non blocca richieste web."
+  },
+  "deep": {
+   "0": "Lo scraping non è un attacco volumetrico. **Il punto da ricordare:** bot → Bot Control; DDoS → Shield.",
+   "1": "Soluzione grossolana e facile da aggirare. **Il punto da ricordare:** geo = paesi, non comportamenti.",
+   "3": "GuardDuty non lavora sulle richieste CloudFront. **Il punto da ricordare:** bloccare richieste → WAF."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione WAF",
+    "Contro cosa"
+   ],
+   "rows": [
+    [
+     "Bot Control",
+     "Bot, scraper, crawler"
+    ],
+    [
+     "Rate-based rule",
+     "Troppe richieste per IP"
+    ],
+    [
+     "Core rule set",
+     "Attacchi OWASP comuni"
+    ],
+    [
+     "Account takeover prevention",
+     "Tentativi di login con credenziali rubate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scraper e bot da bloccare, motori di ricerca da lasciare** → WAF Bot Control."
+ ],
+ "tree": "Traffico indesiderato?\n├── Bot → Bot Control\n├── Un IP che esagera → rate-based\n└── Attacco volumetrico → Shield",
+ "traps": [
+  "**Geo restriction** colpisce anche i clienti.",
+  "**Shield** non riconosce gli scraper."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/waf/latest/developerguide/waf-bot-control.html",
+   "AWS WAF Bot Control"
+  ]
+ ],
+ "sum": "Bot → Bot Control\nFrequenza → rate-based\nDDoS → Shield"
+}

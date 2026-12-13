@@ -1,0 +1,149 @@
+{
+ "id": "q-0529",
+ "h": "5e52423b",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Routing per inserire Network Firewall nel percorso del traffico",
+ "topics": "Route table della subnet e route table dell'internet gateway verso l'endpoint del firewall",
+ "tr": {
+  "q": "Un'azienda ha distribuito AWS Network Firewall in una subnet dedicata della VPC di produzione per ispezionare tutto il traffico tra internet e i server web in una subnet pubblica. Dopo la distribuzione i log del firewall non mostrano traffico, e i server web scambiano ancora traffico direttamente con l'internet gateway. Cosa deve fare un solutions architect perché il traffico sia ispezionato in entrambe le direzioni?",
+  "o": [
+   "Aggiornare le route table della VPC. Instradare il traffico internet della subnet web verso l'endpoint del firewall, e usare una route table dell'internet gateway che mandi il traffico per la subnet web all'endpoint del firewall.",
+   "Collegare la policy di Network Firewall ai security group dei server web. Configurare i rule group stateful perché ogni nuova connessione ai server sia valutata prima dalla policy.",
+   "Attivare i VPC Flow Logs sulla subnet del firewall. Inviare i flow log ai rule group stateful del firewall perché possa valutare e bloccare le connessioni tra server e internet.",
+   "Spostare i server web nella subnet del firewall. Eliminare la subnet pubblica e la sua route table, così che l'endpoint del firewall diventi l'unico percorso tra i server e l'internet gateway."
+  ]
+ },
+ "ok": {
+  "why": "Network Firewall ispeziona solo il traffico che gli viene instradato. {0} lo mette nel percorso nei due sensi: in uscita la subnet web manda 0.0.0.0/0 all'endpoint; in ingresso la route table associata all'internet gateway manda il CIDR della subnet web all'endpoint.",
+  "req": [
+   [
+    "Traffico in uscita ispezionato",
+    "Route della subnet web → endpoint"
+   ],
+   [
+    "Traffico in ingresso ispezionato",
+    "Route table dell'IGW (edge association) → endpoint"
+   ],
+   [
+    "Firewall che oggi non vede nulla",
+    "Il routing lo esclude"
+   ]
+  ],
+  "schema": "Internet\n   │\n  IGW  (route table IGW: 10.0.1.0/24 → vpce-fw)\n   │\nEndpoint firewall (subnet firewall)\n   │   (route subnet firewall: 0.0.0.0/0 → IGW)\nSubnet web (0.0.0.0/0 → vpce-fw)",
+  "example": "Il team cambia la route di default della subnet web verso l'endpoint del firewall e crea una route table associata all'internet gateway con la route 10.0.1.0/24 verso lo stesso endpoint. I log mostrano subito il traffico.",
+  "note": "La subnet del firewall instrada 0.0.0.0/0 verso l'internet gateway."
+ },
+ "an": {
+  "kw": [
+   [
+    "the firewall logs show no traffic at all",
+    "i log del firewall non mostrano traffico",
+    "Problema di routing"
+   ],
+   [
+    "exchange traffic directly with the internet gateway",
+    "traffico diretto con l'internet gateway",
+    "Firewall fuori dal percorso"
+   ],
+   [
+    "traffic in both directions is inspected",
+    "traffico ispezionato nei due sensi",
+    "Due route table"
+   ]
+  ],
+  "attr": [
+   "**Both directions**: serve anche la route table dell'internet gateway."
+  ],
+  "verbs": "\"Show no traffic at all\": il firewall funziona ma nessuno gli manda pacchetti.",
+  "impl": [
+   [
+    "Gateway route table",
+    "Route table associata all'IGW per il traffico in ingresso"
+   ],
+   [
+    "Firewall endpoint",
+    "Destinazione di route (vpce-...) in ogni AZ"
+   ]
+  ],
+  "steps": [
+   "Il firewall non vede traffico: è fuori dal percorso.",
+   "Serve cambiare il routing.",
+   "Uscita: subnet web → endpoint.",
+   "Ingresso: IGW → endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Mette il firewall nel percorso",
+    "Entrambe le direzioni"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: le policy non si legano ai SG",
+     "No"
+    ],
+    "2": [
+     "No: i log non cambiano il routing",
+     "No"
+    ],
+    "3": [
+     "No: subnet riservata agli endpoint",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le policy di Network Firewall si associano ai firewall, non ai security group.",
+   "2": "{2} I Flow Logs registrano metadati; non cambiano il percorso del traffico.",
+   "3": "{3} La subnet del firewall è riservata agli endpoint, e i server non passerebbero comunque dal firewall."
+  },
+  "deep": {
+   "1": "Mescola due livelli diversi di protezione. **Il punto da ricordare:** Network Firewall = routing, non SG.",
+   "2": "Un firewall non lavora su log. **Il punto da ricordare:** ispezione inline → il traffico deve passare di lì.",
+   "3": "Sembra semplificare, ma rompe l'architettura. **Il punto da ricordare:** subnet del firewall = solo endpoint."
+  },
+  "cmp": {
+   "cols": [
+    "Route table",
+    "Destinazione",
+    "Target"
+   ],
+   "rows": [
+    [
+     "Subnet web",
+     "0.0.0.0/0",
+     "Endpoint del firewall"
+    ],
+    [
+     "Subnet del firewall",
+     "0.0.0.0/0",
+     "Internet gateway"
+    ],
+    [
+     "Internet gateway (edge)",
+     "CIDR della subnet web",
+     "Endpoint del firewall"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Network Firewall che non vede traffico** → route della subnet e route table dell'IGW verso l'endpoint."
+ ],
+ "tree": "Il firewall non vede traffico?\n├── Uscita → route subnet → endpoint\n└── Ingresso → route table IGW → endpoint",
+ "traps": [
+  "**Una sola route** ispeziona solo una direzione.",
+  "**Policy sui security group** non esistono per Network Firewall."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/arch-single-zone-igw.html",
+   "Network Firewall con internet gateway"
+  ]
+ ],
+ "sum": "Network Firewall = routing\nSubnet → endpoint (uscita)\nIGW → endpoint (ingresso)"
+}

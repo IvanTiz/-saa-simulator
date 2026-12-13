@@ -1,0 +1,173 @@
+{
+ "id": "q-0678",
+ "h": "879df6ba",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "GuardDuty con amministratore delegato e auto-enable",
+ "topics": "Attivare GuardDuty su tutta l'organizzazione, account futuri compresi",
+ "tr": {
+  "q": "Un'azienda con 120 account AWS in AWS Organizations vuole Amazon GuardDuty attivo in ogni account, compresi quelli creati in futuro, con tutti i findings visibili al team di sicurezza in un solo account di sicurezza. Quale combinazione di passi soddisfa i requisiti con il MINOR onere operativo? (Scegline due.)",
+  "o": [
+   "Designare l'account di sicurezza come amministratore delegato di GuardDuty",
+   "Attivare l'auto-enable per tutti gli account membri, nuovi ed esistenti",
+   "Attivare GuardDuty a mano in ogni account e invitarlo come membro",
+   "Mandare i findings di ogni account in un bucket S3 e interrogarli con Athena",
+   "Creare una funzione Lambda che attivi ogni notte GuardDuty nei nuovi account"
+  ]
+ },
+ "ok": {
+  "why": "{0} fa gestire GuardDuty per tutta l'organizzazione all'account di sicurezza, che vede i findings di tutti i membri. {1} attiva GuardDuty negli account esistenti e in quelli nuovi appena entrano nell'organizzazione.",
+  "req": [
+   [
+    "Tutti i 120 account",
+    "Auto-enable per i membri esistenti"
+   ],
+   [
+    "Account futuri",
+    "Auto-enable per i nuovi"
+   ],
+   [
+    "Findings in un solo account",
+    "Amministratore delegato"
+   ],
+   [
+    "Minor onere",
+    "Funzioni native di Organizations"
+   ]
+  ],
+  "schema": "Management account\n   │ designa\n   ▼\nAccount sicurezza = admin delegato GuardDuty\n   │ auto-enable: tutti\n   ├── 120 account ✓\n   └── account nuovo ✓ (in automatico)",
+  "example": "Dal management account il team designa l'account security come amministratore delegato. Lì attiva auto-enable per tutti i membri. Il mese dopo un nuovo account ha GuardDuty attivo senza interventi.",
+  "note": "Lo stesso schema vale per Security Hub, Macie, Inspector e Detective."
+ },
+ "an": {
+  "kw": [
+   [
+    "120 AWS accounts in AWS Organizations",
+    "120 account in Organizations",
+    "Gestione centralizzata"
+   ],
+   [
+    "including accounts created in the future",
+    "compresi quelli futuri",
+    "Auto-enable"
+   ],
+   [
+    "in a single security account",
+    "in un solo account di sicurezza",
+    "Amministratore delegato"
+   ],
+   [
+    "LEAST operational overhead",
+    "minor onere operativo",
+    "Niente script"
+   ]
+  ],
+  "attr": [
+   "**In the future**: serve un meccanismo automatico, non un processo."
+  ],
+  "verbs": "\"Wants GuardDuty enabled in every account\": attivazione centralizzata.",
+  "impl": [
+   [
+    "Delegated administrator",
+    "Account che gestisce il servizio per l'organizzazione"
+   ],
+   [
+    "Auto-enable",
+    "Attiva il servizio nei membri, anche nuovi"
+   ]
+  ],
+  "steps": [
+   "Organizations c'è già.",
+   "Admin delegato per la vista unica.",
+   "Auto-enable per esistenti e futuri.",
+   "Niente inviti manuali né Lambda."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre i futuri",
+    "Vista unica",
+    "Basso onere"
+   ],
+   "rows": {
+    "0": [
+     "Con auto-enable",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Con admin delegato",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: non attiva",
+     "Parziale",
+     "No"
+    ],
+    "4": [
+     "Sì",
+     "No",
+     "No: codice tuo"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Attivazioni e inviti manuali in 120 account sono lavoro, e non coprono i nuovi.",
+   "3": "{3} Esportare i findings su S3 è facoltativo e non attiva GuardDuty.",
+   "4": "{4} Una Lambda notturna è automazione propria, con più lavoro e ritardi."
+  },
+  "deep": {
+   "2": "Era il metodo prima di Organizations. **Il punto da ricordare:** Organizations → admin delegato.",
+   "3": "Serve per analisi, non per attivazione. **Il punto da ricordare:** export ≠ enable.",
+   "4": "Funziona ma esiste l'opzione nativa. **Il punto da ricordare:** \"least overhead\" → auto-enable."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Account nuovi",
+    "Onere"
+   ],
+   "rows": [
+    [
+     "Admin delegato + auto-enable",
+     "Automatici",
+     "Minimo"
+    ],
+    [
+     "Inviti manuali",
+     "Da fare ogni volta",
+     "Alto"
+    ],
+    [
+     "Lambda propria",
+     "Con ritardo",
+     "Medio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio di sicurezza in tutti gli account, anche futuri** → amministratore delegato + auto-enable."
+ ],
+ "tree": "Servizio su tutta l'organizzazione?\n├── Designa admin delegato\n└── Attiva auto-enable (tutti i membri)",
+ "traps": [
+  "**Lambda notturna** è automazione inutile.",
+  "**Export su S3** non attiva GuardDuty."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+   "Amazon GuardDuty"
+  ],
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "AWS Organizations"
+  ]
+ ],
+ "sum": "Org intera → admin delegato\nFuturi → auto-enable\nNiente inviti né Lambda"
+}

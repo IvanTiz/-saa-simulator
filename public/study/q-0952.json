@@ -1,0 +1,149 @@
+{
+ "id": "q-0952",
+ "h": "a7b96744",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Lettura tra account di oggetti SSE-KMS: serve anche kms:Decrypt",
+ "topics": "Permessi S3 e permessi KMS per un partner esterno",
+ "tr": {
+  "q": "Un'azienda condivide report con un partner tramite accesso tra account a un bucket Amazon S3. Gli oggetti sono cifrati con SSE-KMS con una customer managed key nell'account dell'azienda. La bucket policy permette s3:GetObject al ruolo IAM del partner, e anche la policy del ruolo permette la stessa azione. I download del partner falliscono ancora con AccessDenied. Cosa va cambiato?",
+  "o": [
+   "Permettere kms:Decrypt al partner nella key policy e nella policy del ruolo del partner",
+   "Aggiungere l'ARN del ruolo del partner all'ACL del bucket con permesso READ",
+   "Cambiare la cifratura predefinita del bucket in SSE-S3 perché il partner possa leggere i report",
+   "Attivare S3 Object Ownership perché il proprietario del bucket possieda tutti gli oggetti"
+  ]
+ },
+ "ok": {
+  "why": "Per leggere un oggetto SSE-KMS serve anche il permesso di usare la chiave. Per un altro account, come dice {0}, la key policy deve permettere al partner di usare la chiave e la policy del ruolo deve permettere kms:Decrypt sull'ARN della chiave.",
+  "req": [
+   [
+    "Permessi S3 già presenti",
+    "Bucket policy e policy del ruolo"
+   ],
+   [
+    "Oggetti SSE-KMS",
+    "Serve anche kms:Decrypt"
+   ],
+   [
+    "Altro account",
+    "Key policy + policy del ruolo"
+   ]
+  ],
+  "schema": "Partner ──GetObject──▶ S3 ✓ (bucket policy + IAM)\n              S3 ──Decrypt──▶ KMS\n                 key policy: partner? ✗ → AccessDenied",
+  "example": "Il team aggiunge alla key policy un'istruzione che permette kms:Decrypt al ruolo del partner. Il partner aggiunge kms:Decrypt sull'ARN della chiave alla policy del ruolo. I download funzionano.",
+  "note": "Lo stesso vale per l'upload, con kms:GenerateDataKey."
+ },
+ "an": {
+  "kw": [
+   [
+    "encrypted with SSE-KMS using a customer managed key",
+    "cifrati con SSE-KMS con CMK",
+    "Serve permesso KMS"
+   ],
+   [
+    "the role's own policy allows the same action",
+    "la policy del ruolo permette la stessa azione",
+    "S3 è a posto"
+   ],
+   [
+    "still fail with AccessDenied",
+    "falliscono ancora con AccessDenied",
+    "Manca la chiave"
+   ]
+  ],
+  "attr": [
+   "**SSE-KMS**: ogni lettura chiama KMS con l'identità di chi legge."
+  ],
+  "verbs": "\"What should be changed\": i permessi S3 sono a posto, cerca altrove.",
+  "impl": [
+   [
+    "Permessi S3",
+    "Bucket policy + IAM policy"
+   ],
+   [
+    "Permessi KMS",
+    "Key policy + IAM policy"
+   ]
+  ],
+  "steps": [
+   "S3 è già permesso da entrambi i lati.",
+   "Gli oggetti sono SSE-KMS.",
+   "Manca kms:Decrypt.",
+   "Va aggiunto in key policy e nella policy del ruolo."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve il diniego",
+    "Sicuro"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: le ACL non danno permessi KMS",
+     "—"
+    ],
+    "2": [
+     "No: vale solo per oggetti nuovi",
+     "Meno controllo"
+    ],
+    "3": [
+     "No: riguarda la proprietà",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le ACL non concedono permessi su KMS.",
+   "2": "{2} La cifratura predefinita vale solo per gli oggetti nuovi; i report esistenti restano SSE-KMS.",
+   "3": "{3} Object Ownership cambia chi possiede i nuovi oggetti, non l'accesso alla chiave."
+  },
+  "deep": {
+   "1": "Le ACL sono un meccanismo vecchio e solo per S3. **Il punto da ricordare:** SSE-KMS → serve la chiave.",
+   "2": "Toglie il controllo e non risolve nulla subito. **Il punto da ricordare:** default encryption ≠ oggetti esistenti.",
+   "3": "Utile per altri problemi tra account. **Il punto da ricordare:** Object Ownership = proprietà degli oggetti."
+  },
+  "cmp": {
+   "cols": [
+    "Accesso tra account a S3",
+    "Permessi necessari"
+   ],
+   "rows": [
+    [
+     "Oggetti SSE-S3",
+     "Bucket policy + IAM policy"
+    ],
+    [
+     "Oggetti SSE-KMS",
+     "Bucket policy + IAM policy + key policy + kms:Decrypt"
+    ],
+    [
+     "Oggetti caricati da altri account",
+     "Anche Object Ownership"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AccessDenied tra account su oggetti SSE-KMS con S3 permesso** → manca kms:Decrypt (key policy + IAM)."
+ ],
+ "tree": "AccessDenied su GetObject tra account?\n├── Bucket policy ok? IAM ok?\n└── Oggetto SSE-KMS → key policy + kms:Decrypt",
+ "traps": [
+  "**ACL** non danno permessi KMS.",
+  "**Cambiare la cifratura predefinita** non tocca gli oggetti esistenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+   "Chiavi KMS tra account"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS in Amazon S3"
+  ]
+ ],
+ "sum": "SSE-KMS tra account → anche la chiave\nKey policy + kms:Decrypt\nACL non bastano"
+}

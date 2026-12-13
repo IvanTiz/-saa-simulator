@@ -1,0 +1,170 @@
+{
+ "id": "q-0110",
+ "h": "ea48920b",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Network Firewall: ispezione stateful, IPS e filtro per dominio",
+ "topics": "Firewall gestito per il traffico tra VPC e internet",
+ "tr": {
+  "q": "Un'azienda finanziaria vuole che tutto il traffico tra le sue VPC e internet passi per una deep packet inspection stateful con prevenzione delle intrusioni e filtro delle connessioni in uscita per nome di dominio, per bloccare i siti non approvati. Non vuole gestire appliance firewall di terze parti e vuole un servizio AWS gestito. Cosa va distribuito?",
+  "o": [
+   "Security group su ogni istanza",
+   "Network ACL sulle subnet",
+   "AWS Network Firewall",
+   "Web ACL di AWS WAF"
+  ]
+ },
+ "ok": {
+  "why": "{2} è un firewall stateful gestito per il traffico delle VPC. Supporta regole compatibili con Suricata per l'IPS, ispezione dei pacchetti e liste di domini per filtrare le connessioni in uscita, senza appliance da mantenere.",
+  "req": [
+   [
+    "Ispezione stateful e IPS",
+    "Regole stateful compatibili con Suricata"
+   ],
+   [
+    "Filtro per dominio in uscita",
+    "Domain list rule group"
+   ],
+   [
+    "Servizio gestito",
+    "Nessuna appliance di terze parti"
+   ]
+  ],
+  "schema": "Istanze (subnet private)\n        │\n        ▼\nFirewall endpoint (subnet firewall)\n  IPS + domain list\n        │\n        ▼\nNAT GW / IGW ──▶ internet",
+  "example": "Il team crea una subnet dedicata al firewall in ogni AZ e cambia le route table perché il traffico verso internet passi dall'endpoint. Una domain list permette solo *.amazonaws.com e i siti approvati.",
+  "note": "Il filtro per dominio usa l'header Host per HTTP e il campo SNI per TLS."
+ },
+ "an": {
+  "kw": [
+   [
+    "stateful deep packet inspection",
+    "deep packet inspection stateful",
+    "Network Firewall"
+   ],
+   [
+    "intrusion prevention",
+    "prevenzione delle intrusioni",
+    "IPS"
+   ],
+   [
+    "filtering of outbound connections by domain name",
+    "filtro in uscita per nome di dominio",
+    "Domain list"
+   ],
+   [
+    "does not want to manage third-party firewall appliances",
+    "non vuole appliance di terze parti",
+    "Servizio gestito"
+   ]
+  ],
+  "attr": [
+   "**By domain name**: SG e NACL lavorano solo su IP e porte."
+  ],
+  "verbs": "\"Pass through ... inspection\": il traffico deve attraversare un firewall inline.",
+  "impl": [
+   [
+    "Stateless rule group",
+    "Filtri veloci su IP e porte"
+   ],
+   [
+    "Stateful rule group",
+    "Regole Suricata, domain list, IPS"
+   ]
+  ],
+  "steps": [
+   "Serve ispezione del contenuto e IPS.",
+   "Serve filtro per dominio in uscita.",
+   "SG e NACL non leggono i pacchetti.",
+   "WAF è solo per HTTP in ingresso verso le applicazioni.",
+   "Risposta: Network Firewall."
+  ],
+  "matrix": {
+   "cols": [
+    "Ispeziona i pacchetti",
+    "Filtra per dominio",
+    "Tutto il traffico VPC"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "No: per istanza"
+    ],
+    "1": [
+     "No",
+     "No",
+     "Sì, ma stateless"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Solo HTTP",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I security group filtrano per IP, porta e protocollo, senza guardare il contenuto.",
+   "1": "{1} Le network ACL sono stateless e non conoscono i domini.",
+   "3": "{3} WAF protegge le applicazioni HTTP(S) in ingresso, non il traffico in uscita verso internet."
+  },
+  "deep": {
+   "0": "Sono il primo firewall che viene in mente. **Il punto da ricordare:** SG = IP e porte, niente IPS.",
+   "1": "Le NACL sono a livello di subnet ma molto semplici. **Il punto da ricordare:** NACL = stateless, niente domini.",
+   "3": "WAF ispeziona, ma solo richieste web verso risorse come ALB o CloudFront. **Il punto da ricordare:** traffico di VPC → Network Firewall."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Stato",
+    "Livello",
+    "Filtro per dominio"
+   ],
+   "rows": [
+    [
+     "Security group",
+     "Stateful",
+     "Istanza / ENI",
+     "No"
+    ],
+    [
+     "Network ACL",
+     "Stateless",
+     "Subnet",
+     "No"
+    ],
+    [
+     "Network Firewall",
+     "Stateful + stateless",
+     "VPC",
+     "Sì"
+    ],
+    [
+     "AWS WAF",
+     "—",
+     "HTTP verso la risorsa",
+     "No (solo Host della richiesta)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IPS, deep packet inspection, filtro di domini in uscita dalla VPC** → AWS Network Firewall."
+ ],
+ "tree": "Cosa va filtrato?\n├── Richieste HTTP verso un'app → WAF\n├── IP e porte → SG / NACL\n└── Contenuto e domini di tutta la VPC → Network Firewall",
+ "traps": [
+  "**WAF** non filtra il traffico in uscita dalla VPC.",
+  "**NACL** non conoscono i nomi di dominio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html",
+   "AWS Network Firewall"
+  ]
+ ],
+ "sum": "IPS + domini in uscita → Network Firewall\nHTTP verso app → WAF\nIP/porte → SG e NACL"
+}

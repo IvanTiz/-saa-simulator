@@ -1,0 +1,158 @@
+{
+ "id": "q-0598",
+ "h": "6d356bc0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Secrets Manager con rotazione + permesso GetSecretValue nel ruolo Lambda",
+ "topics": "Togliere le credenziali dalle variabili d'ambiente di Lambda",
+ "tr": {
+  "q": "Una funzione AWS Lambda si collega a un database Amazon RDS for MySQL. Nome utente e password sono in chiaro nelle variabili d'ambiente della funzione. Una nuova policy chiede che le credenziali del database ruotino ogni 30 giorni senza downtime e che non siano mai visibili nella configurazione della funzione. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Conservare le credenziali in un SecureString di Parameter Store con rotazione nativa",
+   "Permettere secretsmanager:GetSecretValue nel ruolo di esecuzione della funzione",
+   "Conservare le credenziali in AWS Secrets Manager e attivare la rotazione automatica",
+   "Conservare le credenziali in un oggetto S3 e ruotarle con una regola di lifecycle",
+   "Cifrare le variabili d'ambiente con una chiave KMS e ruotare la chiave ogni anno"
+  ]
+ },
+ "ok": {
+  "why": "{2} ruota le credenziali RDS con una funzione di rotazione gestita. {1} permette alla funzione di leggere il valore corrente a runtime, così le credenziali non stanno più nella configurazione.",
+  "req": [
+   [
+    "Rotazione ogni 30 giorni",
+    "Rotazione automatica di Secrets Manager"
+   ],
+   [
+    "Mai visibili nella configurazione",
+    "Lettura a runtime con GetSecretValue"
+   ],
+   [
+    "Permesso della funzione",
+    "Execution role con GetSecretValue"
+   ]
+  ],
+  "schema": "Lambda (ruolo: GetSecretValue)\n   │ a ogni avvio / cache\n   ▼\nSecrets Manager ──rotazione 30 gg──▶ RDS",
+  "example": "Il team sposta le credenziali nel segreto prod/db con rotazione a 30 giorni, aggiunge GetSecretValue al ruolo di esecuzione e toglie le variabili d'ambiente. Il codice legge il segreto all'avvio e lo tiene in cache.",
+  "note": "L'estensione Lambda di Parameters and Secrets mette in cache i segreti e riduce le chiamate."
+ },
+ "an": {
+  "kw": [
+   [
+    "plain text in the environment variables",
+    "in chiaro nelle variabili d'ambiente",
+    "Da eliminare"
+   ],
+   [
+    "rotated every 30 days without downtime",
+    "ruotate ogni 30 giorni senza downtime",
+    "Secrets Manager"
+   ],
+   [
+    "never visible in the function configuration",
+    "mai visibili nella configurazione",
+    "Lettura a runtime"
+   ]
+  ],
+  "attr": [
+   "**Never visible**: anche cifrate, le variabili d'ambiente stanno nella configurazione."
+  ],
+  "verbs": "\"Which combination\": dove sta il segreto e come la funzione lo legge.",
+  "impl": [
+   [
+    "Secrets Manager",
+    "Conserva e ruota"
+   ],
+   [
+    "Execution role",
+    "Permesso di leggere il segreto"
+   ]
+  ],
+  "steps": [
+   "Rotazione automatica → Secrets Manager.",
+   "La funzione deve poter leggere → GetSecretValue nel ruolo.",
+   "Parameter Store non ruota.",
+   "Cifrare le variabili non cambia la password."
+  ],
+  "matrix": {
+   "cols": [
+    "Rotazione",
+    "Fuori dalla configurazione"
+   ],
+   "rows": {
+    "0": [
+     "No: non esiste",
+     "Sì"
+    ],
+    "1": [
+     "Serve Secrets Manager",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ],
+    "4": [
+     "No: ruota la chiave",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Parameter Store non ha una rotazione nativa delle credenziali.",
+   "3": "{3} Le regole di lifecycle spostano o fanno scadere oggetti, non ruotano password.",
+   "4": "{4} Cifrare le variabili non cambia la password, e restano nella configurazione."
+  },
+  "deep": {
+   "0": "La \"native rotation\" è inventata. **Il punto da ricordare:** rotazione → Secrets Manager.",
+   "3": "Lifecycle è gestione dello storage. **Il punto da ricordare:** lifecycle ≠ rotazione.",
+   "4": "Ruotare la chiave non è ruotare la password. **Il punto da ricordare:** chiave KMS ≠ credenziali."
+  },
+  "cmp": {
+   "cols": [
+    "Dove mettere le credenziali",
+    "Rotazione",
+    "Visibili nella configurazione"
+   ],
+   "rows": [
+    [
+     "Variabili d'ambiente",
+     "No",
+     "Sì"
+    ],
+    [
+     "Parameter Store SecureString",
+     "No",
+     "No"
+    ],
+    [
+     "Secrets Manager",
+     "Sì",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Credenziali di Lambda con rotazione** → Secrets Manager + GetSecretValue nel ruolo di esecuzione."
+ ],
+ "tree": "Credenziali in Lambda?\n├── Devono ruotare → Secrets Manager + permesso\n└── Statiche → Parameter Store SecureString",
+ "traps": [
+  "**Parameter Store** non ruota.",
+  "**Cifrare le variabili** non le toglie dalla configurazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
+   "Rotazione in Secrets Manager"
+  ],
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples.html",
+   "Policy per leggere i segreti"
+  ]
+ ],
+ "sum": "Rotazione → Secrets Manager\nRuolo → GetSecretValue\nMai credenziali nelle variabili"
+}

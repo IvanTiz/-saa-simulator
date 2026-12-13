@@ -1,0 +1,145 @@
+{
+ "id": "q-0408",
+ "h": "e05f63b1",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Uso di una chiave KMS tra account: key policy e IAM policy",
+ "topics": "I due permessi necessari per usare una chiave di un altro account",
+ "tr": {
+  "q": "L'account A possiede una customer managed key di AWS KMS che cifra oggetti in un bucket Amazon S3. Un ruolo di analisi nell'account B deve decifrare questi oggetti. La key policy nell'account A permette già all'account B di usare la chiave per decifrare, ma il ruolo riceve ancora errori AccessDenied da KMS. Cos'altro serve?",
+  "o": [
+   "Una IAM policy sul ruolo nell'account B che permetta kms:Decrypt sulla chiave",
+   "Un grant nell'account B che copi la key policy della chiave dell'account A",
+   "Una replica multi-Region della chiave nell'account B per il ruolo",
+   "Attivare la rotazione automatica sulla chiave nell'account A"
+  ]
+ },
+ "ok": {
+  "why": "L'uso di una chiave tra account richiede due permessi: la key policy dell'account proprietario deve fidarsi dell'account B, e nell'account B una IAM policy deve dare al ruolo il permesso sulla chiave. Manca il secondo, cioè {0}.",
+  "req": [
+   [
+    "Key policy dell'account A",
+    "Già presente"
+   ],
+   [
+    "Permesso del ruolo nell'account B",
+    "IAM policy con kms:Decrypt sull'ARN della chiave"
+   ],
+   [
+    "Errore AccessDenied",
+    "Manca uno dei due permessi"
+   ]
+  ],
+  "schema": "Account B: ruolo\n  IAM policy: kms:Decrypt su arn chiave  ← manca\n        │\n        ▼\nAccount A: chiave KMS\n  key policy: Allow account B  ✓",
+  "example": "Il team aggiunge al ruolo analytics una IAM policy che permette kms:Decrypt sull'ARN completo della chiave del proprietario. Le letture degli oggetti S3 iniziano a funzionare.",
+  "note": "Tra account la chiave va indicata con l'ARN completo, non con l'alias."
+ },
+ "an": {
+  "kw": [
+   [
+    "Account B must decrypt these objects",
+    "l'account B deve decifrare",
+    "Accesso tra account"
+   ],
+   [
+    "already allows Account B",
+    "permette già all'account B",
+    "La key policy è a posto"
+   ],
+   [
+    "the role still receives AccessDenied",
+    "il ruolo riceve ancora AccessDenied",
+    "Manca la IAM policy"
+   ]
+  ],
+  "attr": [
+   "**Already allows Account B**: la key policy delega all'account, che deve poi dare il permesso ai suoi principal."
+  ],
+  "verbs": "\"What else is required\": il testo dice che una parte c'è già; cerca l'altra.",
+  "impl": [
+   [
+    "Key policy (account A)",
+    "Si fida dell'account B"
+   ],
+   [
+    "IAM policy (account B)",
+    "Dà al ruolo il permesso sulla chiave"
+   ]
+  ],
+  "steps": [
+   "Tra account servono due permessi.",
+   "La key policy c'è.",
+   "Manca la IAM policy sul ruolo dell'account B (chi usa la chiave).",
+   "Risposta: IAM policy con kms:Decrypt."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Risolve l'errore"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: un grant non copia policy",
+     "No"
+    ],
+    "2": [
+     "No: multi-Region è nello stesso account",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un grant si crea sulla chiave dal suo account; non esiste la copia di una key policy in un altro account.",
+   "2": "{2} Le chiavi multi-Region si replicano in altre regioni dello stesso account, non in un altro account.",
+   "3": "{3} La rotazione non cambia i permessi."
+  },
+  "deep": {
+   "1": "I grant esistono, ma funzionano in un altro modo. **Il punto da ricordare:** tra account → key policy + IAM policy.",
+   "2": "Multi-Region risolve la distanza geografica, non quella tra account. **Il punto da ricordare:** multi-Region ≠ cross-account.",
+   "3": "Distrattore senza legame. **Il punto da ricordare:** rotazione ≠ permessi."
+  },
+  "cmp": {
+   "cols": [
+    "Scenario",
+    "Permessi necessari"
+   ],
+   "rows": [
+    [
+     "Stesso account",
+     "Key policy che abilita IAM + IAM policy (o solo key policy)"
+    ],
+    [
+     "Altro account",
+     "Key policy che si fida dell'account + IAM policy nell'altro account"
+    ],
+    [
+     "Servizio AWS per tuo conto",
+     "Key policy o grant creati dal servizio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Chiave KMS usata da un altro account** → key policy nell'account proprietario + IAM policy nell'account che la usa."
+ ],
+ "tree": "AccessDenied su chiave di un altro account?\n├── Key policy si fida dell'account? No → aggiungila\n└── IAM policy del ruolo la permette? No → aggiungila",
+ "traps": [
+  "**Multi-Region** non porta la chiave in un altro account.",
+  "**Una sola policy** non basta tra account."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+   "Chiavi KMS tra account"
+  ]
+ ],
+ "sum": "Cross-account KMS = 2 permessi\nKey policy (proprietario)\nIAM policy (chi usa)"
+}

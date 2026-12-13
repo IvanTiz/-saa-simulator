@@ -1,0 +1,187 @@
+{
+ "id": "q-0005",
+ "h": "b1688b59",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "SSE-KMS con chiave gestita dal cliente e rotazione automatica",
+ "topics": "Scegliere il tipo di cifratura lato server di S3 in base a controllo, audit e gestione",
+ "tr": {
+  "q": "Un'azienda conserva contratti dei clienti in Amazon S3 e deve cifrarli at rest. Il team di sicurezza vuole il controllo della key policy, un registro di audit di ogni uso della chiave e la rotazione automatica del materiale della chiave, senza gestire infrastruttura di chiavi on premises. Quale opzione di cifratura soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "SSE-S3 con chiavi gestite e ruotate da Amazon S3",
+   "SSE-KMS con una customer managed key e rotazione",
+   "SSE-C con chiavi conservate e ruotate on premises",
+   "Cifratura lato client con una libreria personalizzata"
+  ]
+ },
+ "ok": {
+  "why": "{1} è l'unica opzione che dà insieme tre cose: una key policy che scrivi tu, una voce in CloudTrail per ogni uso della chiave e la rotazione automatica attivabile con un clic. S3 e KMS fanno il resto, quindi l'onere resta minimo.",
+  "req": [
+   [
+    "Controllo della key policy",
+    "Customer managed key: la policy la scrivi tu"
+   ],
+   [
+    "Audit di ogni uso",
+    "Ogni chiamata a KMS finisce in CloudTrail"
+   ],
+   [
+    "Rotazione automatica",
+    "Rotazione automatica della customer managed key"
+   ],
+   [
+    "Nessuna infrastruttura on premises",
+    "KMS è un servizio gestito"
+   ]
+  ],
+  "schema": "PUT oggetto ──▶ S3 ──GenerateDataKey──▶ KMS\n                │                       │\n                ▼                       ▼\n   oggetto cifrato con data key   CloudTrail: chi, quando\n   (data key cifrata accanto)     key policy = tua",
+  "example": "Il team crea la chiave contracts-key, scrive una key policy che permette l'uso solo al ruolo dell'applicazione e attiva la rotazione. Imposta SSE-KMS come cifratura predefinita del bucket. In CloudTrail ogni lettura di un contratto mostra una chiamata Decrypt.",
+  "note": "Con S3 Bucket Keys si riducono le chiamate a KMS e quindi i costi, senza perdere il controllo della chiave."
+ },
+ "an": {
+  "kw": [
+   [
+    "control over the key policy",
+    "controllo della key policy",
+    "Serve una customer managed key"
+   ],
+   [
+    "an audit record of every use of the encryption key",
+    "audit di ogni uso della chiave",
+    "KMS + CloudTrail"
+   ],
+   [
+    "automatic rotation of the key material",
+    "rotazione automatica del materiale",
+    "Rotazione gestita da KMS"
+   ],
+   [
+    "without managing any key infrastructure on premises",
+    "senza infrastruttura di chiavi on premises",
+    "Esclude SSE-C e lato client"
+   ],
+   [
+    "LEAST operational overhead",
+    "minor onere operativo",
+    "Servizio gestito"
+   ]
+  ],
+  "attr": [
+   "**Every use**: serve un registro per ogni chiamata, che SSE-S3 non offre.",
+   "**Key policy**: solo una customer managed key ha una policy modificabile da te."
+  ],
+  "verbs": "\"Requires control ... without managing\": controllo sì, gestione dell'infrastruttura no. È la descrizione di KMS.",
+  "impl": [
+   [
+    "SSE-S3",
+    "Chiavi interamente gestite da S3: nessuna policy, nessun audit per chiave"
+   ],
+   [
+    "SSE-KMS",
+    "Chiave in KMS: policy, CloudTrail, rotazione"
+   ],
+   [
+    "SSE-C",
+    "La chiave la mandi tu a ogni richiesta"
+   ]
+  ],
+  "steps": [
+   "Cerca i tre requisiti: policy, audit, rotazione.",
+   "SSE-S3 non dà policy né audit per chiave: scartata.",
+   "SSE-C e lato client spostano la gestione su di te: scartate.",
+   "Resta SSE-KMS con customer managed key."
+  ],
+  "matrix": {
+   "cols": [
+    "Key policy tua",
+    "Audit di ogni uso",
+    "Onere basso"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No",
+     "No: chiavi on premises"
+    ],
+    "3": [
+     "—",
+     "No",
+     "No: codice tuo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} S3 gestisce le chiavi per te: non c'è una key policy da controllare né un audit di ogni uso.",
+   "2": "{2} Con SSE-C conservi e ruoti le chiavi on premises: proprio ciò che il testo esclude.",
+   "3": "{3} Una libreria personalizzata sposta su di te cifratura, chiavi e rotazione."
+  },
+  "deep": {
+   "0": "SSE-S3 è il più semplice e attira per il \"least overhead\". Ma manca il controllo richiesto. **Il punto da ricordare:** key policy o audit per chiave → KMS.",
+   "2": "SSE-C dà il massimo controllo sulle chiavi, ma con il massimo lavoro. **Il punto da ricordare:** SSE-C = chiave fornita a ogni richiesta, gestione tua.",
+   "3": "La cifratura lato client serve quando i dati devono arrivare già cifrati ad AWS. **Il punto da ricordare:** non è la risposta a basso onere."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Chi gestisce la chiave",
+    "Audit per uso",
+    "Onere"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "S3",
+     "No",
+     "Minimo"
+    ],
+    [
+     "SSE-KMS (AWS managed key)",
+     "AWS in KMS",
+     "Sì",
+     "Basso"
+    ],
+    [
+     "SSE-KMS (customer managed key)",
+     "Tu, in KMS",
+     "Sì",
+     "Basso"
+    ],
+    [
+     "SSE-C",
+     "Tu, fuori AWS",
+     "No",
+     "Alto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Key policy + audit + rotazione automatica** → SSE-KMS con customer managed key."
+ ],
+ "tree": "Serve controllo sulla chiave?\n├── No → SSE-S3\n└── Sì → chiave fuori AWS obbligatoria?\n    ├── Sì → SSE-C / lato client\n    └── No → SSE-KMS (customer managed key)",
+ "traps": [
+  "**SSE-S3** è il più semplice ma non ha key policy né audit per chiave.",
+  "**SSE-C** sembra dare controllo, ma la gestione delle chiavi resta tutta a te."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS in Amazon S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+   "Rotazione delle chiavi KMS"
+  ]
+ ],
+ "sum": "Controllo + audit → KMS\nPolicy tua → customer managed key\nSSE-S3 = zero controllo\nSSE-C = tutto a te"
+}

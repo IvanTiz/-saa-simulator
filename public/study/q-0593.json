@@ -1,0 +1,158 @@
+{
+ "id": "q-0593",
+ "h": "ac46ddae",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Macie per trovare i dati personali + Block Public Access a livello di account",
+ "topics": "Scoprire PII nei bucket e impedire esposizioni pubbliche future",
+ "tr": {
+  "q": "Un'azienda ha più di 300 bucket Amazon S3 in un account AWS. Alcuni bucket sono stati creati da team che hanno lasciato l'azienda. Una nuova norma chiede di trovare quali bucket contengono dati personali, come nomi e numeri di passaporto, e che in futuro nessun bucket possa essere reso pubblico per errore. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Attivare S3 Block Public Access a livello di account per tutti i bucket",
+   "Eseguire i controlli di AWS Trusted Advisor per togliere l'accesso pubblico ai bucket",
+   "Usare Amazon Inspector per scansionare il contenuto dei bucket alla ricerca di dati personali",
+   "Attivare GuardDuty S3 Protection per classificare gli oggetti conservati",
+   "Eseguire job di scoperta di Amazon Macie per trovare i dati personali nei bucket"
+  ]
+ },
+ "ok": {
+  "why": "{4} trova dati sensibili come nomi e numeri di passaporto negli oggetti S3. {0} a livello di account prevale su bucket policy e ACL che darebbero accesso pubblico, per i bucket esistenti e per quelli futuri.",
+  "req": [
+   [
+    "Trovare i dati personali",
+    "Job di scoperta di Macie"
+   ],
+   [
+    "Nessun bucket pubblico per errore",
+    "Block Public Access a livello di account"
+   ],
+   [
+    "Anche i bucket futuri",
+    "L'impostazione di account vale per tutti"
+   ]
+  ],
+  "schema": "Account S3 (300+ bucket)\n ├── Block Public Access (account) → mai pubblico\n └── Macie: job di scoperta\n        └── bucket con nomi e passaporti",
+  "example": "Il team attiva Block Public Access per l'account e lancia un job Macie su tutti i bucket. In pochi giorni ha l'elenco dei 14 bucket con dati personali da mettere in regola.",
+  "note": "Con Organizations si può imporre Block Public Access a tutti gli account con una SCP o una policy dichiarativa."
+ },
+ "an": {
+  "kw": [
+   [
+    "more than 300 Amazon S3 buckets",
+    "più di 300 bucket",
+    "Serve automazione"
+   ],
+   [
+    "find which buckets contain personal data",
+    "trovare i bucket con dati personali",
+    "Macie"
+   ],
+   [
+    "no bucket can be made public by mistake in the future",
+    "nessun bucket pubblico per errore in futuro",
+    "Block Public Access di account"
+   ]
+  ],
+  "attr": [
+   "**In the future**: l'impostazione deve valere anche per i bucket nuovi."
+  ],
+  "verbs": "\"Find ... and ... cannot be made public\": scoprire e prevenire.",
+  "impl": [
+   [
+    "Macie",
+    "Scoperta di dati sensibili in S3"
+   ],
+   [
+    "Block Public Access (account)",
+    "Blocca accesso pubblico su tutti i bucket dell'account"
+   ]
+  ],
+  "steps": [
+   "Requisito 1: trovare PII → Macie.",
+   "Requisito 2: prevenire bucket pubblici → Block Public Access.",
+   "A livello di account copre anche il futuro.",
+   "Gli altri servizi non fanno queste cose."
+  ],
+  "matrix": {
+   "cols": [
+    "Trova PII",
+    "Previene bucket pubblici"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: segnala"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: rileva attività",
+     "No"
+    ],
+    "4": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Trusted Advisor segnala i bucket aperti, ma non toglie l'accesso né lo previene.",
+   "2": "{2} Inspector cerca vulnerabilità nei workload, non dati personali in S3.",
+   "3": "{3} GuardDuty S3 Protection rileva attività sospette, non classifica i dati."
+  },
+  "deep": {
+   "1": "Segnalare non è prevenire. **Il punto da ricordare:** prevenire esposizione → Block Public Access.",
+   "2": "Inspector non legge i documenti. **Il punto da ricordare:** PII → Macie.",
+   "3": "GuardDuty guarda chi accede, non cosa c'è dentro. **Il punto da ricordare:** classificare → Macie."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Su S3 fa..."
+   ],
+   "rows": [
+    [
+     "Macie",
+     "Scopre dati sensibili"
+    ],
+    [
+     "Block Public Access",
+     "Impedisce accesso pubblico"
+    ],
+    [
+     "GuardDuty S3 Protection",
+     "Rileva accessi sospetti"
+    ],
+    [
+     "Trusted Advisor",
+     "Segnala bucket aperti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Trovare PII e impedire bucket pubblici** → Macie + Block Public Access a livello di account."
+ ],
+ "tree": "Requisito su S3?\n├── Dove sono i dati sensibili → Macie\n└── Mai pubblico → Block Public Access (account)",
+ "traps": [
+  "**Trusted Advisor** segnala ma non previene.",
+  "**GuardDuty** non classifica i dati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
+   "Amazon Macie"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+   "S3 Block Public Access"
+  ]
+ ],
+ "sum": "PII → Macie\nMai pubblico → Block Public Access (account)\nSegnalare ≠ prevenire"
+}

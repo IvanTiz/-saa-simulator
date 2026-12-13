@@ -1,0 +1,145 @@
+{
+ "id": "q-0530",
+ "h": "aa1007e1",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Appliance mode sull'attachment della VPC di ispezione",
+ "topics": "Routing simmetrico per appliance stateful dietro un transit gateway",
+ "tr": {
+  "q": "Un'azienda manda il traffico tra le sue VPC spoke attraverso un transit gateway verso una VPC di ispezione, dove girano appliance firewall stateful in due Availability Zone. Alcune connessioni tra VPC spoke falliscono in modo intermittente. L'indagine mostra che richiesta e risposta dello stesso flusso passano per appliance in AZ diverse, e le appliance stateful scartano il traffico di ritorno. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare l'appliance mode sull'attachment VPC del transit gateway della VPC di ispezione, così che entrambe le direzioni di ogni flusso usino la stessa AZ.",
+   "Attivare il bilanciamento cross-zone sugli attachment del transit gateway delle VPC spoke, così che ogni appliance in entrambe le zone riceva una quota uguale di traffico.",
+   "Sostituire le appliance stateful con network ACL in ogni VPC spoke. Aggiungere regole che permettano il traffico di ritorno sulle porte effimere.",
+   "Creare una route table del transit gateway separata per ogni VPC spoke. Propagare in ciascuna solo le route della VPC di ispezione."
+  ]
+ },
+ "ok": {
+  "why": "Un'appliance stateful deve vedere andata e ritorno dello stesso flusso. {0} fa scegliere al transit gateway la stessa AZ per tutta la durata del flusso, quindi il traffico torna simmetrico.",
+  "req": [
+   [
+    "Andata e ritorno nella stessa appliance",
+    "Stessa AZ per tutta la durata del flusso"
+   ],
+   [
+    "Transit gateway + VPC di ispezione",
+    "Opzione sull'attachment della VPC di ispezione"
+   ],
+   [
+    "Connessioni intermittenti",
+    "Ritorno asimmetrico scartato"
+   ]
+  ],
+  "schema": "Spoke A ──▶ TGW ──▶ ispezione AZ-1 ──▶ TGW ──▶ Spoke B\nSpoke B ──▶ TGW ──▶ ispezione AZ-1 (appliance mode)\n                    stessa AZ ✓",
+  "example": "Il team attiva l'appliance mode sull'attachment della VPC di ispezione. Il transit gateway sceglie l'AZ in base al flusso, e la risposta da Spoke B torna sempre all'appliance che ha visto la richiesta.",
+  "note": "Con Gateway Load Balancer si usa lo stesso principio: flussi simmetrici verso la stessa appliance."
+ },
+ "an": {
+  "kw": [
+   [
+    "stateful firewall appliances run in two Availability Zones",
+    "appliance stateful in due AZ",
+    "Rischio di asimmetria"
+   ],
+   [
+    "fail intermittently",
+    "falliscono in modo intermittente",
+    "Dipende dal percorso"
+   ],
+   [
+    "pass through appliances in different Availability Zones",
+    "passano per appliance in AZ diverse",
+    "Appliance mode"
+   ]
+  ],
+  "attr": [
+   "**Stateful**: senza la richiesta, la risposta sembra traffico non richiesto."
+  ],
+  "verbs": "\"Drop the return traffic\": il problema è la simmetria, non le regole.",
+  "impl": [
+   [
+    "Appliance mode",
+    "Opzione dell'attachment VPC del transit gateway"
+   ],
+   [
+    "Routing asimmetrico",
+    "Andata e ritorno per percorsi diversi"
+   ]
+  ],
+  "steps": [
+   "Appliance stateful in due AZ.",
+   "Andata e ritorno in AZ diverse.",
+   "Serve routing simmetrico.",
+   "Appliance mode sull'attachment di ispezione."
+  ],
+  "matrix": {
+   "cols": [
+    "Rende il flusso simmetrico",
+    "Mantiene l'ispezione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: l'opzione non esiste",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Gli attachment del transit gateway non hanno un'opzione di bilanciamento cross-zone.",
+   "2": "{2} Le network ACL non fanno l'ispezione delle appliance.",
+   "3": "{3} Più route table non correggono il percorso asimmetrico dentro la VPC di ispezione."
+  },
+  "deep": {
+   "1": "Il cross-zone esiste nei load balancer, non qui. **Il punto da ricordare:** TGW + appliance stateful → appliance mode.",
+   "2": "Toglie il requisito di ispezione. **Il punto da ricordare:** non sostituire l'ispezione per aggirare un problema di routing.",
+   "3": "Le route table decidono dove va il traffico, non quale AZ usa. **Il punto da ricordare:** simmetria di AZ → appliance mode."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto",
+    "Cosa risolve"
+   ],
+   "rows": [
+    [
+     "Appliance mode",
+     "Stessa AZ per andata e ritorno"
+    ],
+    [
+     "Route table del TGW",
+     "Quale attachment riceve il traffico"
+    ],
+    [
+     "Gateway Load Balancer",
+     "Distribuzione verso appliance con flussi simmetrici"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Appliance stateful dietro transit gateway con ritorni scartati** → appliance mode sull'attachment."
+ ],
+ "tree": "Traffico di ritorno scartato?\n├── Appliance stateful dietro TGW → appliance mode\n└── NACL → regole sulle porte effimere",
+ "traps": [
+  "**Cross-zone** non esiste sugli attachment del TGW.",
+  "**NACL** non sostituiscono un firewall stateful."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html",
+   "Appliance in una VPC condivisa"
+  ]
+ ],
+ "sum": "TGW + appliance stateful → appliance mode\nStessa AZ per tutto il flusso"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0370",
+ "h": "b2a298b9",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Eliminazione pianificata di una chiave KMS con attesa di 30 giorni",
+ "topics": "Periodo di attesa da 7 a 30 giorni e annullamento dell'eliminazione",
+ "tr": {
+  "q": "Un'azienda cifra dati archiviati con una customer managed key di AWS KMS e vuole dismettere la chiave. Il team di compliance chiede che la decisione sia reversibile per almeno quattro settimane, nel caso qualche dato dipenda ancora dalla chiave. Dopo quel periodo la chiave deve essere eliminata definitivamente. Cosa deve fare un solutions architect?",
+  "o": [
+   "Pianificare l'eliminazione della chiave con un periodo di attesa di 30 giorni",
+   "Pianificare l'eliminazione della chiave con un periodo di attesa di 7 giorni",
+   "Eliminare subito la chiave e tenere nota del suo key ID",
+   "Disattivare la rotazione automatica, poi eliminare la chiave"
+  ]
+ },
+ "ok": {
+  "why": "KMS non elimina mai una chiave subito: si pianifica l'eliminazione con un'attesa da 7 a 30 giorni, durante la quale la si può annullare. {0} copre le quattro settimane e poi elimina la chiave per sempre.",
+  "req": [
+   [
+    "Reversibile per almeno 4 settimane",
+    "Attesa di 30 giorni, annullabile"
+   ],
+   [
+    "Eliminazione definitiva dopo",
+    "Alla fine dell'attesa la chiave sparisce"
+   ],
+   [
+    "Capire se serve ancora",
+    "Durante l'attesa la chiave non è usabile: gli errori lo rivelano"
+   ]
+  ],
+  "schema": "giorno 0: ScheduleKeyDeletion (30)\n   │ stato: Pending deletion\n   │ uso → errore (allarme CloudWatch)\n   │ CancelKeyDeletion possibile\n   ▼\ngiorno 30: chiave eliminata per sempre",
+  "example": "Il team pianifica l'eliminazione con 30 giorni e crea un allarme sui tentativi di uso della chiave. Al giorno 12 scatta l'allarme: annulla l'eliminazione e ricifra quei dati con una nuova chiave.",
+  "note": "Disattivare la chiave è un'alternativa reversibile senza scadenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "reversed for at least four weeks",
+    "reversibile per almeno quattro settimane",
+    "Attesa ≥ 28 giorni"
+   ],
+   [
+    "removed permanently",
+    "eliminata definitivamente",
+    "ScheduleKeyDeletion"
+   ],
+   [
+    "retire the key",
+    "dismettere la chiave",
+    "Eliminazione pianificata"
+   ]
+  ],
+  "attr": [
+   "**At least four weeks**: 28 giorni o più, quindi 30."
+  ],
+  "verbs": "\"Can be reversed\": l'eliminazione pianificata si può annullare.",
+  "impl": [
+   [
+    "Waiting period",
+    "Da 7 a 30 giorni, predefinito 30"
+   ],
+   [
+    "Pending deletion",
+    "La chiave non si può usare ma si può recuperare"
+   ]
+  ],
+  "steps": [
+   "Quattro settimane = 28 giorni.",
+   "L'attesa va da 7 a 30 giorni.",
+   "30 giorni copre il requisito.",
+   "L'eliminazione immediata non esiste."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Copre 4 settimane"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "No: irrilevante"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Sette giorni sono meno delle quattro settimane richieste.",
+   "2": "{2} KMS non permette di eliminare una chiave subito, e una chiave eliminata non si recupera.",
+   "3": "{3} La rotazione non influisce sull'eliminazione."
+  },
+  "deep": {
+   "1": "È il minimo consentito, non il valore giusto qui. **Il punto da ricordare:** 7 minimo, 30 massimo.",
+   "2": "Tenere il key ID non serve: il materiale è perso. **Il punto da ricordare:** chiave eliminata = dati cifrati irrecuperabili.",
+   "3": "Distrattore senza collegamento. **Il punto da ricordare:** rotazione ≠ eliminazione."
+  },
+  "cmp": {
+   "cols": [
+    "Azione",
+    "Reversibile",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Disable key",
+     "Sì, quando vuoi",
+     "La chiave non si usa"
+    ],
+    [
+     "Schedule deletion",
+     "Sì, durante l'attesa",
+     "Eliminazione dopo 7–30 giorni"
+    ],
+    [
+     "Fine dell'attesa",
+     "No",
+     "Chiave e dati cifrati persi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Eliminare una chiave KMS in modo reversibile** → ScheduleKeyDeletion, attesa da 7 a 30 giorni."
+ ],
+ "tree": "Non vuoi più la chiave?\n├── Forse serve ancora → disattivala\n└── Eliminare → pianifica (7–30 giorni)",
+ "traps": [
+  "**Eliminazione immediata** non esiste in KMS.",
+  "**7 giorni** è il minimo, non basta per quattro settimane."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html",
+   "Eliminare chiavi KMS"
+  ]
+ ],
+ "sum": "KMS: eliminazione pianificata\nAttesa 7–30 giorni, annullabile\nDopo: dati persi"
+}
