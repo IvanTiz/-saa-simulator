@@ -1,0 +1,145 @@
+{
+ "id": "q-0040",
+ "h": "7aa8a611",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Health check ELB per l'Auto Scaling group",
+ "topics": "Health check EC2 vs ELB, sostituzione automatica delle istanze",
+ "tr": {
+  "q": "Un'applicazione web gira su istanze Amazon EC2 in un Auto Scaling group dietro un Application Load Balancer, e il gruppo usa le impostazioni di health check predefinite. A volte un'istanza si blocca e restituisce errori HTTP 500: l'ALB la segna come non sana e smette di mandarle traffico, ma l'Auto Scaling group non la sostituisce mai, quindi la capacità diminuisce. Cosa si dovrebbe fare?",
+  "o": [
+   "Aumentare l'idle timeout dell'ALB",
+   "Attivare gli health check ELB per il gruppo",
+   "Sostituire l'ALB con un Network Load Balancer",
+   "Attivare il detailed monitoring sulle istanze"
+  ]
+ },
+ "ok": {
+  "why": "Con le impostazioni predefinite l'Auto Scaling group guarda solo gli status check EC2: l'istanza bloccata è accesa, quindi per lui è sana. {1} fa usare al gruppo anche il giudizio del load balancer: quando l'ALB segna l'istanza come non sana, il gruppo la termina e ne lancia una nuova.",
+  "req": [
+   [
+    "Sostituire le istanze che rispondono 500",
+    "Il gruppo usa l'health check dell'ALB"
+   ],
+   [
+    "Non perdere capacità",
+    "L'istanza sostituita torna a contare nella capacità desiderata"
+   ]
+  ],
+  "schema": "ALB health check: /health → 500\n        │  target unhealthy\n        ▼\nASG (health check type: ELB)\n        │  istanza unhealthy\n        ▼\nTermina + lancia una nuova istanza",
+  "example": "Il team imposta HealthCheckType = ELB sul gruppo. Alla prossima istanza bloccata, l'ALB la segna unhealthy dopo i controlli falliti; il gruppo la termina e dopo qualche minuto la capacità torna completa.",
+  "note": "Ricorda anche il grace period: deve coprire il tempo di avvio dell'applicazione, altrimenti le istanze nuove vengono sostituite in loop."
+ },
+ "an": {
+  "kw": [
+   [
+    "default health check settings",
+    "impostazioni di health check predefinite",
+    "Solo status check EC2"
+   ],
+   [
+    "returns HTTP 500 errors",
+    "restituisce errori HTTP 500",
+    "Problema dell'applicazione, non della VM"
+   ],
+   [
+    "never replaces it",
+    "non la sostituisce mai",
+    "Il gruppo non vede il problema"
+   ]
+  ],
+  "attr": [
+   "**Default**: è l'indizio; il default non usa l'health check del load balancer."
+  ],
+  "verbs": "\"Never replaces\": il problema è la **sostituzione** da parte dell'Auto Scaling group, non l'instradamento dell'ALB (che funziona già).",
+  "impl": [
+   [
+    "Status check EC2",
+    "Controllano hardware e sistema operativo, non l'applicazione"
+   ],
+   [
+    "Health check ELB",
+    "Controllano la risposta dell'applicazione su un path"
+   ]
+  ],
+  "steps": [
+   "L'ALB vede il problema, l'ASG no.",
+   "L'ASG usa per default solo gli status check EC2.",
+   "Attivando gli health check ELB, l'ASG usa anche il giudizio dell'ALB.",
+   "Le altre opzioni non cambiano la decisione di sostituire."
+  ],
+  "matrix": {
+   "cols": [
+    "Fa sostituire l'istanza",
+    "Rileva errori dell'app"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: solo metriche più fitte"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'idle timeout riguarda le connessioni inattive; non decide se un'istanza va sostituita.",
+   "2": "{2} Cambiare load balancer non cambia il tipo di health check dell'Auto Scaling group.",
+   "3": "{3} Il detailed monitoring dà metriche ogni minuto, ma non sostituisce istanze."
+  },
+  "deep": {
+   "0": "L'idea è dare più tempo alle richieste lente. Ma l'istanza è bloccata e risponde 500: più tempo non la ripara. **Il punto da ricordare:** timeout ≠ health check.",
+   "2": "L'idea è che un altro bilanciatore \"veda meglio\" il guasto. Il problema non è il bilanciatore ma il tipo di health check del gruppo. **Il punto da ricordare:** chi sostituisce è l'ASG.",
+   "3": "Più metriche aiutano a osservare, ma nessuna azione parte da sola. **Il punto da ricordare:** monitoring ≠ auto-healing."
+  },
+  "cmp": {
+   "cols": [
+    "Health check",
+    "Cosa controlla",
+    "Chi lo usa"
+   ],
+   "rows": [
+    [
+     "Status check EC2",
+     "Hardware e sistema operativo",
+     "ASG per default"
+    ],
+    [
+     "Health check ELB",
+     "Risposta dell'app su un path",
+     "ALB; ASG se attivato"
+    ],
+    [
+     "Health check personalizzato",
+     "Logica propria via API",
+     "ASG con SetInstanceHealth"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**L'ALB vede l'istanza malata ma l'ASG non la sostituisce** → attivare gli health check ELB sul gruppo."
+ ],
+ "tree": "Istanza con l'app bloccata?\n├── ASG usa solo EC2 status check\n│     → non la vede: attiva ELB health check\n└── ASG usa ELB health check\n      → la sostituisce da solo",
+ "traps": [
+  "**Detailed monitoring** sembra legato alla salute, ma dà solo metriche.",
+  "Senza un **grace period** adeguato gli health check ELB sostituiscono istanze ancora in avvio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+   "Health check di Amazon EC2 Auto Scaling"
+  ]
+ ],
+ "sum": "ASG default → solo EC2 status check\nApp bloccata → ELB health check sul gruppo\nGrace period ≥ tempo di avvio"
+}

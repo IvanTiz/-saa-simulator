@@ -53,7 +53,7 @@ REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanat
 OPTIONAL = ("origin", "pat")  # origin: adapted open content (spec 025); pat: exam patterns (spec 027); task is required since spec 026
 # Ids of deleted questions (spec 027: out-of-scope answers replaced by new questions). Never reuse them.
 DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519"}
-PAT_WARN = False  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
+PAT_WARN = True  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
 PAT_MIN = 0.80
 ORIGINS = ("mit-saa-c03",)
 ID_RE = re.compile(r"^q-\d{4}$")
@@ -247,6 +247,12 @@ pat_line = f"pattern: {with_pat}/{len(valid)} questions with an exam pattern"
 if PAT_WARN and with_pat < PAT_MIN * len(valid):
     warnings.append(pat_line + f" (< {PAT_MIN:.0%})")
 
+# Study explanations in public/study/ (spec 027, data-model.md §3-4).
+import study_check  # noqa: E402
+se, sw, study_info = study_check.check({q["id"]: q for q in valid})
+errors += se
+warnings += sw
+
 GUIDE = ROOT / "public" / "guide.json"
 guide_info = []
 if GUIDE.exists():
@@ -273,7 +279,7 @@ if words:  # scenario length (docs/specs/006-long-scenarios.md): exam stems aver
           f"{sum(w >= 50 for w in words)}/{len(words)} with 50+ words")
 print(f"length: {len(length_flagged)} question(s) with R1/R2/R4 issues · correct is longest in "
       f"{correct_longest}/{len(valid)} ({share:.0%}, expected {LONGEST_MIN:.0%}-{LONGEST_SHARE:.0%}) · {len(LENGTH_OK)} exception(s)")
-for line in learn_info + guide_info:
+for line in learn_info + guide_info + study_info:
     print(line)
 for w in warnings:
     print("WARN ", w)

@@ -1,0 +1,176 @@
+{
+ "id": "q-0033",
+ "h": "cc42d99d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Auto Scaling group multi-AZ dietro un ALB con sessioni esterne",
+ "topics": "Alta disponibilità, scalabilità orizzontale, applicazioni stateless, sessioni",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web su una sola istanza Amazon EC2 che tiene in memoria le sessioni degli utenti. Quando l'istanza si guasta, tutti gli utenti vengono disconnessi, e l'istanza non regge i picchi di traffico. L'azienda vuole che l'applicazione diventi altamente disponibile su più Availability Zone e scali in orizzontale senza perdere le sessioni. Quale combinazione di passi va fatta? (Scegline due.)",
+  "o": [
+   "Un Auto Scaling group su più AZ dietro un ALB",
+   "Spostare lo stato delle sessioni in Amazon ElastiCache o DynamoDB",
+   "Usare un tipo di istanza più grande con enhanced networking",
+   "Affidarsi solo alle sticky session dell'ALB per tenere gli utenti su un'istanza",
+   "Condividere le sessioni su un volume EBS Multi-Attach"
+  ]
+ },
+ "ok": {
+  "why": "Servono due cose insieme. {0} toglie il punto unico di guasto e aggiunge capacità: più istanze in più AZ, con l'ALB che manda traffico solo a quelle sane. {1} rende le istanze stateless: la sessione vive fuori dall'istanza, quindi qualunque istanza può servire l'utente e nessuna sessione si perde se un'istanza muore o viene tolta dallo scaling.",
+  "req": [
+   [
+    "Alta disponibilità su più AZ",
+    "Auto Scaling group con subnet in più AZ e ALB davanti"
+   ],
+   [
+    "Scalare in orizzontale",
+    "L'Auto Scaling group aggiunge e toglie istanze"
+   ],
+   [
+    "Non perdere le sessioni",
+    "Sessioni in ElastiCache o DynamoDB, condivise da tutte le istanze"
+   ]
+  ],
+  "schema": "Utenti\n  │\n  ▼\n ALB (AZ-1, AZ-2)\n  │\n  ├── EC2 (AZ-1) ─┐\n  └── EC2 (AZ-2) ─┤\n                  ▼\n     ElastiCache / DynamoDB\n        (sessioni condivise)",
+  "example": "Un utente fa login sull'istanza in AZ-1, che scrive la sessione in ElastiCache. L'istanza si guasta: la richiesta successiva va a un'istanza in AZ-2, che legge la stessa sessione e l'utente resta connesso.",
+  "note": "Le sticky session da sole non bastano: legano l'utente a un'istanza, e la sessione muore con lei."
+ },
+ "an": {
+  "kw": [
+   [
+    "keeps user sessions in memory",
+    "tiene le sessioni in memoria",
+    "Stato locale → va spostato fuori"
+   ],
+   [
+    "highly available across Availability Zones",
+    "altamente disponibile su più AZ",
+    "ASG multi-AZ + ALB"
+   ],
+   [
+    "scale horizontally",
+    "scalare in orizzontale",
+    "Più istanze, non istanze più grandi"
+   ],
+   [
+    "without losing sessions",
+    "senza perdere le sessioni",
+    "Applicazione stateless"
+   ]
+  ],
+  "attr": [
+   "**Horizontally**: esclude le risposte che ingrandiscono una sola istanza.",
+   "**Without losing sessions**: la sessione deve sopravvivere alla perdita dell'istanza."
+  ],
+  "verbs": "Due obiettivi da soddisfare insieme: **become highly available** (ridondanza) e **scale without losing sessions** (stato esterno). Una risposta per obiettivo.",
+  "impl": [
+   [
+    "Stateless",
+    "Un'istanza senza stato locale si può sostituire o aggiungere in qualsiasi momento"
+   ],
+   [
+    "Sticky session",
+    "Il cookie lega l'utente a un'istanza: se l'istanza muore, la sessione si perde"
+   ]
+  ],
+  "steps": [
+   "Il problema 1 è un solo server: serve ridondanza su più AZ.",
+   "Il problema 2 è lo stato in memoria: va spostato in uno store condiviso.",
+   "ASG multi-AZ + ALB risolve il primo, ElastiCache/DynamoDB il secondo.",
+   "Le altre opzioni ingrandiscono o legano a una sola istanza."
+  ],
+  "matrix": {
+   "cols": [
+    "Più AZ",
+    "Scala in orizzontale",
+    "Sessioni salve se un'istanza muore"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Solo con lo stato esterno"
+    ],
+    "1": [
+     "—",
+     "Lo permette",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No",
+     "No"
+    ],
+    "3": [
+     "—",
+     "Sì",
+     "No"
+    ],
+    "4": [
+     "No: EBS sta in una AZ",
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} È scalare in verticale: resta un'istanza sola, in una AZ, con le sessioni in memoria.",
+   "3": "{3} Le sticky session tengono l'utente sulla stessa istanza, ma se l'istanza si guasta la sessione si perde.",
+   "4": "{4} Un volume EBS vive in una sola AZ e Multi-Attach non è uno store di sessioni condiviso tra AZ."
+  },
+  "deep": {
+   "2": "L'idea è reggere i picchi con una macchina più potente. Ma la domanda chiede alta disponibilità e scalabilità orizzontale: una sola istanza resta un punto unico di guasto. **Il punto da ricordare:** verticale ≠ alta disponibilità.",
+   "3": "Le sticky session sembrano risolvere \"non perdere le sessioni\" perché tengono l'utente sullo stesso server. In realtà spostano il problema: il server che muore porta con sé le sessioni. **Il punto da ricordare:** sticky = comodo, non resiliente.",
+   "4": "Condividere un disco sembra un modo per condividere lo stato. Ma EBS Multi-Attach funziona solo nella stessa AZ, solo con io1/io2 e richiede un file system cluster-aware. **Il punto da ricordare:** sessioni condivise → ElastiCache o DynamoDB."
+  },
+  "cmp": {
+   "cols": [
+    "Dove sta la sessione",
+    "Sopravvive a un'istanza persa",
+    "Quando usarlo"
+   ],
+   "rows": [
+    [
+     "Memoria dell'istanza",
+     "No",
+     "Mai con più istanze"
+    ],
+    [
+     "Sticky session dell'ALB",
+     "No",
+     "Soluzione veloce senza cambiare codice"
+    ],
+    [
+     "ElastiCache (Valkey/Redis)",
+     "Sì",
+     "Sessioni veloci condivise"
+    ],
+    [
+     "DynamoDB",
+     "Sì",
+     "Sessioni durevoli, con TTL"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Sessioni in memoria + alta disponibilità** → stato in ElastiCache o DynamoDB e istanze stateless dietro ALB in più AZ."
+ ],
+ "tree": "Dove tengo la sessione?\n├── Sull'istanza → si perde col guasto\n├── Sticky session → ok finché l'istanza vive\n└── ElastiCache / DynamoDB\n      → qualunque istanza la legge",
+ "traps": [
+  "**Sticky session** sembra la risposta a \"non perdere le sessioni\", ma non sopravvive al guasto dell'istanza.",
+  "**Istanza più grande** non è alta disponibilità.",
+  "**EBS Multi-Attach** resta in una AZ."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/caching/session-management/",
+   "Gestione delle sessioni con una cache"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html",
+   "Vantaggi di Auto Scaling su più AZ"
+  ]
+ ],
+ "sum": "HA → ASG su più AZ + ALB\nSessioni → ElastiCache / DynamoDB\nIstanze stateless = sostituibili\nSticky → si perde col guasto"
+}

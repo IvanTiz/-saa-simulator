@@ -1,0 +1,145 @@
+{
+ "id": "q-0702",
+ "h": "0c3bfc96",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Healthy threshold e intervallo degli health check del target group",
+ "topics": "Ritorno in servizio di un target non sano, calcolo dei tempi",
+ "tr": {
+  "q": "Un target group di un Application Load Balancer usa un intervallo di health check di 30 secondi e una healthy threshold di 5. Un'istanza del gruppo è stata segnata come non sana dopo un crash dell'applicazione. Dopo la correzione, l'istanza passa ogni health check. Dopo quanto tempo, al più presto, l'ALB le manda di nuovo traffico?",
+  "o": [
+   "Circa 150 secondi, dopo 5 controlli riusciti di fila",
+   "Circa 30 secondi, dopo il primo health check riuscito",
+   "Circa 5 secondi, perché la soglia è in secondi",
+   "Subito, perché l'istanza è ancora registrata"
+  ]
+ },
+ "ok": {
+  "why": "Un target non sano torna in servizio solo dopo un numero di controlli riusciti di fila pari alla healthy threshold. Con 5 controlli a 30 secondi l'uno dall'altro servono circa 150 secondi: {0}.",
+  "req": [
+   [
+    "Target non sano che si riprende",
+    "Healthy threshold = 5 controlli di fila"
+   ],
+   [
+    "Calcolo dei tempi",
+    "5 × 30 s ≈ 150 s"
+   ]
+  ],
+  "schema": "t=0    ✓ 1\nt=30   ✓ 2\nt=60   ✓ 3\nt=90   ✓ 4\nt=120  ✓ 5 → healthy\n~150 s dal primo controllo utile",
+  "example": "L'istanza viene corretta alle 10:00:00. I controlli riescono alle 10:00:10, :40, 10:01:10, :40 e 10:02:10: dopo il quinto l'ALB la rimette in servizio.",
+  "note": "Un target appena registrato è diverso: per la documentazione gli basta un solo controllo riuscito per diventare sano. La soglia vale per un target non sano che torna in servizio."
+ },
+ "an": {
+  "kw": [
+   [
+    "health check interval of 30 seconds",
+    "intervallo di 30 secondi",
+    "Tempo tra i controlli"
+   ],
+   [
+    "healthy threshold of 5",
+    "healthy threshold di 5",
+    "5 controlli di fila"
+   ],
+   [
+    "marked unhealthy",
+    "segnata come non sana",
+    "Target in recupero"
+   ]
+  ],
+  "attr": [
+   "**At the earliest**: si contano i controlli minimi necessari."
+  ],
+  "verbs": "\"After how long\": un calcolo, intervallo × soglia.",
+  "impl": [
+   [
+    "Soglia = conteggio",
+    "La healthy threshold è un numero di controlli, non un tempo"
+   ],
+   [
+    "Target nuovo vs in recupero",
+    "Un target nuovo diventa sano dopo un controllo; uno non sano dopo la soglia"
+   ]
+  ],
+  "steps": [
+   "L'istanza era non sana.",
+   "Per tornare sana servono 5 controlli riusciti di fila.",
+   "I controlli sono ogni 30 secondi.",
+   "Circa 150 secondi."
+  ],
+  "matrix": {
+   "cols": [
+    "Calcolo corretto",
+    "Rispetta la soglia"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: vale per un target nuovo"
+    ],
+    "2": [
+     "No",
+     "No: la soglia non è in secondi"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un solo controllo basta a un target appena registrato, non a uno non sano che deve tornare in servizio.",
+   "2": "{2} La healthy threshold conta i controlli, non i secondi.",
+   "3": "{3} Un target registrato ma non sano non riceve traffico finché non torna sano."
+  },
+  "deep": {
+   "1": "La regola del singolo controllo esiste, ma per i target nuovi. **Il punto da ricordare:** in recupero → healthy threshold × interval.",
+   "2": "Confonde conteggio e tempo. **Il punto da ricordare:** threshold = numero di controlli.",
+   "3": "Essere registrato non significa essere sano. **Il punto da ricordare:** registrato ≠ healthy."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione",
+    "Significato",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Interval",
+     "Secondi tra due controlli",
+     "Più basso = reazione più veloce"
+    ],
+    [
+     "Healthy threshold",
+     "Controlli riusciti di fila",
+     "Tempo per tornare in servizio"
+    ],
+    [
+     "Unhealthy threshold",
+     "Controlli falliti di fila",
+     "Tempo per uscire dal servizio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Tempo di ritorno in servizio** ≈ healthy threshold × intervallo."
+ ],
+ "tree": "Quando riceve traffico il target?\n├── Appena registrato → dopo 1 controllo ok\n└── Era non sano → dopo healthy threshold\n      controlli ok di fila",
+ "traps": [
+  "La **soglia** è un numero di controlli, non di secondi.",
+  "Target **nuovo** e target **in recupero** seguono regole diverse."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+   "Health check dei target group"
+  ]
+ ],
+ "sum": "In recupero → threshold × interval\nNuovo → 1 controllo ok\nThreshold = conteggio"
+}

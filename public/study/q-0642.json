@@ -1,0 +1,145 @@
+{
+ "id": "q-0642",
+ "h": "16cfa175",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Target tracking su ALBRequestCountPerTarget",
+ "topics": "Scegliere la metrica giusta per lo scaling",
+ "tr": {
+  "q": "Un'API gira su istanze EC2 in un Auto Scaling group dietro un Application Load Balancer. La CPU delle istanze resta bassa, ma i tempi di risposta crescono quando il numero di richieste per istanza supera circa 1.000 al minuto. Il team vuole che il gruppo tenga ogni istanza vicina a quel carico mentre il traffico cambia durante la giornata. Quale policy di scaling va usata?",
+  "o": [
+   "Target tracking sulla metrica ALBRequestCountPerTarget con obiettivo 1.000",
+   "Target tracking sulla CPU media con obiettivo 70 per cento",
+   "Azioni di scaling programmate che aggiungono istanze nelle ore di punta",
+   "Simple scaling su un allarme CloudWatch per la metrica NetworkIn del gruppo"
+  ]
+ },
+ "ok": {
+  "why": "Il collo di bottiglia è il numero di richieste per istanza, non la CPU. {0} usa una metrica predefinita che misura proprio le richieste per target e aggiunge o toglie istanze per tenerla vicino a 1.000.",
+  "req": [
+   [
+    "Tenere ogni istanza vicino a 1.000 richieste/min",
+    "Obiettivo 1.000 su ALBRequestCountPerTarget"
+   ],
+   [
+    "Seguire il traffico durante il giorno",
+    "Target tracking dinamico"
+   ]
+  ],
+  "schema": "Richieste totali / istanze = per target\n 12.000 / 8 = 1.500 → aggiungi istanze\n  6.000 / 8 =   750 → togli istanze\nObiettivo: 1.000 per target",
+  "example": "Alle 11 il traffico arriva a 15.000 richieste al minuto: il gruppo sale a circa 15 istanze. Alle 20 scende a 4.000 e il gruppo torna a circa 4.",
+  "note": "La metrica richiede di indicare il target group dell'ALB nella policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "CPU of the instances stays low",
+    "la CPU resta bassa",
+    "La CPU non è la metrica giusta"
+   ],
+   [
+    "requests per instance",
+    "richieste per istanza",
+    "ALBRequestCountPerTarget"
+   ],
+   [
+    "keep each instance close to that load",
+    "tenere ogni istanza vicino a quel carico",
+    "Target tracking"
+   ]
+  ],
+  "attr": [
+   "**Stays low**: una policy sulla CPU non scalerebbe mai."
+  ],
+  "verbs": "\"Keep each instance close to that load\": il valore obiettivo è 1.000 richieste per istanza.",
+  "impl": [
+   [
+    "Metriche predefinite",
+    "CPU, rete e ALBRequestCountPerTarget"
+   ],
+   [
+    "Metrica rappresentativa",
+    "Scala sulla metrica che descrive il collo di bottiglia"
+   ]
+  ],
+  "steps": [
+   "Il problema dipende dalle richieste per istanza.",
+   "La CPU resta bassa: non segnala il problema.",
+   "Esiste una metrica predefinita per le richieste per target.",
+   "Target tracking su quella metrica con obiettivo 1.000."
+  ],
+  "matrix": {
+   "cols": [
+    "Misura il collo di bottiglia",
+    "Segue il traffico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: indiretta",
+     "Sì, grossolano"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La CPU resta bassa anche quando l'API rallenta: la policy non scalerebbe.",
+   "2": "{2} Le azioni programmate non seguono i cambi reali del traffico.",
+   "3": "{3} NetworkIn non misura direttamente le richieste per istanza, e il simple scaling è più grossolano."
+  },
+  "deep": {
+   "1": "La CPU è la metrica più usata, per questo attira. Ma qui il testo dice che resta bassa. **Il punto da ricordare:** scala sulla metrica del collo di bottiglia.",
+   "2": "L'orario non basta se il traffico cambia in modo non fisso. **Il punto da ricordare:** traffico variabile → policy dinamica.",
+   "3": "I byte in ingresso non sono richieste. **Il punto da ricordare:** richieste per istanza → ALBRequestCountPerTarget."
+  },
+  "cmp": {
+   "cols": [
+    "Metrica",
+    "Adatta quando"
+   ],
+   "rows": [
+    [
+     "ASGAverageCPUUtilization",
+     "Il limite è la CPU"
+    ],
+    [
+     "ALBRequestCountPerTarget",
+     "Il limite sono le richieste per istanza"
+    ],
+    [
+     "ASGAverageNetworkIn/Out",
+     "Il limite è la rete"
+    ],
+    [
+     "Backlog per istanza (SQS)",
+     "Worker che leggono una coda"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rallenta oltre N richieste per istanza, CPU bassa** → target tracking su ALBRequestCountPerTarget."
+ ],
+ "tree": "Qual è il collo di bottiglia?\n├── CPU → CPU media\n├── Richieste per istanza → ALBRequestCountPerTarget\n├── Coda SQS → backlog per istanza\n└── Rete → NetworkIn/Out",
+ "traps": [
+  "**CPU** è la metrica di default, ma qui non sale.",
+  "**NetworkIn** non conta le richieste."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+   "Target tracking e metriche predefinite"
+  ]
+ ],
+ "sum": "Richieste per istanza → ALBRequestCountPerTarget\nCPU bassa → non scalare sulla CPU\nCoda → backlog per istanza"
+}

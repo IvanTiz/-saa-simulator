@@ -1,0 +1,159 @@
+{
+ "id": "q-0599",
+ "h": "83b1e925",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ASG su più AZ con health check ELB",
+ "topics": "Guasto di zona, processi bloccati, sostituzione automatica",
+ "tr": {
+  "q": "Un'applicazione web gira su istanze EC2 in un Auto Scaling group dietro un Application Load Balancer. Tutte le istanze sono in una sola Availability Zone. Il mese scorso il processo dell'applicazione si è bloccato su alcune istanze, ma queste sono rimaste accese e in servizio, quindi gli utenti hanno ricevuto errori. L'azienda vuole che l'applicazione sopravviva alla perdita di una zona e che le istanze guaste vengano sostituite automaticamente. Quale combinazione di modifiche va fatta? (Scegline due.)",
+  "o": [
+   "Attivare gli health check di Elastic Load Balancing per l'Auto Scaling group",
+   "Spostare le istanze in un cluster placement group nella zona attuale",
+   "Aggiungere un'azione programmata che sostituisce tutte le istanze ogni notte",
+   "Sostituire le istanze con un tipo più grande per evitare i blocchi",
+   "Configurare l'Auto Scaling group per lanciare istanze in almeno due zone"
+  ]
+ },
+ "ok": {
+  "why": "Due problemi, due risposte. {0}: il gruppo usa anche il giudizio dell'ALB e sostituisce le istanze con il processo bloccato, che gli status check EC2 non vedono. {4}: con subnet in più zone il gruppo mantiene capacità se una zona cade.",
+  "req": [
+   [
+    "Sopravvivere alla perdita di una zona",
+    "Subnet in almeno due AZ"
+   ],
+   [
+    "Sostituire le istanze guaste",
+    "Health check type ELB"
+   ],
+   [
+    "In automatico",
+    "Auto Scaling sostituisce da solo"
+   ]
+  ],
+  "schema": "ALB health check → istanza bloccata\n        │ unhealthy\n        ▼\nASG (tipo ELB) → la sostituisce\nASG subnet: AZ-1 + AZ-2",
+  "example": "Il team aggiunge una subnet di una seconda AZ al gruppo e imposta l'health check type su ELB con grace period di 300 secondi. Un processo bloccato viene rilevato dall'ALB e l'istanza sostituita in pochi minuti.",
+  "note": "L'ALB deve essere abilitato nelle stesse AZ del gruppo."
+ },
+ "an": {
+  "kw": [
+   [
+    "All instances are in one Availability Zone",
+    "tutte le istanze in una sola AZ",
+    "Punto unico di guasto"
+   ],
+   [
+    "kept running and stayed in service",
+    "restate accese e in servizio",
+    "Gli status check EC2 non bastano"
+   ],
+   [
+    "survive the loss of a zone",
+    "sopravvivere alla perdita di una zona",
+    "Multi-AZ"
+   ],
+   [
+    "replace broken instances automatically",
+    "sostituire le istanze guaste in automatico",
+    "ELB health check"
+   ]
+  ],
+  "attr": [
+   "**Hung but running**: guasto dell'applicazione, non della VM."
+  ],
+  "verbs": "Due verbi: **survive** (zone) e **replace** (istanze guaste).",
+  "impl": [
+   [
+    "Status check EC2",
+    "Non vedono un processo bloccato"
+   ],
+   [
+    "Subnet e AZ",
+    "Più AZ servono più subnet"
+   ]
+  ],
+  "steps": [
+   "Problema 1: tutte le istanze in una zona.",
+   "Problema 2: istanze bloccate non sostituite.",
+   "Soluzione 1: gruppo su almeno due zone.",
+   "Soluzione 2: health check ELB sul gruppo."
+  ],
+  "matrix": {
+   "cols": [
+    "Sopravvive a una zona",
+    "Sostituisce i blocchi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "In ritardo, una volta al giorno"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un cluster placement group resta in una zona: peggiora il rischio.",
+   "2": "{2} Una sostituzione notturna lascia in servizio istanze rotte per tutto il giorno.",
+   "3": "{3} Un'istanza più grande non ripara un processo che si blocca."
+  },
+  "deep": {
+   "1": "Serve a latenza bassa tra nodi, non a disponibilità. **Il punto da ricordare:** cluster = una zona.",
+   "2": "È una sostituzione cieca e lenta. **Il punto da ricordare:** sostituzione automatica = health check, non orari.",
+   "3": "Il blocco è un problema dell'applicazione. **Il punto da ricordare:** taglia ≠ affidabilità."
+  },
+  "cmp": {
+   "cols": [
+    "Misura",
+    "Protegge da"
+   ],
+   "rows": [
+    [
+     "ASG su più AZ",
+     "Perdita di una zona"
+    ],
+    [
+     "ELB health check sul gruppo",
+     "Applicazione bloccata"
+    ],
+    [
+     "Status check EC2",
+     "Guasto di hardware o sistema operativo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Zona + istanze bloccate** → ASG su più AZ + ELB health check."
+ ],
+ "tree": "Cosa si rompe?\n├── La zona → subnet in più AZ\n├── L'app (istanza accesa) → ELB health check\n└── La VM → status check EC2 (già attivi)",
+ "traps": [
+  "**Status check EC2** non vedono un'app bloccata.",
+  "**Sostituzione programmata** non è auto-healing."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+   "Health check di Auto Scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html",
+   "Distribuzione su più AZ"
+  ]
+ ],
+ "sum": "Zona → ASG multi-AZ\nApp bloccata → ELB health check\nEC2 status check → solo VM"
+}

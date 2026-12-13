@@ -1,0 +1,150 @@
+{
+ "id": "q-0450",
+ "h": "3386c32d",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Ribilanciamento delle AZ in Amazon EC2 Auto Scaling",
+ "topics": "Distribuzione tra AZ, recupero dopo un guasto, capacità durante il ribilanciamento",
+ "tr": {
+  "q": "Un Auto Scaling group esegue 12 istanze distribuite in modo uniforme su tre Availability Zone. Durante un guasto di una AZ, Auto Scaling ha sostituito le quattro istanze perse nelle due AZ sane. Quando l'AZ si riprende, il team operativo si chiede come il gruppo torni a una distribuzione uniforme e se la capacità calerà durante il cambiamento. Cosa succede?",
+  "o": [
+   "Non cambia nulla finché il team non aggiorna il gruppo a mano",
+   "Il gruppo si ribilancia, lanciando istanze nuove prima di terminare le vecchie",
+   "Termina prima quattro istanze, poi ne lancia quattro nell'AZ recuperata",
+   "Sposta le istanze in esecuzione nell'AZ recuperata senza fermarle"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Auto Scaling ribilancia da solo il gruppo tra le AZ e, per non ridurre capacità e prestazioni, lancia prima le istanze nuove nell'AZ recuperata e solo dopo termina quelle in più. Per farlo può superare per poco la capacità massima.",
+  "req": [
+   [
+    "Tornare a una distribuzione uniforme",
+    "Ribilanciamento automatico tra le AZ"
+   ],
+   [
+    "Nessun calo di capacità",
+    "Prima lancia, poi termina"
+   ]
+  ],
+  "schema": "Dopo il guasto: AZ-1 6 | AZ-2 6 | AZ-3 0\nAZ-3 recuperata:\n 1) lancia 4 in AZ-3 (totale 16)\n 2) termina 2 in AZ-1 e 2 in AZ-2\nFine: 4 | 4 | 4",
+  "example": "Quando l'AZ-3 torna disponibile, il gruppo lancia quattro istanze lì; quando sono in servizio termina due istanze in ciascuna delle altre AZ. Per qualche minuto le istanze sono 16, poi tornano 12.",
+  "note": "Durante il ribilanciamento il gruppo può superare la capacità massima (fino al 10% o di un'istanza)."
+ },
+ "an": {
+  "kw": [
+   [
+    "evenly across three Availability Zones",
+    "uniformi su tre AZ",
+    "Bilanciamento tra AZ"
+   ],
+   [
+    "impaired AZ recovers",
+    "l'AZ si riprende",
+    "Ribilanciamento"
+   ],
+   [
+    "whether capacity will drop",
+    "se la capacità calerà",
+    "Ordine lancio/terminazione"
+   ]
+  ],
+  "attr": [
+   "**Will capacity drop**: la domanda vuole sapere l'ordine delle operazioni."
+  ],
+  "verbs": "\"What happens\": comportamento automatico del servizio, non un'azione da fare.",
+  "impl": [
+   [
+    "Bilanciamento tra AZ",
+    "L'ASG cerca di tenere lo stesso numero di istanze in ogni AZ"
+   ],
+   [
+    "Launch before terminate",
+    "Il ribilanciamento non riduce la capacità"
+   ]
+  ],
+  "steps": [
+   "Dopo il guasto il gruppo è sbilanciato.",
+   "Quando l'AZ torna, Auto Scaling ribilancia da solo.",
+   "Per non perdere capacità lancia prima e termina dopo.",
+   "Le istanze non si spostano tra AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Capacità mantenuta",
+    "Possibile davvero"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—",
+     "No: il ribilanciamento è automatico"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì",
+     "No: le istanze non migrano tra AZ"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il ribilanciamento è automatico; non serve un intervento.",
+   "2": "{2} L'ordine è inverso: prima lancia, poi termina, proprio per non perdere capacità.",
+   "3": "{3} Un'istanza EC2 non si sposta da una AZ a un'altra mentre è in esecuzione."
+  },
+  "deep": {
+   "0": "L'idea è che un gruppo resti com'è finché qualcuno non lo tocca. Ma il bilanciamento tra AZ è una funzione nativa. **Il punto da ricordare:** l'ASG ribilancia da solo.",
+   "2": "Terminare prima sarebbe più semplice, ma ridurrebbe la capacità. **Il punto da ricordare:** ribilanciamento = launch before terminate.",
+   "3": "Le istanze vivono in una subnet, quindi in una AZ. **Il punto da ricordare:** cambiare AZ = nuova istanza."
+  },
+  "cmp": {
+   "cols": [
+    "Evento",
+    "Comportamento dell'ASG",
+    "Capacità"
+   ],
+   "rows": [
+    [
+     "Guasto di una AZ",
+     "Sostituisce nelle AZ sane",
+     "Ripristinata"
+    ],
+    [
+     "AZ recuperata",
+     "Ribilancia: lancia poi termina",
+     "Mai sotto la desiderata"
+    ],
+    [
+     "Scale-in",
+     "Termina nell'AZ con più istanze",
+     "Scende come richiesto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AZ recuperata** → ribilanciamento automatico, prima lancia poi termina."
+ ],
+ "tree": "Il gruppo è sbilanciato tra AZ?\n├── Per un guasto risolto\n│     → ribilancia da solo (launch → terminate)\n└── Per uno scale-in\n      → termina nell'AZ con più istanze",
+ "traps": [
+  "Le istanze **non migrano** tra AZ.",
+  "Il ribilanciamento **non riduce** la capacità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html",
+   "Auto Scaling: distribuzione tra AZ e ribilanciamento"
+  ]
+ ],
+ "sum": "AZ recuperata → ribilanciamento automatico\nPrima lancia, poi termina\nPuò superare per poco il massimo"
+}

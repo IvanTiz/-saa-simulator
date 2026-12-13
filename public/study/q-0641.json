@@ -1,0 +1,185 @@
+{
+ "id": "q-0641",
+ "h": "b4c3b4d7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Architettura a tre componenti altamente disponibile: ALB, ASG multi-AZ, RDS Multi-AZ",
+ "topics": "Eliminare i punti unici di guasto: web tier e database",
+ "tr": {
+  "q": "Un'azienda riprogetta un portale clienti che oggi gira su una sola istanza EC2 in una sola Availability Zone, con un database MySQL sulla stessa istanza. Il nuovo progetto deve restare disponibile se si guasta un'istanza o un'intera Availability Zone, senza passi manuali. Quale combinazione di passi rende il portale altamente disponibile? (Scegline tre.)",
+  "o": [
+   "Mettere un Application Load Balancer davanti al web tier con subnet in due Availability Zone",
+   "Eseguire il web tier in un Auto Scaling group con almeno due istanze distribuite su due Availability Zone",
+   "Spostare il database su Amazon RDS for MySQL con un deployment Multi-AZ",
+   "Avviare le istanze web in un cluster placement group per tenerle vicine",
+   "Salvare le sessioni utente sull'instance store di ogni istanza web per renderle veloci",
+   "Fare ogni notte uno snapshot EBS dell'istanza e ripristinarlo in un'altra AZ se serve"
+  ]
+ },
+ "ok": {
+  "why": "Tre punti unici di guasto, tre risposte. {0} distribuisce il traffico solo alle istanze sane in due AZ. {1} tiene almeno due istanze in due AZ e sostituisce quelle che si guastano. {2} separa il database dall'istanza web e lo rende resistente al guasto di una AZ con failover automatico.",
+  "req": [
+   [
+    "Guasto di un'istanza",
+    "ASG la sostituisce, l'ALB smette di mandarle traffico"
+   ],
+   [
+    "Guasto di una AZ",
+    "Istanze in due AZ e RDS Multi-AZ"
+   ],
+   [
+    "Database oggi sulla stessa istanza",
+    "RDS separato e gestito"
+   ],
+   [
+    "Nessun passo manuale",
+    "Sostituzione e failover automatici"
+   ]
+  ],
+  "schema": "          ALB (AZ-1, AZ-2)\n        ┌──────┴──────┐\n        ▼             ▼\n   EC2 (AZ-1)    EC2 (AZ-2)   ← ASG min 2\n        └──────┬──────┘\n               ▼\n   RDS MySQL primario (AZ-1)\n   ║ standby sincrono (AZ-2)",
+  "example": "Il portale passa a un ALB con due subnet pubbliche, un Auto Scaling group con min 2 e max 6 su due subnet private e RDS for MySQL Multi-AZ. Il guasto di AZ-1 lascia in servizio l'istanza di AZ-2, il gruppo ne lancia un'altra e RDS fa failover sullo standby.",
+  "note": "Le sessioni vanno tenute fuori dalle istanze (ElastiCache o DynamoDB) per non perderle in un guasto."
+ },
+ "an": {
+  "kw": [
+   [
+    "one EC2 instance in one Availability Zone",
+    "una sola istanza in una sola AZ",
+    "Punto unico di guasto"
+   ],
+   [
+    "MySQL database on the same instance",
+    "database MySQL sulla stessa istanza",
+    "Separare il database"
+   ],
+   [
+    "an instance or a whole Availability Zone fails",
+    "si guasta un'istanza o un'intera AZ",
+    "Due livelli di guasto"
+   ],
+   [
+    "without manual steps",
+    "senza passi manuali",
+    "Automazione"
+   ]
+  ],
+  "attr": [
+   "**Instance or whole AZ**: la soluzione deve coprire entrambi i casi."
+  ],
+  "verbs": "\"Stay available ... without manual steps\": ridondanza + recupero automatico per ogni componente.",
+  "impl": [
+   [
+    "Tre componenti",
+    "Bilanciatore, web tier, database"
+   ],
+   [
+    "Multi-AZ RDS",
+    "Standby sincrono e failover sullo stesso endpoint"
+   ]
+  ],
+  "steps": [
+   "Elenca i componenti: ingresso, web, database.",
+   "Ingresso: ALB in due AZ.",
+   "Web: ASG con almeno due istanze in due AZ.",
+   "Database: RDS Multi-AZ.",
+   "Scarta le opzioni che restano in una AZ o richiedono ripristini manuali."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre il guasto di AZ",
+    "Automatico",
+    "Componente"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Ingresso"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Web tier"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Database"
+    ],
+    "3": [
+     "No",
+     "—",
+     "Web tier"
+    ],
+    "4": [
+     "No: dati persi col guasto",
+     "—",
+     "Sessioni"
+    ],
+    "5": [
+     "Sì, con perdita di dati",
+     "No: manuale",
+     "Tutto"
+    ]
+   }
+  },
+  "no": {
+   "3": "{3} Un cluster placement group tiene le istanze in una sola AZ: peggiora la resilienza.",
+   "4": "{4} L'instance store si perde quando l'istanza si ferma o si guasta: le sessioni sparirebbero.",
+   "5": "{5} Ripristinare uno snapshot notturno è un passo manuale e perde fino a un giorno di dati."
+  },
+  "deep": {
+   "3": "Tenere le istanze vicine migliora la latenza tra loro, non la disponibilità. **Il punto da ricordare:** cluster = una AZ = stesso guasto.",
+   "4": "Veloce sì, ma effimero. **Il punto da ricordare:** stato da conservare → mai su instance store.",
+   "5": "È un piano di backup, non di alta disponibilità. **Il punto da ricordare:** HA = failover automatico, non ripristino."
+  },
+  "cmp": {
+   "cols": [
+    "Componente",
+    "Soluzione HA",
+    "Cosa evita"
+   ],
+   "rows": [
+    [
+     "Ingresso",
+     "ALB in più AZ",
+     "Un solo punto d'accesso"
+    ],
+    [
+     "Web tier",
+     "ASG su più AZ",
+     "Istanza o AZ persa"
+    ],
+    [
+     "Database",
+     "RDS Multi-AZ",
+     "Database fermo con l'AZ"
+    ],
+    [
+     "Sessioni",
+     "ElastiCache / DynamoDB",
+     "Utenti disconnessi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Monolite su un'istanza da rendere HA** → ALB + ASG multi-AZ + RDS Multi-AZ."
+ ],
+ "tree": "Per ogni componente: è in una sola AZ?\n├── Ingresso → ALB multi-AZ\n├── Web → ASG multi-AZ (min ≥ 2)\n└── Database → RDS Multi-AZ",
+ "traps": [
+  "**Snapshot notturni** sono backup, non alta disponibilità.",
+  "**Cluster placement group** concentra tutto in una AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html",
+   "Auto Scaling su più AZ"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+   "RDS Multi-AZ"
+  ]
+ ],
+ "sum": "Ingresso → ALB multi-AZ\nWeb → ASG multi-AZ\nDB → RDS Multi-AZ\nBackup ≠ HA"
+}

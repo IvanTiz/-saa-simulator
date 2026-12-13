@@ -1,0 +1,154 @@
+{
+ "id": "q-0452",
+ "h": "9e4a8ea1",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Target group pesati nelle regole dell'ALB (canary)",
+ "topics": "Rilascio graduale, rollback immediato, senza DNS",
+ "tr": {
+  "q": "Un'azienda esegue la versione 1 della sua applicazione in un target group dietro un Application Load Balancer. La versione 2 è distribuita in un secondo target group. Il team vuole mandare il 10% delle richieste alla versione 2, osservare il tasso di errori e poi spostare tutto il traffico, con rollback immediato se serve e senza cambiare record DNS. Cosa dovrebbe configurare un solutions architect?",
+  "o": [
+   "Un record pesato di Route 53 per ogni target group",
+   "Una regola del listener che inoltra a entrambi i gruppi con dei pesi",
+   "Sticky session sul target group della versione 2",
+   "Due ALB separati dietro AWS Global Accelerator"
+  ]
+ },
+ "ok": {
+  "why": "{1}: l'azione forward dell'ALB può puntare a più target group con un peso (0-999). Con 90/10 il 10% va alla versione 2; cambiando i pesi si sposta o si annulla subito il traffico, senza attendere la cache DNS dei client.",
+  "req": [
+   [
+    "10% alla versione 2",
+    "Pesi 90 e 10 nell'azione forward"
+   ],
+   [
+    "Poi tutto il traffico",
+    "Pesi 0 e 100"
+   ],
+   [
+    "Rollback immediato, senza DNS",
+    "Si cambiano i pesi sull'ALB"
+   ]
+  ],
+  "schema": "ALB listener\n  forward:\n   ├── TG-v1 peso 90 ──► v1\n   └── TG-v2 peso 10 ──► v2\nRollback: TG-v1 100, TG-v2 0",
+  "example": "Il team imposta 90/10, guarda gli errori 5XX di TG-v2 per un'ora, poi passa a 50/50 e infine a 0/100. Quando un errore compare, torna a 100/0 in pochi secondi.",
+  "note": "Con la stickiness a livello di target group un utente resta sulla stessa versione per la durata impostata."
+ },
+ "an": {
+  "kw": [
+   [
+    "send 10% of the requests to version 2",
+    "mandare il 10% alla versione 2",
+    "Pesi"
+   ],
+   [
+    "immediate rollback",
+    "rollback immediato",
+    "Niente attese di cache"
+   ],
+   [
+    "without changing DNS records",
+    "senza cambiare record DNS",
+    "Escludi Route 53"
+   ]
+  ],
+  "attr": [
+   "**Immediate**: esclude le soluzioni che dipendono dal TTL del DNS."
+  ],
+  "verbs": "\"Send 10% ... then shift all\": rilascio canary con percentuali modificabili.",
+  "impl": [
+   [
+    "Weighted target groups",
+    "Più target group nella stessa azione forward"
+   ],
+   [
+    "Cache DNS",
+    "Un cambio di record arriva ai client solo dopo il TTL"
+   ]
+  ],
+  "steps": [
+   "Serve dividere il traffico per percentuale.",
+   "Il DNS è escluso dal testo.",
+   "L'ALB divide il traffico tra target group pesati.",
+   "Cambiare i pesi è istantaneo."
+  ],
+  "matrix": {
+   "cols": [
+    "Divide per percentuale",
+    "Senza DNS",
+    "Rollback immediato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No",
+     "No: TTL"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì, con traffic dial",
+     "Sì",
+     "Sì, ma più costi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I record pesati cambiano il DNS e dipendono dalla cache dei client: niente rollback immediato.",
+   "2": "{2} La stickiness tiene un client su un target; non divide il traffico tra versioni.",
+   "3": "{3} Due ALB e Global Accelerator aggiungono costi e complessità per una funzione che l'ALB ha già."
+  },
+  "deep": {
+   "0": "Route 53 weighted è la risposta classica per il canary tra Regioni o stack, ma il testo esclude il DNS. **Il punto da ricordare:** canary dentro un ALB → target group pesati.",
+   "2": "Sticky fa pensare a \"tenere\" gli utenti su una versione, ma non crea la divisione 90/10. **Il punto da ricordare:** stickiness ≠ percentuali.",
+   "3": "Funzionerebbe, ma è sovradimensionato. **Il punto da ricordare:** l'esame preferisce la soluzione più semplice che soddisfa i requisiti."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo canary",
+    "Dove si cambia",
+    "Velocità del rollback"
+   ],
+   "rows": [
+    [
+     "Target group pesati (ALB)",
+     "Regola del listener",
+     "Immediata"
+    ],
+    [
+     "Route 53 weighted",
+     "Record DNS",
+     "Dopo il TTL"
+    ],
+    [
+     "Global Accelerator traffic dial",
+     "Endpoint group",
+     "Immediata"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Canary senza DNS dietro un ALB** → forward con target group pesati."
+ ],
+ "tree": "Dove divido il traffico?\n├── Dentro un ALB → target group pesati\n├── Tra stack/Regioni via DNS\n│     → Route 53 weighted\n└── Tra Regioni senza DNS\n      → Global Accelerator traffic dial",
+ "traps": [
+  "**Route 53 weighted** cambia il DNS: niente rollback immediato.",
+  "**Sticky session** non divide il traffico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html",
+   "Azioni delle regole dell'ALB (forward pesato)"
+  ]
+ ],
+ "sum": "Canary su ALB → TG pesati (0-999)\nRollback → cambia i pesi\nDNS weighted → aspetta il TTL"
+}

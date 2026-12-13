@@ -1,0 +1,150 @@
+{
+ "id": "q-0644",
+ "h": "4ab2a05d",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Warm pool con istanze Stopped",
+ "topics": "Avvio di 12 minuti, picchi improvvisi, costo della capacità in attesa",
+ "tr": {
+  "q": "Un'applicazione di trading su EC2 impiega 12 minuti per avviarsi perché carica in memoria grandi dati di riferimento. Durante picchi improvvisi del mercato, le nuove istanze dell'Auto Scaling group arrivano troppo tardi. L'azienda vuole che la nuova capacità sia pronta il più in fretta possibile, pagando il meno possibile per la capacità in attesa. Cosa dovrebbe fare un solutions architect?",
+  "o": [
+   "Aggiungere all'Auto Scaling group un warm pool di istanze pre-inizializzate nello stato Stopped",
+   "Alzare la capacità minima del gruppo, così ci sono sempre istanze in più in servizio",
+   "Usare un tipo di istanza più grande, così l'applicazione carica più in fretta i dati",
+   "Sostituire il target tracking con uno step scaling che aggiunge più istanze per ogni allarme"
+  ]
+ },
+ "ok": {
+  "why": "{0} tiene istanze che hanno già fatto l'avvio lungo. Ferme costano solo i volumi EBS; al picco ripartono ed entrano in servizio molto prima di un'istanza nuova.",
+  "req": [
+   [
+    "Capacità pronta in fretta",
+    "Istanze già inizializzate"
+   ],
+   [
+    "Pagare poco per l'attesa",
+    "Stato Stopped: solo volumi"
+   ]
+  ],
+  "schema": "Picco di mercato\n   │\n   ▼\nWarm pool (Stopped, già inizializzate)\n   │ start\n   ▼\nInService in pochi istanti",
+  "example": "Il team configura un warm pool di 6 istanze in Stopped. Al picco il gruppo ne avvia 4 che servono traffico quasi subito, invece di aspettare 12 minuti.",
+  "note": "Lo stato Hibernated mantiene anche la memoria, utile se i dati in RAM sono il motivo dell'attesa e l'istanza supporta l'ibernazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "takes 12 minutes to boot",
+    "impiega 12 minuti per avviarsi",
+    "Avvio lento"
+   ],
+   [
+    "arrive too late",
+    "arrivano troppo tardi",
+    "Pre-inizializzare"
+   ],
+   [
+    "paying as little as possible for capacity that is waiting",
+    "pagare il meno possibile per la capacità in attesa",
+    "Stopped"
+   ]
+  ],
+  "attr": [
+   "**As little as possible**: esclude istanze accese in più."
+  ],
+  "verbs": "Due obiettivi in tensione: **velocità** e **basso costo dell'attesa**.",
+  "impl": [
+   [
+    "Warm pool",
+    "Istanze pronte fuori dal gruppo"
+   ],
+   [
+    "Costo in Stopped",
+    "Solo storage EBS ed eventuali Elastic IP"
+   ]
+  ],
+  "steps": [
+   "L'attesa viene dall'avvio di 12 minuti.",
+   "L'avvio va fatto prima del picco.",
+   "Il warm pool tiene istanze già avviate.",
+   "In Stopped il costo dell'attesa è minimo."
+  ],
+  "matrix": {
+   "cols": [
+    "Pronto in fretta",
+    "Costo d'attesa basso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: carica comunque",
+     "No"
+    ],
+    "3": [
+     "No: avvio uguale",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Funziona, ma paga sempre istanze accese in attesa.",
+   "2": "{2} Un'istanza più grande non elimina il caricamento di 12 minuti.",
+   "3": "{3} Lanciare più istanze insieme non le rende pronte prima."
+  },
+  "deep": {
+   "1": "È la soluzione semplice ma costosa. **Il punto da ricordare:** velocità senza pagare il calcolo → warm pool Stopped.",
+   "2": "Più CPU può accorciare un po', ma il tempo dipende dai dati da caricare. **Il punto da ricordare:** non scommettere sulla taglia.",
+   "3": "Più istanze in parallelo arrivano comunque dopo 12 minuti. **Il punto da ricordare:** il problema è il tempo d'avvio, non il numero."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Velocità",
+    "Costo dell'attesa"
+   ],
+   "rows": [
+    [
+     "Warm pool Stopped",
+     "Alta",
+     "Basso"
+    ],
+    [
+     "Warm pool Running",
+     "Massima",
+     "Alto"
+    ],
+    [
+     "Capacità minima più alta",
+     "Massima",
+     "Alto"
+    ],
+    [
+     "Istanze nuove",
+     "12 minuti",
+     "Nullo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Avvio lento + picchi + costo minimo** → warm pool Stopped."
+ ],
+ "tree": "Istanze lente a entrare in servizio?\n├── Costo minimo → warm pool Stopped\n├── Memoria da tenere → Hibernated\n└── Velocità a ogni costo → Running",
+ "traps": [
+  "**Step scaling** cambia quante istanze, non quanto ci mettono.",
+  "**Capacità minima** alta funziona ma costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+   "Warm pool"
+  ]
+ ],
+ "sum": "Avvio lento → warm pool\nStopped → paghi solo i volumi\nRunning → paghi come accese"
+}

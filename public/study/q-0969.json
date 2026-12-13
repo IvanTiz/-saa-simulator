@@ -1,0 +1,175 @@
+{
+ "id": "q-0969",
+ "h": "e49016d1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Rekognition content moderation",
+ "topics": "Servizi di AI gestiti, analisi di immagini, revisione umana",
+ "tr": {
+  "q": "Un marketplace online permette a migliaia di venditori di caricare ogni giorno foto dei prodotti. Prima che una foto venga pubblicata, l'azienda deve individuare le immagini con contenuti espliciti o violenti e mandarle a un revisore umano. L'azienda non ha esperti di machine learning e non vuole addestrare né ospitare un proprio modello. Quale servizio AWS dovrebbe usare un solutions architect per analizzare le foto?",
+  "o": [
+   "Amazon Rekognition content moderation",
+   "Amazon Textract document analysis",
+   "Amazon Comprehend sentiment analysis",
+   "Amazon Polly speech synthesis"
+  ]
+ },
+ "ok": {
+  "why": "{0} analizza immagini e video con modelli già addestrati e restituisce etichette di moderazione (per esempio nudità o violenza) con un punteggio di confidenza. L'applicazione pubblica le foto sotto la soglia e manda a un revisore quelle sopra: nessun modello da addestrare o da ospitare.",
+  "req": [
+   [
+    "Analizzare **foto**",
+    "Rekognition lavora su immagini e video"
+   ],
+   [
+    "Contenuti **espliciti o violenti**",
+    "API di moderazione con etichette dedicate"
+   ],
+   [
+    "Mandare i dubbi a un **revisore umano**",
+    "Il punteggio di confidenza decide cosa va in revisione"
+   ],
+   [
+    "**Nessun esperto ML**, nessun modello",
+    "Modelli pre-addestrati richiamati con un'API"
+   ]
+  ],
+  "schema": "Venditore ──upload──▶ S3\n                       │ evento\n                       ▼\n                    Lambda\n                       │ DetectModerationLabels\n                       ▼\n                  Rekognition\n          ┌────────────┴───────────┐\n   confidenza bassa         confidenza alta\n          ▼                        ▼\n     pubblicata           revisione umana",
+  "example": "Una foto caricata in S3 avvia una funzione Lambda che chiama Rekognition. La risposta contiene l'etichetta \"Violence\" con confidenza 92: la funzione mette la foto in una coda di revisione invece di pubblicarla.",
+  "note": "Per la revisione umana integrata AWS offre anche Amazon Augmented AI (A2I), che lavora con Rekognition."
+ },
+ "an": {
+  "kw": [
+   [
+    "product photos",
+    "foto dei prodotti",
+    "Il dato è un'immagine → Rekognition"
+   ],
+   [
+    "explicit or violent content",
+    "contenuti espliciti o violenti",
+    "Moderazione dei contenuti"
+   ],
+   [
+    "human reviewer",
+    "revisore umano",
+    "Soglia di confidenza"
+   ],
+   [
+    "does not want to train or host its own model",
+    "non vuole addestrare né ospitare un modello",
+    "Servizio di AI gestito, non SageMaker AI"
+   ]
+  ],
+  "attr": [
+   "**No machine learning experts**: escludi soluzioni con modelli personalizzati.",
+   "**Before a photo is published**: l'analisi avviene sul caricamento."
+  ],
+  "verbs": "Il verbo è **detect** su **images**: il tipo di dato (immagine) sceglie il servizio.",
+  "impl": [
+   [
+    "Servizi di AI gestiti",
+    "Un'API per ogni tipo di dato: immagini, documenti, testo, voce"
+   ],
+   [
+    "Moderazione",
+    "Etichette con confidenza, soglia scelta dall'applicazione"
+   ]
+  ],
+  "steps": [
+   "Il dato è una foto.",
+   "Il compito è riconoscere contenuti inappropriati.",
+   "Il servizio gestito per immagini è Rekognition, con le API di moderazione.",
+   "Textract, Comprehend e Polly lavorano su altri tipi di dato."
+  ],
+  "matrix": {
+   "cols": [
+    "Lavora su immagini",
+    "Rileva contenuti inappropriati",
+    "Senza modello proprio"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Documenti (testo e tabelle)",
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No: testo",
+     "No: sentiment del testo",
+     "Sì"
+    ],
+    "3": [
+     "No: produce voce",
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Textract estrae testo, moduli e tabelle dai documenti; non giudica il contenuto di una foto.",
+   "2": "{2} Comprehend analizza testo (sentiment, entità); una foto non è testo.",
+   "3": "{3} Polly trasforma il testo in voce: non analizza nulla."
+  },
+  "deep": {
+   "1": "Textract lavora su immagini di documenti, per questo sembra vicino. Ma cerca testo e struttura (moduli, tabelle), non contenuti violenti. **Il punto da ricordare:** documento → Textract; foto da giudicare → Rekognition.",
+   "2": "\"Sentiment\" fa pensare a giudicare il contenuto, ma Comprehend legge solo testo. **Il punto da ricordare:** Comprehend = testo.",
+   "3": "Polly è il servizio text-to-speech. **Il punto da ricordare:** Polly parla, Transcribe ascolta."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Dato in ingresso",
+    "Esempio"
+   ],
+   "rows": [
+    [
+     "Rekognition",
+     "Immagini e video",
+     "Moderazione, volti, oggetti"
+    ],
+    [
+     "Textract",
+     "Documenti scansionati",
+     "Moduli, tabelle, scrittura a mano"
+    ],
+    [
+     "Comprehend",
+     "Testo",
+     "Sentiment, entità, PII"
+    ],
+    [
+     "Polly",
+     "Testo → voce",
+     "Audio degli articoli"
+    ],
+    [
+     "Transcribe",
+     "Voce → testo",
+     "Trascrizione delle chiamate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Foto o video da analizzare** → Rekognition.",
+  "**Nessun esperto ML** → servizio di AI gestito, non SageMaker AI."
+ ],
+ "tree": "Che dato devo analizzare?\n├── Immagine / video → Rekognition\n├── Documento scansionato → Textract\n├── Testo → Comprehend (o Translate)\n└── Audio → Transcribe; testo→voce → Polly",
+ "traps": [
+  "**Textract** lavora su immagini di documenti, ma non modera contenuti.",
+  "**Comprehend sentiment** suona come \"giudizio\", ma riguarda il testo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/rekognition/latest/dg/moderation.html",
+   "Moderazione dei contenuti con Rekognition"
+  ]
+ ],
+ "sum": "Foto/video → Rekognition (moderation)\nDocumenti → Textract\nTesto → Comprehend\nVoce: Polly parla, Transcribe ascolta"
+}

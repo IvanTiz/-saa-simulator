@@ -4,7 +4,7 @@ Istruzioni per Claude Code su questo repository. Leggi anche `docs/SPEC.md` (cos
 
 ## Cos'è
 Simulatore d'esame per **AWS Certified Solutions Architect – Associate (SAA-C03)**, usato per lo studio personale e del team (esame previsto a fine dicembre 2026).
-Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js` e `learn.js`) e quattro file JSON (domande, argomenti, lezioni e glossario, guida d'esame). Le flashcard (spec 021) sono state tolte il 12/12/2026 su richiesta dell'utente.
+Oggi è una single-page app statica, senza build: `index.html` carica `styles.css`, il modulo ES `app.js` (che importa `diagrams.js` e `learn.js`) e quattro file JSON (domande, argomenti, lezioni e glossario, guida d'esame); `study.js` e `study/q-NNNN.json` (spiegazioni di studio, spec 027) si caricano solo quando servono. Le flashcard (spec 021) sono state tolte il 12/12/2026 su richiesta dell'utente.
 
 ## Struttura
 ```
@@ -14,8 +14,10 @@ public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progres
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
 public/labs.js       9 laboratori interattivi: funzioni pure run(input) → {result, steps} + rendering nel pannello (spec 025)
 public/credits.txt   crediti e licenza MIT del repository open SAA-C03 (copia pubblica di CREDITS.md, spec 025)
+public/study.js      renderer della spiegazione di studio (modulo ES caricato al primo tocco; spec 027)
+public/study/        spiegazioni di studio, un file q-NNNN.json per domanda, più index.json (spec 027)
 public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
-public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ, 49 pattern d'esame (spec 023, 025, 026)
+public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 112 schede del glossario, 23 FAQ, 149 pattern d'esame (spec 023, 025, 026, 027)
 public/bank.json     banca domande (764; crescita a blocchi, spec 005 … 019, 024, 025, 026), formato in docs/SPEC.md
 public/guide.json    exam guide SAA-C03 in inglese: 14 task statement, concetti con soglia, servizi in scope con stato (spec 026)
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
@@ -26,8 +28,11 @@ tools/learn_check.py controlli di learn.json, usati da validate.py (spec 023)
 tools/kinds.py       regole di tipo di ragionamento (kind) e qualificatore (qual) delle domande (spec 024)
 tools/tasks.py       regole che propongono il task statement (task) di una domanda (spec 026)
 tools/guide_check.py controlli di guide.json, del campo task e report di copertura della guida, usati da validate.py (spec 026)
+tools/patterns.py    proposta dei pattern d'esame (pat) per le domande e copertura per argomento (spec 027)
 tools/classify.py    distribuzione di kind/qual; --propose per kind/qual, --tasks per il task delle domande nuove
 tools/pdftext.py, tools/originality.py, tools/td_report.py   analisi locale del materiale di terzi (solo numeri) e controllo di originalità
+tools/study_check.py controlli delle spiegazioni di studio, usati da validate.py; --index rigenera study/index.json (spec 027)
+tools/study_stamp.py impronta delle spiegazioni di studio, come lesson_stamp.py (spec 027)
 tools/lesson_stamp.py impronta delle mini-lezioni: senza argomenti elenca quelle da rileggere, con gli id le marca come rilette
 tools/compare_bank.py  confronto di bank.json con un ref git: id, risposte, dominio e argomento invariati
 tools/check_refs.py  verifica online che gli URL in `refs` (domande e learn.json) siano pagine reali
@@ -38,6 +43,7 @@ tests/pwa_test.py    test Playwright di manifest, service worker e uso offline
 tests/progress_test.py  test Playwright di esporta/importa progressi (file JSON)
 tests/exam_test.py      test Playwright della modalità esame (revisione, ripresa dopo ricarica, consegna)
 tests/sync_test.py      test Playwright della sincronizzazione con un gist GitHub (API simulata)
+tests/study_expl_test.py test Playwright di classificazione, pattern, spiegazione di studio e id cancellati (spec 027)
 tests/study_test.py     test Playwright di domande viste, ripasso spaziato e "Non sono sicuro" (spec 018)
 tests/ready_test.py     test Playwright del pannello "Pronto all'esame?" (spec 020)
 tests/plan_test.py      test Playwright di percorso, piano del giorno, checklist e obiettivo 85% (spec 025)
@@ -67,6 +73,8 @@ python3 tests/progress_test.py                     # con il server avviato
 python3 tests/exam_test.py                         # con il server avviato
 python3 tests/sync_test.py                         # con il server avviato
 python3 tests/study_test.py                        # con il server avviato
+python3 tests/study_expl_test.py                   # con il server avviato
+python3 tools/study_stamp.py                       # se hai modificato domande che hanno una spiegazione di studio
 python3 tests/ready_test.py                        # con il server avviato
 python3 tests/plan_test.py                         # con il server avviato
 python3 tests/timing_test.py                       # con il server avviato
@@ -87,6 +95,7 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Lingua delle lezioni (eccezione, spec 023):** in `learn.json` le spiegazioni (mini-lezioni, lezioni per argomento, trappole, trucchi, FAQ) sono in **italiano**; keyword, qualificatori, regole d'esame, sintesi, tabelle di confronto e fatti del glossario restano in **inglese**. Domande e opzioni non si traducono mai.
 - **Mini-lezioni:** le domande nuove (da `q-0627`) devono avere la loro mini-lezione, altrimenti `validate.py` dà errore. Se modifichi una domanda che ha una mini-lezione, rileggila e poi `python3 tools/lesson_stamp.py q-NNNN`. Gli id dei confronti (`k-NNN`), delle FAQ (`f-NNN`) e le chiavi del glossario non si cambiano e non si riusano. Regole di scrittura in `docs/QUESTION-GUIDE.md`.
 - **Materiale di terzi protetto** (set di pratica commerciali come Tutorials Dojo, libri come la Official Study Guide, cartella `exam prep 11/` e PDF esclusi da git): solo **analisi** (numeri e nomi di concetti). Mai testo, scenari o opzioni nel repository; ogni domanda nuova supera `tools/originality.py`.
+- **Spiegazioni di studio e pattern (spec 027):** ogni domanda può avere `public/study/q-NNNN.json`, scritto a mano in italiano sul modello dell'esempio dell'utente, **senza flashcard**; le opzioni si citano solo con segnaposto `{i}` (indice originale), mai con lettere. Le domande nuove (da `q-0965`) devono averla, altrimenti `validate.py` dà errore. Il campo `pat` di una domanda (1–2 id `p-NNN`) collega il pattern d'esame: proposte con `tools/patterns.py --propose`, riviste a mano; obiettivo ≥ 80% delle domande. Il pilastro non è un campo: si ricava dal dominio.
 - **Tipo e qualificatore:** ogni domanda ha `kind` (service, qualifier, config, troubleshoot, migration, concept) e `qual` (cost, overhead, secure, available, performance, fastest, none), coerenti con il testo (regole in `tools/kinds.py`, controllate da `validate.py`). Risposte multiple: 2 risposte = "(Choose two.)" e 5 opzioni, 3 risposte = "(Choose three.)" e 6 opzioni.
 - **Task statement e guida d'esame (spec 026):** ogni domanda ha `task` (es. "2.2", stesso dominio), proposto con `tools/classify.py --tasks` e rivisto. La fonte è **sempre la versione inglese** della exam guide (mai `/it_it/`, le liste non sono allineate); `public/guide.json` ne è la copia di lavoro con la data di lettura. `validate.py` avvisa se un task ha meno di 15 domande, un concetto della guida meno del suo minimo o un servizio in scope attivo nessuna risposta giusta.
 - **Contenuti open (MIT, spec 025):** dal repository `ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03` (commit `85e7e15`) si prende solo ciò che manca, **riscritto e riverificato** sulla doc AWS; ogni elemento derivato porta `origin: "mit-saa-c03"` (domande, pattern) o la riga di provenienza (laboratori, schemi) con link a `credits.txt`. L'avviso MIT sta in `CREDITS.md` e `public/credits.txt`. Gli id `q-0901`–`q-0924` sono il blocco della spec 025.
@@ -103,5 +112,5 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py`, `python3 tests/tasks_test.py`, `python3 tests/labs_test.py` e `node tests/labs_unit.mjs` → OK; `python3 tools/lesson_stamp.py` → nessuna mini-lezione da rileggere.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/study_expl_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py`, `python3 tests/tasks_test.py`, `python3 tests/labs_test.py` e `node tests/labs_unit.mjs` → OK; `python3 tools/lesson_stamp.py` e `python3 tools/study_stamp.py` → nessuna mini-lezione o spiegazione da rileggere.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.

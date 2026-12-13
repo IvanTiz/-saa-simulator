@@ -1,0 +1,186 @@
+{
+ "id": "q-0965",
+ "h": "c8aafb7d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS CloudFormation (infrastructure as code) per il disaster recovery",
+ "topics": "Infrastructure as code, disaster recovery multi-Region, ripetibilità degli ambienti",
+ "tr": {
+  "q": "Un'azienda gestisce la sua piattaforma ordini in eu-west-1 e tiene una copia dei dati in eu-central-1 per il disaster recovery. Nell'ultimo test di DR gli ingegneri hanno ricostruito a mano in eu-central-1 il VPC, i load balancer, gli Auto Scaling group e le impostazioni del database. Ci sono voluti due giorni e diverse regole dei security group erano diverse da quelle di produzione. Il piano di DR richiede che lo stesso ambiente si possa ricreare in modo rapido e identico. Cosa dovrebbe consigliare un solutions architect?",
+  "o": [
+   "Distribuire nella Regione di DR lo stesso template AWS CloudFormation che costruisce la produzione",
+   "Condividere il VPC e le subnet di produzione con la Regione di DR tramite resource share di AWS RAM",
+   "Tenere un runbook dettagliato dei passi da console e affidare a un secondo ingegnere il controllo di ogni modifica",
+   "Copiare le AMI di produzione nella Regione di DR e avviare le istanze dalla console"
+  ]
+ },
+ "ok": {
+  "why": "{0} risolve tutti e tre i problemi del test: il template descrive l'intero ambiente (rete, load balancer, Auto Scaling, database) come codice, quindi CloudFormation lo crea in eu-central-1 in pochi minuti invece di due giorni, sempre uguale alla produzione perché la fonte è la stessa. I valori che cambiano tra Regioni (AMI, CIDR, nomi) diventano parametri.",
+  "req": [
+   [
+    "Ricreare l'ambiente **rapidamente**",
+    "Lo stack si crea con un'operazione; niente clic manuali per ore"
+   ],
+   [
+    "Ambiente **identico** alla produzione",
+    "Stesso template = stesse risorse e stesse regole dei security group"
+   ],
+   [
+    "Tutto l'ambiente, non solo le istanze",
+    "Il template include VPC, subnet, ALB, Auto Scaling group e impostazioni del database"
+   ],
+   [
+    "Un'altra Regione",
+    "Lo stesso template si distribuisce in eu-central-1 con parametri per i valori regionali"
+   ]
+  ],
+  "schema": "Template CloudFormation (Git)\n        │\n   ┌────┴─────────────────┐\n   ▼                      ▼\neu-west-1 (prod)     eu-central-1 (DR)\n  stack:               stack:\n  VPC + subnet         VPC + subnet\n  ALB + ASG            ALB + ASG\n  SG uguali            SG uguali\n  RDS (parametri)      RDS (parametri)",
+  "example": "Il team mette il template in un repository. Nel test di DR lancia lo stack in eu-central-1 passando come parametri l'AMI copiata in quella Regione e i CIDR del VPC di DR: dopo circa venti minuti l'ambiente è pronto, con le stesse regole dei security group della produzione.",
+  "note": "Il template ricrea l'infrastruttura, non i dati: i dati restano compito della replica (per esempio repliche cross-Region o copie di AWS Backup)."
+ },
+ "an": {
+  "kw": [
+   [
+    "by hand",
+    "a mano",
+    "Il problema da eliminare: lavoro manuale"
+   ],
+   [
+    "security group rules were different",
+    "regole dei security group diverse",
+    "Configurazione non ripetibile → serve codice"
+   ],
+   [
+    "recreated quickly and identically",
+    "ricreato in modo rapido e identico",
+    "Infrastructure as code"
+   ],
+   [
+    "disaster recovery",
+    "disaster recovery",
+    "Contesto: seconda Regione"
+   ]
+  ],
+  "attr": [
+   "**Quickly**: escludi tutto ciò che richiede passi manuali lunghi.",
+   "**Identically**: escludi tutto ciò che dipende dall'attenzione di una persona.",
+   "**VPC, load balancers, Auto Scaling groups and database settings**: la soluzione deve coprire l'intero ambiente, non un pezzo."
+  ],
+  "verbs": "Il verbo chiave è **recreate**: non condividere, non copiare un pezzo, ma ricreare tutto l'ambiente da una descrizione affidabile.",
+  "impl": [
+   [
+    "Infrastructure as code",
+    "Un template è la fonte unica: ogni distribuzione produce lo stesso risultato"
+   ],
+   [
+    "Risorse regionali",
+    "VPC, subnet, ALB e Auto Scaling group esistono in una sola Regione e vanno creati di nuovo nell'altra"
+   ],
+   [
+    "Parametri",
+    "AMI, CIDR e nomi cambiano tra Regioni: si passano al momento della creazione dello stack"
+   ]
+  ],
+  "steps": [
+   "Il problema è il lavoro manuale lento e soggetto a errori.",
+   "Serve una descrizione dell'ambiente che si possa riapplicare in un'altra Regione.",
+   "Questa descrizione è un template di infrastructure as code: CloudFormation.",
+   "Le alternative coprono solo una parte (AMI) o non funzionano tra Regioni (RAM) o restano manuali (runbook)."
+  ],
+  "matrix": {
+   "cols": [
+    "Rapido",
+    "Identico",
+    "Tutto l'ambiente",
+    "Funziona in un'altra Regione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "—",
+     "—",
+     "No",
+     "No: RAM condivide nella stessa Regione"
+    ],
+    "2": [
+     "No",
+     "No: dipende dalle persone",
+     "Sì, a mano",
+     "Sì, a mano"
+    ],
+    "3": [
+     "In parte",
+     "Solo le istanze",
+     "No",
+     "Sì, solo per le AMI"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} AWS RAM condivide risorse con altri account **nella stessa Regione**; un VPC non si può condividere o copiare in un'altra Regione.",
+   "2": "{2} Un runbook resta un processo manuale: lento come il test fallito e con lo stesso rischio di errori nelle regole.",
+   "3": "{3} Le AMI ricreano solo le istanze; VPC, load balancer, Auto Scaling group e database resterebbero da costruire a mano."
+  },
+  "deep": {
+   "1": "L'idea viene da \"condividere\" il VPC invece di ricrearlo. Ma VPC sharing con RAM vale tra account della stessa organizzazione e nella stessa Regione: un disastro regionale lo renderebbe inutile. **Il punto da ricordare:** RAM non attraversa le Regioni.",
+   "2": "L'idea è controllare meglio il lavoro manuale. Due persone riducono gli errori ma non il tempo, e il risultato dipende comunque dalla precisione umana. **Il punto da ricordare:** se la domanda dice \"identically\" e \"quickly\", la risposta elimina il lavoro manuale.",
+   "3": "Copiare le AMI è un passo utile in un piano di DR, ma copre un solo livello. Il test era fallito proprio su rete, load balancer e security group. **Il punto da ricordare:** l'AMI è il contenuto dell'istanza, non l'architettura."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Cosa fa",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "CloudFormation template",
+     "Crea uno stack completo da codice",
+     "Ricreare ambienti identici, anche in altre Regioni"
+    ],
+    [
+     "CloudFormation StackSets",
+     "Distribuisce un template in molti account e Regioni",
+     "Stessa base su decine di account"
+    ],
+    [
+     "AWS RAM",
+     "Condivide risorse tra account",
+     "Subnet centrali usate da altri account, stessa Regione"
+    ],
+    [
+     "Copia di AMI",
+     "Rende disponibile un'immagine in un'altra Regione",
+     "Parte del DR delle istanze, insieme al template"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ricreare in modo rapido e identico** → infrastructure as code (CloudFormation).",
+  "**Stesso stack in molti account o Regioni** → StackSets.",
+  "**Lavoro manuale nel testo della domanda** → la risposta lo elimina, non lo controlla meglio."
+ ],
+ "tree": "Devo ricreare un ambiente?\n├── Uguale e veloce, anche in altra Regione\n│     → template CloudFormation\n├── Su molti account/Regioni insieme\n│     → CloudFormation StackSets\n└── Solo condividere subnet tra account\n      → VPC sharing con AWS RAM (stessa Regione)",
+ "traps": [
+  "**AWS RAM** sembra rapido, ma non porta risorse in un'altra Regione.",
+  "**Copiare le AMI** è necessario ma non sufficiente: l'architettura resta da ricreare.",
+  "**Runbook e doppio controllo** sono la risposta \"organizzativa\": all'esame perde contro l'automazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html",
+   "Cos'è AWS CloudFormation"
+  ],
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di disaster recovery e infrastructure as code"
+  ]
+ ],
+ "sum": "Rapido + identico → template CloudFormation\nMolti account/Regioni → StackSets\nRAM → condivide, stessa Regione\nAMI → solo istanze, non l'architettura"
+}

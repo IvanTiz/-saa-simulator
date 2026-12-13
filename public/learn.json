@@ -7944,7 +7944,7 @@
    ]
   },
   "q-0702": {
-   "simple": "Il **healthy threshold** è un numero di controlli riusciti di fila, non un tempo. 5 controlli ogni 30 secondi fanno circa 150 secondi prima che l'istanza riceva traffico.",
+   "simple": "Il **healthy threshold** è un numero di controlli riusciti di fila, non un tempo. Un'istanza **unhealthy** torna a ricevere traffico solo dopo 5 controlli ogni 30 secondi: circa 150 secondi.",
    "kw": [
     {
      "t": "health check interval of 30 seconds",
@@ -7955,20 +7955,20 @@
      "m": "5 controlli di fila"
     },
     {
-     "t": "newly registered instance",
-     "m": "stato initial"
+     "t": "marked unhealthy",
+     "m": "deve tornare sana"
     }
    ],
-   "req": "Calcolare dopo quanto una nuova istanza riceve traffico dall'ALB.",
-   "why": "Servono 5 controlli consecutivi a 30 secondi: circa 150 secondi.",
+   "req": "Calcolare dopo quanto un'istanza unhealthy torna a ricevere traffico dall'ALB.",
+   "why": "Per tornare in servizio servono 5 controlli consecutivi a 30 secondi: circa 150 secondi.",
    "no": {
-    "1": "Un controllo non basta con soglia 5: confonde **primo** con **consecutivi**.",
+    "1": "Un solo controllo basta a un target **appena registrato**, non a uno unhealthy: confonde **nuovo** con **in recupero**.",
     "2": "La soglia è un conteggio: confonde **numero** con **secondi**.",
-    "3": "I nuovi target partono in stato initial: confonde **registrato** con **sano**."
+    "3": "Un target registrato ma unhealthy non riceve traffico: confonde **registrato** con **sano**."
    },
-   "rule": "Time to healthy ≈ healthy threshold × interval.",
-   "h": "cf6d2348",
-   "updated": "2026-12-11",
+   "rule": "Unhealthy → healthy after healthy threshold × interval (a new target needs one passing check).",
+   "h": "0c3bfc96",
+   "updated": "2026-12-13",
    "cmp": [
     "k-013"
    ],
@@ -33964,6 +33964,1460 @@
     "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
    ],
    "origin": "mit-saa-c03"
+  },
+  "p-050": {
+   "group": "security",
+   "req": "Keep encryption keys in dedicated, single-tenant HSMs under your exclusive control",
+   "arch": "AWS CloudHSM cluster, used directly or as a KMS custom key store (CloudHSM key store)",
+   "svc": [
+    "cloudhsm",
+    "kms"
+   ],
+   "trap": "KMS usa HSM gestiti e condivisi da AWS: se il requisito è single-tenant o controllo esclusivo delle chiavi serve CloudHSM.",
+   "cmp": [
+    "k-009"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html",
+    "https://docs.aws.amazon.com/kms/latest/developerguide/keystore-cloudhsm.html"
+   ]
+  },
+  "p-051": {
+   "group": "security",
+   "req": "Let other principals or accounts use a KMS key, or share data encrypted with it",
+   "arch": "Customer managed key whose key policy allows the principals, plus IAM policies in the caller's account; share snapshots or AMIs encrypted with that key",
+   "svc": [
+    "kms",
+    "iam"
+   ],
+   "trap": "La key policy è il controllo principale: senza di lei nessuna policy IAM basta. La chiave AWS managed non si condivide con altri account.",
+   "cmp": [
+    "k-009"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+   ]
+  },
+  "p-052": {
+   "group": "security",
+   "req": "One view of security findings and best-practice checks across all accounts",
+   "arch": "AWS Security Hub with a delegated administrator, security standards and findings from GuardDuty, Inspector and Macie",
+   "svc": [
+    "security-hub",
+    "organizations"
+   ],
+   "trap": "GuardDuty, Inspector e Macie trovano i problemi; Security Hub li raccoglie e controlla gli standard, non li rileva da solo.",
+   "cmp": [
+    "k-014"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+   ]
+  },
+  "p-053": {
+   "group": "security",
+   "req": "Inspect or filter VPC traffic statefully, including by domain name",
+   "arch": "AWS Network Firewall endpoints in an inspection VPC, routes through the endpoints and appliance mode on the transit gateway attachment",
+   "svc": [
+    "network-firewall",
+    "transit-gateway"
+   ],
+   "trap": "Security group e NACL non filtrano per nome di dominio; con Transit Gateway senza appliance mode il traffico di ritorno può cambiare AZ.",
+   "refs": [
+    "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html",
+    "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html"
+   ]
+  },
+  "p-054": {
+   "group": "security",
+   "req": "Apply the same firewall rules to every account and new resource of an organization",
+   "arch": "AWS Firewall Manager policies for AWS WAF, security groups and Network Firewall, applied through AWS Organizations",
+   "svc": [
+    "firewall-manager",
+    "organizations"
+   ],
+   "trap": "Firewall Manager non è un firewall: distribuisce e mantiene le regole di WAF, Shield, security group e Network Firewall.",
+   "refs": [
+    "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
+   ]
+  },
+  "p-055": {
+   "group": "security",
+   "req": "HTTPS with public certificates that renew automatically",
+   "arch": "Public ACM certificate with DNS validation on the ALB, API Gateway or CloudFront (requested in us-east-1), with HTTP redirected to HTTPS",
+   "svc": [
+    "acm",
+    "cloudfront",
+    "elb"
+   ],
+   "trap": "I certificati importati in ACM non si rinnovano da soli; per CloudFront il certificato ACM deve stare in us-east-1.",
+   "refs": [
+    "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
+   ]
+  },
+  "p-056": {
+   "group": "security",
+   "req": "Allow access to an S3 bucket only over TLS, through a VPC endpoint or from the organization",
+   "arch": "Bucket policy with Deny statements on condition keys such as aws:SecureTransport, aws:SourceVpce, aws:PrincipalOrgID or aws:PrincipalOrgPaths",
+   "svc": [
+    "s3",
+    "iam"
+   ],
+   "trap": "Un bucket non ha security group: l'accesso a S3 si restringe con condizioni nella bucket policy, che vale anche per chi ha permessi IAM.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+   ]
+  },
+  "p-057": {
+   "group": "security",
+   "req": "Make sure no S3 bucket can ever become public",
+   "arch": "S3 Block Public Access at the account level, with an SCP that stops administrators from turning it off",
+   "svc": [
+    "s3",
+    "organizations"
+   ],
+   "trap": "Block Public Access prevale su bucket policy e ACL; impostato solo sul bucket può essere tolto da chi gestisce quel bucket.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+   ]
+  },
+  "p-058": {
+   "group": "security",
+   "req": "Temporary access to private content for users without AWS credentials",
+   "arch": "S3 presigned URL with a short expiration, or CloudFront signed URLs or signed cookies for content served through CloudFront",
+   "svc": [
+    "s3",
+    "cloudfront"
+   ],
+   "trap": "Signed cookies servono quando i file sono tanti e gli URL non devono cambiare; un presigned URL vale per un solo oggetto.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html",
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PrivateContent.html"
+   ]
+  },
+  "p-059": {
+   "group": "security",
+   "req": "Store configuration values and secrets cheaply when rotation is not needed",
+   "arch": "Systems Manager Parameter Store SecureString parameters in a hierarchy, with the advanced tier for larger values",
+   "svc": [
+    "systems-manager",
+    "kms"
+   ],
+   "trap": "Secrets Manager costa per segreto e serve per la rotazione automatica; senza rotazione Parameter Store SecureString basta e costa meno.",
+   "cmp": [
+    "k-009"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html"
+   ]
+  },
+  "p-060": {
+   "group": "security",
+   "req": "Operate fleets of instances without SSH, bastion hosts or open inbound ports",
+   "arch": "AWS Systems Manager: Session Manager for shells, Run Command, Patch Manager and State Manager, with session logs in S3 or CloudWatch Logs",
+   "svc": [
+    "systems-manager",
+    "ec2"
+   ],
+   "trap": "Senza internet né NAT servono gli endpoint di interfaccia ssm, ssmmessages ed ec2messages; la porta 22 non serve.",
+   "refs": [
+    "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+    "https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html"
+   ]
+  },
+  "p-061": {
+   "group": "security",
+   "req": "Protect instance role credentials from SSRF and metadata abuse",
+   "arch": "Require IMDSv2 session tokens with a hop limit of 1, and give the instance role only the permissions it needs",
+   "svc": [
+    "ec2",
+    "iam"
+   ],
+   "trap": "Spegnere il metadata service toglie anche le credenziali del ruolo; mettere chiavi di lungo periodo nella user data peggiora il rischio.",
+   "refs": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
+   ]
+  },
+  "p-062": {
+   "group": "security",
+   "req": "Make CloudFront the only way to reach the origin",
+   "arch": "Origin access control for S3; for an ALB, the CloudFront managed prefix list in its security group or a VPC origin to an internal ALB",
+   "svc": [
+    "cloudfront",
+    "elb",
+    "s3"
+   ],
+   "trap": "OAC protegge solo origini S3 (e alcune altre AWS), non un ALB; gli IP di CloudFront cambiano, quindi niente liste IP a mano.",
+   "cmp": [
+    "k-012"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html",
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html"
+   ]
+  },
+  "p-063": {
+   "group": "security",
+   "req": "Access across accounts without sharing long-term credentials",
+   "arch": "IAM role with a trust policy for the other account (with sts:ExternalId for third parties), or a resource-based policy that names the account",
+   "svc": [
+    "iam"
+   ],
+   "trap": "Con una bucket policy che nomina l'account, l'altro account deve comunque concedere il permesso alle sue identità IAM.",
+   "cmp": [
+    "k-017"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html",
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies-cross-account-resource-access.html"
+   ]
+  },
+  "p-064": {
+   "group": "security",
+   "req": "Set permission guardrails for all accounts of an organization",
+   "arch": "Service control policies and resource control policies attached to the root or OUs; they limit permissions but never grant them",
+   "svc": [
+    "organizations",
+    "iam"
+   ],
+   "trap": "Le SCP non valgono per l'account di gestione e non concedono nulla: serve sempre anche un Allow in IAM.",
+   "refs": [
+    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+   ]
+  },
+  "p-065": {
+   "group": "security",
+   "req": "Decide whether an IAM request is allowed",
+   "arch": "Policy evaluation: an explicit Deny always wins, and an Allow is needed in every applicable policy type (SCP, boundary, identity or resource policy)",
+   "svc": [
+    "iam"
+   ],
+   "trap": "Un permissions boundary non concede permessi: limita solo il massimo che le policy dell'identità possono dare.",
+   "refs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+   ]
+  },
+  "p-066": {
+   "group": "security",
+   "req": "Scale permissions with tags or variables instead of one policy per team",
+   "arch": "Attribute-based access control: conditions that compare aws:PrincipalTag with aws:ResourceTag, session tags from the IdP and policy variables",
+   "svc": [
+    "iam",
+    "iam-identity-center"
+   ],
+   "trap": "Con ABAC bisogna anche impedire di cambiare i tag (aws:TagKeys), altrimenti chiunque si dà accesso cambiando un tag.",
+   "refs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html"
+   ]
+  },
+  "p-067": {
+   "group": "security",
+   "req": "Find unused, external or excessive permissions",
+   "arch": "IAM Access Analyzer for external and unused access and for policies generated from CloudTrail activity; IAM credential report for users",
+   "svc": [
+    "iam",
+    "cloudtrail"
+   ],
+   "trap": "Trusted Advisor e Config non dicono chi fuori dall'organizzazione può accedere a una risorsa: lo fa Access Analyzer.",
+   "refs": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+   ]
+  },
+  "p-068": {
+   "group": "security",
+   "req": "Temporary AWS credentials for workloads that run outside AWS",
+   "arch": "IAM Roles Anywhere with the company certificate authority as a trust anchor and a profile that maps to an IAM role",
+   "svc": [
+    "iam"
+   ],
+   "trap": "Chiavi di accesso di un utente IAM sui server on-premises sono credenziali di lungo periodo: proprio ciò che si vuole evitare.",
+   "refs": [
+    "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+   ]
+  },
+  "p-069": {
+   "group": "security",
+   "req": "Use Microsoft Active Directory with AWS workloads",
+   "arch": "AWS Directory Service: AD Connector to proxy requests to on-premises AD, or AWS Managed Microsoft AD with a trust to the on-premises domain",
+   "svc": [
+    "directory-service",
+    "iam-identity-center"
+   ],
+   "trap": "AD Connector non memorizza nulla e dipende dall'AD on-premises; per un dominio gestito in AWS serve Managed Microsoft AD.",
+   "refs": [
+    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html"
+   ]
+  },
+  "p-070": {
+   "group": "security",
+   "req": "Give one container service its own AWS permissions",
+   "arch": "IAM task role in the ECS task definition; EKS Pod Identity or IRSA for a Kubernetes service account",
+   "svc": [
+    "iam",
+    "ecs",
+    "eks"
+   ],
+   "trap": "Il task execution role serve a ECS per scaricare immagini e log, non al codice; il ruolo del nodo vale per tutti i pod.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html",
+    "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html"
+   ]
+  },
+  "p-071": {
+   "group": "networking",
+   "req": "Block a malicious IP range for every instance in a subnet",
+   "arch": "Network ACL deny rule with a lower rule number than the allow rules, or an AWS WAF IP set rule on the load balancer",
+   "svc": [
+    "vpc",
+    "waf"
+   ],
+   "trap": "I security group non hanno regole Deny; nelle NACL vince la prima regola che corrisponde, in ordine crescente di numero.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html"
+   ]
+  },
+  "p-072": {
+   "group": "networking",
+   "req": "Allow traffic between tiers whose instances scale and change IP addresses",
+   "arch": "Security group rules that reference the source security group (ALB to app tier, app tier to database)",
+   "svc": [
+    "vpc",
+    "ec2"
+   ],
+   "trap": "Un riferimento a un security group segue le istanze, un CIDR no; con il peering tra Regioni il riferimento non è supportato.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+   ]
+  },
+  "p-073": {
+   "group": "networking",
+   "req": "Know which return traffic is allowed automatically",
+   "arch": "Security groups are stateful and always allow responses; network ACLs are stateless and need rules for ephemeral ports 1024-65535",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Una NACL nuova personalizzata nega tutto; quella di default permette tutto. Un security group nuovo nega tutto in ingresso.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+   ]
+  },
+  "p-074": {
+   "group": "networking",
+   "req": "Highly available outbound IPv4 internet access from private subnets",
+   "arch": "A NAT gateway in a public subnet of each AZ, with each private route table pointing to the NAT gateway in its own AZ, or a regional NAT gateway",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Un solo NAT gateway è un punto unico di guasto e fa pagare traffico tra AZ; un egress-only internet gateway vale solo per IPv6.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html"
+   ]
+  },
+  "p-075": {
+   "group": "networking",
+   "req": "Reach AWS services such as SQS, SNS or Systems Manager from a VPC without internet access",
+   "arch": "Interface VPC endpoints (AWS PrivateLink) with private DNS; gateway endpoints exist only for S3 and DynamoDB",
+   "svc": [
+    "vpc",
+    "text:AWS PrivateLink"
+   ],
+   "trap": "Un endpoint gateway non è raggiungibile da on-premises, da altre Regioni o tramite VPN: in quei casi serve un endpoint di interfaccia.",
+   "cmp": [
+    "k-005"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html",
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/aws-services-privatelink-support.html"
+   ]
+  },
+  "p-076": {
+   "group": "security",
+   "req": "Limit what a VPC endpoint can reach, against data exfiltration",
+   "arch": "VPC endpoint policy that allows only the company's buckets or tables, together with bucket policies that require that endpoint",
+   "svc": [
+    "vpc",
+    "s3",
+    "dynamodb"
+   ],
+   "trap": "Un endpoint gateway non ha security group: si controlla con la endpoint policy e con le condizioni della bucket policy.",
+   "cmp": [
+    "k-005"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
+   ]
+  },
+  "p-077": {
+   "group": "networking",
+   "req": "Connect two VPCs privately at the lowest cost",
+   "arch": "VPC peering connection with routes in both VPCs; it needs non-overlapping CIDRs and is not transitive",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Il peering non è transitivo: A-B e B-C non collegano A a C. Con molti VPC conviene Transit Gateway.",
+   "cmp": [
+    "k-011"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+    "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+   ]
+  },
+  "p-078": {
+   "group": "networking",
+   "req": "Resolve DNS names between on-premises networks and VPCs",
+   "arch": "Route 53 Resolver inbound endpoints for queries from on premises, outbound endpoints with forwarding rules for queries to on premises",
+   "svc": [
+    "route53"
+   ],
+   "trap": "Inbound = da on-premises verso il VPC; outbound = dal VPC verso i DNS on-premises. Sono facili da scambiare.",
+   "refs": [
+    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+   ]
+  },
+  "p-079": {
+   "group": "networking",
+   "req": "Secure remote access for employees to private applications",
+   "arch": "AWS Client VPN for managed client-based network access, or AWS Verified Access for per-application access without a VPN",
+   "svc": [
+    "client-vpn",
+    "text:AWS Verified Access"
+   ],
+   "trap": "Site-to-Site VPN collega reti, non singoli portatili; Verified Access decide per applicazione con identità e postura del dispositivo.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html",
+    "https://docs.aws.amazon.com/verified-access/latest/ug/what-is-verified-access.html"
+   ]
+  },
+  "p-080": {
+   "group": "networking",
+   "req": "Send traffic transparently through a fleet of third-party appliances",
+   "arch": "Gateway Load Balancer with the appliances as targets and Gateway Load Balancer endpoints in the route tables, often in a central inspection VPC",
+   "svc": [
+    "elb",
+    "vpc"
+   ],
+   "trap": "ALB e NLB terminano o inoltrano il traffico ma non sono trasparenti per le appliance: per firewall e IPS di terzi serve GWLB.",
+   "cmp": [
+    "k-013"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+   ]
+  },
+  "p-081": {
+   "group": "networking",
+   "req": "Plan and grow VPC IP addressing",
+   "arch": "Size subnets knowing that AWS reserves 5 addresses in each, add secondary CIDR blocks, and allocate CIDRs at scale with VPC IPAM",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Il CIDR primario di un VPC non si ridimensiona: si aggiunge un blocco secondario. Ogni subnet perde 5 indirizzi.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html",
+    "https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html"
+   ]
+  },
+  "p-082": {
+   "group": "networking",
+   "req": "Give resources in a subnet direct internet connectivity",
+   "arch": "Internet gateway with a 0.0.0.0/0 route in the subnet's route table and a public or Elastic IP; egress-only internet gateway for outbound IPv6",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Il NAT gateway serve solo al traffico in uscita; senza la rotta 0.0.0.0/0 verso l'internet gateway la subnet non è pubblica.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+   ]
+  },
+  "p-083": {
+   "group": "networking",
+   "req": "Find what blocks or allows a network path",
+   "arch": "Reachability Analyzer for one path and Network Access Analyzer for unintended access, without traffic; VPC Flow Logs for real traffic",
+   "svc": [
+    "vpc"
+   ],
+   "trap": "Flow Logs mostrano il traffico che è passato o è stato rifiutato, ma non dicono quale regola lo ha bloccato: lo dice Reachability Analyzer.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+   ]
+  },
+  "p-084": {
+   "group": "networking",
+   "req": "Connect services across many VPCs and accounts, even with overlapping CIDRs",
+   "arch": "Amazon VPC Lattice service network with services, target groups and auth policies",
+   "svc": [
+    "text:Amazon VPC Lattice",
+    "vpc"
+   ],
+   "trap": "Peering e Transit Gateway non funzionano con CIDR sovrapposti; Lattice collega servizi, non reti.",
+   "refs": [
+    "https://docs.aws.amazon.com/vpc-lattice/latest/ug/what-is-vpc-lattice.html"
+   ]
+  },
+  "p-085": {
+   "group": "performance",
+   "req": "Raise the CloudFront cache hit ratio and protect the origin",
+   "arch": "Cache policy with only the values the origin needs, Origin Shield, versioned file names and TTLs that respect Cache-Control",
+   "svc": [
+    "cloudfront"
+   ],
+   "trap": "Mettere nella cache key tutti gli header, i cookie e le query string riduce gli hit; le invalidazioni continue costano e non scalano.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html"
+   ]
+  },
+  "p-086": {
+   "group": "performance",
+   "req": "Run custom logic at CloudFront edge locations",
+   "arch": "CloudFront Functions for light header and URL logic at high scale; Lambda@Edge for request bodies, network calls and libraries",
+   "svc": [
+    "cloudfront",
+    "lambda"
+   ],
+   "trap": "CloudFront Functions non fanno chiamate di rete e non leggono il body: in quei casi serve Lambda@Edge.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+   ]
+  },
+  "p-087": {
+   "group": "networking",
+   "req": "Route users with DNS by latency, location, weights or source IP",
+   "arch": "Route 53 routing policies: latency, geolocation with a default record, geoproximity with bias, weighted, multivalue and IP-based; alias at the apex",
+   "svc": [
+    "route53"
+   ],
+   "trap": "Geolocation segue la posizione, non la latenza; senza record default chi viene da altre zone non riceve risposta.",
+   "cmp": [
+    "k-012"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+   ]
+  },
+  "p-088": {
+   "group": "resilience",
+   "req": "Recover objects that were overwritten or deleted by mistake",
+   "arch": "S3 Versioning, removing the delete marker to restore, and a lifecycle rule that expires noncurrent versions after the retention needed",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Una DELETE senza version ID aggiunge solo un delete marker: l'oggetto si recupera. Senza scadenza le versioni vecchie costano per sempre.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManagingDelMarkers.html"
+   ]
+  },
+  "p-089": {
+   "group": "resilience",
+   "req": "Copy S3 objects to another Region or account automatically",
+   "arch": "S3 Replication with versioning, Replication Time Control for an SLA, Batch Replication for existing objects and Multi-Region Access Points for failover",
+   "svc": [
+    "s3"
+   ],
+   "trap": "La replica copia solo gli oggetti nuovi: per quelli già presenti serve Batch Replication. I delete marker non si replicano per default.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html"
+   ]
+  },
+  "p-090": {
+   "group": "cost",
+   "req": "Pick the cheapest S3 storage class for a known access pattern",
+   "arch": "Standard-IA or One Zone-IA for infrequent millisecond reads, Glacier Instant Retrieval for quarterly reads, Flexible Retrieval or Deep Archive for archives",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Le classi IA e Glacier hanno durate minime (30, 90, 180 giorni) e costi di recupero; One Zone-IA perde i dati se cade l'AZ.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+   ]
+  },
+  "p-091": {
+   "group": "cost",
+   "req": "Automate transitions and deletions over the life of objects",
+   "arch": "S3 Lifecycle rules with transitions, expiration, noncurrent version expiration and abort of incomplete multipart uploads",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Le transizioni verso Standard-IA richiedono almeno 30 giorni dalla creazione, e per default gli oggetti sotto 128 KB non si spostano.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+   ]
+  },
+  "p-092": {
+   "group": "performance",
+   "req": "Fast and resilient transfers of large S3 objects",
+   "arch": "Multipart upload with retries of single parts, parallel byte-range fetches for downloads and keys spread across prefixes",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Un singolo PUT arriva al massimo a 5 GB e ricomincia da zero se fallisce; il limite di richieste vale per prefisso.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+   ]
+  },
+  "p-093": {
+   "group": "cost",
+   "req": "Analyze or act on storage across billions of objects and many buckets",
+   "arch": "S3 Storage Lens, Storage Class Analysis and S3 Inventory reports, then S3 Batch Operations to change objects at scale",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Listare il bucket con ListObjects è lento e consuma richieste: Inventory produce l'elenco in modo programmato.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops.html"
+   ]
+  },
+  "p-094": {
+   "group": "security",
+   "req": "Give many teams or applications different access to one shared bucket",
+   "arch": "One S3 access point per team or application, each with its own policy and, if needed, a VPC network origin",
+   "svc": [
+    "s3"
+   ],
+   "trap": "Una sola bucket policy enorme è fragile; gli access point dividono le regole e possono accettare solo traffico da un VPC.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
+   ]
+  },
+  "p-095": {
+   "group": "performance",
+   "req": "Process every new S3 object automatically, without servers",
+   "arch": "S3 Event Notifications or EventBridge invoking a Lambda function, allowed by the function's resource-based policy",
+   "svc": [
+    "s3",
+    "lambda"
+   ],
+   "trap": "Il permesso di invocare la funzione va nella sua resource-based policy, non nel suo execution role.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+    "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+   ]
+  },
+  "p-096": {
+   "group": "security",
+   "req": "Choose the server-side encryption of S3 objects",
+   "arch": "SSE-S3 by default, SSE-KMS for key control and audit (with S3 Bucket Keys to cut KMS requests), DSSE-KMS for two layers, SSE-C for keys kept outside AWS",
+   "svc": [
+    "s3",
+    "kms"
+   ],
+   "trap": "Con SSE-C AWS non conserva la chiave e la richiesta deve portarla ogni volta; molte richieste SSE-KMS costano senza Bucket Keys.",
+   "cmp": [
+    "k-009"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+   ]
+  },
+  "p-097": {
+   "group": "cost",
+   "req": "Lower the storage cost of an EFS file system",
+   "arch": "EFS lifecycle management to Infrequent Access and Archive, One Zone storage for data that can be recreated, Elastic throughput for spiky loads",
+   "svc": [
+    "efs"
+   ],
+   "trap": "One Zone costa meno ma perde i dati se cade l'AZ; Max I/O e Provisioned throughput non riducono il costo dello storage.",
+   "cmp": [
+    "k-003"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html",
+    "https://docs.aws.amazon.com/efs/latest/ug/features.html"
+   ]
+  },
+  "p-098": {
+   "group": "performance",
+   "req": "Managed file system for SMB with Active Directory, NetApp ONTAP or ZFS",
+   "arch": "FSx for Windows File Server (SMB, AD, DFS, Multi-AZ, deduplication), FSx for NetApp ONTAP (NFS, SMB, iSCSI, SnapMirror) or FSx for OpenZFS",
+   "svc": [
+    "fsx-windows"
+   ],
+   "trap": "EFS parla solo NFS ed è per Linux: per condivisioni SMB con permessi di Active Directory serve FSx for Windows File Server.",
+   "cmp": [
+    "k-003"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+    "https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html"
+   ]
+  },
+  "p-099": {
+   "group": "data",
+   "req": "Extend on-premises storage into AWS while keeping a local cache",
+   "arch": "AWS Storage Gateway: S3 File Gateway for NFS or SMB, Volume Gateway cached or stored volumes for iSCSI, Tape Gateway for backup software",
+   "svc": [
+    "storage-gateway",
+    "s3"
+   ],
+   "trap": "Volumi cached: dati in AWS, cache locale. Volumi stored: dati locali, backup in AWS. Si confondono facilmente.",
+   "cmp": [
+    "k-015"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/storagegateway/latest/userguide/WhatIsStorageGateway.html"
+   ]
+  },
+  "p-100": {
+   "group": "data",
+   "req": "Partners exchange files over SFTP, FTPS or AS2, stored in S3",
+   "arch": "AWS Transfer Family server with the needed protocol, service-managed or custom identity provider, and S3 or EFS storage",
+   "svc": [
+    "transfer-family",
+    "s3"
+   ],
+   "trap": "Transfer Acceleration e DataSync non offrono un server SFTP ai partner; Transfer Family sì, senza server da gestire.",
+   "refs": [
+    "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+   ]
+  },
+  "p-101": {
+   "group": "data",
+   "req": "Rehost many servers on EC2 with a short cutover",
+   "arch": "AWS Application Migration Service with continuous block-level replication, test launches and a cutover of minutes",
+   "svc": [
+    "application-migration-service",
+    "ec2"
+   ],
+   "trap": "DataSync copia file, DMS copia database: per spostare server interi senza modifiche serve Application Migration Service.",
+   "cmp": [
+    "k-015"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
+   ]
+  },
+  "p-102": {
+   "group": "data",
+   "req": "Pick the migration strategy for each application",
+   "arch": "The 7 Rs: retire, retain, rehost, relocate, repurchase, replatform and refactor, chosen per application after a portfolio assessment",
+   "svc": [
+    "application-migration-service"
+   ],
+   "trap": "Replatform cambia poco per usare un servizio gestito (es. RDS); refactor riprogetta il codice; repurchase passa a un SaaS.",
+   "cmp": [
+    "k-015"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+   ]
+  },
+  "p-103": {
+   "group": "performance",
+   "req": "Choose the EBS volume type or instance store for a workload",
+   "arch": "gp3 with IOPS and throughput set apart from size, io2 Block Express for the highest IOPS and durability, st1 or sc1 for sequential data, instance store for scratch",
+   "svc": [
+    "ebs",
+    "ec2"
+   ],
+   "trap": "Con gp2 le prestazioni crescono con la dimensione; con gp3 si comprano a parte. L'instance store perde i dati allo stop.",
+   "refs": [
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+   ]
+  },
+  "p-104": {
+   "group": "resilience",
+   "req": "Automate, protect and restore EBS snapshots",
+   "arch": "Data Lifecycle Manager or AWS Backup schedules, Snapshots Archive for long retention, Recycle Bin against deletion and Fast Snapshot Restore",
+   "svc": [
+    "ebs",
+    "aws-backup"
+   ],
+   "trap": "Un volume creato da snapshot carica i blocchi alla prima lettura; per prestazioni piene subito serve Fast Snapshot Restore.",
+   "cmp": [
+    "k-004"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html"
+   ]
+  },
+  "p-105": {
+   "group": "resilience",
+   "req": "Keep critical instances on separate hardware",
+   "arch": "Spread placement group (up to 7 running instances per AZ), or a partition placement group for large distributed systems such as Cassandra",
+   "svc": [
+    "ec2"
+   ],
+   "trap": "Il cluster placement group mette le istanze vicine: ottimo per la latenza, pessimo se un guasto hardware deve colpirne una sola.",
+   "refs": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+   ]
+  },
+  "p-106": {
+   "group": "cost",
+   "req": "Commit to steady usage of a specific family, database or capacity",
+   "arch": "Standard or Convertible Reserved Instances, EC2 Instance Savings Plans for one family in one Region, Database Savings Plans, Capacity Reservations",
+   "svc": [
+    "ec2",
+    "rds"
+   ],
+   "trap": "Le Capacity Reservations garantiscono capacità ma non danno sconto; i Standard RI non si cambiano di famiglia, i Convertible sì.",
+   "cmp": [
+    "k-018"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html",
+    "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+   ]
+  },
+  "p-107": {
+   "group": "performance",
+   "req": "Choose the right EC2 instance family",
+   "arch": "General purpose M, compute C, memory R and X, storage I, accelerated P, G and Inf, burstable T; Graviton for better price-performance",
+   "svc": [
+    "ec2"
+   ],
+   "trap": "Nel nome m8g.2xlarge: m = famiglia, 8 = generazione, g = Graviton, 2xlarge = taglia.",
+   "refs": [
+    "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html"
+   ]
+  },
+  "p-108": {
+   "group": "performance",
+   "req": "Make new instances ready to serve quickly",
+   "arch": "Golden AMIs built with EC2 Image Builder, Auto Scaling warm pools of stopped instances, and hibernation to keep memory state",
+   "svc": [
+    "ec2",
+    "ec2-auto-scaling"
+   ],
+   "trap": "Installare tutto nella user data a ogni avvio rallenta lo scaling; un'AMI preparata o un warm pool riducono l'attesa.",
+   "refs": [
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
+   ]
+  },
+  "p-109": {
+   "group": "cost",
+   "req": "Bring your own per-socket or per-core software licenses",
+   "arch": "EC2 Dedicated Hosts for visibility of sockets and cores, with AWS License Manager rules that stop non-compliant launches",
+   "svc": [
+    "ec2",
+    "license-manager"
+   ],
+   "trap": "Le Dedicated Instances isolano l'hardware ma non mostrano socket e core: per molte licenze BYOL serve un Dedicated Host.",
+   "refs": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html",
+    "https://docs.aws.amazon.com/license-manager/latest/userguide/license-manager.html"
+   ]
+  },
+  "p-110": {
+   "group": "performance",
+   "req": "Choose the load balancer type and its routing",
+   "arch": "ALB for HTTP routing by path, host or weights, OIDC sign-in and SNI; NLB for TCP or UDP with a static IP per AZ; GWLB for appliances",
+   "svc": [
+    "elb"
+   ],
+   "trap": "Solo l'NLB dà indirizzi IP statici (Elastic IP per AZ); le regole dell'ALB si valutano in ordine di priorità, dal numero più basso.",
+   "cmp": [
+    "k-013"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html",
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html"
+   ]
+  },
+  "p-111": {
+   "group": "performance",
+   "req": "Scale an Auto Scaling group at the right time",
+   "arch": "Target tracking on a metric such as CPU or ALBRequestCountPerTarget, scheduled actions for known peaks, predictive scaling for recurring patterns",
+   "svc": [
+    "ec2-auto-scaling",
+    "cloudwatch"
+   ],
+   "trap": "Il target tracking reagisce dopo che il carico è arrivato: per un picco noto in anticipo serve un'azione programmata.",
+   "refs": [
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html"
+   ]
+  },
+  "p-112": {
+   "group": "resilience",
+   "req": "Add, replace and remove instances without errors for users",
+   "arch": "ELB health checks with a grace period, lifecycle hooks, instance refresh, deregistration delay and slow start",
+   "svc": [
+    "ec2-auto-scaling",
+    "elb"
+   ],
+   "trap": "Con i controlli EC2 di default il gruppo non sostituisce un'istanza che risponde 500: servono i controlli ELB.",
+   "cmp": [
+    "k-013"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+   ]
+  },
+  "p-113": {
+   "group": "resilience",
+   "req": "Process messages in order and exactly once",
+   "arch": "SQS FIFO queue with a message group ID per entity and a deduplication ID, with high throughput mode; SNS FIFO for fan-out",
+   "svc": [
+    "sqs",
+    "sns"
+   ],
+   "trap": "Un solo message group serializza tutto; con un gruppo per cliente l'ordine resta per cliente e i gruppi vanno in parallelo.",
+   "cmp": [
+    "k-002"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html"
+   ]
+  },
+  "p-114": {
+   "group": "resilience",
+   "req": "Process SQS messages reliably without duplicates or poison messages",
+   "arch": "Visibility timeout above the processing time, dead-letter queue with maxReceiveCount and redrive, long polling and partial batch responses",
+   "svc": [
+    "sqs",
+    "lambda"
+   ],
+   "trap": "Un visibility timeout più corto dell'elaborazione fa elaborare due volte lo stesso messaggio; long polling riduce solo le chiamate vuote.",
+   "cmp": [
+    "k-002"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+   ]
+  },
+  "p-115": {
+   "group": "resilience",
+   "req": "Keep a record of failed asynchronous Lambda events",
+   "arch": "On-failure destination such as an SQS queue, with maximum event age and retry attempts tuned for the workload",
+   "svc": [
+    "lambda",
+    "sqs"
+   ],
+   "trap": "Dopo i tentativi automatici un evento asincrono fallito si perde in silenzio se non c'è una destinazione o una DLQ.",
+   "refs": [
+    "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html"
+   ]
+  },
+  "p-116": {
+   "group": "performance",
+   "req": "Tune Lambda latency, CPU and capacity",
+   "arch": "Memory sets CPU; provisioned concurrency or SnapStart for cold starts; reserved concurrency to guarantee capacity; up to 10 GB of /tmp and of image",
+   "svc": [
+    "lambda"
+   ],
+   "trap": "La CPU non si configura a parte: cresce con la memoria. La reserved concurrency è gratuita, la provisioned si paga.",
+   "refs": [
+    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html",
+    "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+   ]
+  },
+  "p-117": {
+   "group": "performance",
+   "req": "Choose the API front door for clients",
+   "arch": "API Gateway REST (usage plans, caching, private APIs), HTTP API (cheaper, JWT), WebSocket for push, edge-optimized for global clients; AppSync for GraphQL",
+   "svc": [
+    "api-gateway",
+    "appsync"
+   ],
+   "trap": "Usage plan e API key si trovano solo nelle REST API; l'HTTP API costa meno ma ha meno funzioni.",
+   "refs": [
+    "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html",
+    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
+   ]
+  },
+  "p-118": {
+   "group": "resilience",
+   "req": "Route events between services and accounts without custom code",
+   "arch": "Amazon EventBridge rules with event patterns, cross-account event buses, archive and replay, API destinations, Pipes and Scheduler",
+   "svc": [
+    "eventbridge",
+    "lambda"
+   ],
+   "trap": "Un archivio va creato prima dell'incidente: si possono riprodurre solo gli eventi già archiviati.",
+   "cmp": [
+    "k-002"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html",
+    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+   ]
+  },
+  "p-119": {
+   "group": "resilience",
+   "req": "Move existing message broker or Kafka applications without changing code",
+   "arch": "Amazon MQ (ActiveMQ or RabbitMQ, active/standby across AZs) for JMS and AMQP clients; Amazon MSK for Kafka clients",
+   "svc": [
+    "amazon-mq",
+    "msk"
+   ],
+   "trap": "SQS e SNS hanno API proprie: le applicazioni JMS o Kafka andrebbero riscritte.",
+   "cmp": [
+    "k-002"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html",
+    "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+   ]
+  },
+  "p-120": {
+   "group": "cost",
+   "req": "Run small or occasional code without paying for idle servers",
+   "arch": "AWS Lambda functions invoked by events or by EventBridge Scheduler, billed per request and duration",
+   "svc": [
+    "lambda",
+    "eventbridge"
+   ],
+   "trap": "Un'istanza EC2 accesa per un lavoro di pochi secondi al giorno si paga sempre e va anche patchata.",
+   "refs": [
+    "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+    "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+   ]
+  },
+  "p-121": {
+   "group": "resilience",
+   "req": "Choose a disaster recovery strategy for the RTO, RPO and budget",
+   "arch": "Backup and restore (hours), pilot light (data replicated, compute off), warm standby (scaled-down copy running), multi-site active/active",
+   "svc": [
+    "aws-backup",
+    "route53"
+   ],
+   "trap": "Pilot light non ha server applicativi accesi; warm standby sì, ridotti. Più basso l'RTO, più alto il costo.",
+   "cmp": [
+    "k-004"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+   ]
+  },
+  "p-122": {
+   "group": "resilience",
+   "req": "Disaster recovery of an RDS database in another Region",
+   "arch": "Cross-Region read replica promoted during a disaster, or cross-Region replication of automated backups for a cheaper point-in-time restore",
+   "svc": [
+    "rds"
+   ],
+   "trap": "Multi-AZ protegge da un guasto di AZ, non di Regione; una replica promossa diventa autonoma e accetta scritture.",
+   "cmp": [
+    "k-010"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReplicateBackups.html"
+   ]
+  },
+  "p-123": {
+   "group": "performance",
+   "req": "Run workloads closer to users or on premises with AWS services",
+   "arch": "Local Zones for single-digit millisecond latency in a metro area, Wavelength Zones for 5G devices, Outposts in the company's data center",
+   "svc": [
+    "local-zones",
+    "wavelength",
+    "outposts"
+   ],
+   "trap": "Wavelength sta nella rete 5G dell'operatore; Outposts sta nel tuo data center; Local Zones in una città vicina.",
+   "refs": [
+    "https://docs.aws.amazon.com/local-zones/latest/ug/what-is-aws-local-zones.html",
+    "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+   ]
+  },
+  "p-124": {
+   "group": "resilience",
+   "req": "Create identical, repeatable environments as code",
+   "arch": "CloudFormation templates with parameters, change sets before updates, DeletionPolicy for data, drift detection and StackSets for many accounts",
+   "svc": [
+    "cloudformation"
+   ],
+   "trap": "Change set = cosa farà l'aggiornamento; drift detection = cosa è cambiato a mano. Non sono la stessa cosa.",
+   "refs": [
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
+   ]
+  },
+  "p-125": {
+   "group": "resilience",
+   "req": "Deploy a web application with managed infrastructure and safe releases",
+   "arch": "AWS Elastic Beanstalk with immutable deployments or blue/green environments and a swap of environment URLs",
+   "svc": [
+    "elastic-beanstalk"
+   ],
+   "trap": "Un deployment rolling lascia versioni miste e un rollback lento; immutable e blue/green tengono separate le istanze nuove.",
+   "refs": [
+    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.deploy-existing-version.html",
+    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
+   ]
+  },
+  "p-126": {
+   "group": "performance",
+   "req": "Relational capacity that follows unpredictable demand",
+   "arch": "Aurora Serverless v2 (down to 0 ACUs), Aurora Auto Scaling of replicas, RDS Storage Auto Scaling and Aurora storage that grows by itself",
+   "svc": [
+    "aurora",
+    "rds"
+   ],
+   "trap": "Allocare in anticipo molto storage o una grande istanza costa anche quando non serve.",
+   "cmp": [
+    "k-010"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+   ]
+  },
+  "p-127": {
+   "group": "security",
+   "req": "Encrypt and secure access to an RDS database",
+   "arch": "Encryption at creation (or an encrypted snapshot copy restored), rds.force_ssl, IAM database authentication and RDS-managed passwords",
+   "svc": [
+    "rds",
+    "kms",
+    "secrets-manager"
+   ],
+   "trap": "La cifratura non si attiva su un'istanza esistente: si copia uno snapshot cifrato e si ripristina.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html"
+   ]
+  },
+  "p-128": {
+   "group": "cost",
+   "req": "Lower the cost of databases that are idle or heavy on I/O",
+   "arch": "Stop instances when idle (at most 7 days), snapshot and delete for long breaks, Reserved Instances for 24/7, Aurora I/O-Optimized for heavy I/O",
+   "svc": [
+    "rds",
+    "aurora",
+    "redshift"
+   ],
+   "trap": "Un'istanza RDS ferma riparte da sola dopo 7 giorni e lo storage si paga comunque.",
+   "cmp": [
+    "k-010"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html",
+    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+   ]
+  },
+  "p-129": {
+   "group": "data",
+   "req": "Pick the purpose-built database for the data model",
+   "arch": "DynamoDB for key-value, DocumentDB for MongoDB, Keyspaces for Cassandra, Neptune for graphs, Timestream for time series, MemoryDB for durable Redis",
+   "svc": [
+    "dynamodb",
+    "documentdb",
+    "keyspaces",
+    "neptune",
+    "timestream"
+   ],
+   "trap": "Un database relazionale fa join, ma relazioni su molti livelli in millisecondi sono il caso del grafo (Neptune).",
+   "cmp": [
+    "k-010"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/database.html"
+   ]
+  },
+  "p-130": {
+   "group": "resilience",
+   "req": "Undo logical errors or copy a database quickly",
+   "arch": "Point-in-time recovery (RDS automated backups up to 35 days, DynamoDB PITR), Aurora Backtrack, and Aurora clones for test copies",
+   "svc": [
+    "rds",
+    "aurora",
+    "dynamodb"
+   ],
+   "trap": "Multi-AZ e repliche copiano anche l'errore: per tornare a prima di un UPDATE sbagliato servono PITR o Backtrack.",
+   "cmp": [
+    "k-004"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html"
+   ]
+  },
+  "p-131": {
+   "group": "cost",
+   "req": "Choose DynamoDB capacity mode and table class",
+   "arch": "On-demand for unpredictable traffic, provisioned with auto scaling and reserved capacity for steady traffic, Standard-IA class for storage-heavy tables",
+   "svc": [
+    "dynamodb"
+   ],
+   "trap": "On-demand è comodo ma costa di più per traffico stabile; Standard-IA conviene solo quando lo storage domina il costo.",
+   "refs": [
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
+   ]
+  },
+  "p-132": {
+   "group": "resilience",
+   "req": "DynamoDB data in several Regions with local reads and writes",
+   "arch": "DynamoDB global tables, eventual consistency with last writer wins, or multi-Region strong consistency for an RPO of zero",
+   "svc": [
+    "dynamodb"
+   ],
+   "trap": "DAX è una cache in una sola Regione e non protegge da un guasto regionale.",
+   "refs": [
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+   ]
+  },
+  "p-133": {
+   "group": "performance",
+   "req": "Model DynamoDB tables for the access patterns",
+   "arch": "High-cardinality partition key, GSIs for new queries (LSIs only at table creation), transactions for all-or-nothing writes, strongly consistent reads",
+   "svc": [
+    "dynamodb"
+   ],
+   "trap": "Un LSI non si aggiunge a una tabella esistente; un GSI sì. Una chiave a bassa cardinalità crea partizioni calde.",
+   "refs": [
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html"
+   ]
+  },
+  "p-134": {
+   "group": "performance",
+   "req": "React to DynamoDB item changes or expire items automatically",
+   "arch": "DynamoDB Streams with a Lambda trigger for changes; Time to Live on a Number attribute in epoch seconds for free deletion",
+   "svc": [
+    "dynamodb",
+    "lambda"
+   ],
+   "trap": "TTL vuole un numero in secondi epoch, non una data ISO, e cancella in background, non nell'istante esatto.",
+   "refs": [
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html",
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+   ]
+  },
+  "p-135": {
+   "group": "performance",
+   "req": "Highly available in-memory cache with rich data structures",
+   "arch": "ElastiCache for Valkey or Redis OSS with Multi-AZ automatic failover, Global Datastore across Regions, Serverless option, AUTH and TLS",
+   "svc": [
+    "elasticache"
+   ],
+   "trap": "Memcached non ha repliche, persistenza né sorted set; per classifiche e failover serve Valkey o Redis OSS.",
+   "cmp": [
+    "k-007"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html",
+    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
+   ]
+  },
+  "p-136": {
+   "group": "data",
+   "req": "Run Spark or Hadoop jobs on AWS and pay only while they run",
+   "arch": "Amazon EMR transient clusters with data in S3 and Spot task nodes, EMR Serverless, or AWS Glue jobs with bookmarks for serverless ETL",
+   "svc": [
+    "emr",
+    "glue",
+    "s3"
+   ],
+   "trap": "Nodo primario e core su Spot rischiano di perdere il cluster e HDFS; solo i task node possono andare su Spot senza rischi.",
+   "cmp": [
+    "k-016"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+    "https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html"
+   ]
+  },
+  "p-137": {
+   "group": "data",
+   "req": "Add AI to an application without machine learning expertise",
+   "arch": "Managed AI services: Rekognition for images, Textract for documents, Comprehend for text, Transcribe, Polly, Translate and Lex; SageMaker AI for custom models",
+   "svc": [
+    "rekognition",
+    "textract",
+    "comprehend"
+   ],
+   "trap": "Textract estrae testo e tabelle; Comprehend capisce il testo; Rekognition analizza immagini. Il nome del dato da elaborare guida la scelta.",
+   "refs": [
+    "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/machine-learning.html"
+   ]
+  },
+  "p-138": {
+   "group": "data",
+   "req": "Full-text search and log analytics with dashboards",
+   "arch": "Amazon OpenSearch Service, fed by Data Firehose or CloudWatch Logs subscription filters, with OpenSearch Dashboards",
+   "svc": [
+    "opensearch",
+    "data-firehose"
+   ],
+   "trap": "Athena e Redshift interrogano con SQL, ma ricerca full-text con rilevanza è il caso di OpenSearch.",
+   "cmp": [
+    "k-016"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+   ]
+  },
+  "p-139": {
+   "group": "security",
+   "req": "Record and audit who did what in AWS accounts",
+   "arch": "CloudTrail organization trail to S3 with log file validation, data events for object access, CloudTrail Lake for SQL and Insights for unusual activity",
+   "svc": [
+    "cloudtrail",
+    "organizations"
+   ],
+   "trap": "Per default CloudTrail registra solo gli eventi di gestione; GetObject e DeleteObject sono data events da attivare.",
+   "refs": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+   ]
+  },
+  "p-140": {
+   "group": "security",
+   "req": "Track configuration history and fix non-compliant resources",
+   "arch": "AWS Config rules with automatic remediation through Systems Manager Automation, aggregators for many accounts, conformance packs",
+   "svc": [
+    "config",
+    "systems-manager"
+   ],
+   "trap": "CloudTrail dice chi ha fatto una chiamata; Config dice com'era configurata la risorsa nel tempo e se è conforme.",
+   "cmp": [
+    "k-014"
+   ],
+   "refs": [
+    "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+    "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"
+   ]
+  },
+  "p-141": {
+   "group": "resilience",
+   "req": "Monitor metrics and logs and act on thresholds",
+   "arch": "CloudWatch agent for memory and disk, metric filters and alarms, alarm actions such as EC2 recover, log retention and subscription filters",
+   "svc": [
+    "cloudwatch",
+    "ec2"
+   ],
+   "trap": "Memoria e spazio su disco non sono metriche EC2 di default: servono il CloudWatch agent e le metriche personalizzate.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html"
+   ]
+  },
+  "p-142": {
+   "group": "performance",
+   "req": "Find where a request slows down or fails across services",
+   "arch": "AWS X-Ray tracing on API Gateway, Lambda and instrumented services, with the trace map and per-request segments",
+   "svc": [
+    "x-ray",
+    "lambda",
+    "api-gateway"
+   ],
+   "trap": "Log e metriche di ogni servizio sembrano normali: solo una traccia segue la stessa richiesta attraverso tutti i componenti.",
+   "refs": [
+    "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
+   ]
+  },
+  "p-143": {
+   "group": "cost",
+   "req": "See, allocate and analyze AWS spend",
+   "arch": "Cost allocation tags activated in the management account, Cost Explorer, Data Exports (CUR) queried with Athena, Cost Anomaly Detection and Cost Optimization Hub",
+   "svc": [
+    "cost-explorer",
+    "cur"
+   ],
+   "trap": "I tag di costo vanno attivati nell'account di gestione e valgono solo dai dati successivi all'attivazione.",
+   "refs": [
+    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html",
+    "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+   ]
+  },
+  "p-144": {
+   "group": "cost",
+   "req": "Stop paying for non-production resources when nobody uses them",
+   "arch": "Instance Scheduler on AWS or schedules that stop instances outside working hours, deletion of unattached EBS volumes and gp2 to gp3 migration",
+   "svc": [
+    "ec2",
+    "ebs"
+   ],
+   "trap": "Un volume EBS non collegato si paga finché non viene cancellato; un'istanza ferma non paga il calcolo ma paga lo storage.",
+   "refs": [
+    "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html"
+   ]
+  },
+  "p-145": {
+   "group": "cost",
+   "req": "Share volume discounts and reservations across accounts",
+   "arch": "AWS Organizations with consolidated billing, so usage is combined and Reserved Instances and Savings Plans apply across accounts",
+   "svc": [
+    "organizations"
+   ],
+   "trap": "Comprare uno sconto per account non sfrutta quelli già pagati e inutilizzati in un altro account.",
+   "refs": [
+    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
+    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-behavior.html"
+   ]
+  },
+  "p-146": {
+   "group": "security",
+   "req": "Split security tasks under the shared responsibility model",
+   "arch": "AWS secures the cloud (hardware, hosts, managed runtimes); the customer secures what it puts in it (data, identities, network rules, guest OS on EC2)",
+   "svc": [
+    "iam",
+    "ec2",
+    "rds"
+   ],
+   "trap": "Più il servizio è gestito, più compiti passano ad AWS: patch del sistema operativo su EC2 sono del cliente, su RDS e Lambda di AWS.",
+   "refs": [
+    "https://aws.amazon.com/compliance/shared-responsibility-model/"
+   ]
+  },
+  "p-147": {
+   "group": "performance",
+   "req": "Run containers without managing servers or cluster nodes",
+   "arch": "ECS services on Fargate across AZs behind an ALB, with service auto scaling; EKS with Fargate profiles or Karpenter when Kubernetes is required",
+   "svc": [
+    "ecs",
+    "fargate",
+    "eks"
+   ],
+   "trap": "ECS su EC2 lascia da gestire le istanze; per chi ha già Kubernetes e manifest Helm la scelta naturale è EKS.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html",
+    "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html"
+   ]
+  },
+  "p-148": {
+   "group": "performance",
+   "req": "Run containers on premises with the same AWS tooling",
+   "arch": "Amazon ECS Anywhere for ECS tasks, Amazon EKS Anywhere for a supported Kubernetes, or EKS Distro when the team runs its own tooling",
+   "svc": [
+    "ecs",
+    "eks",
+    "eks-distro"
+   ],
+   "trap": "EKS Anywhere include gli strumenti di gestione del cluster; EKS Distro è solo la distribuzione, da gestire con i propri strumenti.",
+   "refs": [
+    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html",
+    "https://docs.aws.amazon.com/eks/latest/userguide/eks-deployment-options.html"
+   ]
+  },
+  "p-149": {
+   "group": "data",
+   "req": "Bring data from SaaS applications or third-party providers into S3",
+   "arch": "Amazon AppFlow scheduled flows for SaaS sources such as Salesforce; AWS Data Exchange subscriptions with revisions delivered to S3",
+   "svc": [
+    "appflow",
+    "data-exchange",
+    "s3"
+   ],
+   "trap": "DataSync e Transfer Family spostano file, non leggono le API di un'applicazione SaaS: per questo c'è AppFlow.",
+   "refs": [
+    "https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html",
+    "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html"
+   ]
   }
  }
 }

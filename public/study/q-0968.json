@@ -1,0 +1,185 @@
+{
+ "id": "q-0968",
+ "h": "2594586d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Alta disponibilità multi-AZ: Auto Scaling group su più AZ e RDS Multi-AZ",
+ "topics": "Availability Zone, Auto Scaling, health check ELB, RDS Multi-AZ",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione di prenotazioni su istanze EC2 in un Auto Scaling group le cui subnet sono tutte in una sola Availability Zone, dietro un Application Load Balancer, con un'istanza Amazon RDS for MySQL Single-AZ. La direzione chiede che l'applicazione resti disponibile se un'intera AZ perde l'alimentazione, senza passi di ripristino manuali. Quale combinazione di passi rende il progetto altamente disponibile? (Scegline due.)",
+  "o": [
+   "Aggiungere all'Auto Scaling group subnet in altre due AZ e attivare gli health check ELB",
+   "Convertire il database in un deployment Multi-AZ DB instance con uno standby in un'altra AZ",
+   "Spostare le istanze in un cluster placement group nell'Availability Zone attuale",
+   "Sostituire le istanze con tipi più grandi, con più vCPU e memoria",
+   "Aggiungere un'azione di scaling programmata che raddoppia le istanze in orario d'ufficio"
+  ]
+ },
+ "ok": {
+  "why": "Il progetto ha due punti unici di guasto legati alla stessa AZ: il livello applicativo e il database. {0} toglie il primo, perché l'Auto Scaling group lancia istanze nelle AZ sane e gli health check ELB sostituiscono quelle che non rispondono. {1} toglie il secondo, perché RDS fa failover automatico sullo standby sincrono in un'altra AZ, con lo stesso endpoint.",
+  "req": [
+   [
+    "Sopravvivere alla perdita di un'**intera AZ**",
+    "Istanze e database anche in altre AZ"
+   ],
+   [
+    "Livello applicativo",
+    "Auto Scaling group su tre AZ; l'ALB manda traffico solo ai target sani"
+   ],
+   [
+    "Database",
+    "RDS Multi-AZ: standby sincrono in un'altra AZ"
+   ],
+   [
+    "**Nessun passo manuale**",
+    "Sostituzione delle istanze e failover del database sono automatici"
+   ]
+  ],
+  "schema": "            ALB (3 AZ)\n     ┌──────┼──────┐\n     ▼      ▼      ▼\n   AZ-1   AZ-2   AZ-3\n   EC2    EC2    EC2   ← un ASG\n     │\n     ▼\n RDS primario (AZ-1)\n     ║ replica sincrona\n RDS standby (AZ-2)",
+  "example": "Alle 10:00 l'AZ-1 perde l'alimentazione. L'ALB smette di mandare richieste alle istanze dell'AZ-1, l'Auto Scaling group lancia istanze sostitutive in AZ-2 e AZ-3 e RDS promuove lo standby in AZ-2 in uno o due minuti. L'applicazione continua a usare lo stesso endpoint del database.",
+  "note": "Con le istanze divise su tre AZ conviene avere capacità sufficiente anche con una AZ in meno (overprovisioning)."
+ },
+ "an": {
+  "kw": [
+   [
+    "all in one Availability Zone",
+    "tutte in una sola AZ",
+    "Punto unico di guasto del livello applicativo"
+   ],
+   [
+    "Single-AZ Amazon RDS",
+    "RDS Single-AZ",
+    "Punto unico di guasto del database"
+   ],
+   [
+    "a whole AZ loses power",
+    "un'intera AZ perde l'alimentazione",
+    "Guasto di AZ → servono più AZ"
+   ],
+   [
+    "no manual recovery steps",
+    "senza passi di ripristino manuali",
+    "Failover automatico"
+   ]
+  ],
+  "attr": [
+   "**Whole AZ**: il guasto non è di una sola istanza, quindi niente soluzioni dentro la stessa AZ.",
+   "**No manual steps**: escludi snapshot, ripristini e script da lanciare."
+  ],
+  "verbs": "\"Stay available\" + \"no manual recovery\": la risposta deve rendere ridondanti **entrambi** i livelli e farli recuperare da soli.",
+  "impl": [
+   [
+    "Una subnet = una AZ",
+    "Per avere più AZ l'Auto Scaling group deve usare subnet in più AZ"
+   ],
+   [
+    "Health check di default",
+    "Senza health check ELB il gruppo usa solo quelli EC2 e non vede un'app bloccata"
+   ],
+   [
+    "Multi-AZ DB instance",
+    "Standby sincrono non leggibile, failover automatico sullo stesso endpoint"
+   ]
+  ],
+  "steps": [
+   "Trova i punti unici di guasto: istanze in una AZ e database Single-AZ.",
+   "Per le istanze: Auto Scaling group su più AZ con health check ELB.",
+   "Per il database: Multi-AZ.",
+   "Scarta tutto ciò che aggiunge capacità ma resta nella stessa AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Sopravvive alla perdita dell'AZ",
+    "Automatico",
+    "Livello coperto"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Applicativo"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Database"
+    ],
+    "2": [
+     "No: peggiora",
+     "—",
+     "Applicativo"
+    ],
+    "3": [
+     "No",
+     "—",
+     "Applicativo"
+    ],
+    "4": [
+     "No",
+     "Sì, ma nella stessa AZ",
+     "Applicativo"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un cluster placement group mette le istanze vicine nella stessa AZ: aumenta l'impatto di un guasto di AZ invece di ridurlo.",
+   "3": "{3} Istanze più grandi danno più capacità, ma restano tutte nell'AZ che può spegnersi.",
+   "4": "{4} Lo scaling programmato aggiunge istanze sempre nella stessa AZ; non aiuta se l'AZ è spenta."
+  },
+  "deep": {
+   "2": "Il cluster placement group fa pensare a prestazioni e affidabilità, ma serve a ridurre la latenza tra istanze, tenendole sullo stesso segmento di rete. **Il punto da ricordare:** cluster = vicine = stesso destino in caso di guasto.",
+   "3": "L'idea è \"rendere più robusta\" ogni istanza. Ma la disponibilità contro il guasto di una AZ viene dalla ridondanza in AZ diverse, non dalla taglia. **Il punto da ricordare:** scalare in verticale non toglie un punto unico di guasto.",
+   "4": "Lo scaling programmato risponde a picchi di carico prevedibili, non ai guasti. **Il punto da ricordare:** capacità e disponibilità sono problemi diversi; questa domanda parla di disponibilità."
+  },
+  "cmp": {
+   "cols": [
+    "Misura",
+    "Protegge da",
+    "Non protegge da"
+   ],
+   "rows": [
+    [
+     "ASG su più AZ + health check ELB",
+     "Guasto di istanze e di una AZ",
+     "Guasto della Regione"
+    ],
+    [
+     "RDS Multi-AZ",
+     "Guasto di istanza DB e di una AZ",
+     "Errori logici sui dati"
+    ],
+    [
+     "Read replica cross-Region",
+     "Guasto della Regione (con promozione)",
+     "Failover automatico nella Regione"
+    ],
+    [
+     "Cluster placement group",
+     "Latenza tra istanze",
+     "Qualunque guasto di AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Guasto di una AZ, nessun passo manuale** → ASG su più AZ + ELB health check, e RDS Multi-AZ.",
+  "**Più capacità nella stessa AZ** non è alta disponibilità."
+ ],
+ "tree": "Quale guasto devo sopportare?\n├── Un'istanza\n│     → ASG con health check ELB\n├── Un'intera AZ\n│     → ASG su più AZ + RDS Multi-AZ\n└── Un'intera Regione\n      → DR in un'altra Regione",
+ "traps": [
+  "**Cluster placement group** peggiora la resilienza a un guasto di AZ.",
+  "**Istanze più grandi** e **scaling programmato** aggiungono capacità, non ridondanza.",
+  "Senza **ELB health check** l'Auto Scaling group non sostituisce un'istanza con l'applicazione bloccata."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
+   "Health check di Amazon EC2 Auto Scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+   "Multi-AZ DB instance di RDS"
+  ]
+ ],
+ "sum": "Guasto di AZ → ridondanza in altre AZ\nApp → ASG su più AZ + ELB health check\nDB → RDS Multi-AZ (failover automatico)\nCluster PG / istanze grandi → stessa AZ, no HA"
+}

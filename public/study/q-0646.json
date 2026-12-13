@@ -1,0 +1,159 @@
+{
+ "id": "q-0646",
+ "h": "115332ac",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "NLB con Elastic IP e conservazione dell'IP del client",
+ "topics": "Allowlist di IP, audit dell'indirizzo sorgente, TCP",
+ "tr": {
+  "q": "Un gateway di pagamento riceve connessioni TCP da banche i cui firewall permettono traffico in uscita solo verso un elenco fisso di indirizzi IP. Il servizio gira su istanze EC2 in due Availability Zone, e le banche hanno anche bisogno che l'indirizzo IP originale del client arrivi alle istanze per l'audit. Quale configurazione del load balancer soddisfa i requisiti?",
+  "o": [
+   "Un Network Load Balancer con un Elastic IP in ogni Availability Zone e target di tipo istanza",
+   "Un Application Load Balancer con l'header X-Forwarded-For e un nome DNS statico per le banche",
+   "Un Gateway Load Balancer davanti alle istanze con incapsulamento GENEVE del traffico dei client",
+   "Un Application Load Balancer dietro Amazon CloudFront con gli intervalli IP di CloudFront per le banche"
+  ]
+ },
+ "ok": {
+  "why": "{0} soddisfa i tre requisiti: accetta TCP, ha un Elastic IP fisso per AZ da mettere nelle allowlist delle banche e, con target di tipo istanza, conserva l'indirizzo IP originale del client fino alle istanze.",
+  "req": [
+   [
+    "Connessioni TCP",
+    "Listener TCP dell'NLB"
+   ],
+   [
+    "Elenco fisso di IP",
+    "Un Elastic IP per AZ"
+   ],
+   [
+    "IP originale del client alle istanze",
+    "Client IP preservation con target di tipo istanza"
+   ]
+  ],
+  "schema": "Banca (IP 198.51.100.7)\n   │ TCP → EIP-1 / EIP-2\n   ▼\n NLB (EIP per AZ)\n   │ IP sorgente conservato\n   ▼\n Istanze EC2 (vedono 198.51.100.7)",
+  "example": "Il gateway usa un NLB con due Elastic IP. Il log dell'applicazione registra l'IP reale di ogni banca, perché l'NLB non sostituisce l'indirizzo sorgente con i target di tipo istanza.",
+  "note": "Con target di tipo IP la conservazione dell'IP del client dipende dal protocollo; con TCP si può attivare o usare Proxy Protocol v2."
+ },
+ "an": {
+  "kw": [
+   [
+    "receives TCP connections",
+    "riceve connessioni TCP",
+    "Livello 4"
+   ],
+   [
+    "fixed list of IP addresses",
+    "elenco fisso di indirizzi IP",
+    "Elastic IP"
+   ],
+   [
+    "original client IP address",
+    "indirizzo IP originale del client",
+    "Client IP preservation"
+   ]
+  ],
+  "attr": [
+   "**Fixed**: indirizzi che non cambiano.",
+   "**Original**: l'IP sorgente non va sostituito."
+  ],
+  "verbs": "Tre requisiti da soddisfare insieme: protocollo, IP fissi, IP sorgente.",
+  "impl": [
+   [
+    "NLB e IP sorgente",
+    "Con target di tipo istanza l'NLB conserva l'IP del client"
+   ],
+   [
+    "ALB e X-Forwarded-For",
+    "L'IP originale arriva solo in un header HTTP"
+   ]
+  ],
+  "steps": [
+   "TCP → livello 4.",
+   "IP fissi per le allowlist → Elastic IP per AZ.",
+   "IP originale alle istanze → NLB con target istanza.",
+   "L'NLB soddisfa tutto."
+  ],
+  "matrix": {
+   "cols": [
+    "TCP",
+    "IP fissi",
+    "IP originale alle istanze"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: HTTP",
+     "No: solo DNS",
+     "Solo in un header HTTP"
+    ],
+    "2": [
+     "—",
+     "No",
+     "—"
+    ],
+    "3": [
+     "No: HTTP",
+     "No: intervalli grandi e variabili",
+     "Solo in un header"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'ALB lavora su HTTP, i suoi IP cambiano e un nome DNS non va bene per allowlist di IP.",
+   "2": "{2} Il GWLB serve a inserire appliance nel percorso, non a esporre un servizio alle banche.",
+   "3": "{3} Gli intervalli IP di CloudFront sono enormi e cambiano; CloudFront lavora su HTTP."
+  },
+  "deep": {
+   "1": "X-Forwarded-For porta l'IP del client, ma solo per HTTP, e l'ALB non ha IP fissi. **Il punto da ricordare:** allowlist di IP + TCP → NLB.",
+   "2": "GENEVE serve a portare il traffico alle appliance, non a un servizio applicativo. **Il punto da ricordare:** GWLB = firewall in linea.",
+   "3": "Dare a una banca gli intervalli di CloudFront vuol dire aprire a migliaia di IP condivisi. **Il punto da ricordare:** allowlist precise → IP fissi dedicati."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "IP fissi",
+    "IP del client alle istanze"
+   ],
+   "rows": [
+    [
+     "NLB (target istanza)",
+     "Sì, EIP per AZ",
+     "Conservato"
+    ],
+    [
+     "NLB (target IP)",
+     "Sì",
+     "Configurabile / Proxy Protocol v2"
+    ],
+    [
+     "ALB",
+     "No",
+     "Header X-Forwarded-For"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**TCP + allowlist di IP + IP del client per l'audit** → NLB con Elastic IP e target di tipo istanza."
+ ],
+ "tree": "Serve l'IP originale del client?\n├── HTTP → ALB + X-Forwarded-For\n└── TCP/UDP → NLB (target istanza)\n      + Elastic IP se servono IP fissi",
+ "traps": [
+  "**X-Forwarded-For** esiste solo per HTTP.",
+  "Gli **IP di CloudFront** non sono una allowlist precisa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+   "Network Load Balancer"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/create-network-load-balancer.html",
+   "NLB con Elastic IP"
+  ]
+ ],
+ "sum": "TCP + IP fissi → NLB + EIP\nIP del client → NLB target istanza\nHTTP → ALB + X-Forwarded-For"
+}

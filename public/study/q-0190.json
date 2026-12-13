@@ -1,0 +1,165 @@
+{
+ "id": "q-0190",
+ "h": "f6c1026a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Network Load Balancer con IP statici per AZ",
+ "topics": "Protocollo TCP personalizzato, latenza bassissima, IP statici, allowlist",
+ "tr": {
+  "q": "Un'azienda finanziaria sposta su AWS la sua piattaforma di trading. La piattaforma riceve ordini dai clienti con un protocollo TCP personalizzato. Ha bisogno di latenza bassissima, deve gestire milioni di richieste al secondo e deve offrire un indirizzo IP statico per ogni Availability Zone, che i clienti aggiungono alle allowlist dei loro firewall. Quale load balancer va usato?",
+  "o": [
+   "Application Load Balancer",
+   "Network Load Balancer",
+   "Gateway Load Balancer",
+   "CloudFront"
+  ]
+ },
+ "ok": {
+  "why": "{1} soddisfa i tre requisiti: lavora al livello 4 quindi accetta qualunque protocollo TCP, è progettato per milioni di richieste al secondo con latenza molto bassa e dà un indirizzo IP statico per AZ (anche un Elastic IP) da mettere nelle allowlist.",
+  "req": [
+   [
+    "Protocollo TCP personalizzato",
+    "Listener TCP al livello 4"
+   ],
+   [
+    "Latenza bassissima, milioni di richieste/s",
+    "Prestazioni dell'NLB"
+   ],
+   [
+    "Un IP statico per AZ",
+    "Indirizzo fisso (o Elastic IP) per ogni AZ"
+   ]
+  ],
+  "schema": "Clienti (allowlist: IP-1, IP-2)\n        │ TCP\n        ▼\n NLB: IP-1 (AZ-1)  IP-2 (AZ-2)\n        │\n   ┌────┴────┐\n   ▼         ▼\n trading   trading\n (AZ-1)    (AZ-2)",
+  "example": "L'azienda crea un NLB internet-facing in due AZ assegnando un Elastic IP a ciascuna. I clienti mettono i due indirizzi nelle allowlist e inviano ordini sul listener TCP 9000.",
+  "note": "Gli IP dell'ALB cambiano nel tempo: con l'ALB si usa il nome DNS, non un IP fisso."
+ },
+ "an": {
+  "kw": [
+   [
+    "custom TCP protocol",
+    "protocollo TCP personalizzato",
+    "Livello 4"
+   ],
+   [
+    "ultra-low latency",
+    "latenza bassissima",
+    "NLB"
+   ],
+   [
+    "one static IP address per Availability Zone",
+    "un IP statico per AZ",
+    "Solo l'NLB lo offre"
+   ],
+   [
+    "firewall allow lists",
+    "allowlist dei firewall",
+    "Indirizzi che non cambiano"
+   ]
+  ],
+  "attr": [
+   "**Static**: gli indirizzi non devono cambiare mai.",
+   "**Millions of requests per second**: prestazioni estreme."
+  ],
+  "verbs": "\"Must provide one static IP address per AZ\": requisito che un solo tipo di load balancer soddisfa.",
+  "impl": [
+   [
+    "ALB e DNS",
+    "L'ALB si raggiunge per nome; gli IP sottostanti cambiano"
+   ],
+   [
+    "NLB e Elastic IP",
+    "Un EIP per AZ in un NLB internet-facing"
+   ]
+  ],
+  "steps": [
+   "Protocollo TCP non HTTP → livello 4.",
+   "Latenza bassissima e milioni di richieste → NLB.",
+   "IP statici per AZ → NLB, anche con Elastic IP.",
+   "Le altre opzioni falliscono almeno un requisito."
+  ],
+  "matrix": {
+   "cols": [
+    "TCP personalizzato",
+    "IP statico per AZ",
+    "Latenza bassissima"
+   ],
+   "rows": {
+    "0": [
+     "No: HTTP/HTTPS",
+     "No",
+     "Buona, non estrema"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No",
+     "Per appliance"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Per contenuti web"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'ALB lavora su HTTP/HTTPS e non offre IP statici.",
+   "2": "{2} Il GWLB inserisce appliance di terzi nel percorso, non espone un servizio ai clienti.",
+   "3": "{3} CloudFront è una CDN per HTTP/HTTPS; non accetta un protocollo TCP personalizzato verso il backend con IP fissi per AZ."
+  },
+  "deep": {
+   "0": "L'ALB è la scelta abituale per le applicazioni web, per questo attira. Ma il protocollo non è HTTP e servono IP fissi. **Il punto da ricordare:** IP statici → NLB.",
+   "2": "Il GWLB è anch'esso di livello basso, ma lavora per firewall e IPS. **Il punto da ricordare:** GWLB non è un front-end per i clienti.",
+   "3": "CloudFront ha prestazioni globali, ma lavora con HTTP/HTTPS e cache. **Il punto da ricordare:** TCP generico + IP fissi globali → NLB o Global Accelerator."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "IP statici",
+    "Protocolli"
+   ],
+   "rows": [
+    [
+     "NLB",
+     "Sì, uno per AZ (anche EIP)",
+     "TCP, UDP, TLS"
+    ],
+    [
+     "ALB",
+     "No (nome DNS)",
+     "HTTP, HTTPS, gRPC"
+    ],
+    [
+     "Global Accelerator",
+     "Sì, due anycast globali",
+     "TCP, UDP"
+    ],
+    [
+     "CloudFront",
+     "No",
+     "HTTP, HTTPS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**TCP/UDP + IP statici per l'allowlist** → Network Load Balancer (Elastic IP per AZ)."
+ ],
+ "tree": "Servono IP fissi?\n├── Per Regione, uno per AZ → NLB + EIP\n├── Globali, anycast → Global Accelerator\n└── No, basta il DNS → ALB (se HTTP)",
+ "traps": [
+  "**ALB** non ha IP statici.",
+  "**CloudFront** non è un front-end per TCP personalizzato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+   "Cos'è un Network Load Balancer"
+  ]
+ ],
+ "sum": "TCP/UDP + IP statici → NLB\nUn EIP per AZ → allowlist\nALB → nome DNS, IP che cambiano"
+}

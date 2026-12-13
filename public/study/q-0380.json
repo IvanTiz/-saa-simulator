@@ -1,0 +1,164 @@
+{
+ "id": "q-0380",
+ "h": "04bf88b8",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Warm pool di Amazon EC2 Auto Scaling",
+ "topics": "Avvio lento, scale-out rapido, costi contenuti",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione in un Auto Scaling group di Amazon EC2. Ogni nuova istanza esegue uno script di inizializzazione di 12 minuti che carica grandi file di dati prima di poter servire traffico, quindi i picchi improvvisi causano risposte lente finché le nuove istanze non sono pronte. L'azienda vuole uno scale-out più rapido senza tenere sempre accese istanze in più, e vuole costi bassi. Cosa dovrebbe fare un solutions architect?",
+  "o": [
+   "Alzare la capacità desiderata per coprire il picco tutto il giorno",
+   "Aggiungere un warm pool di istanze pre-inizializzate nello stato Stopped",
+   "Sostituire le istanze On-Demand con Spot per lanciarle più in fretta",
+   "Aumentare l'health check grace period a 12 minuti"
+  ]
+ },
+ "ok": {
+  "why": "{1} tiene accanto al gruppo istanze che hanno già eseguito lo script di 12 minuti. Nello stato Stopped si pagano solo i volumi EBS (e gli eventuali Elastic IP), non il calcolo. Al picco le istanze passano in servizio in pochi istanti invece di 12 minuti.",
+  "req": [
+   [
+    "Scale-out più rapido",
+    "Istanze già inizializzate"
+   ],
+   [
+    "Niente istanze in più sempre accese",
+    "Warm pool fuori dal gruppo, in Stopped"
+   ],
+   [
+    "Costi bassi",
+    "In Stopped si pagano solo i volumi"
+   ]
+  ],
+  "schema": "Warm pool (Stopped, già inizializzate)\n  [i1] [i2] [i3]\n        │ picco: start\n        ▼\nAuto Scaling group (InService)\n  [a] [b] [c] + [i1] [i2]",
+  "example": "Il team configura un warm pool con stato Stopped e dimensione minima 3. Al picco il gruppo avvia le istanze del pool, che servono traffico in circa un minuto.",
+  "note": "Lo stato Hibernated è un'altra opzione per tenere anche la memoria; Running costa come un'istanza accesa."
+ },
+ "an": {
+  "kw": [
+   [
+    "12-minute initialization script",
+    "script di inizializzazione di 12 minuti",
+    "Avvio lento"
+   ],
+   [
+    "faster scale-out",
+    "scale-out più rapido",
+    "Pre-inizializzare"
+   ],
+   [
+    "without keeping extra running instances",
+    "senza istanze in più accese",
+    "Stato Stopped"
+   ],
+   [
+    "keep costs low",
+    "costi bassi",
+    "Pagare solo i volumi"
+   ]
+  ],
+  "attr": [
+   "**Running**: le istanze accese in più sono escluse dal testo."
+  ],
+  "verbs": "\"Wants faster scale-out without ...\": velocità senza pagare capacità accesa.",
+  "impl": [
+   [
+    "Warm pool",
+    "Istanze pre-inizializzate gestite da Auto Scaling"
+   ],
+   [
+    "Stati del pool",
+    "Stopped, Hibernated o Running"
+   ]
+  ],
+  "steps": [
+   "Il ritardo viene dall'inizializzazione di 12 minuti.",
+   "Serve fare l'inizializzazione prima del picco.",
+   "Il warm pool tiene istanze pronte ma ferme.",
+   "Stopped costa poco: solo i volumi."
+  ],
+  "matrix": {
+   "cols": [
+    "Scale-out rapido",
+    "Nessuna istanza in più accesa",
+    "Costo basso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì",
+     "Sì, ma non risolve"
+    ],
+    "3": [
+     "No",
+     "Sì",
+     "Sì, ma non risolve"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} È proprio l'overprovisioning che l'azienda vuole evitare.",
+   "2": "{2} Le Spot non si avviano più in fretta: lo script dura sempre 12 minuti.",
+   "3": "{3} Un grace period più lungo evita sostituzioni premature, ma non accelera l'inizializzazione."
+  },
+  "deep": {
+   "0": "Risolve la lentezza pagando istanze inutili per gran parte del giorno. **Il punto da ricordare:** il warm pool dà velocità senza pagare il calcolo.",
+   "2": "Spot riduce il prezzo, non il tempo di avvio. **Il punto da ricordare:** velocità ≠ prezzo.",
+   "3": "Il grace period serve a non sostituire istanze in avvio, ma non le rende pronte prima. **Il punto da ricordare:** grace period ≠ warm-up."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Tempo di ingresso in servizio",
+    "Costo a riposo"
+   ],
+   "rows": [
+    [
+     "Istanza nuova",
+     "12 min + avvio",
+     "Nessuno"
+    ],
+    [
+     "Warm pool Stopped",
+     "Pochi istanti + start",
+     "Solo volumi EBS"
+    ],
+    [
+     "Warm pool Running",
+     "Immediato",
+     "Come istanze accese"
+    ],
+    [
+     "Capacità minima più alta",
+     "Immediato",
+     "Come istanze accese"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Avvio lento + scale-out rapido + costi bassi** → warm pool in Stopped."
+ ],
+ "tree": "Le istanze nuove sono lente a partire?\n├── Inizializzazione lunga\n│     → warm pool (Stopped)\n├── Installazione a ogni avvio\n│     → AMI preparata\n└── Memoria da tenere → hibernation",
+ "traps": [
+  "**Spot** non accelera l'avvio.",
+  "**Grace period** evita sostituzioni, non accelera."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+   "Warm pool di Auto Scaling"
+  ]
+ ],
+ "sum": "Avvio lento → warm pool\nStopped → paghi solo i volumi\nRunning → paghi tutto\nGrace period ≠ velocità"
+}

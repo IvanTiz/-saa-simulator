@@ -1,0 +1,149 @@
+{
+ "id": "q-0137",
+ "h": "e9871609",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Auto Scaling group e ALB su più Availability Zone",
+ "topics": "Alta disponibilità, subnet e AZ, guasto di una AZ",
+ "tr": {
+  "q": "Un'azienda esegue il suo sito di ordini su istanze Amazon EC2 dietro un Application Load Balancer. L'Auto Scaling group è stato creato con una sola subnet, quindi tutte le istanze girano in una sola Availability Zone. Durante un recente guasto dell'AZ il sito è rimasto fermo per ore. Il sito deve continuare a funzionare se una AZ si guasta. Cosa bisogna cambiare?",
+  "o": [
+   "Aumentare la dimensione delle istanze dell'Auto Scaling group",
+   "Usare subnet in due o più AZ per il gruppo e per l'ALB",
+   "Aggiungere un secondo ALB nella stessa Availability Zone",
+   "Avviare le istanze in un cluster placement group"
+  ]
+ },
+ "ok": {
+  "why": "Una subnet appartiene a una sola AZ: con una subnet sola, tutto il gruppo vive nella stessa AZ. {1} fa distribuire le istanze su più AZ e dà all'ALB un nodo in ognuna, così se una AZ cade le altre continuano a servire e il gruppo rimpiazza la capacità persa.",
+  "req": [
+   [
+    "Sopravvivere al guasto di una AZ",
+    "Istanze in almeno due AZ"
+   ],
+   [
+    "Il load balancer deve raggiungerle",
+    "ALB abilitato nelle stesse AZ"
+   ],
+   [
+    "Recupero automatico",
+    "L'ASG lancia istanze sostitutive nelle AZ sane"
+   ]
+  ],
+  "schema": "        ALB\n   ┌─────┴─────┐\n   ▼           ▼\n subnet-a    subnet-b\n (AZ-1)      (AZ-2)\n EC2 EC2     EC2 EC2\n  └── un solo Auto Scaling group ──┘",
+  "example": "Il team aggiunge al gruppo le subnet di AZ-2 e AZ-3 e abilita le stesse AZ sull'ALB. Il gruppo ribilancia le istanze sulle tre AZ; al guasto successivo di AZ-1 il sito continua a rispondere dalle altre due.",
+  "note": "Una subnet non può estendersi su due AZ: per avere più AZ servono più subnet."
+ },
+ "an": {
+  "kw": [
+   [
+    "created with a single subnet",
+    "creato con una sola subnet",
+    "Una subnet = una AZ"
+   ],
+   [
+    "all instances run in one Availability Zone",
+    "tutte le istanze in una sola AZ",
+    "Punto unico di guasto"
+   ],
+   [
+    "keep serving if one AZ fails",
+    "continuare se una AZ si guasta",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**One AZ fails**: la protezione deve stare fuori da quella AZ."
+  ],
+  "verbs": "\"Must keep serving\": serve ridondanza in altre AZ, non più capacità nella stessa.",
+  "impl": [
+   [
+    "Subnet e AZ",
+    "Ogni subnet sta in una sola AZ"
+   ],
+   [
+    "ASG multi-AZ",
+    "Bilancia le istanze tra le AZ delle sue subnet e le ribilancia"
+   ]
+  ],
+  "steps": [
+   "Il guasto è di una AZ intera.",
+   "Tutte le istanze stanno in quella AZ perché c'è una sola subnet.",
+   "Servono subnet in più AZ per il gruppo e per l'ALB.",
+   "Le altre opzioni restano nella stessa AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Istanze fuori dall'AZ guasta",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No: tutte vicine",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Istanze più grandi restano nella stessa AZ e cadono insieme a lei.",
+   "2": "{2} Un secondo ALB nella stessa AZ non aggiunge ridondanza fuori dall'AZ.",
+   "3": "{3} Un cluster placement group concentra le istanze in una AZ: peggiora il problema."
+  },
+  "deep": {
+   "0": "L'idea è irrobustire ogni istanza, ma un guasto di AZ le spegne tutte, qualunque sia la taglia. **Il punto da ricordare:** disponibilità = ridondanza in posti diversi.",
+   "2": "Raddoppiare il bilanciatore sembra ridondanza, ma resta nello stesso guasto. **Il punto da ricordare:** la ridondanza conta solo se è in un'altra AZ.",
+   "3": "Il cluster placement group serve alla latenza bassa tra nodi HPC. **Il punto da ricordare:** cluster = stesso destino."
+  },
+  "cmp": {
+   "cols": [
+    "Configurazione",
+    "Guasto di istanza",
+    "Guasto di AZ"
+   ],
+   "rows": [
+    [
+     "ASG in 1 AZ",
+     "Sì, la sostituisce",
+     "No"
+    ],
+    [
+     "ASG su più AZ + ALB",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "Cluster placement group",
+     "Sì",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Il sito cade con la AZ** → subnet in più AZ per ASG e ALB."
+ ],
+ "tree": "Quante AZ usano le subnet del gruppo?\n├── Una → aggiungi subnet in altre AZ\n└── Più di una → controlla che l'ALB\n      sia abilitato nelle stesse AZ",
+ "traps": [
+  "**Istanze più grandi** non proteggono da un guasto di AZ.",
+  "**Cluster placement group** concentra tutto in una AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html",
+   "Auto Scaling e Availability Zone"
+  ]
+ ],
+ "sum": "1 subnet = 1 AZ\nHA → subnet in ≥ 2 AZ per ASG e ALB\nPiù grande o più vicino ≠ più disponibile"
+}

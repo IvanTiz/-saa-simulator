@@ -1,0 +1,145 @@
+{
+ "id": "q-0138",
+ "h": "c3aa6c47",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Deregistration delay (connection draining) del target group",
+ "topics": "Deploy senza errori, richieste in corso, target group",
+ "tr": {
+  "q": "Un'azienda distribuisce nuove versioni della sua applicazione web più volte al giorno, sostituendo le istanze in un target group di un Application Load Balancer. A ogni deploy alcuni utenti ricevono errori, perché le istanze vengono tolte mentre le loro richieste sono ancora in elaborazione. Il team vuole che le richieste in corso finiscano prima che un'istanza venga tolta. Cosa va configurato?",
+  "o": [
+   "Sticky session sul target group",
+   "Deregistration delay (connection draining)",
+   "Cross-zone load balancing per il target group",
+   "Un intervallo di health check più breve"
+  ]
+ },
+ "ok": {
+  "why": "{1} è esattamente questo: quando un target viene deregistrato, l'ALB smette di mandargli richieste nuove ma lascia finire quelle in corso per il tempo impostato (default 300 secondi), poi lo toglie.",
+  "req": [
+   [
+    "Richieste in corso completate",
+    "Il target resta in stato draining fino al termine o al timeout"
+   ],
+   [
+    "Nessuna richiesta nuova all'istanza in uscita",
+    "L'ALB manda il nuovo traffico agli altri target"
+   ]
+  ],
+  "schema": "Deploy: deregistra istanza vecchia\n        │\n        ▼\n stato draining (fino a N secondi)\n  - nuove richieste → altre istanze\n  - richieste in corso → finiscono\n        │\n        ▼\n istanza rimossa",
+  "example": "Il team imposta un deregistration delay di 60 secondi, più lungo della richiesta più lenta (30 secondi). Durante il deploy le istanze vecchie completano le richieste aperte e poi escono: gli errori spariscono.",
+  "note": "Un valore troppo alto rallenta ogni deploy; va scelto in base alla durata delle richieste."
+ },
+ "an": {
+  "kw": [
+   [
+    "requests are still being processed",
+    "richieste ancora in elaborazione",
+    "Traffico in volo"
+   ],
+   [
+    "in-flight requests to complete",
+    "richieste in corso completate",
+    "Draining"
+   ],
+   [
+    "before an instance is removed",
+    "prima che un'istanza venga tolta",
+    "Deregistrazione"
+   ]
+  ],
+  "attr": [
+   "**In-flight**: il requisito riguarda le richieste già partite, non quelle nuove."
+  ],
+  "verbs": "\"Complete before removed\": serve un'attesa tra deregistrazione e rimozione.",
+  "impl": [
+   [
+    "Deregistrazione",
+    "Il target esce dal target group durante un deploy o uno scale-in"
+   ],
+   [
+    "Connection draining",
+    "Nome storico del deregistration delay"
+   ]
+  ],
+  "steps": [
+   "Gli errori nascono quando un'istanza esce con richieste aperte.",
+   "Serve un periodo in cui l'istanza non riceve traffico nuovo ma finisce il vecchio.",
+   "Questo è il deregistration delay.",
+   "Le altre opzioni non toccano la rimozione."
+  ],
+  "matrix": {
+   "cols": [
+    "Lascia finire le richieste",
+    "Agisce alla rimozione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le sticky session tengono un utente sulla stessa istanza; quando l'istanza esce, la sessione si interrompe lo stesso.",
+   "2": "{2} Il cross-zone distribuisce il traffico tra AZ; non ritarda la rimozione dei target.",
+   "3": "{3} Health check più frequenti rilevano prima i guasti, ma non proteggono le richieste in corso."
+  },
+  "deep": {
+   "0": "Le sticky session sembrano \"tenere\" gli utenti su un'istanza, ma non decidono quando l'istanza può uscire. **Il punto da ricordare:** richieste in corso al deploy → deregistration delay.",
+   "2": "Cross-zone è una funzione di distribuzione del carico, senza effetto sulla deregistrazione. **Il punto da ricordare:** cross-zone = bilanciamento tra AZ.",
+   "3": "Controlli più frequenti cambiano quando un target viene giudicato malato, non come esce. **Il punto da ricordare:** health check ≠ draining."
+  },
+  "cmp": {
+   "cols": [
+    "Attributo del target group",
+    "Agisce quando",
+    "Serve a"
+   ],
+   "rows": [
+    [
+     "Deregistration delay",
+     "Un target esce",
+     "Far finire le richieste in corso"
+    ],
+    [
+     "Slow start",
+     "Un target entra",
+     "Aumentare il traffico gradualmente"
+    ],
+    [
+     "Stickiness",
+     "Sempre",
+     "Tenere un client sullo stesso target"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errori al deploy per richieste interrotte** → deregistration delay."
+ ],
+ "tree": "Il problema è all'uscita o all'ingresso?\n├── Uscita: richieste interrotte\n│     → deregistration delay\n└── Ingresso: target nuovo sovraccarico\n      → slow start",
+ "traps": [
+  "**Sticky session** non protegge le richieste quando l'istanza esce.",
+  "**Slow start** è il gemello per i target che entrano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html",
+   "Attributi del target group (deregistration delay)"
+  ]
+ ],
+ "sum": "Target che esce → deregistration delay (default 300 s)\nTarget che entra → slow start\nSticky → stesso target, non draining"
+}

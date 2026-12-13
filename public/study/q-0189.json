@@ -1,0 +1,160 @@
+{
+ "id": "q-0189",
+ "h": "be7c2fda",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Application Load Balancer: routing per path e host",
+ "topics": "Load balancer di livello 7, microservizi, target group",
+ "tr": {
+  "q": "Un'azienda divide un'applicazione web monolitica in microservizi. Le richieste per /api devono andare a un gruppo di container, quelle per /images a un altro, e quelle per il nome host admin.example.com a un terzo. Tutto il traffico è HTTP e HTTPS e ogni microservizio scala in modo indipendente nel proprio target group. Quale load balancer va usato?",
+  "o": [
+   "Network Load Balancer",
+   "Application Load Balancer",
+   "Gateway Load Balancer",
+   "Classic Load Balancer"
+  ]
+ },
+ "ok": {
+  "why": "{1} lavora al livello 7: legge path e host di ogni richiesta HTTP e con le regole del listener le manda a target group diversi. /api, /images e admin.example.com diventano tre regole, ognuna verso il target group del suo microservizio.",
+  "req": [
+   [
+    "Routing per path (/api, /images)",
+    "Regole con condizione path-pattern"
+   ],
+   [
+    "Routing per host (admin.example.com)",
+    "Regole con condizione host-header"
+   ],
+   [
+    "Ogni microservizio scala da solo",
+    "Un target group per servizio"
+   ]
+  ],
+  "schema": "         ALB (listener 443)\n  ┌──────────┼──────────────┐\n  ▼          ▼              ▼\n/api/*    /images/*   host: admin.\nTG-api    TG-images    TG-admin",
+  "example": "Il listener HTTPS ha tre regole: path /api/* → TG-api, path /images/* → TG-images, host admin.example.com → TG-admin. Ogni servizio ECS registra i suoi container nel proprio target group.",
+  "note": "L'ALB supporta anche condizioni su header, metodo, query string e IP sorgente."
+ },
+ "an": {
+  "kw": [
+   [
+    "Requests for /api",
+    "richieste per /api",
+    "Routing per path"
+   ],
+   [
+    "admin.example.com host name",
+    "nome host admin.example.com",
+    "Routing per host"
+   ],
+   [
+    "All traffic is HTTP and HTTPS",
+    "tutto il traffico è HTTP e HTTPS",
+    "Livello 7"
+   ]
+  ],
+  "attr": [
+   "**HTTP and HTTPS**: indica il livello applicativo.",
+   "**Own target group**: un target group per servizio."
+  ],
+  "verbs": "\"Must go to\" in base a path e host: è un requisito di **instradamento applicativo**.",
+  "impl": [
+   [
+    "Livello 7",
+    "Solo chi legge la richiesta HTTP vede path e host"
+   ],
+   [
+    "Regole del listener",
+    "Si valutano per priorità, la prima che corrisponde vince"
+   ]
+  ],
+  "steps": [
+   "Il traffico è HTTP/HTTPS.",
+   "Il routing dipende da path e host.",
+   "Path e host si leggono solo al livello 7.",
+   "Il load balancer di livello 7 è l'ALB."
+  ],
+  "matrix": {
+   "cols": [
+    "Routing per path",
+    "Routing per host",
+    "Generazione attuale"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "No: precedente"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'NLB lavora al livello 4 (TCP/UDP): non vede path né host.",
+   "2": "{2} Il GWLB serve a inserire appliance di terzi nel percorso del traffico, non a instradare per path.",
+   "3": "{3} Il Classic Load Balancer è di generazione precedente e non ha regole per path e host."
+  },
+  "deep": {
+   "0": "L'NLB attira per le prestazioni, ma non apre le richieste HTTP. **Il punto da ricordare:** path o host nella domanda → ALB.",
+   "2": "Il GWLB è per firewall e IPS virtuali. **Il punto da ricordare:** GWLB = appliance trasparenti.",
+   "3": "Il CLB è un servizio di generazione precedente: l'esame lo usa come distrattore. **Il punto da ricordare:** per HTTP moderno, ALB."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Livello",
+    "Caso tipico"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "7 (HTTP/HTTPS)",
+     "Microservizi, path e host"
+    ],
+    [
+     "NLB",
+     "4 (TCP/UDP/TLS)",
+     "Prestazioni estreme, IP statici"
+    ],
+    [
+     "GWLB",
+     "3 (GENEVE)",
+     "Firewall e IPS di terzi"
+    ],
+    [
+     "CLB",
+     "4/7, precedente",
+     "Solo applicazioni legacy"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Routing per path o host** → Application Load Balancer."
+ ],
+ "tree": "Come devo instradare?\n├── Per path/host/header HTTP → ALB\n├── TCP/UDP, IP statici → NLB\n└── Attraverso appliance → GWLB",
+ "traps": [
+  "**NLB** è più veloce ma non legge l'HTTP.",
+  "**Classic Load Balancer** compare come distrattore di generazione precedente."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+   "Cos'è un Application Load Balancer"
+  ]
+ ],
+ "sum": "Path / host → ALB (L7)\nTCP/UDP + IP statici → NLB (L4)\nAppliance → GWLB\nCLB → generazione precedente"
+}

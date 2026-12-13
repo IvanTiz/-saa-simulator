@@ -1,0 +1,156 @@
+{
+ "id": "q-0615",
+ "h": "f962bba8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Scheduled action più target tracking",
+ "topics": "Evento noto in anticipo, carico imprevedibile negli altri giorni",
+ "tr": {
+  "q": "Un sito di vendita di biglietti gira su istanze EC2 in un Auto Scaling group. Una vendita per un concerto inizia alle 09:00 del 15 gennaio e il team sa che in quel momento il traffico crescerà di dieci volte. Nei giorni normali il traffico cambia durante la giornata in modi difficili da prevedere. Il team vuole capacità sufficiente alle 09:00 e un adattamento automatico negli altri momenti. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Aggiungere una policy di target tracking che mantiene la CPU media al 50%",
+   "Usare una policy di step scaling che aggiunge istanze quando lo spazio su disco è basso",
+   "Creare un'azione programmata che alza la capacità minima prima delle 09:00",
+   "Configurare un simple scaling con cooldown di 60 minuti sulla CPU",
+   "Disattivare lo scaling durante la vendita e aggiungere istanze a mano quando serve"
+  ]
+ },
+ "ok": {
+  "why": "{2} prepara la capacità per un evento con data e ora note: alle 09:00 le istanze sono già pronte. {0} gestisce il resto del tempo, quando il carico cambia in modo imprevedibile, aggiungendo e togliendo istanze per tenere la CPU vicino al 50%.",
+  "req": [
+   [
+    "Capacità pronta alle 09:00 del 15 gennaio",
+    "Azione programmata una tantum sulla capacità minima"
+   ],
+   [
+    "Adattamento automatico negli altri momenti",
+    "Target tracking sulla CPU"
+   ]
+  ],
+  "schema": "15 gen 08:30 scheduled: min = 40\n15 gen 09:00 vendita: capacità pronta\nAltri giorni: target tracking CPU 50%\n15 gen 13:00 scheduled: min = 4",
+  "example": "Il team crea un'azione programmata che alle 08:30 del 15 gennaio porta la capacità minima a 40 e una seconda che alle 13:00 la riporta a 4. Il target tracking resta attivo tutto l'anno.",
+  "note": "Alzare la capacità minima impedisce al target tracking di scendere sotto quel valore durante la vendita."
+ },
+ "an": {
+  "kw": [
+   [
+    "09:00 on 15 January",
+    "alle 09:00 del 15 gennaio",
+    "Evento noto"
+   ],
+   [
+    "grow tenfold",
+    "crescerà di dieci volte",
+    "Picco improvviso"
+   ],
+   [
+    "hard to predict",
+    "difficili da prevedere",
+    "Target tracking"
+   ],
+   [
+    "automatic adjustment at other times",
+    "adattamento automatico negli altri momenti",
+    "Policy dinamica"
+   ]
+  ],
+  "attr": [
+   "**Known**: il picco si può pianificare.",
+   "**Hard to predict**: il resto del tempo richiede una policy reattiva."
+  ],
+  "verbs": "Due bisogni: **enough capacity at 09:00** e **automatic adjustment** il resto del tempo.",
+  "impl": [
+   [
+    "Combinare le policy",
+    "Scheduled e target tracking convivono nello stesso gruppo"
+   ],
+   [
+    "Capacità minima",
+    "Il pavimento sotto cui il gruppo non scende"
+   ]
+  ],
+  "steps": [
+   "Il picco del 15 gennaio è noto: si programma.",
+   "Il resto del traffico è imprevedibile: target tracking.",
+   "Le due policy lavorano insieme.",
+   "Le alternative reagiscono tardi o sono manuali."
+  ],
+  "matrix": {
+   "cols": [
+    "Pronto alle 09:00",
+    "Adattamento negli altri giorni"
+   ],
+   "rows": {
+    "0": [
+     "No da solo",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: metrica sbagliata"
+    ],
+    "2": [
+     "Sì",
+     "No da sola"
+    ],
+    "3": [
+     "No",
+     "Lento"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Lo spazio su disco non misura il traffico web.",
+   "3": "{3} Un cooldown di 60 minuti reagisce troppo tardi a un picco istantaneo.",
+   "4": "{4} L'aggiunta manuale arriva dopo l'inizio del picco."
+  },
+  "deep": {
+   "1": "La metrica non c'entra col carico. **Il punto da ricordare:** scala sulla metrica che rappresenta il carico (CPU, richieste).",
+   "3": "Un'ora di attesa tra un'azione e l'altra è un'eternità con un picco di dieci volte. **Il punto da ricordare:** cooldown lungo = reazione lenta.",
+   "4": "L'esame preferisce sempre l'automazione al lavoro manuale. **Il punto da ricordare:** evento noto → azione programmata."
+  },
+  "cmp": {
+   "cols": [
+    "Situazione",
+    "Policy"
+   ],
+   "rows": [
+    [
+     "Evento con data e ora note",
+     "Scheduled action"
+    ],
+    [
+     "Carico imprevedibile",
+     "Target tracking"
+    ],
+    [
+     "Andamento ricorrente",
+     "Predictive scaling"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Evento noto + carico imprevedibile il resto del tempo** → scheduled action + target tracking."
+ ],
+ "tree": "Il carico è noto in anticipo?\n├── Sì, un evento → scheduled action\n├── Sì, ricorrente → predictive\n└── No → target tracking\n(si possono combinare)",
+ "traps": [
+  "**Simple scaling con cooldown lungo** reagisce tardi.",
+  "Una sola policy non copre entrambi i bisogni: è una \"Choose two\"."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html",
+   "Scheduled scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+   "Target tracking"
+  ]
+ ],
+ "sum": "Evento noto → scheduled (min ↑)\nResto → target tracking\nLe policy si combinano"
+}

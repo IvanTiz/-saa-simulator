@@ -1,0 +1,169 @@
+{
+ "id": "q-0596",
+ "h": "8d1a465a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Listener HTTPS con certificato ACM e redirect da HTTP",
+ "topics": "Cifratura in transito, certificati rinnovati automaticamente, redirect",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web pubblica su istanze EC2 dietro un Application Load Balancer che ha solo un listener HTTP sulla porta 80. Ora gli utenti inseriscono dati di pagamento, quindi tutto il traffico dai browser deve essere cifrato. Gli utenti che digitano l'indirizzo con http devono comunque raggiungere il sito. Il team non vuole rinnovare i certificati a mano. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Richiedere un certificato pubblico in ACM e usarlo su un listener HTTPS sulla 443",
+   "Importare in ACM un certificato di un altro fornitore e rinnovarlo ogni anno",
+   "Sostituire l'ALB con un Network Load Balancer che passa il traffico TCP",
+   "Installare un certificato autofirmato su ogni istanza EC2 dietro l'ALB",
+   "Cambiare il listener sulla porta 80 in un'azione di redirect che manda gli utenti su HTTPS"
+  ]
+ },
+ "ok": {
+  "why": "{0} cifra il traffico tra browser e ALB con un certificato pubblico che ACM rinnova da solo (con validazione DNS). {4} fa sì che chi arriva su http venga mandato a https invece di ricevere un errore.",
+  "req": [
+   [
+    "Traffico cifrato dal browser",
+    "Listener HTTPS 443 con certificato pubblico"
+   ],
+   [
+    "Chi digita http raggiunge il sito",
+    "Redirect 301 da 80 a 443"
+   ],
+   [
+    "Nessun rinnovo manuale",
+    "Certificato emesso da ACM, rinnovo gestito"
+   ]
+  ],
+  "schema": "Browser http://  → ALB :80  → 301 redirect\nBrowser https:// → ALB :443 (cert ACM)\n                      │\n                      ▼\n                 istanze EC2",
+  "example": "Il team richiede in ACM il certificato per shop.example.com con validazione DNS, crea il listener 443 e cambia la regola di default del listener 80 in redirect HTTPS 301.",
+  "note": "Se serve cifrare anche tra ALB e istanze, il target group può usare HTTPS."
+ },
+ "an": {
+  "kw": [
+   [
+    "all traffic from browsers must be encrypted",
+    "tutto il traffico dai browser cifrato",
+    "HTTPS"
+   ],
+   [
+    "type the address with http",
+    "digitano l'indirizzo con http",
+    "Redirect"
+   ],
+   [
+    "does not want to renew certificates manually",
+    "non vuole rinnovare a mano",
+    "Certificato emesso da ACM"
+   ]
+  ],
+  "attr": [
+   "**Still reach the site**: il listener 80 resta, ma reindirizza."
+  ],
+  "verbs": "Due requisiti distinti: **cifrare** e **non perdere** gli utenti http. Una risposta per ciascuno.",
+  "impl": [
+   [
+    "Rinnovo ACM",
+    "ACM rinnova i certificati che emette; non quelli importati"
+   ],
+   [
+    "Redirect action",
+    "Azione nativa del listener dell'ALB"
+   ]
+  ],
+  "steps": [
+   "Serve HTTPS: listener 443 con certificato.",
+   "Il certificato non va rinnovato a mano: emesso da ACM.",
+   "Chi arriva su http va mandato su https: redirect.",
+   "Le altre opzioni violano almeno un requisito."
+  ],
+  "matrix": {
+   "cols": [
+    "Cifra il traffico",
+    "Nessun rinnovo manuale",
+    "Gestisce http"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sposta il problema",
+     "—",
+     "No"
+    ],
+    "3": [
+     "Non fidato dai browser",
+     "—",
+     "No"
+    ],
+    "4": [
+     "—",
+     "—",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} ACM non rinnova i certificati importati: il rinnovo annuale è proprio il lavoro manuale da evitare.",
+   "2": "{2} Con il passaggio TCP i certificati andrebbero gestiti sulle istanze.",
+   "3": "{3} I browser non si fidano dei certificati autofirmati."
+  },
+  "deep": {
+   "1": "Il certificato importato funziona, ma ha una scadenza da seguire a mano. **Il punto da ricordare:** rinnovo automatico solo per i certificati emessi da ACM.",
+   "2": "L'idea è lasciare TLS alle istanze, ma moltiplica i certificati da gestire. **Il punto da ricordare:** terminare TLS sull'ALB con ACM è la via semplice.",
+   "3": "Va bene in laboratorio, non per un sito pubblico. **Il punto da ricordare:** pubblico = certificato di una CA fidata."
+  },
+  "cmp": {
+   "cols": [
+    "Certificato",
+    "Rinnovo",
+    "Fidato dai browser"
+   ],
+   "rows": [
+    [
+     "Pubblico emesso da ACM",
+     "Automatico",
+     "Sì"
+    ],
+    [
+     "Importato in ACM",
+     "Manuale",
+     "Sì"
+    ],
+    [
+     "Autofirmato",
+     "Manuale",
+     "No"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HTTPS senza rinnovi manuali** → certificato pubblico ACM sul listener 443.",
+  "**Utenti su http** → redirect dal listener 80."
+ ],
+ "tree": "Sito da passare a HTTPS?\n├── Certificato → ACM pubblico (DNS)\n├── Listener → 443 HTTPS sull'ALB\n└── Utenti http → redirect 80 → 443",
+ "traps": [
+  "**Importato** in ACM = rinnovo manuale.",
+  "**Autofirmato** non va bene per un sito pubblico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html",
+   "Listener HTTPS dell'ALB"
+  ],
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+   "Rinnovo gestito di ACM"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html",
+   "Regole del listener (redirect)"
+  ]
+ ],
+ "sum": "HTTPS → ACM pubblico su :443\nhttp → redirect 301\nImportato → rinnovo a mano"
+}

@@ -1,0 +1,154 @@
+{
+ "id": "q-0459",
+ "h": "dff3a51e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ALB con regole per path verso più servizi ECS",
+ "topics": "Microservizi, un dominio, un load balancer",
+ "tr": {
+  "q": "Un'azienda esegue tre microservizi su Amazon ECS: uno per il catalogo prodotti, uno per gli ordini e uno per i profili utente. Tutti devono essere raggiungibili tramite un solo nome di dominio pubblico, per esempio example.com/catalog/* e example.com/orders/*, e l'azienda vuole usare un solo load balancer. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un NLB con una porta di listener per ogni microservizio",
+   "Un ALB con regole del listener basate sul path verso i target group",
+   "Un Gateway Load Balancer con un target group per servizio",
+   "Tre Classic Load Balancer dietro un solo record Route 53"
+  ]
+ },
+ "ok": {
+  "why": "{1}: un solo ALB, un solo dominio, e una regola per ogni path (/catalog/*, /orders/*, /profiles/*) che manda le richieste al target group del servizio ECS giusto.",
+  "req": [
+   [
+    "Un dominio",
+    "Un record che punta a un solo ALB"
+   ],
+   [
+    "Path diversi per servizio",
+    "Regole path-pattern"
+   ],
+   [
+    "Un solo load balancer",
+    "Tre target group sullo stesso ALB"
+   ]
+  ],
+  "schema": "example.com → ALB\n  /catalog/*  → TG-catalog  (ECS)\n  /orders/*   → TG-orders   (ECS)\n  /profiles/* → TG-profiles (ECS)",
+  "example": "Ogni servizio ECS registra i suoi task nel proprio target group. Il listener HTTPS dell'ALB ha tre regole per path e un'azione di default che restituisce 404.",
+  "note": "Lo stesso schema vale con un host diverso per servizio (regole host-header)."
+ },
+ "an": {
+  "kw": [
+   [
+    "single public domain name",
+    "un solo dominio pubblico",
+    "Un ingresso"
+   ],
+   [
+    "example.com/catalog/*",
+    "example.com/catalog/*",
+    "Routing per path"
+   ],
+   [
+    "only one load balancer",
+    "un solo load balancer",
+    "Più target group"
+   ]
+  ],
+  "attr": [
+   "**Only one**: esclude soluzioni con più load balancer."
+  ],
+  "verbs": "\"Must be reachable through\" un dominio con path diversi: routing applicativo.",
+  "impl": [
+   [
+    "Livello 7",
+    "Il path si legge nella richiesta HTTP"
+   ],
+   [
+    "Integrazione ECS",
+    "Il servizio registra i task nel target group"
+   ]
+  ],
+  "steps": [
+   "Un dominio e path diversi per servizio.",
+   "Il routing per path è una funzione di livello 7.",
+   "Un ALB con più regole e target group.",
+   "Le altre opzioni non leggono il path o moltiplicano i load balancer."
+  ],
+  "matrix": {
+   "cols": [
+    "Un solo load balancer",
+    "Routing per path",
+    "Un solo dominio"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: per porta",
+     "Sì, ma porte diverse"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'NLB non legge il path; con porte diverse gli URL non sarebbero example.com/catalog.",
+   "2": "{2} Il GWLB serve alle appliance di rete, non a esporre microservizi.",
+   "3": "{3} Tre load balancer violano il requisito, e un record DNS non instrada per path."
+  },
+  "deep": {
+   "0": "Una porta per servizio è un modo per dividere il traffico al livello 4, ma cambia gli URL e non usa i path. **Il punto da ricordare:** path → ALB.",
+   "2": "Distrattore classico: GWLB è per firewall e IPS. **Il punto da ricordare:** GWLB non espone applicazioni.",
+   "3": "Il DNS risolve un nome, non legge il path dell'URL. **Il punto da ricordare:** il path lo vede solo il livello 7."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Load balancer",
+    "Routing"
+   ],
+   "rows": [
+    [
+     "ALB + regole per path",
+     "1",
+     "Path e host"
+    ],
+    [
+     "NLB + porte",
+     "1",
+     "Porta TCP"
+    ],
+    [
+     "Un CLB per servizio",
+     "3",
+     "Nessuno tra servizi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più servizi dietro un dominio e un load balancer, per path** → ALB con regole path-pattern."
+ ],
+ "tree": "Come divido i servizi?\n├── Per path o host → un ALB, più TG\n├── Per porta TCP → NLB\n└── Per dominio diverso → regole host",
+ "traps": [
+  "Il **DNS** non instrada per path.",
+  "**GWLB** non è un front-end applicativo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html",
+   "Condizioni delle regole dell'ALB"
+  ]
+ ],
+ "sum": "Un dominio, più servizi → ALB\n/path → target group\nUn TG per servizio ECS"
+}

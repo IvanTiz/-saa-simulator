@@ -1,0 +1,145 @@
+{
+ "id": "q-0424",
+ "h": "d199fc4a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Slow start mode del target group dell'ALB",
+ "topics": "Warm-up delle nuove istanze, aumento graduale del traffico",
+ "tr": {
+  "q": "Un'applicazione Java gira su istanze EC2 dietro un Application Load Balancer. Quando Auto Scaling aggiunge un'istanza, il load balancer le manda subito la sua quota piena di richieste, ma l'applicazione ha bisogno di qualche minuto per riscaldare le cache e il compilatore just-in-time, quindi le prime richieste su un'istanza nuova vanno in timeout. Quale funzione dell'ALB dovrebbe attivare un solutions architect?",
+  "o": [
+   "Slow start mode sul target group",
+   "Sticky session sul target group",
+   "Un deregistration delay più breve",
+   "Cross-zone load balancing sull'ALB"
+  ]
+ },
+ "ok": {
+  "why": "{0}: per la durata impostata l'ALB aumenta in modo lineare le richieste mandate a un target appena registrato, invece di dargli subito la quota piena. L'istanza ha il tempo di riscaldare cache e JIT.",
+  "req": [
+   [
+    "Istanze nuove con warm-up",
+    "Slow start duration di qualche minuto"
+   ],
+   [
+    "Niente timeout sulle prime richieste",
+    "Traffico che cresce gradualmente"
+   ]
+  ],
+  "schema": "Richieste a un target nuovo\n100% |            ________\n     |        __/\n     |    __/\n  0% |__/\n     0 ── slow start (es. 180 s) ──►",
+  "example": "Il team imposta uno slow start di 180 secondi sul target group. Le istanze nuove ricevono poche richieste all'inizio e arrivano alla quota piena dopo tre minuti, quando cache e JIT sono pronti.",
+  "note": "Lo slow start vale per i target appena registrati; i target esistenti non sono toccati."
+ },
+ "an": {
+  "kw": [
+   [
+    "immediately sends it a full share of requests",
+    "le manda subito la quota piena",
+    "Serve gradualità"
+   ],
+   [
+    "warm up its caches and just-in-time compiler",
+    "riscaldare cache e JIT",
+    "Warm-up"
+   ],
+   [
+    "first requests on a new instance time out",
+    "le prime richieste vanno in timeout",
+    "Problema all'ingresso"
+   ]
+  ],
+  "attr": [
+   "**New instance**: il problema è all'ingresso del target, non all'uscita."
+  ],
+  "verbs": "\"Which ALB feature should be enabled\": un attributo del target group.",
+  "impl": [
+   [
+    "Ingresso vs uscita",
+    "Slow start per chi entra, deregistration delay per chi esce"
+   ],
+   [
+    "Lineare",
+    "Il traffico cresce per tutta la durata impostata"
+   ]
+  ],
+  "steps": [
+   "Le istanze nuove ricevono troppo traffico subito.",
+   "Serve un ingresso graduale.",
+   "L'attributo per questo è lo slow start.",
+   "Le altre opzioni agiscono su altro."
+  ],
+  "matrix": {
+   "cols": [
+    "Agisce sui target nuovi",
+    "Traffico graduale"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: target in uscita",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le sticky session tengono i client sullo stesso target; non regolano quanto traffico riceve un target nuovo.",
+   "2": "{2} Il deregistration delay riguarda i target che escono.",
+   "3": "{3} Il cross-zone distribuisce tra AZ; non dà gradualità ai target nuovi."
+  },
+  "deep": {
+   "1": "La stickiness cambia dove vanno i client, non quanti. **Il punto da ricordare:** warm-up → slow start.",
+   "2": "È il gemello dello slow start, ma all'uscita. **Il punto da ricordare:** entra → slow start; esce → deregistration delay.",
+   "3": "Il cross-zone ha senso per target sbilanciati tra AZ, non per il warm-up. **Il punto da ricordare:** cross-zone ≠ gradualità."
+  },
+  "cmp": {
+   "cols": [
+    "Attributo",
+    "Momento",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Slow start",
+     "Target che entra",
+     "Traffico che cresce gradualmente"
+    ],
+    [
+     "Deregistration delay",
+     "Target che esce",
+     "Fa finire le richieste in corso"
+    ],
+    [
+     "Stickiness",
+     "Sempre",
+     "Stesso client, stesso target"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze nuove che vanno in timeout per il warm-up** → slow start sul target group."
+ ],
+ "tree": "Problema con i target nuovi?\n├── Warm-up dell'app → slow start\n├── Avvio lungo dell'istanza → warm pool\n└── Sostituite in loop → grace period",
+ "traps": [
+  "**Deregistration delay** è per i target che escono.",
+  "**Warm pool** accelera l'avvio, non dosa il traffico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html",
+   "Attributi del target group (slow start)"
+  ]
+ ],
+ "sum": "Target nuovo + warm-up → slow start\nTarget che esce → deregistration delay\nAvvio lento → warm pool"
+}
