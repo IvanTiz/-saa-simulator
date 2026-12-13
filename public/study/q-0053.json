@@ -1,0 +1,167 @@
+{
+ "id": "q-0053",
+ "h": "ed72f98d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "io2 Block Express",
+ "topics": "200.000 IOPS su un solo volume e durabilità 99,999%",
+ "tr": {
+  "q": "Un'azienda migra su Amazon EC2 un database autogestito ad alte transazioni. I test di carico mostrano che il database ha bisogno di circa 200.000 IOPS su un solo volume con latenza sotto il millisecondo, e il team richiede una durabilità del volume del 99,999%. L'azienda non vuole mettere più volumi in striping. Quale tipo di volume EBS soddisfa i requisiti?",
+  "o": [
+   "General Purpose SSD (gp3) con il massimo di IOPS",
+   "Provisioned IOPS SSD (io2 Block Express)",
+   "Throughput Optimized HDD (st1)",
+   "Volumi instance store di EC2"
+  ]
+ },
+ "ok": {
+  "why": "{1} arriva fino a 256.000 IOPS per volume con latenza sotto il millisecondo e durabilità del 99,999%.",
+  "req": [
+   [
+    "200.000 IOPS",
+    "io2 Block Express"
+   ],
+   [
+    "Sotto il millisecondo",
+    "io2"
+   ],
+   [
+    "99,999%",
+    "io2"
+   ],
+   [
+    "Un solo volume",
+    "Niente striping"
+   ]
+  ],
+  "schema": "gp3: max 80.000 IOPS, latenza ms\nio2 Block Express: max 256.000 IOPS, sub-ms, 99,999%\n→ 200.000 su un volume = io2",
+  "example": "Il team crea un volume io2 Block Express da 200.000 IOPS. Il database regge il carico senza striping.",
+  "note": "gp3 arriva oggi a 80.000 IOPS (limite alzato nel settembre 2025)."
+ },
+ "an": {
+  "kw": [
+   [
+    "200,000 IOPS on a single volume",
+    "200.000 IOPS su un volume",
+    "io2 Block Express"
+   ],
+   [
+    "sub-millisecond latency",
+    "latenza sotto il millisecondo",
+    "io2"
+   ],
+   [
+    "99.999% volume durability",
+    "durabilità 99,999%",
+    "io2"
+   ]
+  ],
+  "attr": [
+   "**Does not want to stripe**: un volume solo."
+  ],
+  "verbs": "\"Which EBS volume type\": il più performante.",
+  "impl": [
+   [
+    "gp3",
+    "Fino a 80.000 IOPS"
+   ],
+   [
+    "io2 BE",
+    "Fino a 256.000 IOPS"
+   ]
+  ],
+  "steps": [
+   "200.000 IOPS.",
+   "Sub-ms.",
+   "99,999%.",
+   "io2 Block Express."
+  ],
+  "matrix": {
+   "cols": [
+    "200.000 IOPS",
+    "Durevole"
+   ],
+   "rows": {
+    "0": [
+     "No: max 80.000",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: HDD",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: effimero"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} gp3 arriva a 80.000 IOPS con latenza di pochi millisecondi.",
+   "2": "{2} st1 è HDD per throughput sequenziale.",
+   "3": "{3} L'instance store non è durevole."
+  },
+  "deep": {
+   "0": "Limite. **Il punto da ricordare:** > 80.000 IOPS → io2.",
+   "2": "HDD. **Il punto da ricordare:** database → SSD.",
+   "3": "Effimero. **Il punto da ricordare:** durabilità → EBS."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Prestazioni"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Uso generale",
+     "3.000 IOPS / 125 MiB/s base, regolabili"
+    ],
+    [
+     "io2 Block Express",
+     "Database critici",
+     "Fino a 256.000 IOPS, 99,999%"
+    ],
+    [
+     "st1",
+     "Lettura sequenziale, big data",
+     "Throughput economico, non boot"
+    ],
+    [
+     "sc1",
+     "Dati freddi",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "I/O massimo, effimero"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IOPS altissimi, sub-ms e 99,999% su un volume** → io2 Block Express."
+ ],
+ "tree": "Volume EBS?\n├── Fino a 80.000 IOPS → gp3\n└── Oltre, o 99,999% → io2 Block Express",
+ "traps": [
+  "**gp3** max 80.000.",
+  "**Instance store** non è durevole."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+   "Provisioned IOPS"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+   "General Purpose SSD"
+  ]
+ ],
+ "sum": "> 80.000 IOPS → io2 BE\nSub-ms, 99,999%\ngp3 max 80.000"
+}

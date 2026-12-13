@@ -1,0 +1,157 @@
+{
+ "id": "q-0390",
+ "h": "64a3cd98",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EBS Multi-Attach su io2",
+ "topics": "Volume a blocchi condiviso da istanze nella stessa AZ",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione Linux in cluster su due istanze Amazon EC2 basate su Nitro nella stessa Availability Zone. L'applicazione usa un file system cluster-aware e richiede che entrambe le istanze abbiano accesso concorrente in lettura e scrittura allo stesso volume a blocchi, con IOPS alti e costanti. Quale opzione di storage soddisfa i requisiti?",
+  "o": [
+   "Un volume gp3 collegato a entrambe le istanze",
+   "Un volume io2 con Multi-Attach attivo",
+   "Un bucket S3 montato su entrambe le istanze",
+   "Volumi instance store replicati via rete"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Multi-Attach permette di collegare un volume Provisioned IOPS (io1, io2) a fino a 16 istanze Nitro nella stessa AZ; il file system cluster-aware mantiene i dati coerenti.",
+  "req": [
+   [
+    "Stesso volume a blocchi",
+    "Multi-Attach"
+   ],
+   [
+    "Stessa AZ, Nitro",
+    "io2"
+   ],
+   [
+    "IOPS alti e costanti",
+    "io2"
+   ],
+   [
+    "File system cluster",
+    "Coerenza"
+   ]
+  ],
+  "schema": "AZ-a: istanza 1 ─┐\n      istanza 2 ─┼─▶ volume io2 (Multi-Attach)\nfile system cluster-aware (es. GFS2)",
+  "example": "Le due istanze montano lo stesso volume io2 con un file system cluster e scrivono senza corrompere i dati.",
+  "note": "gp3 non supporta Multi-Attach."
+ },
+ "an": {
+  "kw": [
+   [
+    "cluster-aware file system",
+    "file system cluster-aware",
+    "Multi-Attach"
+   ],
+   [
+    "concurrent read and write access to the same block storage volume",
+    "stesso volume a blocchi in lettura e scrittura",
+    "Multi-Attach"
+   ],
+   [
+    "in the same Availability Zone",
+    "stessa AZ",
+    "Limite"
+   ]
+  ],
+  "attr": [
+   "**Nitro + stessa AZ**: i prerequisiti."
+  ],
+  "verbs": "\"Which storage option\": blocchi condivisi.",
+  "impl": [
+   [
+    "Multi-Attach",
+    "io1/io2, 16 istanze, una AZ"
+   ],
+   [
+    "EFS",
+    "File, non blocchi"
+   ]
+  ],
+  "steps": [
+   "Blocchi condivisi.",
+   "Stessa AZ.",
+   "io2.",
+   "Multi-Attach."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocchi condivisi",
+    "IOPS costanti"
+   ],
+   "rows": {
+    "0": [
+     "No: niente Multi-Attach",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: oggetti",
+     "—"
+    ],
+    "3": [
+     "No: locale",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I volumi gp3 non supportano Multi-Attach.",
+   "2": "{2} S3 è storage di oggetti, non un volume a blocchi.",
+   "3": "{3} L'instance store è locale a un'istanza e non si condivide."
+  },
+  "deep": {
+   "0": "Non supportato. **Il punto da ricordare:** Multi-Attach → io1/io2.",
+   "2": "Oggetti. **Il punto da ricordare:** blocchi.",
+   "3": "Locale. **Il punto da ricordare:** condiviso."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Elastic Volumes",
+     "Cambiare dimensione, tipo, IOPS senza fermo"
+    ],
+    [
+     "RAID 0",
+     "Sommare prestazioni, niente ridondanza"
+    ],
+    [
+     "Multi-Attach (io1/io2)",
+     "Fino a 16 Nitro nella stessa AZ"
+    ],
+    [
+     "Snapshots Archive",
+     "Snapshot rari, -75%"
+    ],
+    [
+     "Replica nella AZ",
+     "Protegge da guasti di componenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Volume a blocchi condiviso nella stessa AZ** → io2 con Multi-Attach + file system cluster-aware."
+ ],
+ "tree": "Storage condiviso?\n├── Blocchi, una AZ → Multi-Attach io2\n└── File, più AZ → EFS",
+ "traps": [
+  "**gp3** niente Multi-Attach.",
+  "**Serve** un FS cluster."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "EBS Multi-Attach"
+  ]
+ ],
+ "sum": "Blocchi condivisi → Multi-Attach io2\nMax 16, stessa AZ\nFS cluster-aware"
+}

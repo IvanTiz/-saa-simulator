@@ -1,0 +1,157 @@
+{
+ "id": "q-0652",
+ "h": "d51ad180",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Strategia capacity provider con base e weight",
+ "topics": "4 task fissi su Fargate, il resto su Spot",
+ "tr": {
+  "q": "Un servizio Amazon ECS su AWS Fargate esegue 20 task per un carico di elaborazione di code che tollera le interruzioni. Il team vuole tenere almeno 4 task su Fargate normale ed eseguire il resto su Fargate Spot per ridurre i costi. Quale strategia di capacity provider è la PIÙ conveniente che soddisfa il requisito?",
+  "o": [
+   "FARGATE con base 4 e weight 0, più FARGATE_SPOT con weight 1",
+   "FARGATE con weight 1 e FARGATE_SPOT con weight 1, senza base",
+   "FARGATE_SPOT con base 4 e weight 1, più FARGATE con weight 0",
+   "FARGATE con base 20 e weight 1, più FARGATE_SPOT con weight 4"
+  ]
+ },
+ "ok": {
+  "why": "{0}: base è il numero minimo di task su un provider e weight divide i task restanti. Base 4 su FARGATE tiene 4 task normali; weight 0 su FARGATE e 1 su FARGATE_SPOT mandano gli altri 16 su Spot.",
+  "req": [
+   [
+    "Almeno 4 normali",
+    "Base 4 su FARGATE"
+   ],
+   [
+    "Il resto su Spot",
+    "Weight solo su Spot"
+   ],
+   [
+    "Più conveniente",
+    "16 su Spot"
+   ]
+  ],
+  "schema": "FARGATE: base 4, weight 0 → 4 task\nFARGATE_SPOT: weight 1 → 16 task\ntotale 20",
+  "example": "Con 20 task il servizio ne mette 4 su Fargate e 16 su Fargate Spot; le interruzioni colpiscono solo i 16.",
+  "note": "La base si applica a un solo provider della strategia."
+ },
+ "an": {
+  "kw": [
+   [
+    "keep at least 4 tasks on regular Fargate",
+    "almeno 4 su Fargate normale",
+    "Base"
+   ],
+   [
+    "run the rest on Fargate Spot",
+    "il resto su Spot",
+    "Weight"
+   ],
+   [
+    "MOST cost-effective",
+    "PIÙ conveniente",
+    "Massimo Spot"
+   ]
+  ],
+  "attr": [
+   "**At least 4**: base."
+  ],
+  "verbs": "\"Which capacity provider strategy\": base + weight.",
+  "impl": [
+   [
+    "Base",
+    "Minimo garantito"
+   ],
+   [
+    "Weight",
+    "Divisione del resto"
+   ]
+  ],
+  "steps": [
+   "Base 4 su FARGATE.",
+   "Weight 0 su FARGATE.",
+   "Weight 1 su Spot.",
+   "4 + 16."
+  ],
+  "matrix": {
+   "cols": [
+    "4 task normali",
+    "Il resto su Spot"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì (16)"
+    ],
+    "1": [
+     "No: metà e metà",
+     "No"
+    ],
+    "2": [
+     "No: base su Spot",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "No: niente Spot"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Pesi uguali mandano metà dei task su Fargate normale.",
+   "2": "{2} Una base su Spot mette i task garantiti su capacità interrompibile.",
+   "3": "{3} Base 20 su FARGATE non usa Spot."
+  },
+  "deep": {
+   "1": "Meno risparmio. **Il punto da ricordare:** base sul normale, weight su Spot.",
+   "2": "Invertito. **Il punto da ricordare:** garanzia = FARGATE.",
+   "3": "Niente Spot. **Il punto da ricordare:** base = minimo."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**N task garantiti, resto su Spot** → FARGATE base N weight 0 + FARGATE_SPOT weight 1."
+ ],
+ "tree": "Strategia capacity provider?\n├── Minimo garantito → base\n└── Ripartizione del resto → weight",
+ "traps": [
+  "**Base su Spot** = garanzia falsa.",
+  "**Pesi uguali** = metà."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html",
+   "Capacity provider Fargate"
+  ]
+ ],
+ "sum": "Base = minimo\nWeight = resto\nBase su FARGATE, weight su Spot"
+}

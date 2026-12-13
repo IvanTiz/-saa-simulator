@@ -1,0 +1,157 @@
+{
+ "id": "q-0528",
+ "h": "53dac2db",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EBS Snapshots Archive",
+ "topics": "Snapshot conservati 7 anni a costo minore",
+ "tr": {
+  "q": "Un'azienda deve conservare snapshot Amazon EBS mensili dei volumi di produzione per sette anni per un requisito normativo. Gli snapshot più vecchi di tre mesi non si usano quasi mai, e quando ne serve uno per un audit va bene un ripristino che richiede un giorno o più. L'azienda vuole ridurre il costo di storage di questi snapshot vecchi. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Spostare gli snapshot vecchi nel livello Amazon EBS Snapshots Archive",
+   "Copiare gli snapshot vecchi in una seconda regione con un prezzo di storage più basso",
+   "Tenere solo lo snapshot più recente e cancellare tutti gli altri",
+   "Attivare il fast snapshot restore su ogni snapshot più vecchio di tre mesi"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un livello economico per snapshot usati di rado, con costi fino al 75% più bassi per snapshot tenuti 90 giorni o più; uno snapshot archiviato è convertito in snapshot completo.",
+  "req": [
+   [
+    "7 anni",
+    "Conservazione"
+   ],
+   [
+    "Raramente usati",
+    "Archive"
+   ],
+   [
+    "Ripristino lento accettato",
+    "Archive"
+   ],
+   [
+    "Costo minore",
+    "Fino a -75%"
+   ]
+  ],
+  "schema": "snapshot mensile → standard (3 mesi)\n   → archive tier (fino a -75%)\naudit → ripristino dall'archivio (ore-giorni)",
+  "example": "Il team archivia gli snapshot dopo tre mesi con DLM. La bolletta degli snapshot scende di molto.",
+  "note": "L'archivio ha una durata minima di 90 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "for seven years to meet a regulatory requirement",
+    "sette anni per la normativa",
+    "Conservazione"
+   ],
+   [
+    "almost never accessed",
+    "quasi mai usati",
+    "Archive"
+   ],
+   [
+    "a restore that takes a day or more is acceptable",
+    "ripristino in un giorno accettato",
+    "Archive"
+   ]
+  ],
+  "attr": [
+   "**Regulatory**: non si possono cancellare."
+  ],
+  "verbs": "\"Lower the storage cost\": livello d'archivio.",
+  "impl": [
+   [
+    "Standard",
+    "Ripristino rapido"
+   ],
+   [
+    "Archive",
+    "Economico, lento"
+   ]
+  ],
+  "steps": [
+   "Lungo periodo.",
+   "Raro.",
+   "Lento ok.",
+   "Snapshots Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Costo minore",
+    "Rispetta la conservazione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: aggiunge costi",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: aggiunge costi",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Copiare in un'altra regione aggiunge storage e trasferimento.",
+   "2": "{2} Cancellare gli snapshot vecchi viola la conservazione di sette anni.",
+   "3": "{3} Il fast snapshot restore aggiunge costi per ripristini più veloci."
+  },
+  "deep": {
+   "1": "Più costi. **Il punto da ricordare:** raro → archive tier.",
+   "2": "Viola la norma. **Il punto da ricordare:** conservare.",
+   "3": "Il contrario. **Il punto da ricordare:** lento ok → archivio."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Elastic Volumes",
+     "Cambiare dimensione, tipo, IOPS senza fermo"
+    ],
+    [
+     "RAID 0",
+     "Sommare prestazioni, niente ridondanza"
+    ],
+    [
+     "Multi-Attach (io1/io2)",
+     "Fino a 16 Nitro nella stessa AZ"
+    ],
+    [
+     "Snapshots Archive",
+     "Snapshot rari, -75%"
+    ],
+    [
+     "Replica nella AZ",
+     "Protegge da guasti di componenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Snapshot EBS conservati a lungo e usati di rado** → EBS Snapshots Archive."
+ ],
+ "tree": "Snapshot vecchi?\n├── Ripristino rapido → standard\n└── Raro, lento ok → archive",
+ "traps": [
+  "**FSR** aggiunge costi.",
+  "**Cancellare** viola la norma."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html",
+   "EBS Snapshots Archive"
+  ]
+ ],
+ "sum": "Snapshot rari → Archive\nFino a -75%\nMinimo 90 giorni"
+}

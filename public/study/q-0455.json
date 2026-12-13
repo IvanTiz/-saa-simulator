@@ -1,0 +1,153 @@
+{
+ "id": "q-0455",
+ "h": "de02aa8b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Elastic Volumes",
+ "topics": "Più spazio e prestazioni senza fermo",
+ "tr": {
+  "q": "Un database su un'istanza Amazon EC2 usa un volume gp2 da 500 GiB quasi pieno, e l'applicazione ha bisogno di più IOPS durante il giorno. L'azienda non può permettersi fermi per staccare il volume o fermare l'istanza. Quale soluzione aumenta dimensione e prestazioni del volume senza fermo?",
+  "o": [
+   "Fare uno snapshot e ripristinarlo su un volume più grande",
+   "Usare Elastic Volumes per passare a un volume gp3 più grande",
+   "Collegare un secondo volume e spostarci metà dei dati",
+   "Fermare l'istanza e passarla a un tipo di istanza più grande"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Elastic Volumes aumenta dimensione e cambia tipo, IOPS e throughput, sulle istanze supportate senza staccare il volume né riavviare; passando da gp2 a gp3, EBS imposta le prestazioni in automatico se non indicate.",
+  "req": [
+   [
+    "Quasi pieno",
+    "Più dimensione"
+   ],
+   [
+    "Più IOPS",
+    "gp3 regolabile"
+   ],
+   [
+    "Niente fermo",
+    "Elastic Volumes"
+   ]
+  ],
+  "schema": "gp2 500 GiB (pieno)\n  → modify-volume: gp3, 1 TiB, 6.000 IOPS\n  → nessun distacco, nessun riavvio\n  → estendi il file system",
+  "example": "Il team modifica il volume in pieno giorno e poi estende il file system. Nessun utente nota il cambio.",
+  "note": "Dopo l'aumento si estende il file system dal sistema operativo."
+ },
+ "an": {
+  "kw": [
+   [
+    "close to full",
+    "quasi pieno",
+    "Dimensione"
+   ],
+   [
+    "needs more IOPS during the day",
+    "più IOPS di giorno",
+    "Prestazioni"
+   ],
+   [
+    "cannot afford downtime",
+    "niente fermi",
+    "Elastic Volumes"
+   ]
+  ],
+  "attr": [
+   "**No downtime**: modifica sul posto."
+  ],
+  "verbs": "\"Increases the size and performance\": Elastic Volumes.",
+  "impl": [
+   [
+    "Elastic Volumes",
+    "Modifica a caldo"
+   ],
+   [
+    "Snapshot + restore",
+    "Cambio di volume"
+   ]
+  ],
+  "steps": [
+   "Pieno.",
+   "Più IOPS.",
+   "Senza fermo.",
+   "Elastic Volumes → gp3."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza fermo",
+    "Più spazio e IOPS"
+   ],
+   "rows": {
+    "0": [
+     "No: scambio di volume",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Cambia l'app"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Ripristinare uno snapshot richiede uno scambio di volume.",
+   "2": "{2} Dividere i dati su più volumi cambia l'applicazione.",
+   "3": "{3} Fermare l'istanza causa un fermo e non cambia il volume."
+  },
+  "deep": {
+   "0": "Fermo. **Il punto da ricordare:** modifica a caldo → Elastic Volumes.",
+   "2": "Cambia l'app. **Il punto da ricordare:** stesso volume.",
+   "3": "Fermo. **Il punto da ricordare:** il volume è il limite."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Elastic Volumes",
+     "Cambiare dimensione, tipo, IOPS senza fermo"
+    ],
+    [
+     "RAID 0",
+     "Sommare prestazioni, niente ridondanza"
+    ],
+    [
+     "Multi-Attach (io1/io2)",
+     "Fino a 16 Nitro nella stessa AZ"
+    ],
+    [
+     "Snapshots Archive",
+     "Snapshot rari, -75%"
+    ],
+    [
+     "Replica nella AZ",
+     "Protegge da guasti di componenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ingrandire o cambiare tipo a un volume EBS senza fermo** → Elastic Volumes."
+ ],
+ "tree": "Volume EBS da cambiare?\n└── Elastic Volumes (dimensione, tipo, IOPS) + estendi il FS",
+ "traps": [
+  "**Snapshot** = scambio.",
+  "**Si estende** anche il FS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html",
+   "Modificare un volume"
+  ]
+ ],
+ "sum": "Modifica a caldo → Elastic Volumes\ngp2 → gp3\nEstendi il file system"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0364",
+ "h": "68110177",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Karpenter",
+ "topics": "Nodi della taglia giusta per i pod in attesa",
+ "tr": {
+  "q": "Un'azienda esegue carichi Kubernetes su Amazon EKS. I pod hanno esigenze di CPU e memoria molto diverse, e i node group fissi lasciano spesso pod in attesa o nodi mezzi vuoti. Il team di piattaforma vuole che il cluster lanci in automatico istanze EC2 della taglia giusta in risposta ai pod in attesa. Cosa va usato?",
+  "o": [
+   "Karpenter come autoscaler del cluster",
+   "Un managed node group fisso più grande",
+   "Solo l'Horizontal Pod Autoscaler",
+   "Lo scaling pianificato EC2 per i nodi"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un autoscaler di cluster Kubernetes flessibile che lancia risorse della taglia giusta, come istanze EC2, in risposta al carico.",
+  "req": [
+   [
+    "Pod in attesa",
+    "Autoscaler di nodi"
+   ],
+   [
+    "Taglia giusta",
+    "Karpenter"
+   ],
+   [
+    "Esigenze diverse",
+    "Istanze scelte per i pod"
+   ]
+  ],
+  "schema": "pod pending (8 vCPU, 32 GiB)\n  → Karpenter sceglie un'istanza adatta\n  → nodo pronto → pod schedulato\nnodi vuoti → consolidati",
+  "example": "Un job con molta memoria resta in attesa per secondi: Karpenter lancia un'istanza r7g adatta e poi la rimuove quando finisce.",
+  "note": "L'HPA cambia il numero di pod, non di nodi."
+ },
+ "an": {
+  "kw": [
+   [
+    "leave pods pending or nodes half empty",
+    "pod in attesa o nodi mezzi vuoti",
+    "Karpenter"
+   ],
+   [
+    "right-sized EC2 instances automatically",
+    "istanze della taglia giusta",
+    "Karpenter"
+   ],
+   [
+    "in response to pending pods",
+    "in risposta ai pod in attesa",
+    "Autoscaler"
+   ]
+  ],
+  "attr": [
+   "**Very different needs**: niente node group fissi."
+  ],
+  "verbs": "\"Launch right-sized EC2 instances\": autoscaling dei nodi.",
+  "impl": [
+   [
+    "Karpenter",
+    "Nodi"
+   ],
+   [
+    "HPA",
+    "Pod"
+   ]
+  ],
+  "steps": [
+   "Pod in attesa.",
+   "Taglia giusta.",
+   "Nodi automatici.",
+   "Karpenter."
+  ],
+  "matrix": {
+   "cols": [
+    "Aggiunge nodi adatti",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Autoscaler flessibile"
+    ],
+    "1": [
+     "No",
+     "Fisso"
+    ],
+    "2": [
+     "No",
+     "Solo pod"
+    ],
+    "3": [
+     "No",
+     "Orari"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un node group fisso più grande resta mezzo vuoto o insufficiente.",
+   "2": "{2} L'HPA cambia il numero di pod, non di nodi.",
+   "3": "{3} Lo scaling pianificato non reagisce ai pod in attesa."
+  },
+  "deep": {
+   "1": "Fisso. **Il punto da ricordare:** nodi adatti → Karpenter.",
+   "2": "Livello sbagliato. **Il punto da ricordare:** pod ≠ nodi.",
+   "3": "Orari. **Il punto da ricordare:** reagire ai pending."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione container",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ECS su Fargate",
+     "Niente server"
+    ],
+    [
+     "EKS + Fargate profile",
+     "Kubernetes senza nodi"
+    ],
+    [
+     "Karpenter",
+     "Nodi EKS della taglia giusta"
+    ],
+    [
+     "ECS Anywhere",
+     "ECS su server propri"
+    ],
+    [
+     "EKS Anywhere",
+     "Kubernetes EKS on prem con gestione AWS"
+    ],
+    [
+     "EKS Distro",
+     "Solo la distribuzione, strumenti propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nodi EKS della taglia giusta per i pod in attesa** → Karpenter."
+ ],
+ "tree": "Scaling EKS?\n├── Pod → HPA\n└── Nodi → Karpenter (o Cluster Autoscaler)",
+ "traps": [
+  "**HPA** non aggiunge nodi.",
+  "**Node group fisso** spreca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/autoscaling.html",
+   "Autoscaling di EKS"
+  ]
+ ],
+ "sum": "Nodi giusti → Karpenter\nHPA = pod\nConsolidamento"
+}

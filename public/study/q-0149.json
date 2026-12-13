@@ -1,0 +1,157 @@
+{
+ "id": "q-0149",
+ "h": "d80e157e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Servizio ECS",
+ "topics": "Numero desiderato, sostituzione e ALB",
+ "tr": {
+  "q": "Un team sposta un'API web su Amazon ECS. L'API deve sempre eseguire quattro copie del task, i task guasti devono essere sostituiti in automatico, e i task devono registrarsi in un target group di un Application Load Balancer. Un ingegnere junior è confuso dalla terminologia di ECS. Quale costrutto di ECS dà questo comportamento?",
+  "o": [
+   "Task definition",
+   "Service",
+   "Cluster",
+   "Container instance"
+  ]
+ },
+ "ok": {
+  "why": "Un {1} ECS mantiene il numero desiderato di task, si integra con ELB e gestisce i deploy.",
+  "req": [
+   [
+    "Sempre quattro copie",
+    "Desired count"
+   ],
+   [
+    "Sostituzione automatica",
+    "Service scheduler"
+   ],
+   [
+    "Target group ALB",
+    "Integrazione ELB"
+   ]
+  ],
+  "schema": "Task definition (progetto)\n  └─ Service: desired count 4, ALB target group\n       └─ 4 task → uno cade → ECS ne avvia un altro\nCluster = raggruppamento logico",
+  "example": "Un task si blocca: il servizio lo sostituisce e lo registra nel target group senza interventi.",
+  "note": "La task definition è il progetto; il cluster è il raggruppamento logico."
+ },
+ "an": {
+  "kw": [
+   [
+    "always run four copies of the task",
+    "sempre quattro copie",
+    "Desired count"
+   ],
+   [
+    "failed tasks must be replaced automatically",
+    "task guasti sostituiti",
+    "Service"
+   ],
+   [
+    "registered with an Application Load Balancer target group",
+    "registrati nel target group",
+    "Integrazione ELB"
+   ]
+  ],
+  "attr": [
+   "**Always**: qualcuno deve mantenere il numero."
+  ],
+  "verbs": "\"Which ECS construct\": terminologia.",
+  "impl": [
+   [
+    "Task definition",
+    "Progetto"
+   ],
+   [
+    "Service",
+    "Mantiene i task"
+   ]
+  ],
+  "steps": [
+   "Numero fisso.",
+   "Sostituzione.",
+   "ALB.",
+   "Service."
+  ],
+  "matrix": {
+   "cols": [
+    "Mantiene il numero",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo progetto"
+    ],
+    "1": [
+     "Sì",
+     "Scheduler del servizio"
+    ],
+    "2": [
+     "No",
+     "Raggruppamento"
+    ],
+    "3": [
+     "No",
+     "Host EC2"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La task definition è solo il progetto dei container.",
+   "2": "{2} Il cluster è un raggruppamento logico.",
+   "3": "{3} Una container instance è un host EC2 del cluster."
+  },
+  "deep": {
+   "0": "Progetto. **Il punto da ricordare:** mantenere N task → service.",
+   "2": "Contenitore. **Il punto da ricordare:** service.",
+   "3": "Host. **Il punto da ricordare:** service."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto ECS",
+    "Cosa fa"
+   ],
+   "rows": [
+    [
+     "Task definition",
+     "Il progetto del container"
+    ],
+    [
+     "Service",
+     "Numero desiderato, ALB, deploy"
+    ],
+    [
+     "Cluster",
+     "Raggruppamento logico"
+    ],
+    [
+     "Task role",
+     "Permessi dell'app"
+    ],
+    [
+     "Task execution role",
+     "Permessi dell'agente (immagini, log, segreti)"
+    ],
+    [
+     "Circuit breaker",
+     "Rollback dei deploy falliti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**N task sempre attivi con ALB** → servizio ECS."
+ ],
+ "tree": "ECS?\n├── Progetto → task definition\n├── Mantenere N task → service\n└── Raggruppare → cluster",
+ "traps": [
+  "**Task definition** non mantiene.",
+  "**Cluster** è solo logico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html",
+   "Servizi ECS"
+  ]
+ ],
+ "sum": "N task + ALB → service\nTask definition = progetto\nCluster = gruppo"
+}

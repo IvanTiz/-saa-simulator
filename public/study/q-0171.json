@@ -1,0 +1,159 @@
+{
+ "id": "q-0171",
+ "h": "c8292085",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "st1 Throughput Optimized HDD",
+ "topics": "Lettura sequenziale al costo più basso",
+ "tr": {
+  "q": "Un'azienda esegue su Amazon EC2 un job di elaborazione di log big data. Il job legge file di log molto grandi in modo sequenziale, una volta al giorno, e il suo tempo dipende dal throughput, non dagli IOPS. L'azienda vuole il costo di storage più basso che dia comunque un throughput sequenziale alto. Quale tipo di volume EBS è il più adatto?",
+  "o": [
+   "io2 Block Express (Provisioned IOPS SSD)",
+   "gp3 (General Purpose SSD)",
+   "st1 (Throughput Optimized HDD)",
+   "sc1 (Cold HDD)"
+  ]
+ },
+ "ok": {
+  "why": "{2} offre throughput sequenziale alto a costo basso per big data, data warehouse ed elaborazione di log. Non può essere un volume di boot.",
+  "req": [
+   [
+    "Lettura sequenziale",
+    "HDD"
+   ],
+   [
+    "Throughput, non IOPS",
+    "st1"
+   ],
+   [
+    "Costo basso",
+    "HDD"
+   ]
+  ],
+  "schema": "Sequenziale, molto throughput → st1\nSequenziale, raro, il più economico → sc1\nCasuale, IOPS → gp3 / io2",
+  "example": "Il job legge i log da un volume st1 a centinaia di MB/s, con un costo per GB molto inferiore agli SSD.",
+  "note": "sc1 costa meno ma ha throughput più basso."
+ },
+ "an": {
+  "kw": [
+   [
+    "reads very large log files sequentially",
+    "lettura sequenziale di grandi log",
+    "st1"
+   ],
+   [
+    "depends on throughput rather than on IOPS",
+    "throughput, non IOPS",
+    "HDD"
+   ],
+   [
+    "lowest storage cost that still provides high sequential throughput",
+    "costo minimo con throughput alto",
+    "st1"
+   ]
+  ],
+  "attr": [
+   "**Once per day**: frequente abbastanza da escludere sc1."
+  ],
+  "verbs": "\"Fits best\": throughput economico.",
+  "impl": [
+   [
+    "st1",
+    "Throughput"
+   ],
+   [
+    "sc1",
+    "Dati freddi"
+   ]
+  ],
+  "steps": [
+   "Sequenziale.",
+   "Throughput.",
+   "Economico.",
+   "st1."
+  ],
+  "matrix": {
+   "cols": [
+    "Throughput sequenziale alto",
+    "Costo basso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Medio",
+     "Medio"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Basso",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} io2 è fatto per IOPS, non per throughput economico.",
+   "1": "{1} gp3 costa di più per GB per questo uso.",
+   "3": "{3} sc1 ha throughput più basso, adatto a dati poco usati."
+  },
+  "deep": {
+   "0": "Caro. **Il punto da ricordare:** sequenziale → st1.",
+   "1": "Più caro. **Il punto da ricordare:** HDD per throughput.",
+   "3": "Troppo lento. **Il punto da ricordare:** sc1 = freddo."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Prestazioni"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Uso generale",
+     "3.000 IOPS / 125 MiB/s base, regolabili"
+    ],
+    [
+     "io2 Block Express",
+     "Database critici",
+     "Fino a 256.000 IOPS, 99,999%"
+    ],
+    [
+     "st1",
+     "Lettura sequenziale, big data",
+     "Throughput economico, non boot"
+    ],
+    [
+     "sc1",
+     "Dati freddi",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "I/O massimo, effimero"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Throughput sequenziale alto a basso costo** → st1."
+ ],
+ "tree": "HDD?\n├── Throughput frequente → st1\n└── Dati freddi → sc1",
+ "traps": [
+  "**st1** non fa boot.",
+  "**sc1** è più lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+   "Tipi di volume EBS"
+  ]
+ ],
+ "sum": "Sequenziale economico → st1\nFreddo → sc1\nNon boot"
+}

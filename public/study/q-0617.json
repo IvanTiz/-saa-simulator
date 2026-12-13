@@ -1,0 +1,164 @@
+{
+ "id": "q-0617",
+ "h": "b2db186c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Comportamento dell'instance store",
+ "topics": "Effimero e velocissimo",
+ "tr": {
+  "q": "Un'applicazione di elaborazione video su EC2 scrive grandi file temporanei durante la transcodifica di ogni video. I file servono solo durante il job e si ricostruiscono se persi. Il job ha bisogno del throughput di disco più alto possibile al costo più basso. Uno sviluppatore propone un tipo di istanza con volumi instance store NVMe e chiede come si comporta questo storage. Quali affermazioni sull'instance store sono corrette? (Scegline due.)",
+  "o": [
+   "I dati sui volumi restano in automatico quando l'istanza viene fermata",
+   "I dati si perdono quando l'istanza viene fermata, ibernata o terminata",
+   "I volumi si possono staccare e collegare a un'altra istanza in esecuzione",
+   "I dischi sono fisicamente collegati all'host e danno un I/O molto alto",
+   "Gli snapshot EBS possono salvare i volumi instance store su S3 secondo una pianificazione"
+  ]
+ },
+ "ok": {
+  "why": "{3}: storage temporaneo su dischi collegati all'host, con I/O molto alto senza costi extra. {1}: i dati si perdono con stop, ibernazione o terminazione, quindi va bene per dati ricostruibili.",
+  "req": [
+   [
+    "Throughput massimo",
+    "Dischi locali"
+   ],
+   [
+    "Dati temporanei",
+    "Effimero ok"
+   ],
+   [
+    "Costo minimo",
+    "Incluso nell'istanza"
+   ]
+  ],
+  "schema": "instance store (NVMe sull'host)\n  I/O altissimo, incluso nel prezzo\n  stop / hibernate / terminate → dati persi\n  niente distacco, niente snapshot EBS",
+  "example": "Il job scrive i file temporanei sull'NVMe locale e salva solo il video finale in S3.",
+  "note": "Il reboot non cancella i dati."
+ },
+ "an": {
+  "kw": [
+   [
+    "needed only during the job and are rebuilt if lost",
+    "servono solo durante il job",
+    "Effimero ok"
+   ],
+   [
+    "highest possible disk throughput at the lowest cost",
+    "throughput massimo al costo minimo",
+    "Instance store"
+   ],
+   [
+    "how this storage behaves",
+    "come si comporta",
+    "Concetti"
+   ]
+  ],
+  "attr": [
+   "**Rebuilt if lost**: durabilità non necessaria."
+  ],
+  "verbs": "\"Which statements are correct\": proprietà dell'instance store.",
+  "impl": [
+   [
+    "Instance store",
+    "Locale, effimero"
+   ],
+   [
+    "EBS",
+    "Di rete, persistente"
+   ]
+  ],
+  "steps": [
+   "Locale.",
+   "Veloce.",
+   "Effimero.",
+   "Due affermazioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Si perdono"
+    ],
+    "1": [
+     "Sì",
+     "Effimero"
+    ],
+    "2": [
+     "No",
+     "Non staccabile"
+    ],
+    "3": [
+     "Sì",
+     "Locale"
+    ],
+    "4": [
+     "No",
+     "Snapshot solo per EBS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I dati non restano dopo uno stop.",
+   "2": "{2} I volumi instance store non si possono staccare.",
+   "4": "{4} Gli snapshot EBS non salvano volumi instance store."
+  },
+  "deep": {
+   "0": "Falso. **Il punto da ricordare:** stop = perso.",
+   "2": "Falso. **Il punto da ricordare:** legato all'host.",
+   "4": "Falso. **Il punto da ricordare:** snapshot = EBS."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Fino a 80.000 IOPS e 2.000 MiB/s",
+     "Il più conveniente per SSD"
+    ],
+    [
+     "io2",
+     "Sub-ms, 99,999%, Multi-Attach",
+     "Più caro"
+    ],
+    [
+     "st1",
+     "Sequenziale frequente",
+     "HDD"
+    ],
+    [
+     "sc1",
+     "Sequenziale raro, ≤ 250 MiB/s",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "Si perde allo stop"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Instance store** → I/O altissimo, effimero, non staccabile, niente snapshot EBS."
+ ],
+ "tree": "Instance store?\n├── Reboot → dati restano\n└── Stop, hibernate, terminate → dati persi",
+ "traps": [
+  "**Non staccabile**.",
+  "**Niente snapshot EBS**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html",
+   "Instance store"
+  ]
+ ],
+ "sum": "Locale = velocissimo\nStop = perso\nNon staccabile"
+}

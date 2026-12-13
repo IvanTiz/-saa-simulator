@@ -1,0 +1,153 @@
+{
+ "id": "q-0252",
+ "h": "45715f70",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "I volumi EBS non collegati si pagano",
+ "topics": "Volumi orfani e costi",
+ "tr": {
+  "q": "Un'azienda esegue ambienti di sviluppo che vengono creati e distrutti ogni settimana. Una revisione dei costi trova diversi volumi EBS rimasti nell'account dopo la terminazione delle istanze a cui erano collegati. Nessuno li usa, ma un team lead crede che i volumi non collegati a un'istanza non costino nulla. Quale affermazione è corretta?",
+  "o": [
+   "I volumi EBS non collegati sono gratuiti",
+   "I volumi non collegati si pagano finché non vengono cancellati",
+   "I volumi EBS si cancellano da soli dopo 7 giorni",
+   "Solo gli snapshot del volume hanno un costo"
+  ]
+ },
+ "ok": {
+  "why": "{1}: lo storage EBS allocato si paga sia collegato sia no.",
+  "req": [
+   [
+    "Volumi orfani",
+    "Ancora allocati"
+   ],
+   [
+    "Costano",
+    "Storage allocato"
+   ],
+   [
+    "Pulizia",
+    "DeleteOnTermination o cancellazione"
+   ]
+  ],
+  "schema": "istanza terminata\n  volume root (DeleteOnTermination=true) → cancellato\n  volume dati (false) → resta e si paga",
+  "example": "Il team trova 40 volumi orfani con Trusted Advisor, li cancella e imposta DeleteOnTermination sui nuovi.",
+  "note": "Trusted Advisor e Compute Optimizer aiutano a trovarli."
+ },
+ "an": {
+  "kw": [
+   [
+    "remained in the account after the instances",
+    "rimasti dopo le istanze",
+    "Orfani"
+   ],
+   [
+    "do not cost anything",
+    "non costano nulla",
+    "Falso"
+   ],
+   [
+    "Which statement is correct",
+    "affermazione corretta",
+    "Concetto"
+   ]
+  ],
+  "attr": [
+   "**Created and destroyed every week**: orfani frequenti."
+  ],
+  "verbs": "\"Which statement is correct\": modello di costo.",
+  "impl": [
+   [
+    "Collegato",
+    "Si paga"
+   ],
+   [
+    "Non collegato",
+    "Si paga lo stesso"
+   ]
+  ],
+  "steps": [
+   "Volume allocato.",
+   "Si paga.",
+   "Pulizia.",
+   "Cancella gli orfani."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Si pagano"
+    ],
+    "1": [
+     "Sì",
+     "Storage allocato"
+    ],
+    "2": [
+     "No",
+     "Nessuna cancellazione automatica"
+    ],
+    "3": [
+     "No",
+     "Anche il volume"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lo storage EBS allocato si paga anche se non collegato.",
+   "2": "{2} Non c'è alcuna cancellazione automatica dopo 7 giorni.",
+   "3": "{3} Si pagano sia il volume sia gli snapshot."
+  },
+  "deep": {
+   "0": "Falso. **Il punto da ricordare:** allocato = pagato.",
+   "2": "Inventato. **Il punto da ricordare:** pulizia manuale o DeleteOnTermination.",
+   "3": "Falso. **Il punto da ricordare:** volume + snapshot."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Snapshot",
+     "Backup incrementali, regionali"
+    ],
+    [
+     "Fast Snapshot Restore",
+     "Volumi pronti subito"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Creazione e retention automatiche"
+    ],
+    [
+     "Snapshots Archive",
+     "Lungo periodo a costo ridotto"
+    ],
+    [
+     "Encryption by default",
+     "Per regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Volume EBS non collegato** → si paga finché esiste."
+ ],
+ "tree": "Volumi orfani?\n├── Trovarli → Trusted Advisor / Compute Optimizer\n└── Evitarli → DeleteOnTermination",
+ "traps": [
+  "**Non collegato** non vuol dire gratis.",
+  "**Nessuna** pulizia automatica."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/ebs/pricing/",
+   "Prezzi di EBS"
+  ]
+ ],
+ "sum": "Volume allocato = pagato\nDeleteOnTermination\nTrusted Advisor li trova"
+}

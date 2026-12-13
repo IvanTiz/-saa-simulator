@@ -1,0 +1,149 @@
+{
+ "id": "q-0125",
+ "h": "1f50d8a2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ECR enhanced scanning con Inspector",
+ "topics": "Scansione continua di immagini e linguaggi",
+ "tr": {
+  "q": "Un'azienda distribuisce ogni settimana decine di servizi containerizzati. Conserva le immagini in Amazon ECR. Il team di sicurezza chiede che ogni immagine sia scansionata in automatico per vulnerabilità dei pacchetti del sistema operativo e dei linguaggi di programmazione, e che le immagini già salvate siano riscansionate quando escono nuove CVE, senza che nessuno avvii le scansioni a mano. Cosa va usato?",
+  "o": [
+   "ECR basic scanning con scan on push",
+   "ECR enhanced scanning con Amazon Inspector",
+   "Amazon GuardDuty Runtime Monitoring",
+   "Scansioni di Amazon Macie sul registro ECR"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Inspector scansiona in continuo pacchetti di sistema operativo e linguaggi, e riscansiona le immagini quando escono nuove vulnerabilità.",
+  "req": [
+   [
+    "OS e linguaggi",
+    "Enhanced"
+   ],
+   [
+    "Riscansione su nuove CVE",
+    "Continua"
+   ],
+   [
+    "Niente manualità",
+    "Automatica"
+   ]
+  ],
+  "schema": "push immagine → Inspector la scansiona\nnuova CVE pubblicata → riscansione automatica\nrisultati → Security Hub / EventBridge",
+  "example": "Una nuova CVE in una libreria Java segnala in automatico tre immagini già in ECR.",
+  "note": "La basic scanning copre solo i pacchetti del sistema operativo."
+ },
+ "an": {
+  "kw": [
+   [
+    "operating system and programming language package vulnerabilities",
+    "pacchetti OS e linguaggi",
+    "Enhanced"
+   ],
+   [
+    "rescanned whenever new CVEs are published",
+    "riscansione su nuove CVE",
+    "Continua"
+   ],
+   [
+    "without anyone triggering scans manually",
+    "niente scansioni manuali",
+    "Automatica"
+   ]
+  ],
+  "attr": [
+   "**Already stored**: scansione continua."
+  ],
+  "verbs": "\"Scanned automatically\": enhanced scanning.",
+  "impl": [
+   [
+    "Basic",
+    "OS, al push o a mano"
+   ],
+   [
+    "Enhanced",
+    "OS + linguaggi, continua"
+   ]
+  ],
+  "steps": [
+   "Linguaggi.",
+   "Continuo.",
+   "Inspector.",
+   "Enhanced scanning."
+  ],
+  "matrix": {
+   "cols": [
+    "OS + linguaggi",
+    "Riscansione continua"
+   ],
+   "rows": {
+    "0": [
+     "Solo OS",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: runtime",
+     "—"
+    ],
+    "3": [
+     "—: dati in S3",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La basic scanning copre solo i pacchetti OS, al push o a mano.",
+   "2": "{2} GuardDuty Runtime Monitoring rileva minacce a runtime, non vulnerabilità delle immagini.",
+   "3": "{3} Macie trova dati sensibili in S3, non vulnerabilità in ECR."
+  },
+  "deep": {
+   "0": "Parziale. **Il punto da ricordare:** linguaggi + continuo → enhanced.",
+   "2": "Altro momento. **Il punto da ricordare:** immagini → Inspector.",
+   "3": "Altro servizio. **Il punto da ricordare:** Macie = dati sensibili."
+  },
+  "cmp": {
+   "cols": [
+    "Scansione ECR",
+    "Copertura",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Basic",
+     "Pacchetti OS",
+     "Al push o manuale"
+    ],
+    [
+     "Enhanced (Inspector)",
+     "OS + linguaggi",
+     "Continua"
+    ],
+    [
+     "GuardDuty Runtime",
+     "Comportamento",
+     "A runtime"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scansione continua di OS e linguaggi in ECR** → enhanced scanning con Inspector."
+ ],
+ "tree": "Sicurezza dei container?\n├── Immagini → ECR enhanced scanning\n└── Runtime → GuardDuty Runtime Monitoring",
+ "traps": [
+  "**Basic** solo OS.",
+  "**Macie** non è per ECR."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html",
+   "ECR enhanced scanning"
+  ]
+ ],
+ "sum": "OS + linguaggi, continuo → enhanced\nInspector\nBasic = solo OS"
+}

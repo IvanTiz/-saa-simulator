@@ -1,0 +1,153 @@
+{
+ "id": "q-0280",
+ "h": "e3bca07c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Fargate profile in EKS",
+ "topics": "Alcuni pod senza nodi EC2",
+ "tr": {
+  "q": "Un team di piattaforma esegue carichi Kubernetes su Amazon EKS con managed node group e vuole ridurre il tempo dedicato alla manutenzione dei nodi. Vuole che alcuni pod batch girino senza fornire, aggiornare o scalare nodi worker EC2, mentre gli altri pod restano sui nodi esistenti. Cosa va configurato?",
+  "o": [
+   "Un managed node group EKS con Auto Scaling",
+   "Un Fargate profile che seleziona quei pod",
+   "Nodi self-managed che usano istanze Spot",
+   "Amazon ECS Anywhere sui server esistenti"
+  ]
+ },
+ "ok": {
+  "why": "Con Fargate, EKS esegue ogni pod selezionato in un ambiente isolato; {1} sceglie quali pod girano su Fargate.",
+  "req": [
+   [
+    "Alcuni pod senza nodi",
+    "Fargate profile"
+   ],
+   [
+    "Altri sui nodi",
+    "Selezione"
+   ],
+   [
+    "Meno manutenzione",
+    "Fargate"
+   ]
+  ],
+  "schema": "EKS cluster\n  Fargate profile: namespace=batch → pod su Fargate\n  altri pod → managed node group (EC2)",
+  "example": "I pod nel namespace batch girano su Fargate; il team non aggiorna più nodi per loro.",
+  "note": "EKS Auto Mode è un altro modo di far gestire i nodi ad AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "without provisioning, patching or scaling any EC2 worker nodes",
+    "senza nodi EC2",
+    "Fargate"
+   ],
+   [
+    "some batch pods",
+    "alcuni pod batch",
+    "Fargate profile"
+   ],
+   [
+    "remaining pods stay on the existing nodes",
+    "gli altri sui nodi",
+    "Selezione"
+   ]
+  ],
+  "attr": [
+   "**Some pods**: selezione per profilo."
+  ],
+  "verbs": "\"What should be configured\": Fargate profile.",
+  "impl": [
+   [
+    "Managed node group",
+    "EC2 nel tuo account"
+   ],
+   [
+    "Fargate profile",
+    "Pod senza nodi"
+   ]
+  ],
+  "steps": [
+   "Alcuni pod.",
+   "Senza nodi.",
+   "Selettore.",
+   "Fargate profile."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza nodi EC2",
+    "Solo alcuni pod"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I managed node group eseguono comunque istanze EC2 nel tuo account.",
+   "2": "{2} I nodi self-managed sono ancora più da gestire.",
+   "3": "{3} ECS Anywhere è per ECS su server propri, non per EKS."
+  },
+  "deep": {
+   "0": "Nodi. **Il punto da ricordare:** pod senza nodi → Fargate profile.",
+   "2": "Più lavoro. **Il punto da ricordare:** Fargate.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** EKS."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio container",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ECS su Fargate",
+     "Nessun server, AWS-native"
+    ],
+    [
+     "ECS su EC2",
+     "Carichi grandi e stabili, istanze ben usate"
+    ],
+    [
+     "EKS",
+     "Kubernetes, manifest e Helm"
+    ],
+    [
+     "EKS + Fargate profile",
+     "Alcuni pod senza nodi"
+    ],
+    [
+     "Fargate Spot",
+     "Task interrompibili, sconto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Alcuni pod EKS senza nodi** → Fargate profile che li seleziona."
+ ],
+ "tree": "Pod EKS?\n├── Su nodi → node group\n└── Senza nodi → Fargate profile (o Auto Mode)",
+ "traps": [
+  "**Managed node group** = EC2.",
+  "**ECS Anywhere** è ECS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html",
+   "EKS su Fargate"
+  ]
+ ],
+ "sum": "Pod senza nodi → Fargate profile\nSelettore namespace/label\nAuto Mode in alternativa"
+}

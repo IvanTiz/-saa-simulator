@@ -1,0 +1,163 @@
+{
+ "id": "q-0466",
+ "h": "3a84821a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "sc1 Cold HDD",
+ "topics": "Scansioni mensili al costo minimo",
+ "tr": {
+  "q": "Un'azienda tiene 20 TB di vecchi file di log su volumi EBS collegati a un'istanza EC2 per grandi scansioni sequenziali occasionali, circa una volta al mese. I dati devono restare su storage a blocchi collegato all'istanza, e scansioni fino a 250 MiB/s sono accettabili. Quale tipo di volume EBS è il PIÙ conveniente?",
+  "o": [
+   "Throughput Optimized HDD (st1)",
+   "General Purpose SSD (gp3)",
+   "Cold HDD (sc1)",
+   "Provisioned IOPS SSD (io2)"
+  ]
+ },
+ "ok": {
+  "why": "{2}: storage magnetico economico per dati poco usati; AWS consiglia sc1 quando si ottimizza il costo, i dati si leggono di rado e bastano 250 MiB/s di scansione.",
+  "req": [
+   [
+    "Una volta al mese",
+    "Dati freddi"
+   ],
+   [
+    "Sequenziale",
+    "HDD"
+   ],
+   [
+    "≤ 250 MiB/s",
+    "sc1"
+   ],
+   [
+    "Costo minimo",
+    "sc1"
+   ]
+  ],
+  "schema": "sc1: il più economico, ≤ 250 MiB/s, dati rari\nst1: throughput maggiore, dati frequenti\ngp3 / io2: SSD, più cari per GiB",
+  "example": "Il team sposta i 20 TB su sc1. La scansione mensile dura un po' di più, ma il costo per GiB crolla.",
+  "note": "Se i dati non devono stare su blocchi, S3 costa ancora meno."
+ },
+ "an": {
+  "kw": [
+   [
+    "about once a month",
+    "una volta al mese",
+    "Dati freddi"
+   ],
+   [
+    "must stay on block storage attached to the instance",
+    "su storage a blocchi",
+    "EBS"
+   ],
+   [
+    "scans of up to 250 MiB/s are acceptable",
+    "fino a 250 MiB/s",
+    "sc1"
+   ]
+  ],
+  "attr": [
+   "**Occasional**: sc1, non st1."
+  ],
+  "verbs": "\"MOST cost-effective\": il più economico.",
+  "impl": [
+   [
+    "sc1",
+    "Freddo"
+   ],
+   [
+    "st1",
+    "Frequente"
+   ]
+  ],
+  "steps": [
+   "Raro.",
+   "Sequenziale.",
+   "250 MiB/s ok.",
+   "sc1."
+  ],
+  "matrix": {
+   "cols": [
+    "Costo minimo",
+    "Adatto"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Per dati frequenti"
+    ],
+    "1": [
+     "No",
+     "SSD"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "SSD caro"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} st1 è pensato per dati frequenti ad alto throughput.",
+   "1": "{1} gp3 è SSD e costa di più per GiB.",
+   "3": "{3} io2 è SSD e il più caro."
+  },
+  "deep": {
+   "0": "Quasi. **Il punto da ricordare:** raro → sc1.",
+   "1": "SSD. **Il punto da ricordare:** freddo → HDD.",
+   "3": "Caro. **Il punto da ricordare:** costo minimo."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Fino a 80.000 IOPS e 2.000 MiB/s",
+     "Il più conveniente per SSD"
+    ],
+    [
+     "io2",
+     "Sub-ms, 99,999%, Multi-Attach",
+     "Più caro"
+    ],
+    [
+     "st1",
+     "Sequenziale frequente",
+     "HDD"
+    ],
+    [
+     "sc1",
+     "Sequenziale raro, ≤ 250 MiB/s",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "Si perde allo stop"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati su blocchi letti di rado in sequenza** → sc1."
+ ],
+ "tree": "HDD EBS?\n├── Frequente → st1\n└── Raro, ≤ 250 MiB/s → sc1",
+ "traps": [
+  "**st1** per dati frequenti.",
+  "**SSD** costano di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html",
+   "Volumi HDD"
+  ]
+ ],
+ "sum": "Raro + sequenziale → sc1\nFrequente → st1\n≤ 250 MiB/s"
+}

@@ -1,0 +1,163 @@
+{
+ "id": "q-0172",
+ "h": "fb8352a7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Prestazioni regolabili di gp3",
+ "topics": "Più IOPS e throughput senza più spazio",
+ "tr": {
+  "q": "Un'azienda esegue un database ordini su Amazon EC2, su un volume EBS gp3 da 200 GiB con le prestazioni di base. Dopo un aumento di traffico, il monitoraggio mostra che il database ha bisogno di 8.000 IOPS e 500 MB/s di throughput. Il team non ha bisogno di più capacità e vuole evitare fermi. Cosa va fatto?",
+  "o": [
+   "Aumentare la dimensione del volume a 3 TB per alzare le prestazioni",
+   "Impostare 8.000 IOPS e 500 MB/s sul volume gp3",
+   "Cambiare il tipo di volume in st1 Throughput Optimized HDD",
+   "Attivare Multi-Attach sul volume"
+  ]
+ },
+ "ok": {
+  "why": "{1}: gp3 ha una base di 3.000 IOPS e 125 MiB/s a ogni dimensione e permette di aggiungere IOPS e throughput indipendentemente dalla dimensione.",
+  "req": [
+   [
+    "8.000 IOPS",
+    "IOPS aggiuntivi"
+   ],
+   [
+    "500 MB/s",
+    "Throughput aggiuntivo"
+   ],
+   [
+    "Niente capacità in più",
+    "Dimensione invariata"
+   ],
+   [
+    "Niente fermo",
+    "Modifica sul posto"
+   ]
+  ],
+  "schema": "gp3 200 GiB\n  base: 3.000 IOPS / 125 MiB/s\n  → modifica: 8.000 IOPS / 500 MiB/s\n  stessa dimensione, nessun fermo",
+  "example": "Il team modifica il volume con Elastic Volumes. Dopo l'ottimizzazione il database ha le prestazioni richieste.",
+  "note": "Con gp2 le prestazioni crescevano con la dimensione."
+ },
+ "an": {
+  "kw": [
+   [
+    "needs 8,000 IOPS and 500 MB/s of throughput",
+    "8.000 IOPS e 500 MB/s",
+    "gp3 regolabile"
+   ],
+   [
+    "does not need more storage capacity",
+    "niente capacità in più",
+    "Dimensione invariata"
+   ],
+   [
+    "wants to avoid downtime",
+    "evitare fermi",
+    "Elastic Volumes"
+   ]
+  ],
+  "attr": [
+   "**gp3**: prestazioni separate dalla dimensione."
+  ],
+  "verbs": "\"What should be done\": regolare le prestazioni.",
+  "impl": [
+   [
+    "gp3",
+    "IOPS e throughput regolabili"
+   ],
+   [
+    "gp2",
+    "Prestazioni per dimensione"
+   ]
+  ],
+  "steps": [
+   "Più IOPS.",
+   "Più throughput.",
+   "Stessa dimensione.",
+   "Regola gp3."
+  ],
+  "matrix": {
+   "cols": [
+    "Prestazioni richieste",
+    "Senza spazio inutile"
+   ],
+   "rows": {
+    "0": [
+     "No: gp3 non scala con la dimensione",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: HDD",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Con gp3 la dimensione non alza le prestazioni, e si paga spazio inutile.",
+   "2": "{2} st1 è HDD e non adatto a un database transazionale.",
+   "3": "{3} Multi-Attach non aumenta le prestazioni."
+  },
+  "deep": {
+   "0": "Logica di gp2. **Il punto da ricordare:** gp3 → regola IOPS.",
+   "2": "HDD. **Il punto da ricordare:** database → SSD.",
+   "3": "Fuori tema. **Il punto da ricordare:** prestazioni regolabili."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Prestazioni"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Uso generale",
+     "3.000 IOPS / 125 MiB/s base, regolabili"
+    ],
+    [
+     "io2 Block Express",
+     "Database critici",
+     "Fino a 256.000 IOPS, 99,999%"
+    ],
+    [
+     "st1",
+     "Lettura sequenziale, big data",
+     "Throughput economico, non boot"
+    ],
+    [
+     "sc1",
+     "Dati freddi",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "I/O massimo, effimero"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più IOPS o throughput su gp3** → impostarli sul volume, senza cambiare dimensione."
+ ],
+ "tree": "gp3 lento?\n├── Fino a 80.000 IOPS → regola gp3\n└── Oltre → io2 Block Express",
+ "traps": [
+  "**Dimensione** non alza gp3.",
+  "**st1** per database."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+   "General Purpose SSD"
+  ]
+ ],
+ "sum": "gp3 → regola IOPS e throughput\nBase 3.000 / 125\nDimensione indipendente"
+}

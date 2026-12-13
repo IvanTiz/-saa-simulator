@@ -1,0 +1,167 @@
+{
+ "id": "q-0539",
+ "h": "7cc9cdf7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "gp3 per 60.000 IOPS",
+ "topics": "Prestazioni alte senza il costo di io2",
+ "tr": {
+  "q": "Un'azienda sposta un database su Amazon EC2. I test di carico mostrano che servono circa 60.000 IOPS e 1.000 MiB/s su un solo volume da 2 TiB. Una latenza di pochi millisecondi è accettabile, e il database replica i dati su una seconda istanza. L'azienda vuole il costo di storage più basso che soddisfi queste esigenze. Quale tipo di volume EBS deve scegliere un solutions architect?",
+  "o": [
+   "General Purpose SSD (gp3), con IOPS e throughput impostati indipendentemente dalla dimensione.",
+   "Provisioned IOPS SSD (io2), con 60.000 IOPS per una latenza costante sotto il millisecondo.",
+   "Throughput Optimized HDD (st1), abbastanza grande da raggiungere 1.000 MiB/s sequenziali.",
+   "Cold HDD (sc1), con più volumi in RAID 0 per raggiungere gli IOPS."
+  ]
+ },
+ "ok": {
+  "why": "{0}: gp3 arriva fino a 80.000 IOPS e 2.000 MiB/s, indipendenti dalla dimensione (limiti alzati nel settembre 2025), quindi soddisfa le esigenze a un costo più basso di io2.",
+  "req": [
+   [
+    "60.000 IOPS",
+    "Entro gp3"
+   ],
+   [
+    "1.000 MiB/s",
+    "Entro gp3"
+   ],
+   [
+    "Pochi ms accettati",
+    "Niente io2"
+   ],
+   [
+    "Costo minimo",
+    "gp3"
+   ]
+  ],
+  "schema": "gp3: fino a 80.000 IOPS / 2.000 MiB/s\n  60.000 IOPS + 1.000 MiB/s su 2 TiB ✓\nio2: sub-ms e 99,999% (non richiesti) → più caro",
+  "example": "Il team crea un gp3 da 2 TiB con 60.000 IOPS e 1.000 MiB/s. Il costo è molto inferiore a io2.",
+  "note": "io2 serve per latenza sub-ms costante, 99,999% o oltre i limiti di gp3."
+ },
+ "an": {
+  "kw": [
+   [
+    "60,000 IOPS and 1,000 MiB/s on a single 2 TiB volume",
+    "60.000 IOPS e 1.000 MiB/s",
+    "gp3"
+   ],
+   [
+    "Single-digit millisecond latency is acceptable",
+    "pochi ms accettabili",
+    "Niente io2"
+   ],
+   [
+    "lowest storage cost",
+    "costo più basso",
+    "gp3"
+   ]
+  ],
+  "attr": [
+   "**Replicates to a second instance**: niente 99,999% richiesto."
+  ],
+  "verbs": "\"Lowest storage cost that meets\": il più economico sufficiente.",
+  "impl": [
+   [
+    "gp3",
+    "Fino a 80.000 IOPS"
+   ],
+   [
+    "io2",
+    "Sub-ms, più caro"
+   ]
+  ],
+  "steps": [
+   "Entro gp3.",
+   "ms ok.",
+   "Costo minimo.",
+   "gp3."
+  ],
+  "matrix": {
+   "cols": [
+    "Soddisfa i requisiti",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: IOPS",
+     "—"
+    ],
+    "3": [
+     "No: IOPS",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} io2 serve per latenza sub-ms costante, 99,999% o oltre gp3: qui costa di più senza motivo.",
+   "2": "{2} st1 è per throughput sequenziale, non per decine di migliaia di IOPS.",
+   "3": "{3} sc1 è per dati freddi; anche in RAID 0 non dà questi IOPS."
+  },
+  "deep": {
+   "1": "Paga ciò che non serve. **Il punto da ricordare:** entro 80.000 → gp3.",
+   "2": "HDD. **Il punto da ricordare:** IOPS → SSD.",
+   "3": "HDD freddo. **Il punto da ricordare:** gp3."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Fino a 80.000 IOPS e 2.000 MiB/s",
+     "Il più conveniente per SSD"
+    ],
+    [
+     "io2",
+     "Sub-ms, 99,999%, Multi-Attach",
+     "Più caro"
+    ],
+    [
+     "st1",
+     "Sequenziale frequente",
+     "HDD"
+    ],
+    [
+     "sc1",
+     "Sequenziale raro, ≤ 250 MiB/s",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "Si perde allo stop"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fino a 80.000 IOPS / 2.000 MiB/s con latenza in ms** → gp3."
+ ],
+ "tree": "SSD EBS?\n├── Entro i limiti di gp3 → gp3\n└── Sub-ms, 99,999% o oltre → io2",
+ "traps": [
+  "**io2** costa di più.",
+  "**HDD** non per IOPS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+   "General Purpose SSD"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+   "Provisioned IOPS"
+  ]
+ ],
+ "sum": "≤ 80.000 IOPS → gp3\nSub-ms → io2\nHDD = sequenziale"
+}

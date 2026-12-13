@@ -1,0 +1,166 @@
+{
+ "id": "q-0649",
+ "h": "85dc2e40",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Service auto scaling + capacity provider managed scaling",
+ "topics": "Scalare task e istanze insieme",
+ "tr": {
+  "q": "Un'azienda esegue un servizio Amazon ECS su un cluster basato su EC2. Nei picchi i task arrivano a CPU alta e il servizio non aggiunge task; quando si aggiungono task a mano, restano in attesa perché il cluster non ha istanze libere. L'azienda vuole che task e istanze scalino in automatico. Quale combinazione di passi va fatta? (Scegline due.)",
+  "o": [
+   "Configurare il service auto scaling di ECS con target tracking sulla CPU media del servizio",
+   "Usare un capacity provider con managed scaling per l'Auto Scaling group del cluster",
+   "Aumentare le prenotazioni di CPU e memoria nella task definition del servizio",
+   "Creare una dashboard CloudWatch con CPU e memoria di ogni task",
+   "Impostare il desired count del servizio al massimo previsto nei picchi"
+  ]
+ },
+ "ok": {
+  "why": "{0} cambia il numero desiderato di task, per esempio con target tracking su ECSServiceAverageCPUUtilization. {1} adatta l'Auto Scaling group così che i task in attesa trovino istanze.",
+  "req": [
+   [
+    "Più task nei picchi",
+    "Service auto scaling"
+   ],
+   [
+    "Istanze per i task",
+    "Capacity provider"
+   ],
+   [
+    "Automatico",
+    "Due livelli"
+   ]
+  ],
+  "schema": "CPU alta → service auto scaling → più task\ntask pending → capacity provider (managed scaling)\n   → ASG aggiunge istanze → task avviati",
+  "example": "Nel picco il servizio passa da 10 a 25 task, e il capacity provider aggiunge le istanze necessarie.",
+  "note": "Una dashboard mostra solo le metriche."
+ },
+ "an": {
+  "kw": [
+   [
+    "the service does not add tasks",
+    "il servizio non aggiunge task",
+    "Service auto scaling"
+   ],
+   [
+    "stay pending because the cluster has no free instances",
+    "in attesa senza istanze",
+    "Capacity provider"
+   ],
+   [
+    "both the tasks and the instances to scale automatically",
+    "task e istanze automatici",
+    "Due livelli"
+   ]
+  ],
+  "attr": [
+   "**EC2-backed**: servono anche le istanze."
+  ],
+  "verbs": "\"Which combination\": task + istanze.",
+  "impl": [
+   [
+    "Service auto scaling",
+    "Task"
+   ],
+   [
+    "Capacity provider",
+    "Istanze"
+   ]
+  ],
+  "steps": [
+   "Task → auto scaling.",
+   "Istanze → capacity provider.",
+   "Managed scaling.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Scala i task",
+    "Scala le istanze"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "Fisso",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Prenotazioni più grandi richiedono ancora più capacità.",
+   "3": "{3} Una dashboard mostra solo metriche.",
+   "4": "{4} Un desired count fisso spreca capacità fuori dai picchi."
+  },
+  "deep": {
+   "2": "Peggiora. **Il punto da ricordare:** task + istanze → due scaling.",
+   "3": "Osservazione. **Il punto da ricordare:** agire.",
+   "4": "Spreco. **Il punto da ricordare:** scaling."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ECS su EC2 che deve scalare task e istanze** → service auto scaling + capacity provider con managed scaling."
+ ],
+ "tree": "ECS su EC2?\n├── Task → service auto scaling\n└── Istanze → capacity provider managed scaling",
+ "traps": [
+  "**Desired count fisso**.",
+  "**Dashboard** non agisce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html",
+   "Service auto scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html",
+   "Capacity provider"
+  ]
+ ],
+ "sum": "Task → service auto scaling\nIstanze → capacity provider\nManaged scaling"
+}
