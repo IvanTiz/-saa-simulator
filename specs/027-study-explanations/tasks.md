@@ -298,7 +298,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 - [X] T052 [US3] Spiegazioni di `cont` (23) ed `ebs` (19), in `public/study/`.
 - [X] T053 [US3] Spiegazioni di `vpc` (28), in `public/study/`.
 - [X] T054 [US3] Spiegazioni di `mon` (36), in `public/study/`.
-- [ ] T055 [US3] Spiegazioni di `cost` (27) e `wa` (14), in `public/study/`.
+- [X] T055 [US3] Spiegazioni di `cost` (27) e `wa` (14), in `public/study/`.
 
 **Checkpoint**: `validate.py` stampa `study: total/total`.
 

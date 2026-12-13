@@ -1,0 +1,167 @@
+{
+ "id": "q-0669",
+ "h": "aeb0ca80",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Endpoint per pull privati da ECR",
+ "topics": "ecr.api, ecr.dkr e gateway S3",
+ "tr": {
+  "q": "Task ECS in subnet private scaricano immagini container da Amazon ECR nella stessa regione. Tutto il traffico esce da un NAT gateway, e i costi di elaborazione NAT per i pull delle immagini sono alti. L'azienda vuole ridurre i costi e tenere private le subnet, senza percorso Internet per i pull. Quale combinazione di VPC endpoint serve? (Scegline tre.)",
+  "o": [
+   "Un interface endpoint per com.amazonaws.region.ecr.api",
+   "Un interface endpoint per com.amazonaws.region.ecr.dkr",
+   "Un gateway endpoint per Amazon S3 nelle route table delle subnet",
+   "Un gateway endpoint per Amazon DynamoDB nelle route table delle subnet",
+   "Un interface endpoint per AWS Systems Manager in ogni subnet dei task",
+   "Un egress-only internet gateway collegato alla VPC per scaricare i layer delle immagini"
+  ]
+ },
+ "ok": {
+  "why": "I pull privati da ECR richiedono {0} (chiamate API), {1} (registro Docker) e {2}, perché i layer delle immagini stanno in S3. Il gateway endpoint per S3 non ha costi di elaborazione.",
+  "req": [
+   [
+    "API di ECR",
+    "ecr.api"
+   ],
+   [
+    "Registro Docker",
+    "ecr.dkr"
+   ],
+   [
+    "Layer in S3",
+    "Gateway S3"
+   ],
+   [
+    "Niente NAT",
+    "Tre endpoint"
+   ]
+  ],
+  "schema": "task ECS (privati)\n  → ecr.api (interface)  autenticazione, manifest\n  → ecr.dkr (interface)  registro\n  → S3 (gateway)         layer delle immagini",
+  "example": "Dopo i tre endpoint i pull non passano più dal NAT, e la voce NAT scende.",
+  "note": "Per i log su CloudWatch serve anche l'endpoint logs."
+ },
+ "an": {
+  "kw": [
+   [
+    "pull container images from Amazon ECR",
+    "pull da ECR",
+    "ecr.api + ecr.dkr"
+   ],
+   [
+    "NAT data processing charges for image pulls are high",
+    "costi NAT per i pull",
+    "Endpoint"
+   ],
+   [
+    "no internet path for the pulls",
+    "nessun percorso Internet",
+    "Privato"
+   ]
+  ],
+  "attr": [
+   "**Image layers**: stanno in S3."
+  ],
+  "verbs": "\"Which combination of VPC endpoints\": tre endpoint.",
+  "impl": [
+   [
+    "ecr.api / ecr.dkr",
+    "Interface"
+   ],
+   [
+    "S3",
+    "Gateway, gratuito"
+   ]
+  ],
+  "steps": [
+   "API.",
+   "Registro.",
+   "Layer in S3.",
+   "Tre endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Serve per il pull",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "API di ECR"
+    ],
+    "1": [
+     "Sì",
+     "Registro Docker"
+    ],
+    "2": [
+     "Sì",
+     "Layer in S3"
+    ],
+    "3": [
+     "No",
+     "Non usato"
+    ],
+    "4": [
+     "No",
+     "Non usato"
+    ],
+    "5": [
+     "No",
+     "IPv6 Internet"
+    ]
+   }
+  },
+  "no": {
+   "3": "{3} DynamoDB non serve per i pull delle immagini.",
+   "4": "{4} Systems Manager non serve per i pull delle immagini.",
+   "5": "{5} L'egress-only internet gateway è per traffico IPv6 verso Internet."
+  },
+  "deep": {
+   "3": "Fuori tema. **Il punto da ricordare:** ECR privato = api + dkr + S3.",
+   "4": "Fuori tema. **Il punto da ricordare:** tre endpoint.",
+   "5": "Internet. **Il punto da ricordare:** privato."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint per ECR privato",
+    "Tipo"
+   ],
+   "rows": [
+    [
+     "com.amazonaws.region.ecr.api",
+     "Interface"
+    ],
+    [
+     "com.amazonaws.region.ecr.dkr",
+     "Interface"
+    ],
+    [
+     "com.amazonaws.region.s3",
+     "Gateway"
+    ],
+    [
+     "logs (per i log dei task)",
+     "Interface, opzionale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pull privati da ECR senza NAT** → endpoint ecr.api + ecr.dkr + gateway S3."
+ ],
+ "tree": "ECR da subnet private?\n├── ecr.api\n├── ecr.dkr\n└── S3 gateway (layer)",
+ "traps": [
+  "**Senza S3** i layer non arrivano.",
+  "**DynamoDB** non serve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html",
+   "Amazon ECR"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ]
+ ],
+ "sum": "ECR privato = api + dkr + S3\nS3 gateway gratis\nNiente NAT"
+}
