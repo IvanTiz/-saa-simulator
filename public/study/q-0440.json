@@ -1,0 +1,157 @@
+{
+ "id": "q-0440",
+ "h": "d51fbf49",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudTrail Lake",
+ "topics": "Attività API immutabile, 7 anni, interrogabile in SQL",
+ "tr": {
+  "q": "Un team di sicurezza deve conservare per 7 anni un registro di tutta l'attività API di AWS in un archivio immutabile, e gli investigatori devono poterlo interrogare con SQL, per esempio trovando ogni azione di un ruolo IAM in un certo mese, senza costruire né mantenere un'infrastruttura di query propria. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Query di CloudWatch Logs Insights sul log group di CloudTrail",
+   "Un event data store di CloudTrail Lake con retention di sette anni",
+   "L'event history di CloudTrail nella console di ogni account membro",
+   "Le advanced query di AWS Config sull'organizzazione"
+  ]
+ },
+ "ok": {
+  "why": "{1}: CloudTrail Lake raccoglie gli eventi in event data store immutabili e permette query SQL; con l'opzione di prezzo a sette anni gli eventi restano circa 7 anni.",
+  "req": [
+   [
+    "7 anni",
+    "Retention"
+   ],
+   [
+    "Immutabile",
+    "Event data store"
+   ],
+   [
+    "SQL",
+    "CloudTrail Lake"
+   ],
+   [
+    "Niente infrastruttura",
+    "Gestito"
+   ]
+  ],
+  "schema": "CloudTrail Lake event data store (7 anni, immutabile)\nSELECT eventName, eventTime FROM <store>\nWHERE userIdentity.arn LIKE '%MyRole%'",
+  "example": "Un investigatore trova in pochi secondi ogni azione di un ruolo nel marzo di due anni prima.",
+  "note": "L'event history copre solo 90 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "for 7 years in an immutable store",
+    "7 anni, immutabile",
+    "Event data store"
+   ],
+   [
+    "search it with SQL queries",
+    "interrogare con SQL",
+    "CloudTrail Lake"
+   ],
+   [
+    "without building and maintaining their own query infrastructure",
+    "niente infrastruttura propria",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Immutable**: event data store."
+  ],
+  "verbs": "\"Keep ... and search\": archivio interrogabile.",
+  "impl": [
+   [
+    "CloudTrail Lake",
+    "SQL su eventi"
+   ],
+   [
+    "Logs Insights",
+    "Log modificabili, retention da gestire"
+   ]
+  ],
+  "steps": [
+   "7 anni.",
+   "Immutabile.",
+   "SQL.",
+   "CloudTrail Lake."
+  ],
+  "matrix": {
+   "cols": [
+    "Immutabile e 7 anni",
+    "SQL"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Linguaggio proprio"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: 90 giorni",
+     "No"
+    ],
+    "3": [
+     "No: configurazioni",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} CloudWatch Logs richiede una retention propria e non è immutabile.",
+   "2": "{2} L'event history copre solo 90 giorni di management events.",
+   "3": "{3} Le advanced query di Config cercano configurazioni, non attività API."
+  },
+  "deep": {
+   "0": "Non immutabile. **Il punto da ricordare:** API + SQL + anni → CloudTrail Lake.",
+   "2": "Troppo breve. **Il punto da ricordare:** 7 anni.",
+   "3": "Altro dato. **Il punto da ricordare:** attività API."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Config aggregator",
+     "Configurazione e conformità di tutti gli account"
+    ],
+    [
+     "Security Lake",
+     "Log di sicurezza normalizzati in OCSF, nel tuo S3"
+    ],
+    [
+     "Audit Manager",
+     "Prove raccolte e mappate ai controlli"
+    ],
+    [
+     "Artifact",
+     "Report di conformità di AWS"
+    ],
+    [
+     "CloudTrail Lake",
+     "Eventi immutabili interrogabili in SQL"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Attività API immutabile per anni, interrogabile in SQL** → CloudTrail Lake."
+ ],
+ "tree": "Interrogare l'attività API?\n├── Ultimi 90 giorni → event history\n└── Anni, SQL → CloudTrail Lake",
+ "traps": [
+  "**Event history** 90 giorni.",
+  "**Config** = configurazioni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html",
+   "CloudTrail Lake"
+  ]
+ ],
+ "sum": "API + SQL + anni → CloudTrail Lake\nImmutabile\nEvent history = 90 giorni"
+}

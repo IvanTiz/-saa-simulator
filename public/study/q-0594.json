@@ -1,0 +1,154 @@
+{
+ "id": "q-0594",
+ "h": "5b47e434",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Organization trail + SCP contro lo stop",
+ "topics": "Logging centrale che gli admin dei membri non possono fermare",
+ "tr": {
+  "q": "Un'azienda usa AWS Organizations con 40 account membri. Il team di sicurezza deve registrare l'attività API di ogni account in un punto centrale. Gli amministratori degli account membri hanno permessi IAM completi nei propri account. Non devono poter fermare o cancellare questo logging. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Creare un trail separato in ogni account con una policy IAM che nega la cancellazione",
+   "Collegare una SCP che nega cloudtrail:StopLogging e cloudtrail:DeleteTrail",
+   "Collegare la SCP solo al management account così vale per tutti i membri",
+   "Creare una regola di AWS Config che riattiva CloudTrail dopo lo stop",
+   "Creare un organization trail in CloudTrail dal management account"
+  ]
+ },
+ "ok": {
+  "why": "{4}: registra gli eventi di tutti gli account e i membri non possono modificarlo né cancellarlo. {1}: una SCP fissa un limite che nemmeno gli amministratori dei membri possono superare.",
+  "req": [
+   [
+    "Tutti gli account",
+    "Organization trail"
+   ],
+   [
+    "Admin con permessi completi",
+    "SCP"
+   ],
+   [
+    "Non fermabile",
+    "Deny StopLogging/DeleteTrail"
+   ]
+  ],
+  "schema": "Management account → organization trail → bucket centrale\nSCP (root o OU): Deny cloudtrail:StopLogging, DeleteTrail\nadmin dei membri → negato",
+  "example": "Un admin di un account membro prova a fermare il logging: la SCP lo blocca.",
+  "note": "Le SCP non valgono per il management account: si collegano alla root o alle OU."
+ },
+ "an": {
+  "kw": [
+   [
+    "record API activity for every account in one central place",
+    "attività API di ogni account in un punto",
+    "Organization trail"
+   ],
+   [
+    "have full IAM permissions in their own accounts",
+    "permessi IAM completi",
+    "SCP"
+   ],
+   [
+    "must not be able to stop or delete this logging",
+    "non possono fermarlo",
+    "Protezione"
+   ]
+  ],
+  "attr": [
+   "**Full IAM permissions**: le policy IAM non bastano."
+  ],
+  "verbs": "\"Which combination\": logging + protezione.",
+  "impl": [
+   [
+    "Organization trail",
+    "Centrale"
+   ],
+   [
+    "SCP",
+    "Limite sopra IAM"
+   ]
+  ],
+  "steps": [
+   "Trail di org.",
+   "SCP deny.",
+   "Alla root o alle OU.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Utile",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Gli admin cambiano le loro policy"
+    ],
+    "1": [
+     "Sì",
+     "Limite non superabile"
+    ],
+    "2": [
+     "No",
+     "SCP non vale sul management"
+    ],
+    "3": [
+     "No",
+     "Solo dopo il fatto"
+    ],
+    "4": [
+     "Sì",
+     "Trail centrale protetto"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Gli admin dei membri potrebbero cambiare le proprie policy IAM.",
+   "2": "{2} Le SCP non hanno effetto sul management account: vanno sulla root o sulle OU.",
+   "3": "{3} Una regola di Config rileva il cambio solo dopo che è avvenuto."
+  },
+  "deep": {
+   "0": "Aggirabile. **Il punto da ricordare:** limite superiore → SCP.",
+   "2": "Errore classico. **Il punto da ricordare:** SCP non tocca il management.",
+   "3": "Detective. **Il punto da ricordare:** prevenire."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione dei log",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Organization trail",
+     "Tutti gli account, membri non modificano"
+    ],
+    [
+     "SCP deny StopLogging/DeleteTrail",
+     "Nemmeno gli admin dei membri"
+    ],
+    [
+     "Integrity validation",
+     "Prova di non modifica"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Logging centrale non fermabile dagli admin dei membri** → organization trail + SCP deny StopLogging/DeleteTrail."
+ ],
+ "tree": "Proteggere CloudTrail in un'org?\n├── Raccolta → organization trail\n└── Protezione → SCP sulla root/OU",
+ "traps": [
+  "**SCP** non vale sul management.",
+  "**Config** rileva dopo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+   "Organization trail"
+  ],
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "SCP"
+  ]
+ ],
+ "sum": "Org trail + SCP deny\nSCP su root/OU\nAdmin dei membri bloccati"
+}

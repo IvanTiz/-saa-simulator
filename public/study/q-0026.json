@@ -1,0 +1,153 @@
+{
+ "id": "q-0026",
+ "h": "cde16043",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "VPC Flow Logs",
+ "topics": "Vedere il traffico accettato e respinto",
+ "tr": {
+  "q": "Un'applicazione su Amazon EC2 a volte non riesce a collegarsi a un database in un'altra subnet della stessa VPC. Il team sospetta che un security group o una network ACL blocchi parte del traffico, e deve vedere quali connessioni sono ACCEPTED o REJECTED a livello di interfaccia di rete, senza installare agenti sulle istanze. Cosa deve attivare il team?",
+  "o": [
+   "Data events di AWS CloudTrail",
+   "VPC Flow Logs",
+   "Query log di Amazon Route 53 Resolver",
+   "AWS X-Ray"
+  ]
+ },
+ "ok": {
+  "why": "{1} raccolgono i metadati del traffico IP con ACCEPT/REJECT per ogni ENI, subnet o VPC, senza agenti.",
+  "req": [
+   [
+    "ACCEPT/REJECT",
+    "Flow Logs"
+   ],
+   [
+    "Livello di ENI",
+    "Flow Logs"
+   ],
+   [
+    "Senza agenti",
+    "Funzione della VPC"
+   ]
+  ],
+  "schema": "flow log record:\n  10.0.1.5 → 10.0.2.8:5432 TCP REJECT\n  10.0.1.5 → 10.0.2.8:5432 TCP ACCEPT\n→ CloudWatch Logs o S3",
+  "example": "I flow log mostrano REJECT in ritorno: una NACL blocca le porte effimere della risposta.",
+  "note": "CloudTrail registra chiamate API, non pacchetti."
+ },
+ "an": {
+  "kw": [
+   [
+    "ACCEPTED or REJECTED at the network-interface level",
+    "ACCEPTED o REJECTED per interfaccia",
+    "Flow Logs"
+   ],
+   [
+    "without installing agents on the instances",
+    "senza agenti",
+    "Funzione VPC"
+   ],
+   [
+    "security group or network ACL is blocking",
+    "SG o NACL bloccano",
+    "Traffico"
+   ]
+  ],
+  "attr": [
+   "**Intermittently**: serve vedere il traffico reale."
+  ],
+  "verbs": "\"Needs to see which connections\": log del traffico.",
+  "impl": [
+   [
+    "Flow Logs",
+    "Traffico IP"
+   ],
+   [
+    "CloudTrail",
+    "Chiamate API"
+   ]
+  ],
+  "steps": [
+   "Traffico.",
+   "Accettato/respinto.",
+   "Senza agenti.",
+   "Flow Logs."
+  ],
+  "matrix": {
+   "cols": [
+    "Mostra ACCEPT/REJECT",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "API"
+    ],
+    "1": [
+     "Sì",
+     "Traffico IP"
+    ],
+    "2": [
+     "No",
+     "DNS"
+    ],
+    "3": [
+     "No",
+     "Tracce applicative"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} CloudTrail registra chiamate API, non pacchetti.",
+   "2": "{2} I query log del Resolver registrano query DNS.",
+   "3": "{3} X-Ray traccia richieste applicative e richiede strumentazione."
+  },
+  "deep": {
+   "0": "API. **Il punto da ricordare:** traffico → Flow Logs.",
+   "2": "DNS. **Il punto da ricordare:** IP.",
+   "3": "Applicazione. **Il punto da ricordare:** rete."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Risponde a"
+   ],
+   "rows": [
+    [
+     "CloudTrail",
+     "Chi ha chiamato quale API, quando, da dove"
+    ],
+    [
+     "AWS Config",
+     "Com'era configurata una risorsa e se è conforme"
+    ],
+    [
+     "CloudWatch",
+     "Metriche, log, allarmi"
+    ],
+    [
+     "VPC Flow Logs",
+     "Traffico IP accettato o respinto"
+    ],
+    [
+     "EventBridge",
+     "Reagire a eventi e pianificazioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Vedere il traffico accettato/respinto per interfaccia** → VPC Flow Logs."
+ ],
+ "tree": "Diagnosi di rete?\n├── Traffico avvenuto → Flow Logs\n└── Cosa blocca un percorso → Reachability Analyzer",
+ "traps": [
+  "**CloudTrail** = API.",
+  "**X-Ray** = applicazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html",
+   "Record dei flow log"
+  ]
+ ],
+ "sum": "ACCEPT/REJECT → Flow Logs\nSenza agenti\nCloudTrail = API"
+}

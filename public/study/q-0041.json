@@ -1,0 +1,153 @@
+{
+ "id": "q-0041",
+ "h": "96b81840",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Azione recover di CloudWatch",
+ "topics": "Stessa istanza su hardware sano",
+ "tr": {
+  "q": "Un'applicazione legacy con licenza gira su una sola istanza Amazon EC2 e non si può scalare né mettere in cluster. La licenza è legata all'ID istanza e all'IP privato. Se l'hardware sottostante si guasta, l'istanza deve riprendersi in automatico mantenendo lo stesso ID, lo stesso IP privato e gli stessi volumi EBS, al minimo costo. Cosa va fatto?",
+  "o": [
+   "Un Auto Scaling group con min e max a 1",
+   "Un allarme StatusCheckFailed_System con l'azione recover",
+   "Snapshot EBS orari ripristinati a mano dopo un guasto",
+   "Una seconda istanza in un'altra AZ con failover di Route 53"
+  ]
+ },
+ "ok": {
+  "why": "{1}: l'azione recover sposta l'istanza su hardware sano mantenendo ID, IP e volumi EBS.",
+  "req": [
+   [
+    "Guasto hardware",
+    "Status check di sistema"
+   ],
+   [
+    "Stesso ID e IP",
+    "Recover"
+   ],
+   [
+    "Costo minimo",
+    "Niente seconda istanza"
+   ]
+  ],
+  "schema": "StatusCheckFailed_System → allarme\n   → azione recover\n   → stessa istanza (ID, IP, EBS) su altro host",
+  "example": "Un guasto hardware fa scattare l'allarme. Pochi minuti dopo l'istanza riparte sullo stesso ID, e la licenza resta valida.",
+  "note": "Un Auto Scaling group crea un'istanza nuova con un ID nuovo."
+ },
+ "an": {
+  "kw": [
+   [
+    "license is bound to the instance ID and private IP address",
+    "licenza legata a ID e IP",
+    "Recover"
+   ],
+   [
+    "underlying hardware fails",
+    "guasto hardware",
+    "Status check di sistema"
+   ],
+   [
+    "at minimal cost",
+    "costo minimo",
+    "Niente seconda istanza"
+   ]
+  ],
+  "attr": [
+   "**Same instance ID**: esclude Auto Scaling."
+  ],
+  "verbs": "\"Must recover automatically\": azione dell'allarme.",
+  "impl": [
+   [
+    "Recover",
+    "Stessa istanza"
+   ],
+   [
+    "Auto Scaling",
+    "Istanza nuova"
+   ]
+  ],
+  "steps": [
+   "Hardware.",
+   "Stesso ID.",
+   "Allarme.",
+   "Recover."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso ID e IP",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un Auto Scaling group avvierebbe una nuova istanza con un nuovo ID.",
+   "2": "{2} Il ripristino manuale da snapshot non è automatico e cambia l'istanza.",
+   "3": "{3} Una seconda istanza ha un altro ID e costa di più."
+  },
+  "deep": {
+   "0": "ID nuovo. **Il punto da ricordare:** stesso ID → recover.",
+   "2": "Manuale. **Il punto da ricordare:** automatico.",
+   "3": "Più cara. **Il punto da ricordare:** stesso ID."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudWatch",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Agent",
+     "Memoria e disco dal sistema operativo"
+    ],
+    [
+     "Metric filter + allarme",
+     "Avvisi dai log"
+    ],
+    [
+     "Retention dei log group",
+     "Cancellare i log vecchi"
+    ],
+    [
+     "Azione recover",
+     "Stessa istanza su hardware sano"
+    ],
+    [
+     "Stati degli allarmi",
+     "OK, ALARM, INSUFFICIENT_DATA"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Recuperare la stessa istanza (ID, IP, EBS) dopo un guasto hardware** → allarme StatusCheckFailed_System con azione recover."
+ ],
+ "tree": "Istanza guasta?\n├── Stessa istanza → recover\n└── Sostituibile → Auto Scaling",
+ "traps": [
+  "**ASG** cambia ID.",
+  "**Seconda istanza** costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html",
+   "Recupero dell'istanza"
+  ]
+ ],
+ "sum": "Stesso ID → recover\nStatus check di sistema\nASG = ID nuovo"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0661",
+ "h": "56c9341b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Event pattern di EventBridge",
+ "topics": "Quali eventi corrispondono",
+ "tr": {
+  "q": "Una regola Amazon EventBridge usa questo event pattern: {\"source\": [\"aws.ec2\"], \"detail-type\": [\"EC2 Instance State-change Notification\"], \"detail\": {\"state\": [\"stopped\", \"terminated\"]}}. La regola ha come target una funzione AWS Lambda che aggiorna un inventario. Quali eventi invocano la funzione?",
+  "o": [
+   "Gli eventi di cambio stato di qualsiasi istanza EC2 dell'account e della regione che passa a stopped o terminated",
+   "Solo gli eventi di istanze fermate o terminate da una chiamata API registrata in CloudTrail",
+   "Gli eventi di cambio stato per ogni stato, perché il campo detail viene ignorato",
+   "Solo gli eventi di istanze taggate con stopped o terminated nell'account AWS"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un evento corrisponde se tutti i campi del pattern corrispondono: source aws.ec2, il detail-type del cambio stato e detail.state tra i valori indicati. Senza filtri per istanza vale per tutte le istanze sul bus di default.",
+  "req": [
+   [
+    "source aws.ec2",
+    "Eventi EC2"
+   ],
+   [
+    "detail-type",
+    "Cambio stato"
+   ],
+   [
+    "detail.state",
+    "stopped o terminated"
+   ]
+  ],
+  "schema": "evento: source=aws.ec2\n  detail-type=EC2 Instance State-change Notification\n  detail.state=stopped → corrisponde ✓\n  detail.state=running → no",
+  "example": "Ogni istanza fermata o terminata nella regione aggiorna l'inventario; le istanze avviate no.",
+  "note": "I campi in detail fanno parte del confronto."
+ },
+ "an": {
+  "kw": [
+   [
+    "\"state\": [\"stopped\", \"terminated\"]",
+    "state stopped o terminated",
+    "Filtro"
+   ],
+   [
+    "\"source\": [\"aws.ec2\"]",
+    "source aws.ec2",
+    "Eventi EC2"
+   ],
+   [
+    "Which events invoke the function",
+    "quali eventi",
+    "Pattern"
+   ]
+  ],
+  "attr": [
+   "**No instance filter**: tutte le istanze."
+  ],
+  "verbs": "\"Which events\": logica del pattern.",
+  "impl": [
+   [
+    "Pattern",
+    "Tutti i campi devono corrispondere"
+   ],
+   [
+    "Valori in lista",
+    "OR tra i valori"
+   ]
+  ],
+  "steps": [
+   "Source.",
+   "Detail-type.",
+   "State.",
+   "Tutte le istanze."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Tutti i campi"
+    ],
+    "1": [
+     "No",
+     "Non dipende da CloudTrail"
+    ],
+    "2": [
+     "No",
+     "detail conta"
+    ],
+    "3": [
+     "No",
+     "Niente tag"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Gli eventi di cambio stato arrivano da EC2, non dipendono da CloudTrail.",
+   "2": "{2} I campi in detail fanno parte del confronto.",
+   "3": "{3} Il pattern non usa i tag."
+  },
+  "deep": {
+   "1": "Falso. **Il punto da ricordare:** eventi di servizio.",
+   "2": "Falso. **Il punto da ricordare:** ogni campo conta.",
+   "3": "Falso. **Il punto da ricordare:** state, non tag."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Condivisione dashboard via email",
+     "Fino a 5 persone senza account AWS"
+    ],
+    [
+     "Allarme M su N",
+     "M datapoint su N oltre soglia"
+    ],
+    [
+     "Session Manager logging",
+     "Comandi delle sessioni in S3/CloudWatch"
+    ],
+    [
+     "Managed Prometheus",
+     "PromQL senza server"
+    ],
+    [
+     "Event pattern EventBridge",
+     "Tutti i campi devono corrispondere"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Event pattern** → tutti i campi devono corrispondere; i valori in lista sono alternative."
+ ],
+ "tree": "Event pattern?\n├── Campi diversi → AND\n└── Valori in lista → OR",
+ "traps": [
+  "**detail** non si ignora.",
+  "**Niente tag** nel pattern."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html",
+   "Event pattern"
+  ]
+ ],
+ "sum": "Campi = AND\nValori = OR\nNiente filtro = tutte le istanze"
+}

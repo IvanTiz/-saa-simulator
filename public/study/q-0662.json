@@ -1,0 +1,158 @@
+{
+ "id": "q-0662",
+ "h": "04020123",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Hybrid activation + CloudWatch agent",
+ "topics": "Gestire server on premises come EC2",
+ "tr": {
+  "q": "Un'azienda tiene 200 server Linux nel suo data center mentre migra su AWS nel prossimo anno. Il team operativo vuole aggiornare questi server e raccogliere metriche di memoria e disco in Amazon CloudWatch con gli stessi strumenti che usa per EC2, con il MINOR onere operativo. Quale combinazione di passi soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Registrare i server come managed node con una hybrid activation di Systems Manager",
+   "Installare il CloudWatch agent sui server e configurarlo tramite Systems Manager",
+   "Creare un utente IAM per ogni server e salvarne le access key sul server",
+   "Configurare una scansione di Amazon Inspector del data center tramite VPN",
+   "Distribuire un server Prometheus su EC2 che interroga ogni server via Internet"
+  ]
+ },
+ "ok": {
+  "why": "{0}: la hybrid activation registra i server on premises come managed node, così Patch Manager, Run Command e le altre funzioni lavorano come per EC2. {1}: l'agent raccoglie memoria, disco e log, e si installa e configura con Systems Manager.",
+  "req": [
+   [
+    "Patch",
+    "Managed node"
+   ],
+   [
+    "Memoria e disco",
+    "CloudWatch agent"
+   ],
+   [
+    "Stessi strumenti di EC2",
+    "Systems Manager"
+   ]
+  ],
+  "schema": "server on prem → hybrid activation → managed node (mi-...)\n   Patch Manager → patch\n   CloudWatch agent (via SSM) → metriche e log",
+  "example": "Il team registra i 200 server e applica la stessa baseline di patch e la stessa configurazione dell'agent usata su EC2.",
+  "note": "Utenti IAM per server aggiungono chiavi a lungo termine."
+ },
+ "an": {
+  "kw": [
+   [
+    "200 Linux servers in its data center",
+    "200 server on prem",
+    "Hybrid"
+   ],
+   [
+    "patch these servers and collect their memory and disk metrics",
+    "patch e metriche di memoria e disco",
+    "SSM + agent"
+   ],
+   [
+    "same tools it uses for EC2",
+    "stessi strumenti di EC2",
+    "Managed node"
+   ]
+  ],
+  "attr": [
+   "**Over the next year**: soluzione temporanea ma gestita."
+  ],
+  "verbs": "\"Which combination\": registrazione + agent.",
+  "impl": [
+   [
+    "Hybrid activation",
+    "On prem in SSM"
+   ],
+   [
+    "CloudWatch agent",
+    "Metriche OS"
+   ]
+  ],
+  "steps": [
+   "Registrare.",
+   "Patch.",
+   "Agent.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Patch",
+    "Metriche memoria/disco"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "—",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "Onere"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Utenti IAM per server aggiungono chiavi a lungo termine.",
+   "3": "{3} Inspector trova vulnerabilità ma non applica patch né raccoglie metriche.",
+   "4": "{4} Un Prometheus autogestito aggiunge lavoro operativo."
+  },
+  "deep": {
+   "2": "Rischio. **Il punto da ricordare:** on prem → hybrid activation.",
+   "3": "Fuori tema. **Il punto da ricordare:** patch → Patch Manager.",
+   "4": "Onere. **Il punto da ricordare:** CloudWatch agent."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Systems Manager",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Hybrid activation",
+     "Server on prem come managed node"
+    ],
+    [
+     "State Manager",
+     "Stato desiderato applicato e mantenuto"
+    ],
+    [
+     "Run Command",
+     "Azione una tantum"
+    ],
+    [
+     "Inventory + resource data sync",
+     "Software installato, interrogabile con Athena"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Gestire server on premises come EC2** → hybrid activation di SSM + CloudWatch agent."
+ ],
+ "tree": "Server on prem?\n├── Gestione → SSM hybrid activation\n└── Metriche → CloudWatch agent",
+ "traps": [
+  "**Chiavi IAM** sui server.",
+  "**Inspector** non applica patch."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html",
+   "Systems Manager"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+   "CloudWatch agent"
+  ]
+ ],
+ "sum": "On prem → hybrid activation\nMetriche → agent\nStessi strumenti di EC2"
+}

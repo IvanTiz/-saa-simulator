@@ -1,0 +1,153 @@
+{
+ "id": "q-0471",
+ "h": "cc67d31b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Logging di Session Manager",
+ "topics": "Registrare i comandi delle sessioni",
+ "tr": {
+  "q": "Un'azienda usa AWS Systems Manager Session Manager al posto di SSH per amministrare le istanze Amazon EC2. I revisori ora chiedono un registro di ogni comando eseguito dagli amministratori durante le sessioni, conservato in modo centrale per un anno. Quale soluzione soddisfa i requisiti con il MINOR sforzo?",
+  "o": [
+   "Attivare i VPC Flow Logs per le subnet delle istanze",
+   "Attivare il logging di Session Manager verso Amazon S3 o CloudWatch Logs",
+   "Creare un trail CloudTrail con data events per tutte le istanze",
+   "Installare un keylogger su ogni istanza con lo user data"
+  ]
+ },
+ "ok": {
+  "why": "{1} registra i dati delle sessioni, compresi i comandi eseguiti, e li conserva in S3 o CloudWatch Logs, dove si imposta la retention.",
+  "req": [
+   [
+    "Comandi delle sessioni",
+    "Session logging"
+   ],
+   [
+    "Centrale",
+    "S3 o CloudWatch Logs"
+   ],
+   [
+    "Un anno",
+    "Retention"
+   ]
+  ],
+  "schema": "Session Manager preferences\n  logging → S3 (o CloudWatch Logs)\n  retention 1 anno\nogni sessione → comandi e output registrati",
+  "example": "Il team attiva il logging verso un bucket con Lifecycle di un anno. I revisori leggono i comandi di ogni sessione.",
+  "note": "CloudTrail registra l'avvio della sessione, non i comandi digitati."
+ },
+ "an": {
+  "kw": [
+   [
+    "record of every command that administrators run during their sessions",
+    "ogni comando nelle sessioni",
+    "Session logging"
+   ],
+   [
+    "stored centrally and kept for one year",
+    "centrale per un anno",
+    "S3 / CloudWatch Logs"
+   ],
+   [
+    "LEAST effort",
+    "MINOR sforzo",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Session Manager**: ha il suo logging."
+  ],
+  "verbs": "\"Record of every command\": log delle sessioni.",
+  "impl": [
+   [
+    "Session logging",
+    "Comandi"
+   ],
+   [
+    "CloudTrail",
+    "StartSession"
+   ]
+  ],
+  "steps": [
+   "Comandi.",
+   "Session Manager.",
+   "Logging.",
+   "S3 / CW Logs."
+  ],
+  "matrix": {
+   "cols": [
+    "Registra i comandi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Traffico IP"
+    ],
+    "1": [
+     "Sì",
+     "Funzione nativa"
+    ],
+    "2": [
+     "No",
+     "Solo StartSession"
+    ],
+    "3": [
+     "Sì, ma rischioso",
+     "Lavoro e rischio"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I flow log registrano traffico IP, non comandi.",
+   "2": "{2} CloudTrail registra la chiamata StartSession, non i comandi nella sessione.",
+   "3": "{3} Un keylogger personalizzato è lavoro inutile e rischioso."
+  },
+  "deep": {
+   "0": "Rete. **Il punto da ricordare:** comandi → session logging.",
+   "2": "Solo l'avvio. **Il punto da ricordare:** dentro la sessione.",
+   "3": "Rischioso. **Il punto da ricordare:** funzione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Condivisione dashboard via email",
+     "Fino a 5 persone senza account AWS"
+    ],
+    [
+     "Allarme M su N",
+     "M datapoint su N oltre soglia"
+    ],
+    [
+     "Session Manager logging",
+     "Comandi delle sessioni in S3/CloudWatch"
+    ],
+    [
+     "Managed Prometheus",
+     "PromQL senza server"
+    ],
+    [
+     "Event pattern EventBridge",
+     "Tutti i campi devono corrispondere"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Registrare i comandi delle sessioni di Session Manager** → session logging verso S3 o CloudWatch Logs."
+ ],
+ "tree": "Audit degli accessi?\n├── Chi ha aperto la sessione → CloudTrail\n└── Cosa ha digitato → session logging",
+ "traps": [
+  "**CloudTrail** non vede i comandi.",
+  "**Keylogger** inutile."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html",
+   "Logging di Session Manager"
+  ]
+ ],
+ "sum": "Comandi → session logging\nS3 o CloudWatch Logs\nCloudTrail = StartSession"
+}

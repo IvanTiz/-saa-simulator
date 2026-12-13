@@ -1,0 +1,165 @@
+{
+ "id": "q-0569",
+ "h": "4e2507d7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Config con regole gestite per S3",
+ "topics": "Avvisi e storia delle modifiche dei bucket",
+ "tr": {
+  "q": "Un'azienda conserva dati sensibili in centinaia di bucket Amazon S3 che devono essere cifrati con le chiavi AWS KMS dell'azienda. Il team di sicurezza deve essere avvisato quando qualcuno permette la lettura pubblica di un bucket o cambia la sua cifratura predefinita lasciando AWS KMS, e i revisori chiedono la storia di ogni modifica di configurazione di ogni bucket. Il team vuole controlli gestiti da AWS, non codice proprio. Quale servizio va attivato?",
+  "o": [
+   "Amazon Inspector con la scansione continua delle risorse dell'account",
+   "AWS Config con regole gestite per la lettura pubblica e la cifratura KMS",
+   "AWS Trusted Advisor con il controllo dei permessi dei bucket Amazon S3",
+   "VPC Flow Logs inviati a CloudWatch Logs con metric filter e allarmi"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Config registra le modifiche e conserva la storia della configurazione; regole gestite come s3-bucket-public-read-prohibited e s3-default-encryption-kms valutano a ogni modifica, segnano i bucket non conformi e notificano via SNS.",
+  "req": [
+   [
+    "Lettura pubblica",
+    "Regola gestita"
+   ],
+   [
+    "Cifratura KMS",
+    "Regola gestita"
+   ],
+   [
+    "Storia delle modifiche",
+    "Config"
+   ],
+   [
+    "Niente codice",
+    "Regole gestite"
+   ]
+  ],
+  "schema": "Config\n  s3-bucket-public-read-prohibited\n  s3-default-encryption-kms\n  → NON_COMPLIANT → SNS\n  + timeline di ogni bucket",
+  "example": "Un bucket reso pubblico per errore viene segnalato in pochi minuti, e la timeline mostra chi e quando.",
+  "note": "Trusted Advisor non conserva la storia delle modifiche."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows public read access to a bucket",
+    "permette la lettura pubblica",
+    "Regola"
+   ],
+   [
+    "changes its default encryption away from AWS KMS",
+    "cambia la cifratura da KMS",
+    "Regola"
+   ],
+   [
+    "history of every configuration change",
+    "storia di ogni modifica",
+    "Config"
+   ]
+  ],
+  "attr": [
+   "**AWS managed checks**: regole gestite."
+  ],
+  "verbs": "\"Be alerted ... and history\": Config.",
+  "impl": [
+   [
+    "Config",
+    "Regole + storia"
+   ],
+   [
+    "Trusted Advisor",
+    "Controlli senza storia"
+   ]
+  ],
+  "steps": [
+   "Avvisi.",
+   "Storia.",
+   "Regole gestite.",
+   "Config."
+  ],
+  "matrix": {
+   "cols": [
+    "Storia delle modifiche",
+    "Regole gestite"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Parziale"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Inspector scansiona EC2, immagini e Lambda per vulnerabilità, non le impostazioni dei bucket.",
+   "2": "{2} Trusted Advisor controlla i permessi ma non conserva storia né verifica la cifratura KMS.",
+   "3": "{3} I flow log registrano traffico di rete, non modifiche di configurazione."
+  },
+  "deep": {
+   "0": "Vulnerabilità. **Il punto da ricordare:** configurazione → Config.",
+   "2": "Parziale. **Il punto da ricordare:** storia + regole.",
+   "3": "Rete. **Il punto da ricordare:** configurazione."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Config aggregator",
+     "Configurazione e conformità di tutti gli account"
+    ],
+    [
+     "Security Lake",
+     "Log di sicurezza normalizzati in OCSF, nel tuo S3"
+    ],
+    [
+     "Audit Manager",
+     "Prove raccolte e mappate ai controlli"
+    ],
+    [
+     "Artifact",
+     "Report di conformità di AWS"
+    ],
+    [
+     "CloudTrail Lake",
+     "Eventi immutabili interrogabili in SQL"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Avvisi sulla configurazione dei bucket + storia delle modifiche** → AWS Config con regole gestite."
+ ],
+ "tree": "Configurazione S3?\n├── Conformità e storia → Config\n└── Accesso pubblico vero → Access Analyzer / BPA",
+ "traps": [
+  "**Trusted Advisor** senza storia.",
+  "**Inspector** non per S3."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+   "AWS Config"
+  ],
+  [
+   "https://docs.aws.amazon.com/config/latest/developerguide/s3-bucket-public-read-prohibited.html",
+   "Regola public read"
+  ],
+  [
+   "https://docs.aws.amazon.com/config/latest/developerguide/s3-default-encryption-kms.html",
+   "Regola encryption KMS"
+  ]
+ ],
+ "sum": "Conformità + storia → Config\nRegole gestite\nSNS per gli avvisi"
+}

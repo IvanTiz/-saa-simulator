@@ -1,0 +1,149 @@
+{
+ "id": "q-0912",
+ "h": "63343716",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Systems Manager State Manager",
+ "topics": "Mantenere sempre l'agent installato e configurato",
+ "tr": {
+  "q": "Ogni istanza EC2 di una flotta deve eseguire sempre il CloudWatch agent con la configurazione standard dell'azienda. Le istanze vengono aggiunte da Auto Scaling in qualsiasi momento, e gli amministratori a volte fermano l'agent per errore. Quale soluzione mantiene l'agent installato e configurato con il MINOR onere operativo?",
+  "o": [
+   "Un'associazione di Systems Manager State Manager che seleziona le istanze per tag",
+   "Un'invocazione di Run Command avviata da un amministratore ogni lunedì mattina",
+   "Uno script di user data che installa l'agent all'avvio, senza controlli successivi",
+   "Una funzione Lambda che si collega a ogni istanza via SSH ogni ora"
+  ]
+ },
+ "ok": {
+  "why": "{0} applica un documento (per esempio per installare e configurare l'agent) alle istanze selezionate per tag, gira sulle nuove istanze appena si registrano e si riapplica su pianificazione, mantenendo lo stato desiderato.",
+  "req": [
+   [
+    "Sempre",
+    "Stato desiderato"
+   ],
+   [
+    "Istanze nuove",
+    "Targeting per tag"
+   ],
+   [
+    "Agent fermato per errore",
+    "Riapplicazione"
+   ]
+  ],
+  "schema": "State Manager association\n  target: tag Env=prod\n  documento: AmazonCloudWatch-ManageAgent\n  schedule: ogni 30 minuti → riporta allo stato",
+  "example": "Un amministratore ferma l'agent per errore; entro 30 minuti l'associazione lo riavvia con la configurazione standard.",
+  "note": "Run Command è un'azione una tantum."
+ },
+ "an": {
+  "kw": [
+   [
+    "must always run the CloudWatch agent",
+    "sempre l'agent",
+    "Stato desiderato"
+   ],
+   [
+    "Instances are added by Auto Scaling at any time",
+    "istanze aggiunte in ogni momento",
+    "Targeting"
+   ],
+   [
+    "administrators sometimes stop the agent by mistake",
+    "agent fermato per errore",
+    "Riapplicazione"
+   ]
+  ],
+  "attr": [
+   "**Always**: stato, non azione."
+  ],
+  "verbs": "\"Keeps the agent installed\": State Manager.",
+  "impl": [
+   [
+    "State Manager",
+    "Stato mantenuto"
+   ],
+   [
+    "Run Command",
+    "Una volta"
+   ]
+  ],
+  "steps": [
+   "Stato desiderato.",
+   "Per tag.",
+   "Pianificato.",
+   "State Manager."
+  ],
+  "matrix": {
+   "cols": [
+    "Nuove istanze",
+    "Ripara se fermato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Solo il lunedì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma con SSH e codice"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Run Command è un'azione una tantum.",
+   "2": "{2} Lo user data gira solo all'avvio.",
+   "3": "{3} SSH da Lambda richiede chiavi, porte aperte e codice."
+  },
+  "deep": {
+   "1": "Manuale. **Il punto da ricordare:** stato → State Manager.",
+   "2": "Solo all'avvio. **Il punto da ricordare:** mantenere.",
+   "3": "Onere. **Il punto da ricordare:** SSM."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Systems Manager",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Hybrid activation",
+     "Server on prem come managed node"
+    ],
+    [
+     "State Manager",
+     "Stato desiderato applicato e mantenuto"
+    ],
+    [
+     "Run Command",
+     "Azione una tantum"
+    ],
+    [
+     "Inventory + resource data sync",
+     "Software installato, interrogabile con Athena"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Configurazione da mantenere sempre sulla flotta** → State Manager association."
+ ],
+ "tree": "Systems Manager?\n├── Una volta → Run Command\n└── Sempre → State Manager",
+ "traps": [
+  "**User data** solo all'avvio.",
+  "**Run Command** una tantum."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html",
+   "State Manager"
+  ]
+ ],
+ "sum": "Stato desiderato → State Manager\nPer tag, pianificato\nRun Command = una volta"
+}

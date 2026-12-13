@@ -1,0 +1,157 @@
+{
+ "id": "q-0930",
+ "h": "c381a0dc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Tracing X-Ray su API Gateway e Lambda",
+ "topics": "Tempi per componente con due impostazioni",
+ "tr": {
+  "q": "Un'API serverless usa Amazon API Gateway e funzioni AWS Lambda che chiamano Amazon DynamoDB. Gli utenti segnalano richieste lente, ma nessuno sa se il tempo è speso in API Gateway, nel codice della funzione o in DynamoDB. Il team vuole i tempi per richiesta di ogni componente senza scrivere un framework di logging. Quale approccio soddisfa l'esigenza con il MINOR onere operativo?",
+  "o": [
+   "Attivare il tracing X-Ray sullo stage dell'API e l'active tracing sulle funzioni",
+   "Registrare un request ID e timestamp in ogni funzione e interrogarli con Logs Insights",
+   "Creare canary di CloudWatch Synthetics che chiamano l'API ogni minuto",
+   "Attivare CloudWatch Lambda Insights per raccogliere metriche di durata per funzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: API Gateway manda trace a X-Ray con il tracing sullo stage, e Lambda registra un segmento per ogni invocazione con l'active tracing, con sottosegmenti per le chiamate SDK come DynamoDB.",
+  "req": [
+   [
+    "Tempi per componente",
+    "Segmenti"
+   ],
+   [
+    "Per richiesta",
+    "Trace"
+   ],
+   [
+    "Niente framework",
+    "Due impostazioni"
+   ]
+  ],
+  "schema": "stage API: X-Ray tracing ON\nLambda: active tracing ON\ntrace: API GW 15 ms → Lambda 80 ms → DynamoDB 900 ms",
+  "example": "Le trace mostrano che le richieste lente aspettano DynamoDB; il team rivede la chiave della query.",
+  "note": "Lambda Insights dà metriche per funzione, non il percorso."
+ },
+ "an": {
+  "kw": [
+   [
+    "whether the time is spent in API Gateway, in the function code, or in DynamoDB",
+    "dove si spende il tempo",
+    "Segmenti"
+   ],
+   [
+    "per-request timings for each component",
+    "tempi per richiesta",
+    "Trace"
+   ],
+   [
+    "without writing a logging framework",
+    "senza framework",
+    "Impostazioni"
+   ]
+  ],
+  "attr": [
+   "**LEAST operational overhead**: due interruttori."
+  ],
+  "verbs": "\"Wants per-request timings\": tracing.",
+  "impl": [
+   [
+    "Tracing sullo stage",
+    "API Gateway"
+   ],
+   [
+    "Active tracing",
+    "Lambda + SDK"
+   ]
+  ],
+  "steps": [
+   "Stage.",
+   "Funzioni.",
+   "Trace.",
+   "Tempi per componente."
+  ],
+  "matrix": {
+   "cols": [
+    "Tempi per componente",
+    "Minimo onere"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: è il framework da evitare"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un logging con request ID funziona, ma è il framework che il team vuole evitare.",
+   "2": "{2} I canary rilevano la lentezza da fuori ma non dividono il tempo.",
+   "3": "{3} Lambda Insights mostra metriche della funzione, non il percorso della richiesta."
+  },
+  "deep": {
+   "1": "Onere. **Il punto da ricordare:** tempi per componente → X-Ray.",
+   "2": "Esterno. **Il punto da ricordare:** dentro la richiesta.",
+   "3": "Per funzione. **Il punto da ricordare:** percorso."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "X-Ray",
+     "Percorso e tempi di una richiesta"
+    ],
+    [
+     "CloudTrail Insights",
+     "API insolite rispetto alla norma"
+    ],
+    [
+     "Subscription filter",
+     "Log in quasi tempo reale verso altri servizi"
+    ],
+    [
+     "AWS Health + EventBridge",
+     "Eventi programmati di AWS sulle tue risorse"
+    ],
+    [
+     "Managed Grafana",
+     "Dashboard su più fonti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Tempi di API Gateway, Lambda e DynamoDB per richiesta** → tracing X-Ray sullo stage + active tracing."
+ ],
+ "tree": "Serverless lento?\n├── Dove → X-Ray\n├── Da fuori → Synthetics\n└── Risorse della funzione → Lambda Insights",
+ "traps": [
+  "**Synthetics** non divide il tempo.",
+  "**Lambda Insights** = per funzione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html",
+   "API Gateway e X-Ray"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html",
+   "Lambda e X-Ray"
+  ]
+ ],
+ "sum": "Tempi per componente → X-Ray\nStage + active tracing\nDue impostazioni"
+}

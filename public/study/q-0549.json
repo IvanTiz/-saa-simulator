@@ -1,0 +1,153 @@
+{
+ "id": "q-0549",
+ "h": "48f1dcbb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Condividere una dashboard CloudWatch via email",
+ "topics": "Revisori senza account, solo una dashboard",
+ "tr": {
+  "q": "I revisori esterni di un'azienda, tre persone senza account AWS, devono vedere una dashboard Amazon CloudWatch con le metriche applicative durante un audit di due mesi. Il team di sicurezza vuole il privilegio minimo: i revisori devono vedere solo quella dashboard, e l'accesso non deve essere aperto a chiunque ottenga il link. Cosa deve fare un solutions architect?",
+  "o": [
+   "Condividere la singola dashboard dalla console CloudWatch con gli indirizzi email dei revisori, così solo loro possono accedere.",
+   "Condividere la dashboard in modo pubblico dalla console CloudWatch e mandare il link ai revisori via email.",
+   "Creare un utente IAM per ogni revisore con la policy CloudWatchReadOnlyAccess e mandare a ognuno l'URL della dashboard.",
+   "Esportare ogni giorno i widget come immagini con una funzione Lambda e caricarle in un bucket S3 per i revisori."
+  ]
+ },
+ "ok": {
+  "why": "{0}: CloudWatch può condividere una singola dashboard con fino a cinque indirizzi email di persone senza account AWS; per l'accesso si creano risorse Amazon Cognito.",
+  "req": [
+   [
+    "Senza account AWS",
+    "Condivisione via email"
+   ],
+   [
+    "Solo una dashboard",
+    "Privilegio minimo"
+   ],
+   [
+    "Non aperto a tutti",
+    "Login richiesto"
+   ]
+  ],
+  "schema": "dashboard \"App\" → condividi con 3 email\n   revisori → login (Cognito) → solo quella dashboard\nlink pubblico ✗",
+  "example": "Il team condivide la dashboard con tre email. A fine audit revoca la condivisione.",
+  "note": "Il limite è di cinque indirizzi email per condivisione."
+ },
+ "an": {
+  "kw": [
+   [
+    "three people who don't have AWS accounts",
+    "tre persone senza account AWS",
+    "Email"
+   ],
+   [
+    "see only that dashboard",
+    "vedere solo quella dashboard",
+    "Condivisione singola"
+   ],
+   [
+    "must not be open to anyone who obtains the link",
+    "non aperto a chi ha il link",
+    "Login"
+   ]
+  ],
+  "attr": [
+   "**Least privilege**: una dashboard, non tutto CloudWatch."
+  ],
+  "verbs": "\"Must view one dashboard\": condivisione mirata.",
+  "impl": [
+   [
+    "Condivisione via email",
+    "Solo invitati"
+   ],
+   [
+    "Pubblica",
+    "Chiunque abbia il link"
+   ]
+  ],
+  "steps": [
+   "Esterni.",
+   "Una dashboard.",
+   "Login.",
+   "Condivisione via email."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo quella dashboard",
+    "Non pubblico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: tutto CloudWatch",
+     "Sì"
+    ],
+    "3": [
+     "Non live",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La condivisione pubblica permette a chiunque abbia il link di vedere la dashboard.",
+   "2": "{2} CloudWatchReadOnlyAccess mostra tutti i dati CloudWatch dell'account.",
+   "3": "{3} Esportare immagini ogni giorno aggiunge codice e non è una dashboard live."
+  },
+  "deep": {
+   "1": "Troppo aperto. **Il punto da ricordare:** email specifiche.",
+   "2": "Troppo ampio. **Il punto da ricordare:** una dashboard.",
+   "3": "Fai da te. **Il punto da ricordare:** condivisione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Condivisione dashboard via email",
+     "Fino a 5 persone senza account AWS"
+    ],
+    [
+     "Allarme M su N",
+     "M datapoint su N oltre soglia"
+    ],
+    [
+     "Session Manager logging",
+     "Comandi delle sessioni in S3/CloudWatch"
+    ],
+    [
+     "Managed Prometheus",
+     "PromQL senza server"
+    ],
+    [
+     "Event pattern EventBridge",
+     "Tutti i campi devono corrispondere"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Mostrare una dashboard a esterni senza account** → condivisione della dashboard via email."
+ ],
+ "tree": "Condividere una dashboard?\n├── Persone specifiche → email (max 5)\n├── Tutti → pubblica\n└── Molti utenti con SSO → condivisione via SSO",
+ "traps": [
+  "**Pubblica** = chiunque.",
+  "**ReadOnlyAccess** = tutto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-dashboard-sharing.html",
+   "Condividere dashboard"
+  ]
+ ],
+ "sum": "Esterni senza account → email\nMax 5\nPubblica = rischio"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0570",
+ "h": "9bc167e6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Dashboard condivisa con un consulente",
+ "topics": "Accesso in sola lettura a una dashboard, minimo lavoro",
+ "tr": {
+  "q": "Un consulente esterno senza account AWS deve rivedere una dashboard Amazon CloudWatch una volta a settimana per dare feedback sulle prestazioni dell'applicazione. Gli serve accesso in sola lettura solo a quella dashboard. L'accesso deve seguire il privilegio minimo e richiedere poca configurazione e manutenzione al piccolo team operativo dell'azienda. Cosa deve fare l'architetto?",
+  "o": [
+   "Condividere la dashboard dalla console CloudWatch con l'indirizzo email del consulente",
+   "Creare un utente IAM con CloudWatchReadOnlyAccess e mandare le credenziali",
+   "Dare al consulente i dati di accesso di un utente IAM amministratore esistente",
+   "Eseguire un desktop Amazon WorkSpaces sempre collegato alla console AWS"
+  ]
+ },
+ "ok": {
+  "why": "{0}: CloudWatch condivide una singola dashboard con fino a cinque email; gli invitati la vedono senza account AWS e solo quella dashboard, e CloudWatch crea le risorse Cognito necessarie.",
+  "req": [
+   [
+    "Senza account",
+    "Email"
+   ],
+   [
+    "Solo una dashboard",
+    "Privilegio minimo"
+   ],
+   [
+    "Poca manutenzione",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "dashboard → condividi con consulente@esterno\n   login → sola lettura di quella dashboard\n   nessuna credenziale IAM",
+  "example": "Il consulente apre la dashboard ogni lunedì con il suo login; il team non gestisce credenziali.",
+  "note": "Un utente IAM read-only vedrebbe tutte le metriche dell'account."
+ },
+ "an": {
+  "kw": [
+   [
+    "has no AWS account",
+    "nessun account AWS",
+    "Email"
+   ],
+   [
+    "read-only access to that dashboard only",
+    "sola lettura di una dashboard",
+    "Privilegio minimo"
+   ],
+   [
+    "minimal setup and maintenance",
+    "poca configurazione e manutenzione",
+    "Nativo"
+   ]
+  ],
+  "attr": [
+   "**Small team**: niente utenti IAM da ruotare."
+  ],
+  "verbs": "\"Must review one dashboard\": condivisione.",
+  "impl": [
+   [
+    "Condivisione via email",
+    "Una dashboard"
+   ],
+   [
+    "Utente IAM",
+    "Credenziali lunghe, troppo accesso"
+   ]
+  ],
+  "steps": [
+   "Esterno.",
+   "Una dashboard.",
+   "Poca manutenzione.",
+   "Condivisione via email."
+  ],
+  "matrix": {
+   "cols": [
+    "Privilegio minimo",
+    "Poca manutenzione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un utente IAM con CloudWatchReadOnlyAccess legge tutte le metriche e dashboard ed è una credenziale lunga.",
+   "2": "{2} Condividere un login amministratore viola il privilegio minimo.",
+   "3": "{3} Un desktop WorkSpaces costa e dà i permessi di quella sessione."
+  },
+  "deep": {
+   "1": "Troppo ampio. **Il punto da ricordare:** una dashboard → email.",
+   "2": "Grave. **Il punto da ricordare:** mai condividere admin.",
+   "3": "Costoso. **Il punto da ricordare:** nativo."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Condivisione dashboard via email",
+     "Fino a 5 persone senza account AWS"
+    ],
+    [
+     "Allarme M su N",
+     "M datapoint su N oltre soglia"
+    ],
+    [
+     "Session Manager logging",
+     "Comandi delle sessioni in S3/CloudWatch"
+    ],
+    [
+     "Managed Prometheus",
+     "PromQL senza server"
+    ],
+    [
+     "Event pattern EventBridge",
+     "Tutti i campi devono corrispondere"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una dashboard per un esterno senza account** → condivisione via email."
+ ],
+ "tree": "Esterno deve vedere?\n├── Una dashboard → condivisione email\n└── Più risorse → ruolo con accesso federato",
+ "traps": [
+  "**ReadOnlyAccess** = tutto.",
+  "**Login admin** condiviso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-dashboard-sharing.html",
+   "Condividere dashboard"
+  ]
+ ],
+ "sum": "Esterno → condivisione via email\nSolo quella dashboard\nNiente utenti IAM"
+}

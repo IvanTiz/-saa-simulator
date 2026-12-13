@@ -1,0 +1,153 @@
+{
+ "id": "q-0194",
+ "h": "7d072923",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudWatch agent per memoria e disco",
+ "topics": "Metriche del sistema operativo",
+ "tr": {
+  "q": "Un team operativo monitora una flotta di istanze Amazon EC2 con diverse applicazioni Java che a volte esauriscono la memoria. Le metriche CloudWatch predefinite mostrano CPU e rete, ma il team ha bisogno anche dell'uso di memoria e dello spazio su disco di ogni istanza per configurare allarmi prima che le applicazioni falliscano. Cosa va fatto?",
+  "o": [
+   "Attivare il detailed monitoring sulle istanze",
+   "Installare il CloudWatch agent sulle istanze",
+   "Attivare i VPC Flow Logs per le subnet",
+   "Niente, sono metriche EC2 predefinite"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le metriche predefinite vengono dall'hypervisor (CPU, rete, disco dell'instance store, status check); memoria e disco del sistema operativo richiedono l'agent.",
+  "req": [
+   [
+    "Memoria",
+    "Dentro il sistema operativo"
+   ],
+   [
+    "Spazio su disco",
+    "Agent"
+   ],
+   [
+    "Allarmi",
+    "Metriche personalizzate"
+   ]
+  ],
+  "schema": "Hypervisor → CPU, rete, status check (default)\nCloudWatch agent → mem_used_percent, disk_used_percent\n→ allarmi",
+  "example": "Il team distribuisce l'agent con Systems Manager e crea allarmi al 85% di memoria.",
+  "note": "Il detailed monitoring cambia solo la frequenza a 1 minuto."
+ },
+ "an": {
+  "kw": [
+   [
+    "memory utilization and disk space usage",
+    "uso di memoria e spazio su disco",
+    "Agent"
+   ],
+   [
+    "default CloudWatch metrics show CPU and network",
+    "le metriche di default mostrano CPU e rete",
+    "Hypervisor"
+   ],
+   [
+    "configure alarms before applications fail",
+    "allarmi prima dei guasti",
+    "Metriche"
+   ]
+  ],
+  "attr": [
+   "**Memory**: non è una metrica di default."
+  ],
+  "verbs": "\"What must be done\": raccogliere metriche OS.",
+  "impl": [
+   [
+    "Default",
+    "Dall'hypervisor"
+   ],
+   [
+    "Agent",
+    "Dal sistema operativo"
+   ]
+  ],
+  "steps": [
+   "Memoria.",
+   "Non di default.",
+   "Agent.",
+   "Allarmi."
+  ],
+  "matrix": {
+   "cols": [
+    "Dà memoria e disco",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo frequenza"
+    ],
+    "1": [
+     "Sì",
+     "Metriche OS"
+    ],
+    "2": [
+     "No",
+     "Traffico"
+    ],
+    "3": [
+     "No",
+     "Non di default"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il detailed monitoring cambia solo la frequenza a 1 minuto.",
+   "2": "{2} I flow log registrano traffico di rete.",
+   "3": "{3} Memoria e disco non sono metriche EC2 di default."
+  },
+  "deep": {
+   "0": "Frequenza. **Il punto da ricordare:** memoria → agent.",
+   "2": "Rete. **Il punto da ricordare:** OS.",
+   "3": "Falso. **Il punto da ricordare:** hypervisor non vede la RAM."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudWatch",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Agent",
+     "Memoria e disco dal sistema operativo"
+    ],
+    [
+     "Metric filter + allarme",
+     "Avvisi dai log"
+    ],
+    [
+     "Retention dei log group",
+     "Cancellare i log vecchi"
+    ],
+    [
+     "Azione recover",
+     "Stessa istanza su hardware sano"
+    ],
+    [
+     "Stati degli allarmi",
+     "OK, ALARM, INSUFFICIENT_DATA"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Memoria e spazio su disco di EC2** → CloudWatch agent."
+ ],
+ "tree": "Metrica EC2?\n├── CPU, rete, status → default\n└── Memoria, disco, processi → agent",
+ "traps": [
+  "**Detailed monitoring** = frequenza.",
+  "**Memoria** non è di default."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html",
+   "CloudWatch agent"
+  ]
+ ],
+ "sum": "Memoria e disco → CloudWatch agent\nDefault = hypervisor\nDetailed = 1 minuto"
+}

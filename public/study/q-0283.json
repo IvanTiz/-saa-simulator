@@ -1,0 +1,153 @@
+{
+ "id": "q-0283",
+ "h": "61bf9f9b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Organization trail di CloudTrail",
+ "topics": "Log di tutti gli account non modificabili dai membri",
+ "tr": {
+  "q": "Un'azienda di un settore regolamentato con requisiti di audit severi ha 60 account in AWS Organizations. Deve registrare l'attività API di tutti gli account attuali e futuri in un bucket S3 centrale per i revisori. Gli amministratori degli account membri non devono poter disattivare o cambiare il logging. Cosa va usato?",
+  "o": [
+   "Un trail in ogni account creato dagli amministratori degli account",
+   "Un organization trail creato nel management account",
+   "Un aggregatore di AWS Config in un account amministratore delegato",
+   "L'event history di CloudTrail in ogni account"
+  ]
+ },
+ "ok": {
+  "why": "{1} (creato nel management account o da un amministratore delegato) registra gli eventi di tutti gli account, compresi i nuovi; gli account membri lo vedono ma non possono modificarlo né cancellarlo.",
+  "req": [
+   [
+    "Tutti gli account, anche futuri",
+    "Organization trail"
+   ],
+   [
+    "Bucket centrale",
+    "Destinazione unica"
+   ],
+   [
+    "Non modificabile dai membri",
+    "Organization trail"
+   ]
+  ],
+  "schema": "Management account → organization trail\n  60 account + nuovi → bucket S3 centrale\n  membri: vedono, non modificano",
+  "example": "Un nuovo account entra nell'organizzazione e i suoi eventi compaiono subito nel bucket centrale.",
+  "note": "L'event history tiene solo 90 giorni per account."
+ },
+ "an": {
+  "kw": [
+   [
+    "all current and future accounts",
+    "account attuali e futuri",
+    "Organization trail"
+   ],
+   [
+    "one central S3 bucket",
+    "un bucket centrale",
+    "Destinazione"
+   ],
+   [
+    "must not be able to turn the logging off or change it",
+    "non possono disattivarlo",
+    "Protetto"
+   ]
+  ],
+  "attr": [
+   "**Future accounts**: niente trail per account."
+  ],
+  "verbs": "\"Record the API activity of all accounts\": trail di organizzazione.",
+  "impl": [
+   [
+    "Organization trail",
+    "Centrale, protetto"
+   ],
+   [
+    "Trail per account",
+    "Modificabile dai membri"
+   ]
+  ],
+  "steps": [
+   "Tutti gli account.",
+   "Centrale.",
+   "Protetto.",
+   "Organization trail."
+  ],
+  "matrix": {
+   "cols": [
+    "Account futuri",
+    "Non modificabile dai membri"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: configurazioni, non API",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "Solo 90 giorni"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I trail creati dagli amministratori degli account si possono disattivare.",
+   "2": "{2} Un aggregatore di Config raccoglie configurazioni, non attività API.",
+   "3": "{3} L'event history tiene solo 90 giorni di management events per account."
+  },
+  "deep": {
+   "0": "Modificabile. **Il punto da ricordare:** tutta l'org → organization trail.",
+   "2": "Altro dato. **Il punto da ricordare:** API → CloudTrail.",
+   "3": "Breve e sparsa. **Il punto da ricordare:** centrale."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudTrail",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Event history",
+     "90 giorni di management events, senza configurare"
+    ],
+    [
+     "Trail su S3",
+     "Conservazione lunga"
+    ],
+    [
+     "Organization trail",
+     "Tutti gli account, non modificabile dai membri"
+    ],
+    [
+     "Data events",
+     "Operazioni sugli oggetti (GetObject...)"
+    ],
+    [
+     "Log file integrity validation",
+     "Prova che i log non sono cambiati"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Log API di tutti gli account, protetti dai membri** → organization trail."
+ ],
+ "tree": "CloudTrail in Organizations?\n└── Organization trail (management o delegato)",
+ "traps": [
+  "**Trail per account** modificabili.",
+  "**Event history** 90 giorni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
+   "Organization trail"
+  ]
+ ],
+ "sum": "Tutti gli account → organization trail\nMembri non modificano\nBucket centrale"
+}

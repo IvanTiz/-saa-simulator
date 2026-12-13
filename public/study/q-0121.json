@@ -1,0 +1,153 @@
+{
+ "id": "q-0121",
+ "h": "c29fb08a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Log file integrity validation di CloudTrail",
+ "topics": "Provare che i log non sono stati modificati",
+ "tr": {
+  "q": "Un'azienda regolamentata consegna i file di log di AWS CloudTrail a un bucket Amazon S3 centrale, e i revisori controllano ogni anno i suoi controlli di logging. Negli audit l'azienda deve poter dimostrare che i file di log non sono stati modificati o cancellati dopo la consegna di CloudTrail, con un meccanismo che i revisori possano verificare in modo indipendente. Cosa va attivato?",
+  "o": [
+   "S3 Transfer Acceleration sul bucket dei log",
+   "La validazione dell'integrità dei file di log di CloudTrail",
+   "Query di CloudWatch Logs Insights sul trail",
+   "Scansioni di Amazon Macie sul bucket dei log"
+  ]
+ },
+ "ok": {
+  "why": "{1} crea file digest firmati con hash SHA-256 per verificare che i log non siano cambiati.",
+  "req": [
+   [
+    "Non modificati né cancellati",
+    "Integrità"
+   ],
+   [
+    "Verifica indipendente",
+    "Digest firmati"
+   ],
+   [
+    "Audit",
+    "Prova"
+   ]
+  ],
+  "schema": "CloudTrail → log + digest orari (SHA-256, firmati)\nrevisore → aws cloudtrail validate-logs\n→ valido / modificato / mancante",
+  "example": "Il revisore esegue la validazione sulla CLI e ottiene la conferma che nessun file è stato toccato.",
+  "note": "Si combina con S3 Object Lock e bucket policy restrittive."
+ },
+ "an": {
+  "kw": [
+   [
+    "prove that the log files were not modified or deleted",
+    "dimostrare che non sono cambiati",
+    "Integrità"
+   ],
+   [
+    "auditors can verify independently",
+    "verifica indipendente",
+    "Digest"
+   ],
+   [
+    "CloudTrail log files",
+    "file di log di CloudTrail",
+    "Funzione del trail"
+   ]
+  ],
+  "attr": [
+   "**Prove**: serve una prova crittografica."
+  ],
+  "verbs": "\"Prove ... not modified\": integrità.",
+  "impl": [
+   [
+    "Integrity validation",
+    "Rileva modifiche"
+   ],
+   [
+    "Object Lock",
+    "Impedisce modifiche"
+   ]
+  ],
+  "steps": [
+   "Prova.",
+   "Hash.",
+   "Digest firmati.",
+   "Integrity validation."
+  ],
+  "matrix": {
+   "cols": [
+    "Prova l'integrità",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Prestazioni"
+    ],
+    "1": [
+     "Sì",
+     "Digest firmati"
+    ],
+    "2": [
+     "No",
+     "Query"
+    ],
+    "3": [
+     "No",
+     "Dati sensibili"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Transfer Acceleration non c'entra con l'integrità.",
+   "2": "{2} Le query di Logs Insights analizzano, non provano l'integrità.",
+   "3": "{3} Macie trova dati sensibili."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** integrità → validation.",
+   "2": "Analisi. **Il punto da ricordare:** prova crittografica.",
+   "3": "Sicurezza dei dati. **Il punto da ricordare:** digest."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudTrail",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Event history",
+     "90 giorni di management events, senza configurare"
+    ],
+    [
+     "Trail su S3",
+     "Conservazione lunga"
+    ],
+    [
+     "Organization trail",
+     "Tutti gli account, non modificabile dai membri"
+    ],
+    [
+     "Data events",
+     "Operazioni sugli oggetti (GetObject...)"
+    ],
+    [
+     "Log file integrity validation",
+     "Prova che i log non sono cambiati"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Provare che i log CloudTrail non sono stati modificati** → log file integrity validation."
+ ],
+ "tree": "Log CloudTrail?\n├── Provare l'integrità → validation\n└── Impedire la cancellazione → Object Lock",
+ "traps": [
+  "**Macie** non prova l'integrità.",
+  "**Insights** analizza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
+   "Integrità dei file di log"
+  ]
+ ],
+ "sum": "Integrità dei log → validation\nDigest SHA-256 firmati\n+ Object Lock"
+}

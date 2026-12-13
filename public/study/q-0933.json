@@ -1,0 +1,157 @@
+{
+ "id": "q-0933",
+ "h": "2c1c6824",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Health + EventBridge",
+ "topics": "Reagire agli eventi programmati di AWS",
+ "tr": {
+  "q": "Un'azienda esegue centinaia di istanze EC2 e diverse istanze RDS. Il mese scorso AWS ha programmato il ritiro di un'istanza, e il team se n'è accorto solo dopo che l'istanza si è fermata. Il team deve essere avvisato in automatico di modifiche programmate da AWS ed eventi di servizio che riguardano le sue risorse, e deve avviare un runbook che sposta il carico interessato. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una regola EventBridge sugli eventi di AWS Health che avvia l'automazione del runbook",
+   "Un allarme CloudWatch su StatusCheckFailed per ogni istanza che avvisa il team",
+   "Una regola di AWS Config che controlla lo stato delle istanze e avvisa tramite SNS",
+   "Un report settimanale di AWS Trusted Advisor mandato via email al team operativo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: AWS Health riporta gli eventi specifici dell'account, comprese le modifiche programmate come il ritiro di un'istanza, e li consegna a EventBridge, dove una regola avvia un'automazione.",
+  "req": [
+   [
+    "Modifiche programmate",
+    "AWS Health"
+   ],
+   [
+    "Sulle proprie risorse",
+    "Eventi dell'account"
+   ],
+   [
+    "Avviare un runbook",
+    "EventBridge → SSM Automation"
+   ]
+  ],
+  "schema": "AWS Health: istanza i-123 in ritiro il 15/1\n   → EventBridge (source aws.health)\n   → runbook SSM Automation: sposta il carico",
+  "example": "Il prossimo avviso di ritiro avvia il runbook settimane prima: il carico si sposta senza fermo.",
+  "note": "Gli allarmi di status check scattano solo dopo il guasto."
+ },
+ "an": {
+  "kw": [
+   [
+    "AWS scheduled changes and service events that affect its own resources",
+    "modifiche programmate sulle proprie risorse",
+    "AWS Health"
+   ],
+   [
+    "noticed it only after the instance stopped",
+    "accorto solo dopo",
+    "Serve preavviso"
+   ],
+   [
+    "start a runbook",
+    "avviare un runbook",
+    "EventBridge"
+   ]
+  ],
+  "attr": [
+   "**Scheduled**: preavviso, non guasto."
+  ],
+  "verbs": "\"Must be told automatically and start\": evento → automazione.",
+  "impl": [
+   [
+    "AWS Health",
+    "Eventi programmati di AWS"
+   ],
+   [
+    "Status check",
+    "Guasti già avvenuti"
+   ]
+  ],
+  "steps": [
+   "Evento programmato.",
+   "Health.",
+   "EventBridge.",
+   "Runbook."
+  ],
+  "matrix": {
+   "cols": [
+    "Preavviso",
+    "Automazione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: dopo il guasto",
+     "Avviso"
+    ],
+    "2": [
+     "No",
+     "Avviso"
+    ],
+    "3": [
+     "No: settimanale",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un allarme su status check scatta solo quando l'istanza è già in difficoltà.",
+   "2": "{2} AWS Config registra configurazioni, non eventi programmati di AWS.",
+   "3": "{3} Un report settimanale non è in tempo reale e non copre la manutenzione programmata."
+  },
+  "deep": {
+   "1": "Troppo tardi. **Il punto da ricordare:** preavviso → AWS Health.",
+   "2": "Altro dato. **Il punto da ricordare:** eventi di AWS.",
+   "3": "Lento. **Il punto da ricordare:** EventBridge."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "X-Ray",
+     "Percorso e tempi di una richiesta"
+    ],
+    [
+     "CloudTrail Insights",
+     "API insolite rispetto alla norma"
+    ],
+    [
+     "Subscription filter",
+     "Log in quasi tempo reale verso altri servizi"
+    ],
+    [
+     "AWS Health + EventBridge",
+     "Eventi programmati di AWS sulle tue risorse"
+    ],
+    [
+     "Managed Grafana",
+     "Dashboard su più fonti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Reagire a manutenzioni programmate di AWS** → eventi AWS Health in EventBridge → runbook."
+ ],
+ "tree": "Eventi di AWS sulle tue risorse?\n└── AWS Health → EventBridge → automazione",
+ "traps": [
+  "**Status check** = dopo.",
+  "**Trusted Advisor** settimanale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html",
+   "AWS Health"
+  ],
+  [
+   "https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html",
+   "AWS Health ed EventBridge"
+  ]
+ ],
+ "sum": "Manutenzione AWS → AWS Health\nEventBridge → runbook\nStatus check = dopo"
+}

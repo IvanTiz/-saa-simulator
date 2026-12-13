@@ -1,0 +1,157 @@
+{
+ "id": "q-0196",
+ "h": "06e9d3ac",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EventBridge rules e EventBridge Scheduler",
+ "topics": "Pianificazioni e reazioni a eventi senza server",
+ "tr": {
+  "q": "Un team deve eseguire ogni notte alle 02:00 una funzione AWS Lambda che pulisce dati temporanei. Lo stesso team vuole anche reagire in automatico ogni volta che un'istanza EC2 cambia stato, per esempio quando si ferma. Il team non vuole gestire server né host cron. Cosa va usato?",
+  "o": [
+   "Regole Amazon EventBridge ed EventBridge Scheduler",
+   "Un cron job su una piccola istanza EC2 con la AWS CLI",
+   "AWS CloudTrail con un event data store",
+   "Code SQS con ritardo interrogate da una funzione Lambda"
+  ]
+ },
+ "ok": {
+  "why": "{0}: le regole EventBridge intercettano eventi dei servizi AWS (come i cambi di stato EC2) e li mandano ai target; EventBridge Scheduler esegue pianificazioni cron o rate.",
+  "req": [
+   [
+    "Ogni notte alle 02:00",
+    "Scheduler"
+   ],
+   [
+    "Cambio di stato EC2",
+    "Regola sugli eventi"
+   ],
+   [
+    "Niente server",
+    "Gestito"
+   ]
+  ],
+  "schema": "Scheduler: cron(0 2 * * ? *) → Lambda di pulizia\nRegola: EC2 Instance State-change (stopped) → target",
+  "example": "Il team crea una pianificazione notturna e una regola sugli stop EC2 che manda un avviso.",
+  "note": "CloudTrail registra, non pianifica."
+ },
+ "an": {
+  "kw": [
+   [
+    "every night at 02:00",
+    "ogni notte alle 02:00",
+    "Scheduler"
+   ],
+   [
+    "whenever an EC2 instance changes state",
+    "quando un'istanza cambia stato",
+    "Regola"
+   ],
+   [
+    "does not want to manage any servers or cron hosts",
+    "niente server né cron",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Two needs**: pianificazione + eventi."
+  ],
+  "verbs": "\"Run ... and react\": EventBridge.",
+  "impl": [
+   [
+    "Scheduler",
+    "Orari"
+   ],
+   [
+    "Regole",
+    "Eventi"
+   ]
+  ],
+  "steps": [
+   "Orario.",
+   "Evento.",
+   "Senza server.",
+   "EventBridge."
+  ],
+  "matrix": {
+   "cols": [
+    "Pianificazione",
+    "Eventi AWS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Registra soltanto"
+    ],
+    "3": [
+     "Forzato",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un cron su EC2 è proprio il server da evitare.",
+   "2": "{2} CloudTrail registra le chiamate, non avvia funzioni.",
+   "3": "{3} Le code con ritardo non sono una pianificazione né reagiscono agli eventi EC2."
+  },
+  "deep": {
+   "1": "Server. **Il punto da ricordare:** cron gestito → Scheduler.",
+   "2": "Registra. **Il punto da ricordare:** reagire → EventBridge.",
+   "3": "Forzato. **Il punto da ricordare:** EventBridge."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Risponde a"
+   ],
+   "rows": [
+    [
+     "CloudTrail",
+     "Chi ha chiamato quale API, quando, da dove"
+    ],
+    [
+     "AWS Config",
+     "Com'era configurata una risorsa e se è conforme"
+    ],
+    [
+     "CloudWatch",
+     "Metriche, log, allarmi"
+    ],
+    [
+     "VPC Flow Logs",
+     "Traffico IP accettato o respinto"
+    ],
+    [
+     "EventBridge",
+     "Reagire a eventi e pianificazioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pianificazioni ed eventi AWS senza server** → EventBridge Scheduler + regole EventBridge."
+ ],
+ "tree": "Avviare qualcosa?\n├── A un orario → EventBridge Scheduler\n└── A un evento → regola EventBridge",
+ "traps": [
+  "**Cron su EC2** = server.",
+  "**CloudTrail** registra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html",
+   "Amazon EventBridge"
+  ],
+  [
+   "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html",
+   "EventBridge Scheduler"
+  ]
+ ],
+ "sum": "Orario → Scheduler\nEvento → regola\nNiente server"
+}
