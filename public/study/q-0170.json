@@ -1,0 +1,153 @@
+{
+ "id": "q-0170",
+ "h": "bbe62c8f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AMI personalizzata per avvii rapidi",
+ "topics": "Togliere l'installazione dal tempo di avvio",
+ "tr": {
+  "q": "Un Auto Scaling group esegue un'applicazione web su Amazon EC2. Quando il gruppo scala, ogni nuova istanza impiega circa 8 minuti prima di servire traffico, perché uno script di user data scarica e installa una grande applicazione all'avvio. Nei picchi gli utenti vedono errori mentre le istanze partono. Come si riduce DI PIÙ il tempo di avvio?",
+  "o": [
+   "Aumentare il periodo di grazia dell'health check",
+   "Inserire l'applicazione in una AMI personalizzata",
+   "Usare un tipo di istanza più grande per installare più in fretta",
+   "Aggiungere più tentativi allo script di user data"
+  ]
+ },
+ "ok": {
+  "why": "{1} (golden image) toglie l'installazione dal tempo di avvio. I warm pool possono ridurre ancora la latenza di scale-out.",
+  "req": [
+   [
+    "8 minuti di avvio",
+    "Installazione al boot"
+   ],
+   [
+    "Errori nei picchi",
+    "Capacità in ritardo"
+   ],
+   [
+    "Ridurre di più",
+    "Golden AMI"
+   ]
+  ],
+  "schema": "Prima: AMI base + user data (8 min di installazione)\nDopo:  golden AMI con l'app (avvio in ~1 min)\n+ warm pool: istanze già pronte",
+  "example": "Una pipeline crea la golden AMI a ogni rilascio. Le nuove istanze servono traffico in un minuto.",
+  "note": "EC2 Image Builder automatizza la creazione delle AMI."
+ },
+ "an": {
+  "kw": [
+   [
+    "takes about 8 minutes before it can serve traffic",
+    "8 minuti prima del traffico",
+    "Avvio lento"
+   ],
+   [
+    "user data script downloads and installs a large application",
+    "user data installa una grande app",
+    "Golden AMI"
+   ],
+   [
+    "How can launch time be reduced the MOST",
+    "ridurre di più l'avvio",
+    "AMI personalizzata"
+   ]
+  ],
+  "attr": [
+   "**Install at boot**: il tempo da togliere."
+  ],
+  "verbs": "\"Reduced the MOST\": preinstallare.",
+  "impl": [
+   [
+    "User data",
+    "Installa a ogni avvio"
+   ],
+   [
+    "Golden AMI",
+    "Già installato"
+   ]
+  ],
+  "steps": [
+   "Avvio lento.",
+   "Installazione.",
+   "Preinstallare.",
+   "Golden AMI."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce l'avvio",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Nasconde, non accelera"
+    ],
+    "1": [
+     "Sì",
+     "Niente installazione"
+    ],
+    "2": [
+     "Poco",
+     "Il download resta"
+    ],
+    "3": [
+     "No",
+     "Affidabilità, non velocità"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un periodo di grazia più lungo non accelera l'avvio.",
+   "2": "{2} Un'istanza più grande installa poco più in fretta: il download resta.",
+   "3": "{3} Più tentativi non riducono il tempo."
+  },
+  "deep": {
+   "0": "Nasconde. **Il punto da ricordare:** avvio lento → golden AMI.",
+   "2": "Marginale. **Il punto da ricordare:** preinstalla.",
+   "3": "Fuori tema. **Il punto da ricordare:** tempo = installazione."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "User data",
+     "Script al primo avvio"
+    ],
+    [
+     "Instance metadata (IMDSv2)",
+     "ID, AZ, credenziali del ruolo"
+    ],
+    [
+     "AMI personalizzata",
+     "Software già installato"
+    ],
+    [
+     "Warm pool",
+     "Istanze già inizializzate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze lente a partire per l'installazione** → golden AMI (+ warm pool)."
+ ],
+ "tree": "Scale-out lento?\n├── Installazione al boot → golden AMI\n└── Inizializzazione lunga → warm pool",
+ "traps": [
+  "**Grace period** non accelera.",
+  "**Istanza grande** non basta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AMIs.html",
+   "AMI"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html",
+   "Warm pool"
+  ]
+ ],
+ "sum": "Avvio lento → golden AMI\nWarm pool per di più\nGrace period non accelera"
+}

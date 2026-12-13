@@ -1,0 +1,166 @@
+{
+ "id": "q-0623",
+ "h": "1dbb2f6d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Graviton + rightsizing con Compute Optimizer",
+ "topics": "Due leve di costo senza riscrivere",
+ "tr": {
+  "q": "Un'azienda esegue 200 istanze EC2 Linux su tipi x86 per un'applicazione Java. Il monitoraggio mostra che quasi tutte usano meno del 20% di CPU e memoria. L'applicazione è stata provata di recente su ARM e funziona senza modifiche. L'azienda vuole ridurre il costo di calcolo con le stesse prestazioni e senza riscrivere l'applicazione. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Spostare le istanze su Dedicated Host per usare le licenze esistenti",
+   "Ridimensionare le istanze con i consigli di AWS Compute Optimizer",
+   "Passare tutti i volumi EBS a Provisioned IOPS io2",
+   "Spostare le istanze su tipi basati su AWS Graviton come M7g",
+   "Sostituire le istanze con meno istanze x86 della dimensione più grande"
+  ]
+ },
+ "ok": {
+  "why": "{3}: i processori Graviton offrono un miglior rapporto prezzo-prestazioni e l'app gira già su ARM. {1}: Compute Optimizer analizza l'uso e consiglia tipi più piccoli per le istanze sovradimensionate.",
+  "req": [
+   [
+    "Uso < 20%",
+    "Rightsizing"
+   ],
+   [
+    "Gira su ARM",
+    "Graviton"
+   ],
+   [
+    "Stesse prestazioni",
+    "Dimensioni giuste"
+   ]
+  ],
+  "schema": "200 × m6i.2xlarge (uso < 20%)\n  → Compute Optimizer: m7g.large\n  → Graviton + taglia giusta = costo molto minore",
+  "example": "Il team segue i consigli di Compute Optimizer e passa a m7g. Il costo di calcolo scende di oltre la metà.",
+  "note": "Meno istanze più grandi mantengono la stessa capacità inutilizzata."
+ },
+ "an": {
+  "kw": [
+   [
+    "less than 20% CPU and memory",
+    "meno del 20%",
+    "Rightsizing"
+   ],
+   [
+    "tested on ARM and works without changes",
+    "funziona su ARM",
+    "Graviton"
+   ],
+   [
+    "without rewriting the application",
+    "senza riscrivere",
+    "Nessun cambio"
+   ]
+  ],
+  "attr": [
+   "**Over-provisioned**: istanze troppo grandi."
+  ],
+  "verbs": "\"Which combination\": famiglia + dimensione.",
+  "impl": [
+   [
+    "Graviton",
+    "Prezzo-prestazioni"
+   ],
+   [
+    "Compute Optimizer",
+    "Dimensione giusta"
+   ]
+  ],
+  "steps": [
+   "Sovradimensionato → rightsizing.",
+   "ARM ok → Graviton.",
+   "Niente extra.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Più caro"
+    ],
+    "1": [
+     "Sì",
+     "Taglia giusta"
+    ],
+    "2": [
+     "No",
+     "Più caro"
+    ],
+    "3": [
+     "Sì",
+     "Graviton"
+    ],
+    "4": [
+     "No",
+     "Stessa capacità inutile"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I Dedicated Host aumentano i costi.",
+   "2": "{2} I volumi io2 aumentano i costi.",
+   "4": "{4} Meno istanze più grandi mantengono la stessa capacità inutilizzata."
+  },
+  "deep": {
+   "0": "Più caro. **Il punto da ricordare:** risparmio → rightsizing + Graviton.",
+   "2": "Più caro. **Il punto da ricordare:** storage non è il problema.",
+   "4": "Stesso spreco. **Il punto da ricordare:** taglia giusta."
+  },
+  "cmp": {
+   "cols": [
+    "Leva EC2",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Istanze T (burstable)",
+     "Base bassa + burst, costo basso"
+    ],
+    [
+     "Graviton",
+     "Miglior prezzo-prestazioni"
+    ],
+    [
+     "Compute Optimizer",
+     "Rightsizing"
+    ],
+    [
+     "ENA (enhanced networking)",
+     "Più banda e PPS"
+    ],
+    [
+     "Cluster PG + EFA",
+     "Latenza minima tra nodi"
+    ],
+    [
+     "Spread PG",
+     "Max 7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Istanze sottoutilizzate e codice ARM-compatibile** → rightsizing (Compute Optimizer) + Graviton."
+ ],
+ "tree": "Costo EC2?\n├── Sovradimensionato → Compute Optimizer\n└── Codice portabile → Graviton",
+ "traps": [
+  "**Dedicated** costa.",
+  "**Più grandi** = stesso spreco."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/ec2/graviton/",
+   "AWS Graviton"
+  ],
+  [
+   "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html",
+   "Compute Optimizer"
+  ]
+ ],
+ "sum": "Sovradimensionato → Compute Optimizer\nARM ok → Graviton\nDue leve"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0166",
+ "h": "e0bc2824",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Partition placement group",
+ "topics": "Repliche su rack diversi per Cassandra",
+ "tr": {
+  "q": "Un'azienda esegue un grande cluster Apache Cassandra su centinaia di istanze Amazon EC2. Il cluster replica i dati tra i nodi, e il team vuole che il guasto di un singolo rack colpisca solo una parte dei nodi, così che le repliche stiano su rack diversi. Quale strategia di posizionamento è adatta?",
+  "o": [
+   "Cluster placement group",
+   "Spread placement group",
+   "Partition placement group",
+   "Nessun placement group (default)"
+  ]
+ },
+ "ok": {
+  "why": "{2}: divide le istanze in partizioni su rack separati, ideale per grandi sistemi distribuiti come HDFS, HBase, Cassandra e Kafka.",
+  "req": [
+   [
+    "Centinaia di istanze",
+    "Non spread"
+   ],
+   [
+    "Guasto di rack limitato",
+    "Partizioni"
+   ],
+   [
+    "Repliche su rack diversi",
+    "Topologia nota"
+   ]
+  ],
+  "schema": "AZ-a\n  partizione 1 (rack A): nodi 1-50\n  partizione 2 (rack B): nodi 51-100\n  partizione 3 (rack C): nodi 101-150",
+  "example": "Cassandra usa il numero di partizione come rack: ogni replica finisce su una partizione diversa.",
+  "note": "Spread arriva solo a 7 istanze per AZ per gruppo."
+ },
+ "an": {
+  "kw": [
+   [
+    "hundreds of Amazon EC2 instances",
+    "centinaia di istanze",
+    "Non spread"
+   ],
+   [
+    "failure of a single hardware rack affects only a subset of the nodes",
+    "guasto di un rack su una parte",
+    "Partition"
+   ],
+   [
+    "replicas are on different racks",
+    "repliche su rack diversi",
+    "Partizioni"
+   ]
+  ],
+  "attr": [
+   "**Cassandra**: sistema distribuito con repliche."
+  ],
+  "verbs": "\"Which placement strategy\": isolamento per gruppi.",
+  "impl": [
+   [
+    "Partition",
+    "Gruppi isolati"
+   ],
+   [
+    "Spread",
+    "Singole istanze isolate"
+   ]
+  ],
+  "steps": [
+   "Molti nodi.",
+   "Rack.",
+   "Gruppi isolati.",
+   "Partition."
+  ],
+  "matrix": {
+   "cols": [
+    "Centinaia di nodi",
+    "Isolamento per rack"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No: 7 per AZ",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Non garantito"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Cluster mette i nodi vicini: un guasto ne colpisce molti.",
+   "1": "{1} Spread è limitato a 7 istanze in esecuzione per AZ per gruppo.",
+   "3": "{3} Senza placement group la separazione dei rack non è garantita."
+  },
+  "deep": {
+   "0": "Il contrario. **Il punto da ricordare:** sistemi distribuiti → partition.",
+   "1": "Troppo pochi. **Il punto da ricordare:** spread = pochi nodi critici.",
+   "3": "Nessuna garanzia. **Il punto da ricordare:** partition."
+  },
+  "cmp": {
+   "cols": [
+    "Placement group",
+    "Per cosa",
+    "Limite"
+   ],
+   "rows": [
+    [
+     "Cluster",
+     "Latenza minima, una AZ",
+     "Rischio correlato"
+    ],
+    [
+     "Partition",
+     "Sistemi distribuiti, partizioni su rack diversi",
+     "7 partizioni per AZ"
+    ],
+    [
+     "Spread",
+     "Pochi nodi critici su hardware distinto",
+     "7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Grandi sistemi distribuiti con repliche su rack diversi** → partition placement group."
+ ],
+ "tree": "Isolamento?\n├── Pochi nodi → spread\n└── Molti nodi a gruppi → partition",
+ "traps": [
+  "**Spread** max 7 per AZ.",
+  "**Cluster** concentra il rischio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "Placement group"
+  ]
+ ],
+ "sum": "Sistemi distribuiti → partition\nRack separati\nSpread = max 7 per AZ"
+}

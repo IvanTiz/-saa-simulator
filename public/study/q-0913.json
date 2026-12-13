@@ -1,0 +1,161 @@
+{
+ "id": "q-0913",
+ "h": "ebe7878b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Systems Manager Run Command",
+ "topics": "Script su 400 istanze senza SSH",
+ "tr": {
+  "q": "Una correzione urgente richiede di eseguire oggi uno script shell su 400 istanze Linux in subnet private. Le istanze sono gestite da Systems Manager, non hanno porte in ingresso aperte né un bastion host. Il team vuole l'output di ogni istanza salvato in S3 e l'esecuzione limitata a 50 istanze alla volta. Qual è la soluzione PIÙ sicura?",
+  "o": [
+   "Eseguire lo script con Systems Manager Run Command, con rate control e output in S3",
+   "Aprire la porta 22 da un nuovo bastion host e ciclare sulle istanze via SSH",
+   "Salvare una chiave privata SSH in Parameter Store ed eseguire lo script da un portatile",
+   "Creare una nuova AMI con la correzione e sostituire le 400 istanze in orario d'ufficio"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Run Command esegue un documento sui nodi gestiti tramite l'SSM Agent, senza porte in ingresso, chiavi SSH o bastion, con soglie di concorrenza ed errori, e può scrivere l'output in S3; tutto finisce in CloudTrail.",
+  "req": [
+   [
+    "400 istanze oggi",
+    "Run Command"
+   ],
+   [
+    "Niente porte né bastion",
+    "SSM Agent"
+   ],
+   [
+    "50 alla volta",
+    "Rate control"
+   ],
+   [
+    "Output in S3",
+    "Integrato"
+   ]
+  ],
+  "schema": "Run Command (AWS-RunShellScript)\n  target: tag o 400 istanze\n  concorrenza: 50, soglia errori\n  output → S3   audit → CloudTrail",
+  "example": "Il team lancia il comando con concorrenza 50 e soglia di errore del 5%. In mezz'ora tutte le istanze sono corrette.",
+  "note": "Nessuna chiave da distribuire."
+ },
+ "an": {
+  "kw": [
+   [
+    "managed by Systems Manager",
+    "gestite da Systems Manager",
+    "Run Command"
+   ],
+   [
+    "no inbound ports open and no bastion host",
+    "niente porte né bastion",
+    "SSM Agent"
+   ],
+   [
+    "limited to 50 instances at a time",
+    "50 alla volta",
+    "Rate control"
+   ]
+  ],
+  "attr": [
+   "**Today**: niente rilasci di AMI."
+  ],
+  "verbs": "\"MOST secure\": niente porte né chiavi.",
+  "impl": [
+   [
+    "Run Command",
+    "Esegue via agente"
+   ],
+   [
+    "SSH",
+    "Porte e chiavi"
+   ]
+  ],
+  "steps": [
+   "Script.",
+   "Senza porte.",
+   "Rate control.",
+   "Run Command."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza porte né chiavi",
+    "Oggi"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un bastion e SSH aprono porte e distribuiscono chiavi.",
+   "2": "{2} Una chiave SSH su un portatile richiede comunque porte aperte.",
+   "3": "{3} Sostituire le istanze con una nuova AMI è più lento e non esegue lo script oggi."
+  },
+  "deep": {
+   "1": "Meno sicuro. **Il punto da ricordare:** comandi su flotte → Run Command.",
+   "2": "Rischio. **Il punto da ricordare:** niente chiavi.",
+   "3": "Lento. **Il punto da ricordare:** oggi."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 + hop limit 1",
+     "Difesa da SSRF"
+    ],
+    [
+     "Ruolo minimo",
+     "Limita i danni"
+    ],
+    [
+     "SSM Run Command",
+     "Comandi senza SSH, con rate control"
+    ],
+    [
+     "Hibernation",
+     "Stop con RAM conservata"
+    ],
+    [
+     "AWS Batch (array job)",
+     "Molti job uguali con un indice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Eseguire script su molte istanze senza SSH** → Systems Manager Run Command (rate control, output S3)."
+ ],
+ "tree": "Agire sulle istanze?\n├── Comando una tantum → Run Command\n├── Sessione interattiva → Session Manager\n└── Patch → Patch Manager",
+ "traps": [
+  "**SSH** apre porte.",
+  "**Nuova AMI** è lenta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html",
+   "Run Command"
+  ],
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/send-commands-multiple.html",
+   "Comandi su più nodi"
+  ]
+ ],
+ "sum": "Script su flotte → Run Command\nRate control\nNiente porte né chiavi"
+}

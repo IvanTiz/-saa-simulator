@@ -1,0 +1,153 @@
+{
+ "id": "q-0358",
+ "h": "74f7bad2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EC2 hibernation",
+ "topics": "Riprendere con la memoria intatta",
+ "tr": {
+  "q": "Un'azienda esegue su Amazon EC2 un'applicazione Java che carica una grande cache in memoria all'avvio, il che richiede circa 20 minuti. Per risparmiare, l'istanza viene fermata ogni notte, ma ogni mattina gli utenti aspettano che la cache si ricarichi. L'azienda vuole che l'istanza riparta in fretta con lo stato della memoria intatto. Cosa va usato?",
+  "o": [
+   "L'ibernazione di EC2 invece di un normale stop",
+   "Un tipo di istanza più grande con più memoria",
+   "Un volume instance store per la cache",
+   "Un Dedicated Host per l'istanza"
+  ]
+ },
+ "ok": {
+  "why": "{0} salva il contenuto della RAM sul volume EBS root; all'avvio la RAM si ricarica e i processi riprendono, quindi il warm-up non si ripete.",
+  "req": [
+   [
+    "Cache in RAM",
+    "Stato da conservare"
+   ],
+   [
+    "Stop notturno",
+    "Risparmio"
+   ],
+   [
+    "Ripresa rapida",
+    "Hibernation"
+   ]
+  ],
+  "schema": "sera: hibernate → RAM → volume EBS root (cifrato)\nmattina: start → RAM ricaricata → processi ripresi\nniente 20 minuti di warm-up",
+  "example": "Ogni mattina l'applicazione è pronta in pochi minuti, con la cache già piena.",
+  "note": "Il volume root deve essere EBS, cifrato e abbastanza grande per la RAM."
+ },
+ "an": {
+  "kw": [
+   [
+    "loads a large in-memory cache during startup",
+    "cache in memoria all'avvio",
+    "Warm-up"
+   ],
+   [
+    "stopped every night",
+    "fermata ogni notte",
+    "Risparmio"
+   ],
+   [
+    "resume quickly with its memory state intact",
+    "ripresa con la memoria intatta",
+    "Hibernation"
+   ]
+  ],
+  "attr": [
+   "**Memory state intact**: hibernation."
+  ],
+  "verbs": "\"Resume quickly\": salvare la RAM.",
+  "impl": [
+   [
+    "Stop",
+    "RAM persa"
+   ],
+   [
+    "Hibernate",
+    "RAM su EBS"
+   ]
+  ],
+  "steps": [
+   "Cache in RAM.",
+   "Stop notturno.",
+   "Salvare la RAM.",
+   "Hibernation."
+  ],
+  "matrix": {
+   "cols": [
+    "Memoria intatta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "RAM salvata"
+    ],
+    "1": [
+     "No",
+     "Riparte comunque"
+    ],
+    "2": [
+     "No",
+     "Perso allo stop"
+    ],
+    "3": [
+     "No",
+     "Tenancy"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Più memoria non evita di ricaricare la cache dopo uno stop.",
+   "2": "{2} I dati dell'instance store non sopravvivono a uno stop.",
+   "3": "{3} Un Dedicated Host cambia la tenancy, non conserva la RAM."
+  },
+  "deep": {
+   "1": "Stesso warm-up. **Il punto da ricordare:** RAM da conservare → hibernate.",
+   "2": "Effimero. **Il punto da ricordare:** stop cancella l'instance store.",
+   "3": "Fuori tema. **Il punto da ricordare:** hibernation."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EC2",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 obbligatorio",
+     "Difesa da SSRF"
+    ],
+    [
+     "EC2 Instance Connect Endpoint",
+     "SSH senza bastion né IP pubblici"
+    ],
+    [
+     "Nitro Enclaves",
+     "Ambiente isolato anche dal root"
+    ],
+    [
+     "Hibernation",
+     "Ripresa con la RAM intatta"
+    ],
+    [
+     "EFA",
+     "Latenza minima per MPI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fermare un'istanza e riprendere con la RAM intatta** → EC2 hibernation."
+ ],
+ "tree": "Fermare l'istanza?\n├── Stato in RAM da tenere → hibernate\n└── Niente stato → stop",
+ "traps": [
+  "**Instance store** si perde allo stop.",
+  "**Più RAM** non evita il warm-up."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html",
+   "EC2 hibernation"
+  ]
+ ],
+ "sum": "RAM intatta → hibernation\nRAM su EBS root\nInstance store si perde"
+}

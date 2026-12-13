@@ -1,0 +1,149 @@
+{
+ "id": "q-0169",
+ "h": "8ef7afc4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "User data",
+ "topics": "Script al primo avvio senza AMI personalizzata",
+ "tr": {
+  "q": "Un team operativo lancia istanze Amazon EC2 da una AMI Amazon Linux standard. Su ogni nuova istanza, uno script deve installare agenti di monitoraggio e pacchetti applicativi al primo avvio, senza che nessuno si colleghi. Il team non vuole ancora mantenere una AMI personalizzata. Dove va messo lo script?",
+  "o": [
+   "Instance metadata",
+   "User data",
+   "Tag",
+   "Key pair"
+  ]
+ },
+ "ok": {
+  "why": "Gli script di {1} girano al primo avvio (come root, tramite cloud-init) per configurare le istanze.",
+  "req": [
+   [
+    "Primo avvio",
+    "User data"
+   ],
+   [
+    "Senza login",
+    "Automatico"
+   ],
+   [
+    "Niente AMI personalizzata",
+    "Script"
+   ]
+  ],
+  "schema": "Launch template\n  AMI standard\n  user data: #!/bin/bash → installa agenti e pacchetti\n→ cloud-init al primo avvio",
+  "example": "Ogni istanza nuova esegue lo script e si registra nel monitoraggio senza interventi.",
+  "note": "Per avvii più veloci si prepara una AMI personalizzata (golden AMI)."
+ },
+ "an": {
+  "kw": [
+   [
+    "the first time the instance boots",
+    "al primo avvio",
+    "User data"
+   ],
+   [
+    "without anyone logging in",
+    "senza login",
+    "Automatico"
+   ],
+   [
+    "does not want to maintain a custom AMI yet",
+    "niente AMI personalizzata",
+    "Script"
+   ]
+  ],
+  "attr": [
+   "**Install at boot**: user data."
+  ],
+  "verbs": "\"Where should the script be placed\": user data.",
+  "impl": [
+   [
+    "User data",
+    "Script al primo avvio"
+   ],
+   [
+    "Golden AMI",
+    "Software già dentro"
+   ]
+  ],
+  "steps": [
+   "Script.",
+   "Primo avvio.",
+   "Niente AMI.",
+   "User data."
+  ],
+  "matrix": {
+   "cols": [
+    "Esegue uno script all'avvio",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo lettura"
+    ],
+    "1": [
+     "Sì",
+     "cloud-init"
+    ],
+    "2": [
+     "No",
+     "Etichette"
+    ],
+    "3": [
+     "No",
+     "Accesso SSH"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I metadati si leggono, non eseguono script.",
+   "2": "{2} I tag sono etichette.",
+   "3": "{3} La key pair serve per l'accesso SSH."
+  },
+  "deep": {
+   "0": "Lettura. **Il punto da ricordare:** script all'avvio → user data.",
+   "2": "Etichette. **Il punto da ricordare:** user data.",
+   "3": "Accesso. **Il punto da ricordare:** senza login."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "User data",
+     "Script al primo avvio"
+    ],
+    [
+     "Instance metadata (IMDSv2)",
+     "ID, AZ, credenziali del ruolo"
+    ],
+    [
+     "AMI personalizzata",
+     "Software già installato"
+    ],
+    [
+     "Warm pool",
+     "Istanze già inizializzate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Configurare le istanze al primo avvio** → user data (o una golden AMI per avvii rapidi)."
+ ],
+ "tree": "Configurare istanze?\n├── Al primo avvio → user data\n└── Avvio rapido → golden AMI",
+ "traps": [
+  "**Metadata** non esegue.",
+  "**Key pair** = SSH."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html",
+   "User data"
+  ]
+ ],
+ "sum": "Script all'avvio → user data\ncloud-init, come root\nAvvio rapido → golden AMI"
+}

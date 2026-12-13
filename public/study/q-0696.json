@@ -1,0 +1,171 @@
+{
+ "id": "q-0696",
+ "h": "90e5de73",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Difesa in profondità contro SSRF sui metadati",
+ "topics": "IMDSv2, hop limit 1 e ruolo minimo",
+ "tr": {
+  "q": "Un penetration test ha trovato che un'applicazione web su EC2 ha una falla SSRF (server-side request forgery) che potrebbe servire a leggere il servizio di metadati e rubare le credenziali del ruolo dell'istanza. Il team sta correggendo il codice ma vuole una difesa in profondità sulle istanze. Quale combinazione di misure riduce il rischio? (Scegline tre.)",
+  "o": [
+   "Richiedere IMDSv2 (token di sessione) sulle istanze",
+   "Impostare l'hop limit della risposta dei metadati a 1",
+   "Dare al ruolo dell'istanza solo i permessi necessari",
+   "Mettere access key a lungo termine nello user data invece di un ruolo",
+   "Disattivare il servizio di metadati e tenere il ruolo",
+   "Permettere l'indirizzo dei metadati solo nel security group"
+  ]
+ },
+ "ok": {
+  "why": "{0} richiede un token ottenuto con una PUT, che la maggior parte delle falle SSRF non può fare; {1} impedisce che il token si usi oltre l'istanza; {2} limita cosa si può fare con credenziali rubate.",
+  "req": [
+   [
+    "SSRF",
+    "IMDSv2"
+   ],
+   [
+    "Token fuori dall'istanza",
+    "Hop limit 1"
+   ],
+   [
+    "Danni limitati",
+    "Privilegio minimo"
+   ]
+  ],
+  "schema": "IMDSv2 obbligatorio (PUT token)\n+ hop limit 1 (token non esce dall'istanza)\n+ ruolo con permessi minimi\n= rischio ridotto anche con SSRF",
+  "example": "Anche se un attaccante ottenesse credenziali, il ruolo legge solo un bucket specifico.",
+  "note": "Lo user data è leggibile dai metadati."
+ },
+ "an": {
+  "kw": [
+   [
+    "server-side request forgery (SSRF)",
+    "SSRF",
+    "IMDSv2"
+   ],
+   [
+    "steal the instance role's credentials",
+    "rubare le credenziali del ruolo",
+    "Privilegio minimo"
+   ],
+   [
+    "defense in depth on the instances",
+    "difesa in profondità",
+    "Più livelli"
+   ]
+  ],
+  "attr": [
+   "**Defense in depth**: più misure insieme."
+  ],
+  "verbs": "\"Which combination\": tre livelli.",
+  "impl": [
+   [
+    "IMDSv2",
+    "Token"
+   ],
+   [
+    "Hop limit",
+    "Portata del token"
+   ],
+   [
+    "Ruolo minimo",
+    "Danno limitato"
+   ]
+  ],
+  "steps": [
+   "Token.",
+   "Hop limit 1.",
+   "Ruolo minimo.",
+   "Tre misure."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il rischio",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Token di sessione"
+    ],
+    "1": [
+     "Sì",
+     "Token locale"
+    ],
+    "2": [
+     "Sì",
+     "Danno limitato"
+    ],
+    "3": [
+     "No: peggiora",
+     "Chiavi lunghe leggibili"
+    ],
+    "4": [
+     "No",
+     "Rompe l'app"
+    ],
+    "5": [
+     "No",
+     "I SG non filtrano il link-local"
+    ]
+   }
+  },
+  "no": {
+   "3": "{3} Le chiavi nello user data sono leggibili dai metadati e sono a lungo termine.",
+   "4": "{4} Disattivare IMDS toglie le credenziali del ruolo che servono all'app.",
+   "5": "{5} I security group non filtrano l'indirizzo link-local dei metadati."
+  },
+  "deep": {
+   "3": "Peggiora. **Il punto da ricordare:** ruoli, non chiavi.",
+   "4": "Rompe l'app. **Il punto da ricordare:** IMDSv2, non spegnere.",
+   "5": "Non funziona. **Il punto da ricordare:** 169.254.169.254 è locale."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 + hop limit 1",
+     "Difesa da SSRF"
+    ],
+    [
+     "Ruolo minimo",
+     "Limita i danni"
+    ],
+    [
+     "SSM Run Command",
+     "Comandi senza SSH, con rate control"
+    ],
+    [
+     "Hibernation",
+     "Stop con RAM conservata"
+    ],
+    [
+     "AWS Batch (array job)",
+     "Molti job uguali con un indice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SSRF verso i metadati** → IMDSv2 + hop limit 1 + ruolo con permessi minimi."
+ ],
+ "tree": "Proteggere le credenziali EC2?\n├── IMDSv2 obbligatorio\n├── Hop limit 1\n└── Privilegio minimo",
+ "traps": [
+  "**Chiavi in user data** peggiorano.",
+  "**SG** non filtra i metadati."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+   "Configurare IMDS"
+  ],
+  [
+   "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/",
+   "Difesa in profondità con IMDSv2"
+  ]
+ ],
+ "sum": "IMDSv2 + hop limit 1\nRuolo minimo\nMai chiavi in user data"
+}

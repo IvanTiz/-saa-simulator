@@ -1,0 +1,157 @@
+{
+ "id": "q-0219",
+ "h": "890ab69a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Batch",
+ "topics": "Code di job con dipendenze e capacità gestita",
+ "tr": {
+  "q": "Un'azienda di genomica esegue ogni giorno migliaia di job di analisi containerizzati. I job dipendono l'uno dall'altro e hanno esigenze diverse di CPU e memoria. L'azienda vuole un servizio completamente gestito che metta i job in coda e fornisca in automatico il mix ottimale di capacità EC2 On-Demand e Spot. Cosa va usato?",
+  "o": [
+   "AWS Batch",
+   "Servizio Amazon ECS con capacità fissa",
+   "AWS Lambda",
+   "Step Functions Express"
+  ]
+ },
+ "ok": {
+  "why": "{0} gestisce code di job e fornisce calcolo in modo dinamico (EC2, Spot, Fargate) secondo i requisiti dei job.",
+  "req": [
+   [
+    "Migliaia di job",
+    "Code"
+   ],
+   [
+    "Dipendenze",
+    "Job dependencies"
+   ],
+   [
+    "CPU/memoria diverse",
+    "Requisiti per job"
+   ],
+   [
+    "On-Demand + Spot",
+    "Compute environment"
+   ]
+  ],
+  "schema": "Job queue ──▶ AWS Batch scheduler\n   compute environment: EC2 On-Demand + Spot\n   job B dipende da job A",
+  "example": "Il team invia i job con le dipendenze. Batch avvia istanze Spot adatte e le spegne quando la coda è vuota.",
+  "note": "Lambda ha un limite di 15 minuti per esecuzione."
+ },
+ "an": {
+  "kw": [
+   [
+    "thousands of containerized analysis jobs",
+    "migliaia di job containerizzati",
+    "Batch"
+   ],
+   [
+    "Jobs have dependencies on each other",
+    "dipendenze tra job",
+    "Batch"
+   ],
+   [
+    "queues the jobs and automatically provisions the optimal mix",
+    "code e capacità automatica",
+    "Compute environment"
+   ]
+  ],
+  "attr": [
+   "**Different CPU and memory**: risorse per job."
+  ],
+  "verbs": "\"Queues the jobs\": scheduler batch.",
+  "impl": [
+   [
+    "Batch",
+    "Code + capacità"
+   ],
+   [
+    "ECS fisso",
+    "Capacità da gestire"
+   ]
+  ],
+  "steps": [
+   "Job.",
+   "Code e dipendenze.",
+   "Capacità automatica.",
+   "AWS Batch."
+  ],
+  "matrix": {
+   "cols": [
+    "Code e dipendenze",
+    "Capacità automatica"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì, ma 15 min"
+    ],
+    "3": [
+     "Orchestrazione",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un servizio ECS a capacità fissa non mette in coda job né sceglie la capacità.",
+   "2": "{2} Lambda ha un limite di 15 minuti e non gestisce code di job pesanti.",
+   "3": "{3} Step Functions Express è per flussi brevi ad alto volume."
+  },
+  "deep": {
+   "1": "Fisso. **Il punto da ricordare:** job batch → AWS Batch.",
+   "2": "Limite di tempo. **Il punto da ricordare:** job lunghi → Batch.",
+   "3": "Orchestrazione. **Il punto da ricordare:** Batch esegue i job."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Spot",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Avviso di interruzione",
+     "2 minuti (metadati, EventBridge)"
+    ],
+    [
+     "Rebalance recommendation",
+     "Avviso anticipato di rischio"
+    ],
+    [
+     "Capacity Rebalancing",
+     "Sostituzione proattiva nell'ASG"
+    ],
+    [
+     "price-capacity-optimized",
+     "Prezzo basso e poche interruzioni"
+    ],
+    [
+     "Mixed instances policy",
+     "Base On-Demand + Spot sopra"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molti job batch con code, dipendenze e capacità Spot gestita** → AWS Batch."
+ ],
+ "tree": "Job batch?\n├── Brevi, eventi → Lambda\n└── Lunghi, code, Spot → AWS Batch",
+ "traps": [
+  "**Lambda** = 15 minuti.",
+  "**ECS fisso** non scala da solo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+   "AWS Batch"
+  ]
+ ],
+ "sum": "Job batch → AWS Batch\nCode + dipendenze\nOn-Demand + Spot"
+}

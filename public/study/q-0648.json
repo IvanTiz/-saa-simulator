@@ -1,0 +1,161 @@
+{
+ "id": "q-0648",
+ "h": "3a66c6a6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Enhanced networking con ENA",
+ "topics": "Più banda e pacchetti al secondo",
+ "tr": {
+  "q": "Una flotta di codifica video su EC2 sposta grandi file tra istanze e Amazon S3, e il throughput di rete è ora il collo di bottiglia. Le istanze usano un tipo Nitro di generazione attuale. Il team vuole le migliori prestazioni di throughput di rete e pacchetti al secondo senza cambiare l'applicazione. Cosa deve fare il team?",
+  "o": [
+   "Attivare l'enhanced networking con ENA su una dimensione ottimizzata per la rete",
+   "Collegare più elastic network interface secondarie a ogni istanza per moltiplicare la banda",
+   "Spostare le istanze in uno spread placement group così girano su rack separati",
+   "Usare AWS Global Accelerator tra le istanze e Amazon S3 per i trasferimenti"
+  ]
+ },
+ "ok": {
+  "why": "{0}: ENA offre più banda, più pacchetti al secondo e meno latenza sui tipi supportati, e la banda cresce con la dimensione e con le famiglie ottimizzate per la rete (n).",
+  "req": [
+   [
+    "Rete collo di bottiglia",
+    "Più banda"
+   ],
+   [
+    "Pacchetti al secondo",
+    "ENA"
+   ],
+   [
+    "Niente cambi all'app",
+    "Tipo di istanza"
+   ]
+  ],
+  "schema": "c7gn.8xlarge (n = rete ottimizzata) + ENA\n  → più Gbps e PPS verso S3\nENI extra: stesso limite di banda dell'istanza",
+  "example": "Il team passa a un tipo \"n\" più grande con ENA. I trasferimenti verso S3 raddoppiano di velocità.",
+  "note": "La banda dipende dal tipo e dalla dimensione dell'istanza."
+ },
+ "an": {
+  "kw": [
+   [
+    "network throughput is now the bottleneck",
+    "la rete è il collo di bottiglia",
+    "ENA"
+   ],
+   [
+    "network throughput and packets per second",
+    "throughput e pacchetti al secondo",
+    "Enhanced networking"
+   ],
+   [
+    "current-generation Nitro instance type",
+    "tipo Nitro attuale",
+    "ENA supportato"
+   ]
+  ],
+  "attr": [
+   "**Without changing the application**: tipo di istanza."
+  ],
+  "verbs": "\"Best performance for network\": enhanced networking.",
+  "impl": [
+   [
+    "ENA",
+    "Rete ad alte prestazioni"
+   ],
+   [
+    "ENI extra",
+    "Più interfacce, stesso limite"
+   ]
+  ],
+  "steps": [
+   "Rete.",
+   "PPS.",
+   "Tipo n più grande.",
+   "ENA."
+  ],
+  "matrix": {
+   "cols": [
+    "Più banda",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "ENA + tipo n"
+    ],
+    "1": [
+     "No",
+     "Limite dell'istanza"
+    ],
+    "2": [
+     "No",
+     "Isolamento"
+    ],
+    "3": [
+     "No",
+     "Per client su Internet"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} ENI in più non aggiungono banda oltre il limite dell'istanza.",
+   "2": "{2} Lo spread placement group riguarda l'isolamento dai guasti.",
+   "3": "{3} Global Accelerator è per client su Internet, non per il traffico verso S3."
+  },
+  "deep": {
+   "1": "Limite fisso. **Il punto da ricordare:** banda → tipo + ENA.",
+   "2": "Fuori tema. **Il punto da ricordare:** spread = isolamento.",
+   "3": "Fuori tema. **Il punto da ricordare:** GA = Internet."
+  },
+  "cmp": {
+   "cols": [
+    "Leva EC2",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Istanze T (burstable)",
+     "Base bassa + burst, costo basso"
+    ],
+    [
+     "Graviton",
+     "Miglior prezzo-prestazioni"
+    ],
+    [
+     "Compute Optimizer",
+     "Rightsizing"
+    ],
+    [
+     "ENA (enhanced networking)",
+     "Più banda e PPS"
+    ],
+    [
+     "Cluster PG + EFA",
+     "Latenza minima tra nodi"
+    ],
+    [
+     "Spread PG",
+     "Max 7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rete collo di bottiglia su EC2** → ENA su un tipo/dimensione ottimizzato per la rete."
+ ],
+ "tree": "Rete EC2?\n├── Banda e PPS → ENA + tipo n\n└── Latenza HPC → EFA + cluster PG",
+ "traps": [
+  "**ENI extra** non aggiungono banda.",
+  "**Global Accelerator** non per S3."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html",
+   "Enhanced networking con ENA"
+  ],
+  [
+   "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html",
+   "Tipi di istanza"
+  ]
+ ],
+ "sum": "Banda e PPS → ENA\nTipi n più grandi\nENI extra = stesso limite"
+}

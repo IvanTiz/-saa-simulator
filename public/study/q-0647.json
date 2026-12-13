@@ -1,0 +1,161 @@
+{
+ "id": "q-0647",
+ "h": "be8a0bb5",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Limite dello spread placement group",
+ "topics": "15 istanze: almeno tre AZ",
+ "tr": {
+  "q": "Un'azienda esegue 15 istanze EC2 critiche che non devono condividere l'hardware sottostante, così un singolo guasto colpisce al massimo un'istanza. L'azienda vuole usare uno spread placement group su più Availability Zone in una regione con tre AZ. Quale configurazione permette di eseguire tutte e 15 le istanze?",
+  "o": [
+   "Distribuire le istanze sulle tre Availability Zone, con al massimo sette istanze in esecuzione per AZ",
+   "Mettere tutte le 15 istanze in una Availability Zone perché uno spread group non ha limiti",
+   "Usare un cluster placement group in ogni Availability Zone con cinque istanze per gruppo",
+   "Usare un partition placement group con 15 partizioni in una sola Availability Zone"
+  ]
+ },
+ "ok": {
+  "why": "{0}: uno spread placement group ha al massimo sette istanze in esecuzione per AZ per gruppo, ognuna su rack distinti, quindi 15 istanze richiedono almeno tre AZ (7 + 7 + 1 o 5 + 5 + 5).",
+  "req": [
+   [
+    "Hardware distinto",
+    "Spread"
+   ],
+   [
+    "15 istanze",
+    "Più di 7"
+   ],
+   [
+    "Max 7 per AZ",
+    "Tre AZ"
+   ]
+  ],
+  "schema": "spread group\n  AZ-a: 5 istanze (rack distinti)\n  AZ-b: 5 istanze\n  AZ-c: 5 istanze\n  max 7 per AZ",
+  "example": "Il team distribuisce 5 istanze per AZ. Un guasto hardware colpisce una sola istanza.",
+  "note": "Partition: max 7 partizioni per AZ, con istanze che condividono hardware nella stessa partizione."
+ },
+ "an": {
+  "kw": [
+   [
+    "15 critical EC2 instances that must not share underlying hardware",
+    "15 istanze senza hardware condiviso",
+    "Spread"
+   ],
+   [
+    "spread placement group across Availability Zones",
+    "spread su più AZ",
+    "Limite"
+   ],
+   [
+    "Region that has three Availability Zones",
+    "tre AZ",
+    "7 per AZ"
+   ]
+  ],
+  "attr": [
+   "**15 > 7**: serve più di una AZ."
+  ],
+  "verbs": "\"Allows all 15 instances to run\": rispettare il limite.",
+  "impl": [
+   [
+    "Spread",
+    "Max 7 per AZ"
+   ],
+   [
+    "Partition",
+    "Max 7 partizioni per AZ"
+   ]
+  ],
+  "steps": [
+   "Spread.",
+   "7 per AZ.",
+   "15 istanze.",
+   "Tre AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Hardware distinto",
+    "Rispetta i limiti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: max 7"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No: condivisione nella partizione",
+     "No: max 7"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno spread group ha un limite di sette istanze per AZ.",
+   "2": "{2} Un cluster group mette le istanze vicine.",
+   "3": "{3} Un partition group ha al massimo sette partizioni per AZ, e nella stessa partizione l'hardware si condivide."
+  },
+  "deep": {
+   "1": "Falso. **Il punto da ricordare:** spread = 7 per AZ.",
+   "2": "Il contrario. **Il punto da ricordare:** isolamento → spread.",
+   "3": "Doppio limite. **Il punto da ricordare:** spread per istanza."
+  },
+  "cmp": {
+   "cols": [
+    "Leva EC2",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Istanze T (burstable)",
+     "Base bassa + burst, costo basso"
+    ],
+    [
+     "Graviton",
+     "Miglior prezzo-prestazioni"
+    ],
+    [
+     "Compute Optimizer",
+     "Rightsizing"
+    ],
+    [
+     "ENA (enhanced networking)",
+     "Più banda e PPS"
+    ],
+    [
+     "Cluster PG + EFA",
+     "Latenza minima tra nodi"
+    ],
+    [
+     "Spread PG",
+     "Max 7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Spread placement group** → massimo 7 istanze in esecuzione per AZ per gruppo."
+ ],
+ "tree": "Spread con N istanze?\n└── AZ necessarie = ceil(N / 7)",
+ "traps": [
+  "**Nessun limite** è falso.",
+  "**Partition** condivide nella partizione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "Strategie di placement"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html",
+   "Placement group"
+  ]
+ ],
+ "sum": "Spread = max 7 per AZ\n15 istanze → 3 AZ\nPartition = max 7 partizioni"
+}

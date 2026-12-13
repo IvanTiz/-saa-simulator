@@ -1,0 +1,149 @@
+{
+ "id": "q-0167",
+ "h": "eb6a11a3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Spread placement group",
+ "topics": "Pochi nodi critici su hardware distinto",
+ "tr": {
+  "q": "Un'azienda esegue tre istanze critiche con i componenti principali di un'applicazione legacy. Non si possono mettere in cluster, e l'azienda vuole ridurre al minimo il rischio che un singolo guasto hardware ne fermi più di una. Ogni istanza deve girare su hardware sottostante distinto. Quale placement group va usato?",
+  "o": [
+   "Cluster",
+   "Spread",
+   "Partition",
+   "Nessuno"
+  ]
+ },
+ "ok": {
+  "why": "{1}: mette ogni istanza su hardware distinto (massimo 7 per AZ per gruppo), con il massimo isolamento per pochi nodi critici.",
+  "req": [
+   [
+    "Tre istanze critiche",
+    "Pochi nodi"
+   ],
+   [
+    "Hardware distinto",
+    "Spread"
+   ],
+   [
+    "Un guasto, una istanza",
+    "Isolamento"
+   ]
+  ],
+  "schema": "spread placement group\n  istanza 1 → rack A\n  istanza 2 → rack B\n  istanza 3 → rack C",
+  "example": "Un guasto a un rack ferma una sola delle tre istanze; le altre due continuano.",
+  "note": "Limite: 7 istanze in esecuzione per AZ per gruppo."
+ },
+ "an": {
+  "kw": [
+   [
+    "three critical instances",
+    "tre istanze critiche",
+    "Spread"
+   ],
+   [
+    "distinct underlying hardware",
+    "hardware distinto",
+    "Spread"
+   ],
+   [
+    "single hardware failure takes down more than one",
+    "un guasto ne ferma più di una",
+    "Isolamento"
+   ]
+  ],
+  "attr": [
+   "**Three**: sotto il limite di 7."
+  ],
+  "verbs": "\"Minimize the risk\": isolamento massimo.",
+  "impl": [
+   [
+    "Spread",
+    "Un'istanza per hardware"
+   ],
+   [
+    "Partition",
+    "Gruppi per rack"
+   ]
+  ],
+  "steps": [
+   "Pochi nodi.",
+   "Critici.",
+   "Hardware distinto.",
+   "Spread."
+  ],
+  "matrix": {
+   "cols": [
+    "Hardware distinto per istanza",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Vicini"
+    ],
+    "1": [
+     "Sì",
+     "Isolamento massimo"
+    ],
+    "2": [
+     "Per gruppo",
+     "Partizioni, non istanze"
+    ],
+    "3": [
+     "Non garantito",
+     "Default"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Cluster mette le istanze vicine, aumentando il rischio comune.",
+   "2": "{2} Partition isola gruppi, non singole istanze.",
+   "3": "{3} Senza placement group l'hardware distinto non è garantito."
+  },
+  "deep": {
+   "0": "Il contrario. **Il punto da ricordare:** pochi critici → spread.",
+   "2": "Granularità. **Il punto da ricordare:** spread = per istanza.",
+   "3": "Nessuna garanzia. **Il punto da ricordare:** spread."
+  },
+  "cmp": {
+   "cols": [
+    "Placement group",
+    "Per cosa",
+    "Limite"
+   ],
+   "rows": [
+    [
+     "Cluster",
+     "Latenza minima, una AZ",
+     "Rischio correlato"
+    ],
+    [
+     "Partition",
+     "Sistemi distribuiti, partizioni su rack diversi",
+     "7 partizioni per AZ"
+    ],
+    [
+     "Spread",
+     "Pochi nodi critici su hardware distinto",
+     "7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pochi nodi critici su hardware distinto** → spread placement group."
+ ],
+ "tree": "Placement group?\n├── Latenza → cluster\n├── Molti nodi a gruppi → partition\n└── Pochi nodi critici → spread",
+ "traps": [
+  "**Spread** max 7 per AZ.",
+  "**Partition** isola gruppi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "Placement group"
+  ]
+ ],
+ "sum": "Pochi critici → spread\nHardware distinto\nMax 7 per AZ"
+}

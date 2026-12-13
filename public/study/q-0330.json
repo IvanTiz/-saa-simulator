@@ -1,0 +1,157 @@
+{
+ "id": "q-0330",
+ "h": "c31fff40",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Richiedere IMDSv2",
+ "topics": "Difesa da SSRF verso i metadati",
+ "tr": {
+  "q": "Dopo un penetration test, il team di sicurezza segnala che una falla SSRF (server-side request forgery) in un'applicazione web su Amazon EC2 potrebbe essere usata per leggere le credenziali del ruolo dell'istanza dal servizio di metadati. Correggere l'applicazione richiederà mesi. Cosa va fatto subito per ridurre il rischio?",
+  "o": [
+   "Richiedere IMDSv2 (token di sessione) sulle istanze",
+   "Spostare le istanze in una subnet privata",
+   "Disattivare l'instance profile sulle istanze",
+   "Permettere solo la porta 443 nel security group"
+  ]
+ },
+ "ok": {
+  "why": "{0}: IMDSv2 è orientato alla sessione: bisogna prima ottenere un token con una PUT e mandarlo con ogni richiesta, il che protegge da SSRF e open proxy. Richiederlo (HttpTokens=required) disattiva IMDSv1.",
+  "req": [
+   [
+    "SSRF verso i metadati",
+    "IMDSv2"
+   ],
+   [
+    "Subito",
+    "Impostazione dell'istanza"
+   ],
+   [
+    "L'app deve funzionare",
+    "Il ruolo resta"
+   ]
+  ],
+  "schema": "IMDSv1: GET semplice → credenziali (rischio SSRF)\nIMDSv2: PUT token → GET con header token\nHttpTokens=required → IMDSv1 disattivato",
+  "example": "Il team imposta HttpTokens=required. La richiesta SSRF, una semplice GET, non ottiene più le credenziali.",
+  "note": "Togliere l'instance profile romperebbe l'applicazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "server-side request forgery (SSRF)",
+    "SSRF",
+    "IMDSv2"
+   ],
+   [
+    "read the instance role credentials from the instance metadata service",
+    "credenziali dai metadati",
+    "Metadati"
+   ],
+   [
+    "Fixing the application will take months",
+    "correggere richiede mesi",
+    "Mitigazione subito"
+   ]
+  ],
+  "attr": [
+   "**Now**: serve una mitigazione rapida."
+  ],
+  "verbs": "\"Reduce this risk\": difesa in profondità.",
+  "impl": [
+   [
+    "IMDSv1",
+    "GET semplice"
+   ],
+   [
+    "IMDSv2",
+    "Token di sessione"
+   ]
+  ],
+  "steps": [
+   "SSRF.",
+   "Metadati.",
+   "Token obbligatorio.",
+   "IMDSv2."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca l'SSRF sui metadati",
+    "App funzionante"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una subnet privata non impedisce all'applicazione di chiamare i metadati locali.",
+   "2": "{2} Togliere l'instance profile romperebbe l'applicazione.",
+   "3": "{3} Il security group non controlla le chiamate locali ai metadati."
+  },
+  "deep": {
+   "1": "La richiesta è locale. **Il punto da ricordare:** SSRF → IMDSv2.",
+   "2": "Rompe tutto. **Il punto da ricordare:** mitigare, non togliere.",
+   "3": "Fuori tema. **Il punto da ricordare:** 169.254.169.254 è locale."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EC2",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 obbligatorio",
+     "Difesa da SSRF"
+    ],
+    [
+     "EC2 Instance Connect Endpoint",
+     "SSH senza bastion né IP pubblici"
+    ],
+    [
+     "Nitro Enclaves",
+     "Ambiente isolato anche dal root"
+    ],
+    [
+     "Hibernation",
+     "Ripresa con la RAM intatta"
+    ],
+    [
+     "EFA",
+     "Latenza minima per MPI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rischio SSRF verso i metadati EC2** → richiedi IMDSv2 (HttpTokens=required)."
+ ],
+ "tree": "Metadati EC2?\n└── Sempre IMDSv2 obbligatorio",
+ "traps": [
+  "**Subnet privata** non basta.",
+  "**Togliere il ruolo** rompe l'app."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+   "Configurare IMDS"
+  ],
+  [
+   "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/",
+   "Difesa in profondità con IMDSv2"
+  ]
+ ],
+ "sum": "SSRF → IMDSv2\nToken di sessione\nHttpTokens=required"
+}

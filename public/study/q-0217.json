@@ -1,0 +1,153 @@
+{
+ "id": "q-0217",
+ "h": "84ac5b31",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Avviso di interruzione Spot di 2 minuti",
+ "topics": "Quanto tempo per salvare i progressi",
+ "tr": {
+  "q": "Un'azienda esegue worker batch su istanze Amazon EC2 Spot. I worker devono salvare i progressi in Amazon S3 prima che un'istanza venga recuperata, quindi il team deve sapere quanto preavviso aspettarsi e progettare il checkpoint di conseguenza. Quanto preavviso dà AWS prima di interrompere un'istanza Spot?",
+  "o": [
+   "Nessun preavviso, l'istanza si ferma subito",
+   "Un avviso di interruzione di due minuti",
+   "Un avviso di un'ora tramite EventBridge",
+   "Un avviso di 24 ore in AWS Health"
+  ]
+ },
+ "ok": {
+  "why": "{1}: arriva tramite i metadati dell'istanza ed EventBridge; una rebalance recommendation può arrivare prima.",
+  "req": [
+   [
+    "Salvare prima",
+    "Avviso"
+   ],
+   [
+    "Quanto tempo",
+    "2 minuti"
+   ],
+   [
+    "Checkpoint",
+    "Progettato su 2 minuti"
+   ]
+  ],
+  "schema": "rebalance recommendation (forse prima)\n  ↓\navviso di interruzione → 2 minuti\n  ↓\nistanza recuperata",
+  "example": "Il worker controlla i metadati ogni 5 secondi; all'avviso salva lo stato su S3 in meno di un minuto.",
+  "note": "Meglio fare checkpoint frequenti oltre all'avviso."
+ },
+ "an": {
+  "kw": [
+   [
+    "save their progress to Amazon S3 before an instance is reclaimed",
+    "salvare prima del recupero",
+    "Avviso"
+   ],
+   [
+    "How much warning does AWS give",
+    "quanto preavviso",
+    "2 minuti"
+   ],
+   [
+    "Spot Instances",
+    "istanze Spot",
+    "Interruzione"
+   ]
+  ],
+  "attr": [
+   "**Design the checkpoint**: entro 2 minuti."
+  ],
+  "verbs": "\"How much warning\": un fatto da sapere.",
+  "impl": [
+   [
+    "Avviso di interruzione",
+    "2 minuti"
+   ],
+   [
+    "Rebalance recommendation",
+    "Prima, se disponibile"
+   ]
+  ],
+  "steps": [
+   "Spot.",
+   "Avviso.",
+   "2 minuti.",
+   "Checkpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "C'è un avviso"
+    ],
+    "1": [
+     "Sì",
+     "Due minuti"
+    ],
+    "2": [
+     "No",
+     "Troppo"
+    ],
+    "3": [
+     "No",
+     "Troppo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} AWS dà un avviso prima dell'interruzione.",
+   "2": "{2} L'avviso è di due minuti, non di un'ora.",
+   "3": "{3} Non c'è un avviso di 24 ore."
+  },
+  "deep": {
+   "0": "Falso. **Il punto da ricordare:** 2 minuti.",
+   "2": "Falso. **Il punto da ricordare:** 2 minuti.",
+   "3": "Falso. **Il punto da ricordare:** progetta per 2 minuti."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Spot",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Avviso di interruzione",
+     "2 minuti (metadati, EventBridge)"
+    ],
+    [
+     "Rebalance recommendation",
+     "Avviso anticipato di rischio"
+    ],
+    [
+     "Capacity Rebalancing",
+     "Sostituzione proattiva nell'ASG"
+    ],
+    [
+     "price-capacity-optimized",
+     "Prezzo basso e poche interruzioni"
+    ],
+    [
+     "Mixed instances policy",
+     "Base On-Demand + Spot sopra"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Interruzione Spot** → avviso di 2 minuti (metadati ed EventBridge)."
+ ],
+ "tree": "Spot interrotto?\n├── Rebalance recommendation → prepara\n└── Avviso di 2 minuti → salva ed esci",
+ "traps": [
+  "**Nessun avviso** è falso.",
+  "**Un'ora** è falso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html",
+   "Avvisi di interruzione Spot"
+  ]
+ ],
+ "sum": "Spot → 2 minuti di avviso\nMetadati + EventBridge\nCheckpoint frequenti"
+}

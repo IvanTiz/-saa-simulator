@@ -1,0 +1,157 @@
+{
+ "id": "q-0944",
+ "h": "9d5c990e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Hibernation per workstation notturne",
+ "topics": "Non pagare la notte e tenere la memoria",
+ "tr": {
+  "q": "Un team di 30 analisti usa istanze EC2 come workstation remote in orario d'ufficio. Ogni analista tiene in memoria grandi dataset e notebook aperti, e ricostruire quello stato dopo un riavvio richiede 40 minuti. Le istanze restano accese tutta la notte solo per mantenere lo stato. I volumi root sono EBS cifrati e ogni istanza ha 32 GiB di memoria. Quale approccio riduce DI PIÙ i costi mantenendo lo stato in memoria?",
+  "o": [
+   "Ibernare le istanze ogni sera e avviarle ogni mattina",
+   "Fermare le istanze ogni sera e ricaricare lo stato con uno script",
+   "Passare a istanze Spot e lasciarle accese di notte",
+   "Riavviare le istanze ogni sera per liberare memoria e risparmiare energia"
+  ]
+ },
+ "ok": {
+  "why": "{0}: l'ibernazione salva la RAM sul volume root EBS cifrato e ferma l'istanza; da ferma non si paga l'uso dell'istanza, solo lo storage EBS, e all'avvio la memoria torna com'era.",
+  "req": [
+   [
+    "Stato in RAM",
+    "Hibernation"
+   ],
+   [
+    "Niente costo notturno",
+    "Istanza ferma"
+   ],
+   [
+    "Prerequisiti",
+    "Root EBS cifrato, RAM sotto il limite"
+   ]
+  ],
+  "schema": "sera: hibernate → RAM (32 GiB) → EBS root cifrato\nnotte: paghi solo EBS\nmattina: start → notebook già aperti",
+  "example": "Ogni mattina gli analisti ritrovano i notebook aperti, e la bolletta notturna sparisce.",
+  "note": "Uno stop normale perde la memoria."
+ },
+ "an": {
+  "kw": [
+   [
+    "rebuilding that state after a restart takes 40 minutes",
+    "ricostruire lo stato richiede 40 minuti",
+    "Hibernation"
+   ],
+   [
+    "run all night only to keep the state",
+    "accese di notte solo per lo stato",
+    "Spreco"
+   ],
+   [
+    "root volumes are encrypted EBS volumes",
+    "root EBS cifrati",
+    "Prerequisito"
+   ]
+  ],
+  "attr": [
+   "**32 GiB**: sotto il limite di ibernazione."
+  ],
+  "verbs": "\"Reduces cost the MOST\": niente ore di notte.",
+  "impl": [
+   [
+    "Hibernate",
+    "RAM salvata, istanza ferma"
+   ],
+   [
+    "Stop",
+    "RAM persa"
+   ]
+  ],
+  "steps": [
+   "Stato in RAM.",
+   "Notte inutile.",
+   "Prerequisiti ok.",
+   "Hibernate."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente costo notturno",
+    "Stato conservato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: 40 minuti"
+    ],
+    "2": [
+     "No",
+     "Rischio interruzione"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno stop normale perde la memoria e il ricaricamento dura 40 minuti.",
+   "2": "{2} Spot abbassa il prezzo ma le istanze restano accese di notte e possono essere interrotte.",
+   "3": "{3} Un riavvio tiene l'istanza accesa e a pagamento."
+  },
+  "deep": {
+   "1": "Perde lo stato. **Il punto da ricordare:** RAM + risparmio → hibernate.",
+   "2": "Paga ancora. **Il punto da ricordare:** ferma l'istanza.",
+   "3": "Inutile. **Il punto da ricordare:** hibernate."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 + hop limit 1",
+     "Difesa da SSRF"
+    ],
+    [
+     "Ruolo minimo",
+     "Limita i danni"
+    ],
+    [
+     "SSM Run Command",
+     "Comandi senza SSH, con rate control"
+    ],
+    [
+     "Hibernation",
+     "Stop con RAM conservata"
+    ],
+    [
+     "AWS Batch (array job)",
+     "Molti job uguali con un indice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Spegnere di notte senza perdere lo stato in RAM** → EC2 hibernation."
+ ],
+ "tree": "Fermare di notte?\n├── Stato in RAM → hibernate\n└── Nessuno stato → stop",
+ "traps": [
+  "**Stop** perde la RAM.",
+  "**Spot** resta acceso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html",
+   "EC2 hibernation"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html",
+   "Prerequisiti dell'ibernazione"
+  ]
+ ],
+ "sum": "Stato in RAM → hibernate\nPaghi solo EBS\nRoot cifrato"
+}

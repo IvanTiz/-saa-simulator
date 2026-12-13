@@ -1,0 +1,157 @@
+{
+ "id": "q-0164",
+ "h": "a73dda46",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Famiglie R/X ottimizzate per la memoria",
+ "topics": "Database in memoria su EC2",
+ "tr": {
+  "q": "Un'azienda migra su Amazon EC2 un database in memoria autogestito. Il database tiene tutto il working set in RAM e richiede un rapporto memoria/vCPU molto alto, mentre l'uso di CPU resta moderato. Il team vuole una famiglia di istanze pensata per questo tipo di carico. Quale famiglia va scelta?",
+  "o": [
+   "Famiglia C (ottimizzata per il calcolo)",
+   "Famiglia R o X (ottimizzata per la memoria)",
+   "Famiglia I (ottimizzata per lo storage)",
+   "Famiglia T (burstable)"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le famiglie ottimizzate per la memoria (R, X, U high-memory) sono adatte a database e cache in memoria.",
+  "req": [
+   [
+    "Working set in RAM",
+    "Molta memoria"
+   ],
+   [
+    "Rapporto memoria/vCPU alto",
+    "R / X"
+   ],
+   [
+    "CPU moderata",
+    "Non C"
+   ]
+  ],
+  "schema": "C: poca RAM per vCPU\nM: equilibrata\nR: 8 GiB per vCPU\nX: fino a 16+ GiB per vCPU",
+  "example": "Il team sceglie r8g per il database: tutta la memoria necessaria a un costo per GiB più basso.",
+  "note": "C = calcolo, I/D = storage locale, P/G/Trn/Inf = acceleratori."
+ },
+ "an": {
+  "kw": [
+   [
+    "in-memory database",
+    "database in memoria",
+    "R / X"
+   ],
+   [
+    "very high ratio of memory to vCPU",
+    "rapporto memoria/vCPU molto alto",
+    "Memoria"
+   ],
+   [
+    "CPU usage stays moderate",
+    "CPU moderata",
+    "Non C"
+   ]
+  ],
+  "attr": [
+   "**Whole working set in RAM**: memoria."
+  ],
+  "verbs": "\"Designed for this kind of workload\": famiglia giusta.",
+  "impl": [
+   [
+    "R / X",
+    "Memoria"
+   ],
+   [
+    "C",
+    "Calcolo"
+   ]
+  ],
+  "steps": [
+   "In memoria.",
+   "Molta RAM.",
+   "CPU moderata.",
+   "R o X."
+  ],
+  "matrix": {
+   "cols": [
+    "Adatta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Poca RAM per vCPU"
+    ],
+    "1": [
+     "Sì",
+     "Molta RAM"
+    ],
+    "2": [
+     "No",
+     "I/O locale"
+    ],
+    "3": [
+     "No",
+     "Burstable"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La famiglia C è per carichi di calcolo intensivo.",
+   "2": "{2} La famiglia I è per I/O elevato su storage locale.",
+   "3": "{3} La famiglia T è burstable, per carichi leggeri."
+  },
+  "deep": {
+   "0": "CPU. **Il punto da ricordare:** RAM → R/X.",
+   "2": "Storage. **Il punto da ricordare:** memoria.",
+   "3": "Leggero. **Il punto da ricordare:** database grande."
+  },
+  "cmp": {
+   "cols": [
+    "Famiglia EC2",
+    "Carico"
+   ],
+   "rows": [
+    [
+     "M / T",
+     "Uso generale / burstable"
+    ],
+    [
+     "C",
+     "Calcolo intensivo"
+    ],
+    [
+     "R / X",
+     "Memoria"
+    ],
+    [
+     "I / D",
+     "I/O su storage locale"
+    ],
+    [
+     "P / G / Trn / Inf",
+     "Acceleratori (GPU, ML)"
+    ],
+    [
+     "…g",
+     "Graviton (Arm)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Database o cache in memoria** → famiglia R o X."
+ ],
+ "tree": "Collo di bottiglia?\n├── CPU → C\n├── Memoria → R / X\n├── Disco locale → I / D\n└── GPU → P / G",
+ "traps": [
+  "**C** ha poca RAM.",
+  "**T** è burstable."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html",
+   "Tipi di istanza"
+  ]
+ ],
+ "sum": "In memoria → R / X\nCalcolo → C\nStorage → I / D"
+}
