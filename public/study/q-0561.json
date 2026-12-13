@@ -1,0 +1,145 @@
+{
+ "id": "q-0561",
+ "h": "fa5fbf69",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "SQS e scaling dei worker sul backlog per istanza",
+ "topics": "Job che non si perdono e flotta che segue il carico reale",
+ "tr": {
+  "q": "Un'azienda media gestisce una pipeline di transcodifica video. Un servizio di upload crea un job per ogni nuovo video, e una flotta di worker EC2 elabora i job. Il numero di upload è imprevedibile e può decuplicare in pochi minuti. La pipeline non deve perdere job se un worker si guasta, e il numero di worker deve seguire il carico reale. Come deve progettarla l'architetto?",
+  "o": [
+   "Un'istanza EC2 coordinatrice assegna i job, e i worker scalano sulla sua CPU",
+   "I job vanno in Amazon SQS, e il numero di worker è fisso al massimo",
+   "I job vanno in Amazon SQS, e i worker usano scaling pianificato per l'orario d'ufficio",
+   "I job vanno in Amazon SQS, e i worker scalano sul backlog della coda per istanza"
+  ]
+ },
+ "ok": {
+  "why": "{3}: la coda tiene i job finché un worker non li cancella, quindi il job di un worker guasto torna visibile. Il target tracking sul backlog per istanza scala l'Auto Scaling group in proporzione al lavoro in attesa.",
+  "req": [
+   [
+    "Niente job persi",
+    "SQS con cancellazione a fine lavoro"
+   ],
+   [
+    "Carico imprevedibile ×10",
+    "Scaling dinamico"
+   ],
+   [
+    "Worker che seguono il carico",
+    "Backlog per istanza"
+   ]
+  ],
+  "schema": "Upload ──▶ SQS (job)\n   backlog = messaggi visibili / istanze\n   target: 10 job per istanza\n        ▼\n   ASG worker (scala su e giù)",
+  "example": "Con un target di 10 job per istanza, 2.000 job in coda portano il gruppo a 200 istanze; quando la coda si svuota, il gruppo scende.",
+  "note": "La metrica del backlog per istanza si pubblica come metrica personalizzata o con metric math."
+ },
+ "an": {
+  "kw": [
+   [
+    "can grow tenfold within minutes",
+    "può decuplicare in pochi minuti",
+    "Scaling dinamico"
+   ],
+   [
+    "must not lose jobs if a worker fails",
+    "non perdere job se un worker si guasta",
+    "SQS"
+   ],
+   [
+    "follow the real load",
+    "seguire il carico reale",
+    "Backlog per istanza"
+   ]
+  ],
+  "attr": [
+   "**Unpredictable**: niente scaling pianificato."
+  ],
+  "verbs": "\"Must not lose ... must follow\": coda + scaling sulla coda.",
+  "impl": [
+   [
+    "Backlog per istanza",
+    "Messaggi in coda / istanze"
+   ],
+   [
+    "Target tracking",
+    "Tiene la metrica vicino all'obiettivo"
+   ]
+  ],
+  "steps": [
+   "Job durevoli → SQS.",
+   "Carico imprevedibile.",
+   "Scaling sul backlog.",
+   "Target tracking."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente job persi",
+    "Segue il carico"
+   ],
+   "rows": {
+    "0": [
+     "No: punto unico",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No: spreco"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un coordinatore unico è un punto di guasto, e la sua CPU non riflette il backlog.",
+   "1": "{1} Una flotta fissa al massimo spreca soldi quando il carico è basso.",
+   "2": "{2} Lo scaling pianificato non segue un carico imprevedibile."
+  },
+  "deep": {
+   "0": "Punto unico di guasto. **Il punto da ricordare:** coordinamento → coda.",
+   "1": "Costoso. **Il punto da ricordare:** elasticità.",
+   "2": "Prevedibile ≠ reale. **Il punto da ricordare:** imprevedibile → metrica della coda."
+  },
+  "cmp": {
+   "cols": [
+    "Policy di scaling",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Target tracking sul backlog per istanza",
+     "Worker di una coda"
+    ],
+    [
+     "Scheduled",
+     "Picchi noti in anticipo"
+    ],
+    [
+     "Predictive",
+     "Pattern ricorrenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Worker di una coda con carico imprevedibile** → SQS + target tracking sul backlog per istanza."
+ ],
+ "tree": "Worker di una coda?\n└── Scala su messaggi visibili / istanze",
+ "traps": [
+  "**Scaling pianificato** non segue l'imprevisto.",
+  "**CPU del coordinatore** non è il backlog."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "Scaling su SQS"
+  ]
+ ],
+ "sum": "Job durevoli → SQS\nScala su backlog per istanza\nNiente coordinatore unico"
+}

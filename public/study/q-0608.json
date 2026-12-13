@@ -1,0 +1,154 @@
+{
+ "id": "q-0608",
+ "h": "d3590d89",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Regole EventBridge con event pattern + archive e replay",
+ "topics": "Instradare per tipo di evento e rimandare eventi passati",
+ "tr": {
+  "q": "Un'azienda pubblica eventi d'ordine da diversi microservizi su un event bus personalizzato di Amazon EventBridge. Il servizio spedizioni deve ricevere solo gli eventi con detail-type OrderPaid, e il servizio di audit tutti. La settimana scorsa un target è stato giù per ore e gli eventi si sono persi. L'azienda vuole poter rimandare eventi passati a un target dopo un guasto. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Attivare il dynamic partitioning in Amazon Data Firehose per instradare ogni tipo di evento",
+   "Mandare gli eventi a una coda SQS FIFO con un message group per servizio",
+   "Creare un archive sull'event bus e rigiocare gli eventi da lì dopo un guasto",
+   "Sostituire il bus con un workflow AWS Step Functions che chiama ogni servizio",
+   "Creare regole sul bus con un event pattern che corrisponde al detail-type"
+  ]
+ },
+ "ok": {
+  "why": "{4}: le regole confrontano gli eventi con un event pattern, quindi una regola filtra OrderPaid per le spedizioni e un'altra manda tutto all'audit. {2}: l'archive conserva gli eventi del bus e il replay li rimanda alle regole.",
+  "req": [
+   [
+    "Spedizioni: solo OrderPaid",
+    "Regola con detail-type"
+   ],
+   [
+    "Audit: tutto",
+    "Regola senza filtro di tipo"
+   ],
+   [
+    "Rimandare dopo un guasto",
+    "Archive + replay"
+   ]
+  ],
+  "schema": "Microservizi ──▶ event bus\n   regola A: detail-type = OrderPaid → spedizioni\n   regola B: tutti → audit\n   archive ──replay──▶ bus (dopo un guasto)",
+  "example": "Il team crea due regole e un archive con retention di 30 giorni. Dopo un guasto di quattro ore del target delle spedizioni, rigioca la finestra del guasto.",
+  "note": "Anche una DLQ sul target conserva gli eventi non consegnati."
+ },
+ "an": {
+  "kw": [
+   [
+    "only events whose detail-type is OrderPaid",
+    "solo eventi con detail-type OrderPaid",
+    "Event pattern"
+   ],
+   [
+    "the audit service must receive all of them",
+    "l'audit riceve tutto",
+    "Seconda regola"
+   ],
+   [
+    "resend past events to a target after a failure",
+    "rimandare eventi passati",
+    "Archive + replay"
+   ]
+  ],
+  "attr": [
+   "**Detail-type**: campo standard degli eventi EventBridge."
+  ],
+  "verbs": "\"Receive only\" + \"resend past events\": routing e replay.",
+  "impl": [
+   [
+    "Event pattern",
+    "Filtro JSON sui campi dell'evento"
+   ],
+   [
+    "Archive + replay",
+    "Conservare e rimandare"
+   ]
+  ],
+  "steps": [
+   "Filtrare per tipo → regole.",
+   "Rimandare il passato → archive.",
+   "Restare su EventBridge.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Instrada per tipo",
+    "Rimanda eventi passati"
+   ],
+   "rows": {
+    "0": [
+     "No: solo verso S3",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il dynamic partitioning di Firehose organizza i dati consegnati su S3, non instrada verso servizi.",
+   "1": "{1} Una coda FIFO non instrada in base al contenuto.",
+   "3": "{3} Un workflow accoppia i servizi e non conserva gli eventi passati."
+  },
+  "deep": {
+   "0": "Altro scopo. **Il punto da ricordare:** routing → regole EventBridge.",
+   "1": "Ordine, non routing. **Il punto da ricordare:** FIFO = ordine.",
+   "3": "Orchestrazione ≠ bus. **Il punto da ricordare:** eventi → EventBridge."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EventBridge",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Regola + event pattern",
+     "Instradare per contenuto"
+    ],
+    [
+     "Archive + replay",
+     "Rimandare eventi passati"
+    ],
+    [
+     "DLQ sul target",
+     "Eventi non consegnati"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Routing per tipo + rimandare eventi** → regole con event pattern + archive e replay."
+ ],
+ "tree": "EventBridge?\n├── Chi riceve cosa → regole\n└── Rimandare → archive + replay",
+ "traps": [
+  "**FIFO** non instrada.",
+  "**Firehose** consegna a storage."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html",
+   "Event pattern"
+  ],
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html",
+   "Archive e replay"
+  ]
+ ],
+ "sum": "Routing → event pattern\nRimandare → archive + replay\nUna regola per consumer"
+}

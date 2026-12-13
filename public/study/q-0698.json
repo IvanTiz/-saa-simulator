@@ -1,0 +1,154 @@
+{
+ "id": "q-0698",
+ "h": "b3748aca",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Coda SQS + Auto Scaling group su più AZ",
+ "topics": "Rendere HA un servizio a istanza singola senza perdere job",
+ "tr": {
+  "q": "Un servizio di conversione documenti gira su una sola istanza EC2 che riceve i job tramite un endpoint HTTP. Quando l'istanza si guasta i job si perdono, e nei picchi i job vanno in timeout. L'azienda vuole che il servizio sia altamente disponibile e assorba i picchi senza perdere job. Quale combinazione di modifiche soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Mandare i job a una coda Amazon SQS invece che all'istanza",
+   "Elaborare la coda con un Auto Scaling group distribuito su più AZ",
+   "Passare l'istanza a un tipo più grande e aggiungere IOPS EBS",
+   "Salvare i job sull'instance store del convertitore",
+   "Usare un cluster placement group per l'istanza del convertitore"
+  ]
+ },
+ "ok": {
+  "why": "{0}: SQS conserva i job in modo ridondante tra AZ finché non vengono elaborati, quindi non si perdono e i picchi vengono assorbiti. {1}: i worker su più AZ sostituiscono le istanze guaste e scalano sulla coda.",
+  "req": [
+   [
+    "Niente job persi",
+    "SQS durevole"
+   ],
+   [
+    "Picchi",
+    "La coda assorbe"
+   ],
+   [
+    "Alta disponibilità",
+    "ASG su più AZ"
+   ]
+  ],
+  "schema": "Client ──▶ SQS (multi-AZ)\n               │\n     ASG worker AZ-a | AZ-b\n     scala sulla coda, sostituisce i guasti",
+  "example": "Il team manda i job in coda e crea un ASG con min 2 istanze in due AZ. Il guasto di un'istanza non perde job e il gruppo cresce nei picchi.",
+  "note": "Lo scaling sul backlog per istanza segue il lavoro in attesa."
+ },
+ "an": {
+  "kw": [
+   [
+    "runs on one EC2 instance",
+    "una sola istanza",
+    "Punto unico"
+   ],
+   [
+    "jobs are lost",
+    "i job si perdono",
+    "SQS"
+   ],
+   [
+    "highly available and to absorb peaks",
+    "altamente disponibile e assorbire i picchi",
+    "ASG multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**One instance**: punto unico di guasto."
+  ],
+  "verbs": "\"Which combination\": buffer e flotta ridondante.",
+  "impl": [
+   [
+    "SQS",
+    "Storage ridondante dei messaggi"
+   ],
+   [
+    "ASG multi-AZ",
+    "Sostituzione e scaling"
+   ]
+  ],
+  "steps": [
+   "Job persi → coda.",
+   "Istanza unica → ASG multi-AZ.",
+   "Le altre opzioni restano su una istanza.",
+   "Due modifiche."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente job persi",
+    "Alta disponibilità"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Parziale"
+    ],
+    "1": [
+     "Con la coda",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No: una AZ"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un'istanza più grande resta un punto unico di guasto.",
+   "3": "{3} L'instance store si perde con l'istanza.",
+   "4": "{4} Un cluster placement group sta in una sola AZ."
+  },
+  "deep": {
+   "2": "Più potente, ugualmente fragile. **Il punto da ricordare:** HA = ridondanza.",
+   "3": "Effimero. **Il punto da ricordare:** dati da conservare → mai instance store.",
+   "4": "Peggiora la resilienza. **Il punto da ricordare:** cluster = una AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Componente",
+    "Contributo all'HA"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Job conservati in più AZ"
+    ],
+    [
+     "ASG multi-AZ",
+     "Worker sostituiti e scalati"
+    ],
+    [
+     "Istanza più grande",
+     "Nessuno"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio a istanza singola che perde lavoro** → SQS + ASG su più AZ."
+ ],
+ "tree": "Istanza singola?\n├── Lavoro da non perdere → coda\n└── HA → ASG multi-AZ",
+ "traps": [
+  "**Instance store** si perde.",
+  "**Placement group cluster** è una AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+   "Amazon SQS"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "Scaling su SQS"
+  ]
+ ],
+ "sum": "Niente perdite → SQS\nHA → ASG multi-AZ\nPiù grande ≠ HA"
+}

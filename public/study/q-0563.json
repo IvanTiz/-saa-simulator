@@ -1,0 +1,153 @@
+{
+ "id": "q-0563",
+ "h": "3a30ff98",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SQS FIFO con un message group per evento, consumato da Lambda",
+ "topics": "Ordine stretto per concerto, parallelismo tra concerti",
+ "tr": {
+  "q": "Un sito di biglietteria riceve richieste di prenotazione dei posti tramite Amazon API Gateway. Durante le vendite più richieste arrivano grandi ondate di richieste per molti concerti diversi nello stesso momento. Le richieste per lo stesso concerto devono essere elaborate rigorosamente nell'ordine di arrivo, perché i posti siano assegnati in modo equo, mentre quelle di concerti diversi possono andare in parallelo. Quale design lo garantisce?",
+  "o": [
+   "API Gateway manda le richieste a una coda SQS FIFO, con un message group ID per concerto, che attiva Lambda",
+   "API Gateway pubblica le richieste su un topic Amazon SNS standard che attiva una funzione Lambda",
+   "API Gateway manda le richieste a una coda Amazon SQS standard che attiva una funzione Lambda",
+   "API Gateway chiama direttamente una funzione Lambda con una reserved concurrency di 100 esecuzioni"
+  ]
+ },
+ "ok": {
+  "why": "Una coda FIFO mantiene l'ordine dentro ogni message group, e Lambda non riceve altri messaggi di un gruppo finché i precedenti sono in elaborazione. Con {0} ogni concerto resta in ordine e i concerti diversi vanno in parallelo.",
+  "req": [
+   [
+    "Ordine per concerto",
+    "Message group = concerto"
+   ],
+   [
+    "Parallelo tra concerti",
+    "Gruppi diversi in parallelo"
+   ],
+   [
+    "Ondate di richieste",
+    "Coda come buffer"
+   ]
+  ],
+  "schema": "API GW ──▶ SQS FIFO\n   group concerto-A: r1 → r2 → r3\n   group concerto-B: r1 → r2\n        ▼\n   Lambda (un batch per gruppo alla volta)",
+  "example": "API Gateway invia ogni prenotazione con MessageGroupId uguale all'ID del concerto. Le richieste per lo stesso concerto vengono servite nell'ordine di arrivo.",
+  "note": "API Gateway può scrivere nella coda FIFO con un'integrazione diretta."
+ },
+ "an": {
+  "kw": [
+   [
+    "strictly in the order they arrive",
+    "rigorosamente nell'ordine di arrivo",
+    "FIFO"
+   ],
+   [
+    "Requests for the same event",
+    "richieste per lo stesso concerto",
+    "Message group"
+   ],
+   [
+    "requests for different events can be processed in parallel",
+    "concerti diversi in parallelo",
+    "Più gruppi"
+   ]
+  ],
+  "attr": [
+   "**Strictly**: esclude le soluzioni best-effort."
+  ],
+  "verbs": "\"Guarantees\": serve una garanzia di ordine.",
+  "impl": [
+   [
+    "Message group ID",
+    "Unità di ordine"
+   ],
+   [
+    "Lambda + FIFO",
+    "Un batch per gruppo alla volta"
+   ]
+  ],
+  "steps": [
+   "Ordine per concerto.",
+   "Parallelismo tra concerti.",
+   "FIFO con gruppo per concerto.",
+   "Lambda come consumer."
+  ],
+  "matrix": {
+   "cols": [
+    "Ordine per concerto",
+    "Parallelo tra concerti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I topic SNS standard danno ordine best-effort.",
+   "2": "{2} Le code SQS standard danno ordine best-effort.",
+   "3": "{3} Le invocazioni dirette di Lambda girano in parallelo senza alcun ordine."
+  },
+  "deep": {
+   "1": "Niente garanzia. **Il punto da ricordare:** ordine → FIFO.",
+   "2": "Best-effort. **Il punto da ricordare:** standard ≠ ordine.",
+   "3": "La concorrenza non ordina. **Il punto da ricordare:** reserved = capacità."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Ordine"
+   ],
+   "rows": [
+    [
+     "SQS FIFO + group ID",
+     "Stretto per gruppo"
+    ],
+    [
+     "SQS standard",
+     "Best-effort"
+    ],
+    [
+     "SNS standard",
+     "Best-effort"
+    ],
+    [
+     "Invocazione diretta di Lambda",
+     "Nessuno"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ordine stretto per entità, parallelo tra entità** → SQS FIFO con group ID = entità."
+ ],
+ "tree": "Serve ordine?\n├── Globale → un solo gruppo\n└── Per entità → un gruppo per entità",
+ "traps": [
+  "**Reserved concurrency** non ordina.",
+  "**Standard** è best-effort."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+   "Code FIFO"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html",
+   "Lambda con SQS"
+  ]
+ ],
+ "sum": "Ordine per entità → FIFO\nGroup ID = entità\nGruppi in parallelo"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0488",
+ "h": "08ba668a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Endpoint edge-optimized di API Gateway",
+ "topics": "Latenza più bassa per client distribuiti nel mondo",
+ "tr": {
+  "q": "Un'azienda espone una REST API pubblica in Amazon API Gateway distribuita in us-east-1. Gli utenti dell'app mobile sono in Asia, Europa e Sud America e segnalano lentezza nell'aprire la connessione quando chiamano l'API. L'azienda vuole una latenza più bassa per questi client sparsi nel mondo senza distribuire l'API in altre regioni. Quale tipo di endpoint va usato?",
+  "o": [
+   "Un endpoint API regionale",
+   "Un endpoint API edge-optimized",
+   "Un endpoint API privato",
+   "Un VPC link per ogni continente"
+  ]
+ },
+ "ok": {
+  "why": "{1} instrada le richieste al Point of Presence di CloudFront più vicino al client, che apre la connessione vicino all'utente. Aiuta quando i client sono sparsi nel mondo.",
+  "req": [
+   [
+    "Client in più continenti",
+    "Edge di CloudFront"
+   ],
+   [
+    "Connessione lenta da aprire",
+    "TLS terminato vicino all'utente"
+   ],
+   [
+    "Una sola regione",
+    "Edge-optimized"
+   ]
+  ],
+  "schema": "Utente Asia ──▶ PoP CloudFront (Tokyo)\n                  │ rete AWS\n                  ▼\n           API (us-east-1)",
+  "example": "Il team cambia il tipo di endpoint in edge-optimized. Gli utenti in Asia e Sud America aprono la connessione al PoP più vicino e la latenza percepita cala.",
+  "note": "Un'API regionale con una propria distribuzione CloudFront dà più controllo sulla cache."
+ },
+ "an": {
+  "kw": [
+   [
+    "spread across Asia, Europe and South America",
+    "in Asia, Europa e Sud America",
+    "Client globali"
+   ],
+   [
+    "slow connection setup",
+    "connessione lenta da aprire",
+    "Edge"
+   ],
+   [
+    "without deploying the API in more Regions",
+    "senza altre regioni",
+    "Edge-optimized"
+   ]
+  ],
+  "attr": [
+   "**Connection setup**: il guadagno è vicino all'utente."
+  ],
+  "verbs": "\"Which endpoint type\": edge, regional o private.",
+  "impl": [
+   [
+    "Edge-optimized",
+    "Tramite PoP di CloudFront"
+   ],
+   [
+    "Regional",
+    "Per client nella stessa regione"
+   ]
+  ],
+  "steps": [
+   "Client lontani.",
+   "Una regione.",
+   "Edge di CloudFront.",
+   "Edge-optimized."
+  ],
+  "matrix": {
+   "cols": [
+    "Aiuta i client lontani",
+    "Raggiungibile da internet"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: non è un tipo di endpoint",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un endpoint regionale è pensato per client nella stessa regione.",
+   "2": "{2} Un endpoint privato è raggiungibile solo da una VPC.",
+   "3": "{3} Un VPC link collega API Gateway a risorse private: non è un tipo di endpoint per i client."
+  },
+  "deep": {
+   "0": "Ottimo per client vicini. **Il punto da ricordare:** client globali → edge.",
+   "2": "Il contrario del requisito. **Il punto da ricordare:** private = solo VPC.",
+   "3": "Lato backend. **Il punto da ricordare:** VPC link = verso il backend privato."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di API / servizio",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "REST API (edge, regional, private)",
+     "Funzioni complete: usage plan, cache"
+    ],
+    [
+     "HTTP API",
+     "Proxy semplice, JWT, prezzo più basso"
+    ],
+    [
+     "WebSocket API",
+     "Connessioni persistenti, push al client"
+    ],
+    [
+     "AppSync (GraphQL)",
+     "Campi a scelta, più fonti, subscription"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Client API sparsi nel mondo, una regione** → endpoint edge-optimized."
+ ],
+ "tree": "Dove sono i client?\n├── Nel mondo → edge-optimized\n├── Nella regione → regional\n└── Solo VPC → private",
+ "traps": [
+  "**VPC link** non è un endpoint.",
+  "**Private** non è pubblica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html",
+   "Tipi di endpoint di API Gateway"
+  ]
+ ],
+ "sum": "Client globali → edge-optimized\nStessa regione → regional\nSolo VPC → private"
+}

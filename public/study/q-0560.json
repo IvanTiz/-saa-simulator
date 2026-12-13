@@ -1,0 +1,154 @@
+{
+ "id": "q-0560",
+ "h": "a9d14ee6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Fan-out SNS → una coda SQS per servizio",
+ "topics": "Ogni servizio al suo ritmo, senza perdere eventi nei picchi",
+ "tr": {
+  "q": "Una piattaforma di pagamenti emette un evento per ogni transazione. I servizi antifrode, fedeltà e reportistica devono ricevere ogni evento e elaborarlo al proprio ritmo, così che un servizio lento non ritardi gli altri. Il traffico arriva a ondate forti durante le campagne, e nessun evento deve andare perso mentre un servizio è occupato. Quale design disaccoppia meglio i servizi?",
+  "o": [
+   "Ogni servizio interroga ogni pochi secondi una REST API del producer per i nuovi eventi",
+   "Tutti e tre i servizi leggono gli eventi da una sola coda SQS standard condivisa",
+   "Un topic SNS fa fan-out su una coda SQS separata per ogni servizio",
+   "Gli eventi vengono scritti in una tabella DynamoDB che ogni servizio scansiona periodicamente"
+  ]
+ },
+ "ok": {
+  "why": "Con {2} il topic consegna una copia di ogni messaggio a ogni coda. Ogni servizio consuma la sua coda al suo ritmo, e le code assorbono le ondate senza perdere eventi.",
+  "req": [
+   [
+    "Ogni servizio riceve tutto",
+    "Fan-out SNS"
+   ],
+   [
+    "Ritmo indipendente",
+    "Una coda per servizio"
+   ],
+   [
+    "Ondate senza perdite",
+    "Code come buffer"
+   ]
+  ],
+  "schema": "Pagamenti ──▶ SNS\n   ├──▶ SQS antifrode ──▶ servizio\n   ├──▶ SQS fedeltà   ──▶ servizio\n   └──▶ SQS report    ──▶ servizio (lento: la coda cresce)",
+  "example": "Durante una campagna la reportistica resta indietro di un'ora: la sua coda cresce, mentre antifrode e fedeltà restano in tempo reale.",
+  "note": "Ogni coda può avere la sua DLQ e il suo scaling."
+ },
+ "an": {
+  "kw": [
+   [
+    "each need to receive every event",
+    "ognuno deve ricevere ogni evento",
+    "Fan-out"
+   ],
+   [
+    "at their own pace",
+    "al proprio ritmo",
+    "Code separate"
+   ],
+   [
+    "no event may be lost",
+    "nessun evento perso",
+    "Buffer"
+   ]
+  ],
+  "attr": [
+   "**Slow service must not delay the others**: isolamento."
+  ],
+  "verbs": "\"Decouples the services best\": fan-out + code.",
+  "impl": [
+   [
+    "SNS",
+    "Copia a ogni sottoscrittore"
+   ],
+   [
+    "SQS",
+    "Buffer per consumer"
+   ]
+  ],
+  "steps": [
+   "Tre servizi, ogni evento.",
+   "Ritmi diversi.",
+   "SNS → SQS per servizio.",
+   "Le altre opzioni accoppiano o non distribuiscono."
+  ],
+  "matrix": {
+   "cols": [
+    "Tutti ricevono tutto",
+    "Ritmo indipendente senza perdite"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: dipende dal producer"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: scansioni lente"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il polling di una REST API lega i servizi al producer e alla sua disponibilità.",
+   "1": "{1} In una coda condivisa ogni messaggio va a un solo servizio.",
+   "3": "{3} Scansionare una tabella è lento e costoso, e ogni servizio deve ricordare cosa ha già elaborato."
+  },
+  "deep": {
+   "0": "Accoppiamento. **Il punto da ricordare:** push di eventi, non polling.",
+   "1": "Coda = competizione. **Il punto da ricordare:** più servizi → fan-out.",
+   "3": "Database usato come coda. **Il punto da ricordare:** eventi → SNS/SQS."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, API destination"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ogni evento a più servizi, ognuno al suo ritmo** → SNS fan-out verso una coda SQS per servizio."
+ ],
+ "tree": "Consumer per evento?\n├── Uno → SQS\n└── Molti indipendenti → SNS → SQS ciascuno",
+ "traps": [
+  "**Coda condivisa** consegna a uno solo.",
+  "**Scansioni DynamoDB** non sono eventi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html",
+   "Fan-out SNS verso SQS"
+  ]
+ ],
+ "sum": "Più servizi → SNS fan-out\nUna coda ciascuno\nLe code assorbono"
+}

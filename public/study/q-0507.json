@@ -1,0 +1,149 @@
+{
+ "id": "q-0507",
+ "h": "da1ad3d8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "API Gateway WebSocket API per aggiornamenti push",
+ "topics": "Mandare dati ai client senza polling",
+ "tr": {
+  "q": "Un'azienda costruisce un'applicazione di aste dal vivo. Gli offerenti usano un browser, e ogni volta che arriva una nuova offerta il backend deve mandare subito il prezzo aggiornato a tutti gli offerenti connessi, senza che questi facciano richieste ripetute. L'azienda vuole una soluzione serverless che usi AWS Lambda per la logica del backend. Cosa deve usare un solutions architect per le connessioni dei client?",
+  "o": [
+   "Una WebSocket API di Amazon API Gateway",
+   "Una REST API di Amazon API Gateway con caching",
+   "Una HTTP API di Amazon API Gateway interrogata ogni secondo",
+   "Una coda Amazon SQS letta direttamente dai browser"
+  ]
+ },
+ "ok": {
+  "why": "{0} tiene aperta una connessione bidirezionale: il backend può mandare dati ai client senza che li chiedano. È il modello tipico di chat, giochi e piattaforme di trading.",
+  "req": [
+   [
+    "Push immediato",
+    "Connessione persistente"
+   ],
+   [
+    "Niente richieste ripetute",
+    "Niente polling"
+   ],
+   [
+    "Serverless con Lambda",
+    "Route WebSocket su Lambda"
+   ]
+  ],
+  "schema": "Browser ══ WebSocket ══ API Gateway\n                          │ $connect, bid\n                          ▼\n                       Lambda\n   nuova offerta → @connections POST a tutti",
+  "example": "Lambda salva gli ID di connessione in DynamoDB su $connect. Quando arriva un'offerta, invia il nuovo prezzo a ogni connessione tramite l'API @connections.",
+  "note": "Anche AppSync con subscription GraphQL può fare push in tempo reale."
+ },
+ "an": {
+  "kw": [
+   [
+    "immediately push the updated price",
+    "mandare subito il prezzo",
+    "Push"
+   ],
+   [
+    "without the bidders sending repeated requests",
+    "senza richieste ripetute",
+    "Niente polling"
+   ],
+   [
+    "serverless solution that uses AWS Lambda",
+    "serverless con Lambda",
+    "API Gateway"
+   ]
+  ],
+  "attr": [
+   "**All connected bidders**: broadcast a client connessi."
+  ],
+  "verbs": "\"Push\": il server inizia la comunicazione.",
+  "impl": [
+   [
+    "WebSocket API",
+    "Connessioni persistenti, push dal server"
+   ],
+   [
+    "REST / HTTP API",
+    "Richiesta-risposta"
+   ]
+  ],
+  "steps": [
+   "Il server deve mandare.",
+   "Niente polling.",
+   "Connessione persistente.",
+   "WebSocket API."
+  ],
+  "matrix": {
+   "cols": [
+    "Push dal server",
+    "Senza polling"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una REST API risponde solo alle richieste del client; la cache non aiuta il push.",
+   "2": "{2} Interrogare ogni secondo aggiunge latenza e costo.",
+   "3": "{3} I browser avrebbero bisogno di credenziali AWS, e ogni messaggio andrebbe a un solo consumer."
+  },
+  "deep": {
+   "1": "Richiesta-risposta. **Il punto da ricordare:** push → WebSocket.",
+   "2": "Polling = ciò che il testo vuole evitare. **Il punto da ricordare:** tempo reale → connessione aperta.",
+   "3": "Insicuro e sbagliato. **Il punto da ricordare:** coda = un consumer."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di API / servizio",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "REST API (edge, regional, private)",
+     "Funzioni complete: usage plan, cache"
+    ],
+    [
+     "HTTP API",
+     "Proxy semplice, JWT, prezzo più basso"
+    ],
+    [
+     "WebSocket API",
+     "Connessioni persistenti, push al client"
+    ],
+    [
+     "AppSync (GraphQL)",
+     "Campi a scelta, più fonti, subscription"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Push in tempo reale ai browser, serverless** → API Gateway WebSocket API (o AppSync subscription)."
+ ],
+ "tree": "Il server deve iniziare?\n├── Sì → WebSocket / AppSync subscription\n└── No → REST / HTTP API",
+ "traps": [
+  "**Polling** aggiunge latenza.",
+  "**SQS nel browser** non è adatto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html",
+   "WebSocket API"
+  ]
+ ],
+ "sum": "Push → WebSocket API\nConnessione persistente\nREST/HTTP = richiesta-risposta"
+}

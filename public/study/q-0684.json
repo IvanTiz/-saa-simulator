@@ -1,0 +1,145 @@
+{
+ "id": "q-0684",
+ "h": "9edd2301",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Amazon MSK con MirrorMaker 2 per migrare Kafka",
+ "topics": "Mantenere le API Kafka e replicare i topic in continuo",
+ "tr": {
+  "q": "Un'azienda gestisce un cluster Apache Kafka autogestito nel data center con decine di applicazioni producer e consumer. Vuole passare ad Amazon MSK mantenendo le API e il codice client di Kafka, e ha bisogno di topic replicati in continuo dal vecchio cluster al nuovo, così che i consumer possano spostarsi gradualmente. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Creare un cluster Amazon MSK e replicare i topic con Apache Kafka MirrorMaker 2",
+   "Spostare i topic su Amazon Kinesis Data Streams con la Kinesis Client Library",
+   "Sostituire il cluster con code Amazon SQS FIFO, una per ogni topic Kafka",
+   "Esportare ogni notte i topic su Amazon S3 e caricarli in MSK con un job AWS Glue"
+  ]
+ },
+ "ok": {
+  "why": "Amazon MSK esegue Apache Kafka, quindi producer e consumer mantengono le API Kafka. Con {0} MirrorMaker 2 replica i topic in continuo verso MSK e i consumer si spostano un po' alla volta.",
+  "req": [
+   [
+    "Stesse API Kafka",
+    "MSK"
+   ],
+   [
+    "Replica continua",
+    "MirrorMaker 2"
+   ],
+   [
+    "Passaggio graduale",
+    "Consumer spostati uno alla volta"
+   ]
+  ],
+  "schema": "Kafka on premises ──MirrorMaker 2──▶ Amazon MSK\n   producer (vecchi)                 consumer (nuovi)\n   passaggio graduale dei client",
+  "example": "Il team avvia MirrorMaker 2 su Kafka Connect, sposta prima i consumer meno critici su MSK, poi i producer, e infine spegne il vecchio cluster.",
+  "note": "Esiste anche MSK Replicator per replicare tra cluster MSK."
+ },
+ "an": {
+  "kw": [
+   [
+    "keeping the Kafka APIs and client code",
+    "mantenendo API e codice Kafka",
+    "MSK"
+   ],
+   [
+    "replicated continuously",
+    "replicati in continuo",
+    "MirrorMaker 2"
+   ],
+   [
+    "switch over gradually",
+    "spostarsi gradualmente",
+    "Migrazione graduale"
+   ]
+  ],
+  "attr": [
+   "**Kafka APIs**: esclude Kinesis e SQS."
+  ],
+  "verbs": "\"Move ... while keeping\": stesso protocollo.",
+  "impl": [
+   [
+    "Amazon MSK",
+    "Kafka gestito"
+   ],
+   [
+    "MirrorMaker 2",
+    "Replica tra cluster Kafka"
+   ]
+  ],
+  "steps": [
+   "Restare su Kafka.",
+   "MSK.",
+   "Replica continua.",
+   "MirrorMaker 2."
+  ],
+  "matrix": {
+   "cols": [
+    "Mantiene le API Kafka",
+    "Replica continua"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: notturna"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Kinesis richiede di riscrivere i client.",
+   "2": "{2} SQS richiede di riscrivere i client e non è Kafka.",
+   "3": "{3} Un export notturno non è replica continua."
+  },
+  "deep": {
+   "1": "API diverse. **Il punto da ricordare:** client Kafka → MSK.",
+   "2": "Modello diverso. **Il punto da ricordare:** topic ≠ coda.",
+   "3": "Batch, non continuo. **Il punto da ricordare:** cutover graduale → replica continua."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Protocollo"
+   ],
+   "rows": [
+    [
+     "Amazon MSK",
+     "Apache Kafka"
+    ],
+    [
+     "Kinesis Data Streams",
+     "API Kinesis"
+    ],
+    [
+     "Amazon MQ",
+     "JMS, AMQP, MQTT"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Migrare Kafka mantenendo i client, con cutover graduale** → MSK + MirrorMaker 2."
+ ],
+ "tree": "Client Kafka esistenti?\n├── Sì → MSK (+ MirrorMaker 2)\n└── App nuova → Kinesis o MSK",
+ "traps": [
+  "**Kinesis** richiede riscrittura.",
+  "**Export notturno** non è continuo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html",
+   "Amazon MSK"
+  ]
+ ],
+ "sum": "Kafka → MSK\nReplica → MirrorMaker 2\nClient invariati"
+}
