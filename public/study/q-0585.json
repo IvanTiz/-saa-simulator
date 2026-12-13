@@ -1,0 +1,153 @@
+{
+ "id": "q-0585",
+ "h": "800b610f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Spostare l'Active Directory in AWS Managed Microsoft AD",
+ "topics": "Togliere un domain controller da un server esposto e ridurre il lavoro operativo",
+ "tr": {
+  "q": "Una revisione Well-Architected scopre che un sito pubblico gira sulla stessa istanza Amazon EC2 di un domain controller Microsoft Active Directory autogestito. Diversi workload AWS sono già aggiunti a questa directory. L'azienda vuole migliorare la sicurezza e ridurre il tempo che il team IT dedica a patch, monitoraggio e backup del domain controller. Cosa deve consigliare il solutions architect?",
+  "o": [
+   "Spostare la directory su AWS Managed Microsoft AD e togliere AD dal web server",
+   "Creare un AD Connector che inoltri le richieste al domain controller sul web server",
+   "Reinstallare Active Directory su una seconda istanza EC2 nella stessa subnet pubblica",
+   "Federare IAM Identity Center con il domain controller e restringere il suo security group"
+  ]
+ },
+ "ok": {
+  "why": "{0} esegue veri domain controller in due AZ, e AWS gestisce patch, monitoraggio, replica e snapshot. Togliere AD dal web server lo allontana da un host esposto a internet.",
+  "req": [
+   [
+    "Più sicurezza",
+    "Domain controller fuori dal server pubblico"
+   ],
+   [
+    "Meno lavoro su patch e backup",
+    "Servizio gestito"
+   ],
+   [
+    "Workload già nel dominio",
+    "Directory AD reale"
+   ]
+  ],
+  "schema": "Prima: EC2 pubblico = sito + domain controller ✗\nDopo:\n  EC2 pubblico = solo sito\n  Managed Microsoft AD (AZ-1, AZ-2, subnet private)\n     ▲ domain join dei workload",
+  "example": "Il team crea un Managed Microsoft AD, migra utenti e gruppi, aggiunge i workload al nuovo dominio e disinstalla il ruolo AD dal web server.",
+  "note": "AWS crea snapshot giornalieri della directory gestita."
+ },
+ "an": {
+  "kw": [
+   [
+    "same Amazon EC2 instance as a self-managed Microsoft Active Directory domain controller",
+    "stessa istanza del domain controller",
+    "Rischio"
+   ],
+   [
+    "improve security",
+    "migliorare la sicurezza",
+    "Separare"
+   ],
+   [
+    "patching, monitoring and backing up",
+    "patch, monitoraggio, backup",
+    "Servizio gestito"
+   ]
+  ],
+  "attr": [
+   "**Public-facing**: un domain controller non deve stare su un host esposto."
+  ],
+  "verbs": "\"Reduce the time ... spends\": passa a un servizio gestito.",
+  "impl": [
+   [
+    "Managed Microsoft AD",
+    "Domain controller gestiti da AWS in due AZ"
+   ],
+   [
+    "AD Connector",
+    "Solo proxy verso un AD esistente"
+   ]
+  ],
+  "steps": [
+   "Due problemi: esposizione e lavoro operativo.",
+   "Serve un AD reale per i workload.",
+   "Managed Microsoft AD risolve entrambi.",
+   "Gli altri lasciano il DC esposto o il lavoro."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie il DC dal server pubblico",
+    "Riduce il lavoro"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: resta in subnet pubblica",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} AD Connector inoltra soltanto: il domain controller resterebbe sul web server esposto.",
+   "2": "{2} Un'altra istanza autogestita in subnet pubblica mantiene il lavoro e resta esposta.",
+   "3": "{3} La federazione cambia come si accede ad AWS, ma il domain controller resta sul web server."
+  },
+  "deep": {
+   "1": "Utile in altri casi. **Il punto da ricordare:** proxy ≠ migrazione.",
+   "2": "Separa i ruoli ma non risolve il resto. **Il punto da ricordare:** domain controller in subnet private.",
+   "3": "Riguarda l'accesso ad AWS. **Il punto da ricordare:** il problema è dove sta il DC."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Chi gestisce i DC",
+    "Esposizione"
+   ],
+   "rows": [
+    [
+     "DC su EC2 pubblico",
+     "Tu",
+     "Alta"
+    ],
+    [
+     "DC su EC2 privato",
+     "Tu",
+     "Bassa"
+    ],
+    [
+     "Managed Microsoft AD",
+     "AWS",
+     "Bassa"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AD autogestito da semplificare e mettere in sicurezza** → AWS Managed Microsoft AD."
+ ],
+ "tree": "AD su EC2 da migliorare?\n├── Meno lavoro → Managed Microsoft AD\n└── Mai su host pubblici",
+ "traps": [
+  "**AD Connector** lascia il DC dov'è.",
+  "**Subnet pubblica** resta esposta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html",
+   "AWS Managed Microsoft AD"
+  ],
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html",
+   "AD Connector"
+  ]
+ ],
+ "sum": "AD gestito → Managed Microsoft AD\nDC mai su host pubblici\nAD Connector = proxy"
+}

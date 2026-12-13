@@ -1,0 +1,158 @@
+{
+ "id": "q-0591",
+ "h": "ebcc5b79",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Ruolo con instance profile + default credential chain dell'SDK",
+ "topics": "Togliere le access key dalle istanze senza cambiare il codice",
+ "tr": {
+  "q": "Un'applicazione su istanze Amazon EC2 legge oggetti da un bucket Amazon S3 e scrive elementi in una tabella Amazon DynamoDB. Oggi le access key di un utente IAM sono salvate in un file di configurazione su ogni istanza. Una revisione di sicurezza chiede che sulle istanze non ci siano credenziali a lungo termine. L'applicazione usa l'AWS SDK for Java. Quale combinazione di passi deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Togliere le chiavi e lasciare che la default credential chain dell'SDK usi le credenziali del ruolo",
+   "Creare un nuovo utente IAM per ogni istanza e ruotare le chiavi ogni 90 giorni",
+   "Creare un ruolo IAM con i permessi e collegarlo con un instance profile",
+   "Salvare le access key in AWS Secrets Manager e leggerle all'avvio",
+   "Passare le access key alle istanze tramite lo user data di EC2 al lancio"
+  ]
+ },
+ "ok": {
+  "why": "{2} dà all'istanza credenziali temporanee dall'instance metadata service, ruotate in automatico. {0} è il secondo passo: tolte le chiavi dal file, la default credential chain dell'SDK trova da sola le credenziali del ruolo, senza cambiare il codice.",
+  "req": [
+   [
+    "Nessuna credenziale a lungo termine",
+    "Ruolo tramite instance profile"
+   ],
+   [
+    "L'SDK deve trovare le credenziali",
+    "Default credential provider chain"
+   ],
+   [
+    "Permessi S3 e DynamoDB",
+    "Policy del ruolo"
+   ]
+  ],
+  "schema": "SDK Java: default credential chain\n  1. variabili d'ambiente     (vuote)\n  2. file di configurazione   (chiavi tolte)\n  ...\n  n. instance profile (IMDS)  ✓ credenziali temporanee",
+  "example": "Il team crea il ruolo app-s3-ddb con GetObject sul bucket e PutItem sulla tabella, lo collega alle istanze e cancella il file delle chiavi. L'applicazione riparte e l'SDK usa il ruolo.",
+  "note": "Se il file delle chiavi resta, la chain lo trova prima del ruolo: va tolto davvero."
+ },
+ "an": {
+  "kw": [
+   [
+    "access keys of an IAM user are stored in a configuration file",
+    "access key in un file di configurazione",
+    "Da togliere"
+   ],
+   [
+    "no long-term credentials are stored on the instances",
+    "nessuna credenziale a lungo termine",
+    "Ruolo"
+   ],
+   [
+    "AWS SDK for Java",
+    "AWS SDK for Java",
+    "Credential chain"
+   ]
+  ],
+  "attr": [
+   "**SDK**: l'SDK cerca le credenziali in un ordine fisso."
+  ],
+  "verbs": "\"Which combination of steps\": creare il ruolo e togliere le chiavi.",
+  "impl": [
+   [
+    "Instance profile",
+    "Collega il ruolo all'istanza"
+   ],
+   [
+    "Default credential chain",
+    "Ordine in cui l'SDK cerca le credenziali"
+   ]
+  ],
+  "steps": [
+   "Serve un ruolo con instance profile.",
+   "Le chiavi vanno tolte dal file.",
+   "L'SDK trova il ruolo da solo.",
+   "Le altre opzioni lasciano chiavi a lungo termine."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente chiavi a lungo termine",
+    "Senza cambiare il codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì, con il ruolo",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un utente IAM per istanza ha comunque chiavi a lungo termine, anche se ruotate.",
+   "3": "{3} Le chiavi in Secrets Manager restano chiavi a lungo termine che finiscono sulle istanze.",
+   "4": "{4} Lo user data è leggibile e le chiavi restano a lungo termine."
+  },
+  "deep": {
+   "1": "Moltiplica le chiavi. **Il punto da ricordare:** EC2 → ruolo.",
+   "3": "Più sicuro di un file, ma non risolve. **Il punto da ricordare:** credenziali temporanee, non chiavi custodite.",
+   "4": "Peggio del file. **Il punto da ricordare:** mai segreti nello user data."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Tipo di credenziali"
+   ],
+   "rows": [
+    [
+     "Instance profile",
+     "Temporanee, ruotate in automatico"
+    ],
+    [
+     "Access key in file",
+     "A lungo termine"
+    ],
+    [
+     "Access key in Secrets Manager",
+     "A lungo termine"
+    ],
+    [
+     "Access key nello user data",
+     "A lungo termine, esposte"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**App su EC2 con chiavi nel file** → ruolo con instance profile + chiavi rimosse (l'SDK usa il ruolo)."
+ ],
+ "tree": "Credenziali su EC2?\n├── Ruolo collegato → l'SDK lo trova\n└── Chiavi nel file → toglile",
+ "traps": [
+  "**Secrets Manager** non rende temporanee le chiavi.",
+  "**Il file resta** → l'SDK usa ancora le chiavi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
+   "Ruoli IAM per EC2"
+  ],
+  [
+   "https://docs.aws.amazon.com/sdkref/latest/guide/standardized-credentials.html",
+   "Credential provider degli SDK"
+  ]
+ ],
+ "sum": "Ruolo + instance profile\nTogli le chiavi\nL'SDK trova il ruolo"
+}

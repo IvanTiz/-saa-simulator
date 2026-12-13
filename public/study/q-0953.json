@@ -1,0 +1,154 @@
+{
+ "id": "q-0953",
+ "h": "6f32abb1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Un permissions boundary da solo non concede nulla",
+ "topics": "Ruolo con solo boundary e nessuna identity policy",
+ "tr": {
+  "q": "Un amministratore crea un ruolo IAM per un job di report e gli collega solo un permissions boundary che permette s3:GetObject sul bucket dei report. Al ruolo non è collegata nessuna identity-based policy, e la bucket policy non nomina il ruolo. Il job assume il ruolo e prova a leggere un report dal bucket nello stesso account. Qual è il risultato?",
+  "o": [
+   "La richiesta è negata, perché un boundary non concede permessi da solo",
+   "La richiesta è permessa, perché il permissions boundary permette s3:GetObject",
+   "La richiesta è permessa, perché un ruolo nello stesso account può leggere i bucket dell'account",
+   "La richiesta è negata solo se anche una SCP limita l'azione s3:GetObject"
+  ]
+ },
+ "ok": {
+  "why": "Un permissions boundary fissa il massimo che le identity policy possono concedere, ma non concede nulla. Senza identity policy e senza una resource policy che nomini il ruolo, vale il Deny implicito: {0}.",
+  "req": [
+   [
+    "Solo boundary",
+    "Nessuna concessione"
+   ],
+   [
+    "Nessuna identity policy",
+    "Niente Allow"
+   ],
+   [
+    "Bucket policy senza il ruolo",
+    "Niente Allow dalla risorsa"
+   ]
+  ],
+  "schema": "Identity policy: (nessuna)\nBoundary:        s3:GetObject\n                 ─────────────\nEffettivi:       nessuno → NEGATO",
+  "example": "Il job riceve AccessDenied. L'amministratore collega al ruolo una identity policy con s3:GetObject sul bucket, e la lettura riesce: ora l'azione è sia concessa sia dentro il boundary.",
+  "note": "Il boundary non limita le resource policy che nominano direttamente il ruolo."
+ },
+ "an": {
+  "kw": [
+   [
+    "attaches only a permissions boundary",
+    "collega solo un permissions boundary",
+    "Nessuna concessione"
+   ],
+   [
+    "No identity-based policy is attached",
+    "nessuna identity-based policy",
+    "Niente Allow"
+   ],
+   [
+    "the bucket policy does not name the role",
+    "la bucket policy non nomina il ruolo",
+    "Niente Allow dalla risorsa"
+   ]
+  ],
+  "attr": [
+   "**Only**: c'è solo il tetto, nessuna concessione."
+  ],
+  "verbs": "\"What is the result\": cerca un Allow; se non c'è, è negato.",
+  "impl": [
+   [
+    "Permissions boundary",
+    "Tetto, non concessione"
+   ],
+   [
+    "Deny implicito",
+    "Negato se nessuno permette"
+   ]
+  ],
+  "steps": [
+   "C'è un Allow in una identity policy? No.",
+   "In una resource policy? No.",
+   "Il boundary non concede.",
+   "Negato."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Nessun Allow"
+    ],
+    "1": [
+     "No",
+     "Il boundary non concede"
+    ],
+    "2": [
+     "No",
+     "Lo stesso account non dà accesso"
+    ],
+    "3": [
+     "No",
+     "È già negato"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il boundary limita ciò che le identity policy concedono, ma da solo non concede nulla.",
+   "2": "{2} Stare nello stesso account non dà accesso: serve un Allow.",
+   "3": "{3} La richiesta è già negata per mancanza di Allow; una SCP può solo limitare."
+  },
+  "deep": {
+   "1": "L'errore più comune sui boundary. **Il punto da ricordare:** boundary = tetto.",
+   "2": "Tutto è negato per default. **Il punto da ricordare:** niente Allow = niente accesso.",
+   "3": "Le SCP non concedono. **Il punto da ricordare:** il problema è l'assenza di Allow."
+  },
+  "cmp": {
+   "cols": [
+    "Identity policy",
+    "Boundary",
+    "Risultato"
+   ],
+   "rows": [
+    [
+     "Nessuna",
+     "GetObject",
+     "Negato"
+    ],
+    [
+     "GetObject",
+     "Nessuno",
+     "Permesso"
+    ],
+    [
+     "GetObject",
+     "GetObject",
+     "Permesso"
+    ],
+    [
+     "GetObject",
+     "Solo PutObject",
+     "Negato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Solo permissions boundary, nessuna policy** → negato: il boundary non concede."
+ ],
+ "tree": "C'è un Allow?\n├── No → negato (anche con boundary)\n└── Sì → è dentro il boundary?",
+ "traps": [
+  "**Boundary** non concede.",
+  "**Stesso account** non dà accesso automatico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html",
+   "Permissions boundary"
+  ]
+ ],
+ "sum": "Boundary da solo → negato\nServe un Allow\nTetto ≠ concessione"
+}

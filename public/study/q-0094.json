@@ -1,0 +1,154 @@
+{
+ "id": "q-0094",
+ "h": "84f3bd88",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM Access Analyzer con l'organizzazione come zona di fiducia",
+ "topics": "Trovare le risorse accessibili da fuori dell'organizzazione",
+ "tr": {
+  "q": "Un'azienda con 50 account in AWS Organizations si prepara a un audit di sicurezza. Il team di sicurezza deve identificare quali bucket S3, chiavi KMS e ruoli IAM sono accessibili da principal esterni all'organizzazione, e tenere aggiornato l'elenco quando le risorse cambiano. Quale servizio lo offre con il MINOR sforzo?",
+  "o": [
+   "IAM Access Analyzer per l'organizzazione",
+   "Scoperta dei dati sensibili di Amazon Macie",
+   "Controlli di sicurezza di AWS Trusted Advisor",
+   "Query di AWS CloudTrail Lake sull'attività delle API"
+  ]
+ },
+ "ok": {
+  "why": "{0} analizza le resource-based policy e segnala le risorse che danno accesso a principal fuori dalla zona di fiducia, qui l'intera organizzazione. Rianalizza le policy quando cambiano, quindi l'elenco resta aggiornato da solo.",
+  "req": [
+   [
+    "Bucket, chiavi KMS, ruoli",
+    "Tipi di risorsa analizzati"
+   ],
+   [
+    "Principal fuori dall'organizzazione",
+    "Zona di fiducia = organizzazione"
+   ],
+   [
+    "Elenco aggiornato",
+    "Analisi continua dei cambi di policy"
+   ]
+  ],
+  "schema": "Access Analyzer (zona di fiducia: org)\n   │ legge le resource policy\n   ├── bucket S3     → accesso esterno? finding\n   ├── chiave KMS    → accesso esterno? finding\n   └── ruolo (trust) → accesso esterno? finding",
+  "example": "Il team crea un analyzer di organizzazione nell'account amministratore delegato. In un'ora ottiene 12 findings, tra cui un bucket condiviso con un vecchio fornitore, e li archivia o li corregge.",
+  "note": "Access Analyzer offre anche l'analisi degli accessi non usati e la generazione di policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "accessed by principals outside the organization",
+    "accessibili da fuori dell'organizzazione",
+    "Accesso esterno"
+   ],
+   [
+    "keep this list current as resources change",
+    "tenere aggiornato l'elenco",
+    "Analisi continua"
+   ],
+   [
+    "S3 buckets, KMS keys and IAM roles",
+    "bucket S3, chiavi KMS e ruoli",
+    "Resource policy"
+   ],
+   [
+    "LEAST effort",
+    "MINOR sforzo",
+    "Servizio gestito"
+   ]
+  ],
+  "attr": [
+   "**Outside the organization**: la zona di fiducia è l'organizzazione."
+  ],
+  "verbs": "\"Identify which ... can be accessed\": accesso possibile dalle policy, non accesso avvenuto.",
+  "impl": [
+   [
+    "External access analyzer",
+    "Risorse condivise fuori dalla zona di fiducia"
+   ],
+   [
+    "Unused access analyzer",
+    "Permessi e ruoli non usati"
+   ]
+  ],
+  "steps": [
+   "Serve sapere chi può accedere da fuori.",
+   "L'informazione sta nelle resource policy.",
+   "Access Analyzer le analizza.",
+   "Gli altri servizi guardano altro."
+  ],
+  "matrix": {
+   "cols": [
+    "Trova accessi esterni",
+    "Elenco aggiornato da solo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: dati sensibili",
+     "—"
+    ],
+    "2": [
+     "Parziale: pochi controlli",
+     "No"
+    ],
+    "3": [
+     "No: attività avvenuta",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Macie trova dati sensibili in S3, non chi può accedere alle risorse.",
+   "2": "{2} Trusted Advisor ha controlli generici, come bucket aperti, ma non copre chiavi KMS e ruoli con zona di fiducia.",
+   "3": "{3} CloudTrail mostra le chiamate fatte, non l'accesso che le policy permettono."
+  },
+  "deep": {
+   "1": "Macie è sui dati, non sui permessi. **Il punto da ricordare:** accesso esterno → Access Analyzer.",
+   "2": "Utile ma limitato. **Il punto da ricordare:** zona di fiducia → Access Analyzer.",
+   "3": "Ciò che è successo non è ciò che è possibile. **Il punto da ricordare:** CloudTrail = storico, non permessi."
+  },
+  "cmp": {
+   "cols": [
+    "Domanda",
+    "Servizio"
+   ],
+   "rows": [
+    [
+     "Chi da fuori può accedere?",
+     "Access Analyzer"
+    ],
+    [
+     "Chi ha fatto cosa?",
+     "CloudTrail"
+    ],
+    [
+     "Dove sono i dati sensibili?",
+     "Macie"
+    ],
+    [
+     "Quali permessi non si usano?",
+     "Access Analyzer (unused access)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Risorse accessibili da fuori dell'account o dell'organizzazione** → IAM Access Analyzer."
+ ],
+ "tree": "Cosa vuoi sapere?\n├── Accesso esterno possibile → Access Analyzer\n├── Attività avvenuta → CloudTrail\n└── Dati sensibili → Macie",
+ "traps": [
+  "**CloudTrail** mostra l'attività, non i permessi.",
+  "**Macie** non analizza le policy."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+   "IAM Access Analyzer"
+  ]
+ ],
+ "sum": "Accesso esterno → Access Analyzer\nZona di fiducia = account o org\nCloudTrail = storico"
+}

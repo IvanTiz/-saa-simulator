@@ -1,0 +1,154 @@
+{
+ "id": "q-0093",
+ "h": "0c41f31e",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "EKS Pod Identity: un ruolo IAM per service account",
+ "topics": "Permessi separati per ogni applicazione in un cluster EKS",
+ "tr": {
+  "q": "Un'azienda esegue diverse applicazioni come pod su un cluster Amazon EKS con managed node group. Oggi tutti i pod usano il ruolo IAM dei nodi worker, quindi ogni pod può leggere ogni bucket S3 che serve a qualsiasi applicazione. Il team di sicurezza vuole che ogni applicazione riceva solo i propri permessi, con credenziali temporanee, senza distribuire access key ai container. Cosa deve fare un solutions architect?",
+  "o": [
+   "Associare un ruolo IAM al service account Kubernetes di ogni applicazione con EKS Pod Identity",
+   "Aggiungere al ruolo IAM dei nodi worker tutti i permessi che servono alle applicazioni",
+   "Salvare in un secret Kubernetes le access key di un utente IAM separato per ogni applicazione",
+   "Mettere ogni applicazione nel suo namespace e aggiungere una network policy per Amazon S3"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} associ un ruolo IAM a un service account Kubernetes: i pod che lo usano ricevono credenziali temporanee solo per quel ruolo. È l'equivalente dell'instance profile, ma per singolo pod.",
+  "req": [
+   [
+    "Permessi per applicazione",
+    "Un ruolo per service account"
+   ],
+   [
+    "Credenziali temporanee",
+    "Fornite dall'agente Pod Identity"
+   ],
+   [
+    "Niente access key",
+    "Nessuna chiave nei container"
+   ]
+  ],
+  "schema": "Pod app-a (sa: app-a) ──▶ ruolo app-a → bucket A\nPod app-b (sa: app-b) ──▶ ruolo app-b → bucket B\nRuolo del nodo: solo permessi del nodo",
+  "example": "Il team installa l'add-on EKS Pod Identity Agent e crea un'associazione tra il service account orders e il ruolo orders-s3. I pod di orders leggono solo il bucket orders; gli altri pod no.",
+  "note": "IRSA (IAM roles for service accounts con OIDC) è l'alternativa precedente, ancora valida."
+ },
+ "an": {
+  "kw": [
+   [
+    "all pods use the IAM role of the worker nodes",
+    "tutti i pod usano il ruolo dei nodi",
+    "Il problema"
+   ],
+   [
+    "only its own permissions",
+    "solo i propri permessi",
+    "Ruolo per applicazione"
+   ],
+   [
+    "temporary credentials",
+    "credenziali temporanee",
+    "Pod Identity"
+   ],
+   [
+    "without distributing access keys",
+    "senza access key",
+    "Niente chiavi"
+   ]
+  ],
+  "attr": [
+   "**Each application**: il ruolo del nodo è condiviso da tutti i pod."
+  ],
+  "verbs": "\"Receive only its own permissions\": serve un'identità IAM per pod.",
+  "impl": [
+   [
+    "EKS Pod Identity",
+    "Associazione ruolo ↔ service account"
+   ],
+   [
+    "IRSA",
+    "Ruolo assunto tramite il provider OIDC del cluster"
+   ]
+  ],
+  "steps": [
+   "Il ruolo del nodo vale per tutti i pod.",
+   "Serve un ruolo per applicazione.",
+   "Pod Identity lega ruolo e service account.",
+   "Le altre opzioni non separano i permessi o usano chiavi."
+  ],
+  "matrix": {
+   "cols": [
+    "Permessi separati",
+    "Credenziali temporanee"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: rete, non IAM",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Aggiungere tutto al ruolo dei nodi dà ogni permesso a ogni pod: il contrario del requisito.",
+   "2": "{2} Le access key nei secret sono credenziali a lungo termine.",
+   "3": "{3} Namespace e network policy non cambiano i permessi IAM."
+  },
+  "deep": {
+   "1": "Peggiora il problema. **Il punto da ricordare:** ruolo del nodo = condiviso.",
+   "2": "Separa i permessi, ma con chiavi. **Il punto da ricordare:** su AWS → credenziali temporanee.",
+   "3": "Isolare la rete non è isolare i permessi. **Il punto da ricordare:** IAM per pod → Pod Identity."
+  },
+  "cmp": {
+   "cols": [
+    "Calcolo",
+    "Identità per il codice"
+   ],
+   "rows": [
+    [
+     "EC2",
+     "Instance profile"
+    ],
+    [
+     "ECS",
+     "Task role"
+    ],
+    [
+     "EKS",
+     "Pod Identity o IRSA"
+    ],
+    [
+     "Lambda",
+     "Execution role"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Permessi IAM diversi per i pod di EKS** → EKS Pod Identity (o IRSA)."
+ ],
+ "tree": "Pod su EKS che chiamano AWS?\n├── Tutti uguali → ruolo del nodo (da evitare)\n└── Per applicazione → Pod Identity",
+ "traps": [
+  "**Ruolo del nodo** dà tutto a tutti.",
+  "**Network policy** non riguarda IAM."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html",
+   "EKS Pod Identity"
+  ]
+ ],
+ "sum": "Pod → service account → ruolo\nCredenziali temporanee\nRuolo del nodo = condiviso"
+}

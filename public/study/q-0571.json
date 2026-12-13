@@ -1,0 +1,149 @@
+{
+ "id": "q-0571",
+ "h": "92b1e066",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Identity Center con Managed Microsoft AD e trust bidirezionali",
+ "topics": "SSO su più account con utenti di due foreste AD on premises",
+ "tr": {
+  "q": "Un retailer ha 15 account in AWS Organizations. I dipendenti devono accedere una sola volta e raggiungere ogni account con le identità e i gruppi esistenti di due foreste Active Directory on premises. L'AD on premises deve restare la fonte autorevole di utenti e gruppi, quindi nessun utente può essere ricreato in AWS. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Creare in ogni account utenti IAM che replicano utenti e gruppi AD",
+   "Federare ogni account con il proprio user pool di Amazon Cognito",
+   "Attivare IAM Identity Center con la directory integrata e ricreare gli utenti a mano",
+   "Attivare IAM Identity Center con AWS Managed Microsoft AD e trust bidirezionali verso l'AD on premises"
+  ]
+ },
+ "ok": {
+  "why": "Identity Center dà il single sign-on su tutti gli account. Con {3} usa gli utenti di qualunque dominio collegato tramite trust: Identity Center richiede un trust bidirezionale, e Managed Microsoft AD è l'opzione per più domini o foreste.",
+  "req": [
+   [
+    "Un solo accesso a 15 account",
+    "IAM Identity Center"
+   ],
+   [
+    "Due foreste AD",
+    "Managed Microsoft AD con trust"
+   ],
+   [
+    "AD fonte autorevole",
+    "Nessun utente ricreato"
+   ]
+  ],
+  "schema": "Foresta A ◀═ trust ═▶ Managed AD\nForesta B ◀═ trust ═▶ Managed AD\n                          │ identity source\n                          ▼\n               Identity Center → 15 account",
+  "example": "Il team crea un Managed Microsoft AD, stabilisce trust bidirezionali con le due foreste e lo sceglie come identity source. I gruppi delle due foreste ricevono i permission set.",
+  "note": "AD Connector lavora con un solo dominio; per più foreste serve Managed Microsoft AD."
+ },
+ "an": {
+  "kw": [
+   [
+    "sign in once and reach every account",
+    "accedere una volta a ogni account",
+    "Identity Center"
+   ],
+   [
+    "two on-premises Active Directory forests",
+    "due foreste AD on premises",
+    "Managed AD + trust"
+   ],
+   [
+    "no user may be recreated in AWS",
+    "nessun utente ricreato",
+    "Trust, non copie"
+   ]
+  ],
+  "attr": [
+   "**Two forests**: AD Connector non basta."
+  ],
+  "verbs": "\"Must remain the authoritative source\": le identità non si copiano.",
+  "impl": [
+   [
+    "Trust bidirezionale",
+    "Richiesto da Identity Center con AD"
+   ],
+   [
+    "Managed Microsoft AD",
+    "Supporta più domini e foreste tramite trust"
+   ]
+  ],
+  "steps": [
+   "SSO su più account → Identity Center.",
+   "Due foreste → Managed AD.",
+   "Trust bidirezionali.",
+   "Nessun utente copiato."
+  ],
+  "matrix": {
+   "cols": [
+    "SSO su tutti gli account",
+    "AD resta la fonte"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Utenti IAM replicati duplicano le identità e non danno un accesso unico.",
+   "1": "{1} I user pool Cognito sono per utenti delle app, non per l'accesso dei dipendenti agli account.",
+   "2": "{2} Ricreare gli utenti nella directory integrata toglie all'AD il ruolo di fonte autorevole."
+  },
+  "deep": {
+   "0": "Il vecchio modello. **Il punto da ricordare:** forza lavoro → Identity Center.",
+   "1": "Cognito non è per i dipendenti. **Il punto da ricordare:** Cognito = clienti.",
+   "2": "Identity Center è giusto, l'identity source no. **Il punto da ricordare:** AD autorevole → AD come identity source."
+  },
+  "cmp": {
+   "cols": [
+    "Scenario AD",
+    "Opzione"
+   ],
+   "rows": [
+    [
+     "Un dominio, solo proxy",
+     "AD Connector"
+    ],
+    [
+     "Più domini o foreste",
+     "Managed Microsoft AD + trust bidirezionali"
+    ],
+    [
+     "Nessun AD",
+     "Directory di Identity Center o IdP SAML"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SSO multi-account con più foreste AD autorevoli** → Identity Center + Managed Microsoft AD con trust bidirezionali."
+ ],
+ "tree": "Quante foreste AD?\n├── Una → AD Connector o Managed AD\n└── Più di una → Managed AD + trust bidirezionali",
+ "traps": [
+  "**Directory integrata** duplica gli utenti.",
+  "**AD Connector** copre un solo dominio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html",
+   "AD come identity source"
+  ],
+  [
+   "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_setup_trust.html",
+   "Trust in Managed Microsoft AD"
+  ]
+ ],
+ "sum": "SSO → Identity Center\nPiù foreste → Managed AD\nTrust bidirezionali"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0373",
+ "h": "e28b2e43",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Resource control policy (RCP) contro l'accesso esterno",
+ "topics": "Differenza tra SCP (principal) e RCP (risorse) in Organizations",
+ "tr": {
+  "q": "Un'azienda usa AWS Organizations con 200 account membri. Il team di sicurezza deve garantire che i bucket Amazon S3 degli account membri non siano accessibili da principal esterni all'organizzazione, anche se uno sviluppatore scrive una bucket policy che dà accesso a un account esterno. Il controllo va gestito centralmente e deve valere per i bucket attuali e futuri. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una service control policy (SCP) collegata alla root dell'organizzazione",
+   "Una resource control policy (RCP) collegata alla root dell'organizzazione",
+   "IAM Access Analyzer con un avviso per ogni finding di accesso esterno",
+   "S3 Block Public Access attivo in ogni account membro"
+  ]
+ },
+ "ok": {
+  "why": "{1} fissa il massimo dei permessi sulle risorse degli account membri e vale anche per principal esterni all'organizzazione. Un Deny su S3 per chi non ha aws:PrincipalOrgID uguale all'organizzazione blocca l'accesso, qualunque cosa dica la bucket policy.",
+  "req": [
+   [
+    "Bloccare principal esterni",
+    "RCP: limita l'accesso alle risorse"
+   ],
+   [
+    "Anche con bucket policy permissive",
+    "La RCP fa da tetto"
+   ],
+   [
+    "Centrale, attuali e futuri",
+    "Collegata alla root dell'organizzazione"
+   ]
+  ],
+  "schema": "RCP sulla root: Deny s3:*\n  se aws:PrincipalOrgID ≠ o-abc123\n          │\nBucket (account membro)\n  bucket policy: Allow account esterno\n          ▼\nAccesso esterno → negato dalla RCP",
+  "example": "Il team collega una RCP che nega s3:* ai principal fuori dall'organizzazione, con eccezioni per i servizi AWS. Una bucket policy che concede accesso a un fornitore non ha più effetto finché la RCP non viene aggiornata.",
+  "note": "Le RCP non si applicano al management account, come le SCP."
+ },
+ "an": {
+  "kw": [
+   [
+    "principals outside the organization",
+    "principal esterni all'organizzazione",
+    "RCP"
+   ],
+   [
+    "even if a developer writes a bucket policy that grants access",
+    "anche con una bucket policy permissiva",
+    "Tetto sulle risorse"
+   ],
+   [
+    "current and future buckets",
+    "bucket attuali e futuri",
+    "Policy di organizzazione"
+   ]
+  ],
+  "attr": [
+   "**Outside the organization**: le SCP non limitano i principal esterni."
+  ],
+  "verbs": "\"Cannot be accessed\": prevenzione, non rilevamento.",
+  "impl": [
+   [
+    "SCP",
+    "Massimo dei permessi dei principal negli account membri"
+   ],
+   [
+    "RCP",
+    "Massimo dei permessi sulle risorse degli account membri, per qualunque principal"
+   ]
+  ],
+  "steps": [
+   "Il rischio arriva da principal esterni.",
+   "Le SCP limitano solo i principal interni.",
+   "Le RCP limitano l'accesso alle risorse.",
+   "RCP sulla root."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca principal esterni",
+    "Preventivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì, ma per gli interni"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: rileva"
+    ],
+    "3": [
+     "No: solo accesso pubblico",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le SCP limitano ciò che possono fare i principal degli account dell'organizzazione, non i principal esterni.",
+   "2": "{2} Access Analyzer rileva l'accesso esterno ma non lo impedisce.",
+   "3": "{3} Block Public Access blocca l'accesso pubblico, non quello concesso a un account esterno specifico."
+  },
+  "deep": {
+   "0": "È il guardrail più famoso. **Il punto da ricordare:** SCP = chi agisce; RCP = su cosa si agisce.",
+   "2": "Ottimo complemento, ma detective. **Il punto da ricordare:** impedire → RCP.",
+   "3": "Un account esterno nominato non è \"pubblico\". **Il punto da ricordare:** pubblico ≠ cross-account."
+  },
+  "cmp": {
+   "cols": [
+    "Policy di Organizations",
+    "Limita",
+    "Vale per principal esterni"
+   ],
+   "rows": [
+    [
+     "SCP",
+     "Principal negli account membri",
+     "No"
+    ],
+    [
+     "RCP",
+     "Risorse negli account membri",
+     "Sì"
+    ],
+    [
+     "Block Public Access",
+     "Accesso pubblico a S3",
+     "Solo pubblico"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Impedire a principal esterni l'accesso alle risorse dell'organizzazione** → resource control policy (RCP)."
+ ],
+ "tree": "Chi vuoi limitare?\n├── I tuoi principal → SCP\n└── Chiunque acceda alle tue risorse → RCP",
+ "traps": [
+  "**SCP** non limita i principal esterni.",
+  "**Block Public Access** non blocca un account esterno nominato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html",
+   "Resource control policies"
+  ]
+ ],
+ "sum": "SCP → principal interni\nRCP → risorse, anche da fuori\nAccess Analyzer = rileva"
+}

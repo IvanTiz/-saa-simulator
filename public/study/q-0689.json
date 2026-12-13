@@ -1,0 +1,153 @@
+{
+ "id": "q-0689",
+ "h": "855dda5a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "s3:GetObject richiede l'ARN degli oggetti (bucket/*)",
+ "topics": "Risorse a livello di bucket e a livello di oggetto nelle policy S3",
+ "tr": {
+  "q": "Un ruolo usato da un job di report ha questa IAM policy: un'istruzione permette s3:ListBucket su arn:aws:s3:::reports, e una seconda permette s3:GetObject su arn:aws:s3:::reports. Il job riesce a elencare gli oggetti del bucket ma ogni download fallisce con AccessDenied. Non c'è una bucket policy. Qual è la causa?",
+  "o": [
+   "s3:GetObject deve indicare l'ARN degli oggetti arn:aws:s3:::reports/*",
+   "s3:ListBucket va concesso anche su ogni oggetto del bucket perché i download riescano",
+   "Il ruolo ha bisogno di s3:GetBucketLocation prima di poter leggere oggetti dal bucket",
+   "Una bucket policy è obbligatoria per i ruoli, quindi senza il ruolo non può leggere oggetti"
+  ]
+ },
+ "ok": {
+  "why": "ListBucket agisce sul bucket, GetObject sugli oggetti. Con solo l'ARN del bucket, l'istruzione GetObject non corrisponde mai a un oggetto. Serve {0}.",
+  "req": [
+   [
+    "Elenco funziona",
+    "ListBucket sul bucket è corretto"
+   ],
+   [
+    "Download fallisce",
+    "GetObject sull'ARN sbagliato"
+   ],
+   [
+    "Nessuna bucket policy",
+    "Basta la IAM policy nello stesso account"
+   ]
+  ],
+  "schema": "s3:ListBucket → arn:aws:s3:::reports     ✓\ns3:GetObject  → arn:aws:s3:::reports     ✗\ns3:GetObject  → arn:aws:s3:::reports/*   ✓",
+  "example": "Il team cambia la Resource della seconda istruzione in arn:aws:s3:::reports/*. Al giro successivo il job scarica i report senza errori.",
+  "note": "Errore molto comune: azioni sul bucket e sugli oggetti vanno in istruzioni con ARN diversi."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows s3:ListBucket on arn:aws:s3:::reports",
+    "ListBucket sul bucket",
+    "Corretto"
+   ],
+   [
+    "allows s3:GetObject on arn:aws:s3:::reports",
+    "GetObject sul bucket",
+    "ARN sbagliato"
+   ],
+   [
+    "every download fails with AccessDenied",
+    "ogni download fallisce",
+    "Manca /*"
+   ]
+  ],
+  "attr": [
+   "**Can list ... but every download fails**: il problema è solo nell'istruzione GetObject."
+  ],
+  "verbs": "\"What is the cause\": confronta azione e tipo di risorsa.",
+  "impl": [
+   [
+    "Azioni sul bucket",
+    "ListBucket, GetBucketLocation → arn:aws:s3:::bucket"
+   ],
+   [
+    "Azioni sugli oggetti",
+    "GetObject, PutObject → arn:aws:s3:::bucket/*"
+   ]
+  ],
+  "steps": [
+   "L'elenco funziona, il download no.",
+   "GetObject agisce sugli oggetti.",
+   "L'ARN indica il bucket.",
+   "Serve /*."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega l'errore"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} ListBucket sugli oggetti non ha senso: è un'azione sul bucket.",
+   "2": "{2} GetBucketLocation non serve per leggere gli oggetti.",
+   "3": "{3} Nello stesso account basta una IAM policy che permette l'azione."
+  },
+  "deep": {
+   "1": "Confonde azione e risorsa. **Il punto da ricordare:** ListBucket → bucket.",
+   "2": "Azione reale ma non richiesta. **Il punto da ricordare:** cerca l'errore nell'ARN.",
+   "3": "Le bucket policy servono soprattutto tra account. **Il punto da ricordare:** stesso account → IAM basta."
+  },
+  "cmp": {
+   "cols": [
+    "Azione",
+    "Risorsa"
+   ],
+   "rows": [
+    [
+     "s3:ListBucket",
+     "arn:aws:s3:::reports"
+    ],
+    [
+     "s3:GetObject",
+     "arn:aws:s3:::reports/*"
+    ],
+    [
+     "s3:PutObject",
+     "arn:aws:s3:::reports/*"
+    ],
+    [
+     "s3:DeleteBucket",
+     "arn:aws:s3:::reports"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elenco ok, download negato** → GetObject deve usare bucket/*."
+ ],
+ "tree": "Azione S3?\n├── Sul bucket (List...) → arn:...:bucket\n└── Sugli oggetti (Get/Put) → arn:...:bucket/*",
+ "traps": [
+  "**Bucket policy** non obbligatoria nello stesso account.",
+  "**ListBucket** non si concede sugli oggetti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html",
+   "Bucket policy"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+   "Logica di valutazione"
+  ]
+ ],
+ "sum": "ListBucket → bucket\nGetObject → bucket/*\nStesso account: IAM basta"
+}

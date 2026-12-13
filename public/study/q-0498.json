@@ -1,0 +1,157 @@
+{
+ "id": "q-0498",
+ "h": "b54029ce",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Declarative policy EC2 che impone IMDSv2",
+ "topics": "Baseline di configurazione dei servizi imposta a tutta l'organizzazione",
+ "tr": {
+  "q": "Un'azienda usa AWS Organizations con più di 200 account. Il team di sicurezza chiede che ogni nuova istanza Amazon EC2 lanciata in qualunque account usi IMDSv2. Vuole impostare questa baseline una volta, centralmente, e che resti in vigore quando nuovi account entrano nell'organizzazione, senza scrivere condition key per ogni API di EC2. Cosa deve usare un solutions architect?",
+  "o": [
+   "Una declarative policy EC2 che richiede IMDSv2 per i nuovi lanci",
+   "Una regola AWS Config che segnala le istanze che usano ancora IMDSv1",
+   "Una tag policy che richiede un tag imds-version su ogni istanza",
+   "Un controllo di AWS Trusted Advisor che esamina l'uso dei metadati"
+  ]
+ },
+ "ok": {
+  "why": "Le declarative policy dichiarano e impongono una configurazione di base di un servizio su tutta l'organizzazione, anche per gli account nuovi. {0} imposta IMDSv2 obbligatorio per tutti i nuovi lanci, senza condition key nelle SCP.",
+  "req": [
+   [
+    "IMDSv2 su ogni nuova istanza",
+    "Declarative policy per i metadati di EC2"
+   ],
+   [
+    "Una volta, centralmente",
+    "Policy di Organizations"
+   ],
+   [
+    "Account nuovi coperti",
+    "La configurazione resta per gli account aggiunti"
+   ],
+   [
+    "Niente condition key",
+    "Si dichiara lo stato, non le API"
+   ]
+  ],
+  "schema": "Organizations\n  declarative policy EC2:\n    instance metadata → IMDSv2 required\n   │\n   ▼\n200+ account (anche futuri)\n  nuovo lancio → IMDSv2 imposto",
+  "example": "Il team collega alla root una declarative policy EC2 con IMDSv2 obbligatorio. Uno sviluppatore che lancia un'istanza con IMDSv1 riceve un errore, e un account creato il mese dopo ha la stessa regola.",
+  "note": "Le declarative policy sono un tipo di policy di Organizations, come SCP, RCP, tag policy e backup policy."
+ },
+ "an": {
+  "kw": [
+   [
+    "every new Amazon EC2 instance",
+    "ogni nuova istanza EC2",
+    "Configurazione imposta"
+   ],
+   [
+    "set this baseline once, centrally",
+    "baseline una volta, centralmente",
+    "Declarative policy"
+   ],
+   [
+    "without writing condition keys for every EC2 API",
+    "senza condition key per ogni API",
+    "Non una SCP"
+   ]
+  ],
+  "attr": [
+   "**Baseline**: il termine usato per le declarative policy."
+  ],
+  "verbs": "\"Uses IMDSv2\": imporre una configurazione, non segnalarla.",
+  "impl": [
+   [
+    "SCP",
+    "Nega azioni con condizioni (es. ec2:MetadataHttpTokens)"
+   ],
+   [
+    "Declarative policy",
+    "Dichiara la configurazione voluta del servizio"
+   ]
+  ],
+  "steps": [
+   "Serve imporre IMDSv2.",
+   "Centralmente, anche per i nuovi account.",
+   "Senza scrivere condizioni.",
+   "Declarative policy EC2."
+  ],
+  "matrix": {
+   "cols": [
+    "Impone",
+    "Centralizzato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: segnala",
+     "Con aggregatore"
+    ],
+    "2": [
+     "No: tag",
+     "Sì"
+    ],
+    "3": [
+     "No: consiglia",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una regola Config segnala la non conformità, non la impedisce.",
+   "2": "{2} Una tag policy standardizza i tag, non cambia il funzionamento di IMDS.",
+   "3": "{3} Trusted Advisor dà raccomandazioni, non impone impostazioni."
+  },
+  "deep": {
+   "1": "Utile per trovare le istanze vecchie. **Il punto da ricordare:** imporre → declarative policy.",
+   "2": "Un tag non configura nulla. **Il punto da ricordare:** tag policy = coerenza dei tag.",
+   "3": "Consigli, non controlli. **Il punto da ricordare:** Trusted Advisor = suggerimenti."
+  },
+  "cmp": {
+   "cols": [
+    "Policy di Organizations",
+    "Cosa fa"
+   ],
+   "rows": [
+    [
+     "SCP",
+     "Limita le azioni dei principal"
+    ],
+    [
+     "RCP",
+     "Limita l'accesso alle risorse"
+    ],
+    [
+     "Declarative policy",
+     "Impone la configurazione di un servizio"
+    ],
+    [
+     "Tag policy",
+     "Standardizza i tag"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Configurazione di un servizio imposta su tutta l'organizzazione** → declarative policy."
+ ],
+ "tree": "Controllo centrale?\n├── Vietare azioni → SCP\n├── Proteggere risorse da fuori → RCP\n└── Imporre una configurazione → declarative policy",
+ "traps": [
+  "**Config** segnala, non impone.",
+  "**Tag policy** non cambia IMDS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html",
+   "Declarative policy"
+  ],
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html",
+   "Sintassi delle declarative policy"
+  ]
+ ],
+ "sum": "Baseline di servizio → declarative policy\nIMDSv2 per tutti\nConfig = segnala"
+}

@@ -1,0 +1,163 @@
+{
+ "id": "q-0903",
+ "h": "890ecbdd",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Ruolo in ogni account con trust verso il ruolo Lambda + sts:AssumeRole",
+ "topics": "Automazione centrale su molti account con credenziali temporanee",
+ "tr": {
+  "q": "Uno strumento di automazione gira su Lambda in un account operativo centrale e deve fermare ogni sera le istanze EC2 di sviluppo in altri 30 account. Il team di sicurezza vieta le access key a lungo termine. Quale combinazione di ruolo IAM e trust policy è il modo PIÙ sicuro per dare l'accesso allo strumento? (Scegline due.)",
+  "o": [
+   "In ogni account, creare un ruolo che permetta ec2:StopInstances, con una trust policy per il ruolo della Lambda",
+   "Permettere sts:AssumeRole su quei ruoli nel ruolo di esecuzione della Lambda",
+   "Creare un utente IAM in ogni account e salvare le sue access key in Secrets Manager",
+   "Aggiungere a ogni istanza EC2 una resource-based policy che permetta l'account centrale",
+   "Condividere le istanze con l'account centrale con resource share di AWS RAM"
+  ]
+ },
+ "ok": {
+  "why": "{0} crea in ogni account di destinazione un ruolo che si fida del ruolo della Lambda e può solo fermare istanze. {1} permette alla Lambda di assumerlo. STS restituisce credenziali temporanee a ogni esecuzione.",
+  "req": [
+   [
+    "30 account",
+    "Un ruolo per account"
+   ],
+   [
+    "Solo fermare istanze",
+    "ec2:StopInstances"
+   ],
+   [
+    "Niente chiavi",
+    "sts:AssumeRole"
+   ]
+  ],
+  "schema": "Account ops: Lambda (ruolo: sts:AssumeRole su *-stopper)\n      │ AssumeRole × 30\n      ▼\nAccount dev N: ruolo ec2-stopper\n   trust: ruolo Lambda\n   permessi: ec2:StopInstances",
+  "example": "Con StackSets il team crea il ruolo ec2-stopper nei 30 account, con trust verso il ruolo della Lambda. Ogni sera la Lambda assume il ruolo di ogni account e ferma le istanze con il tag env=dev.",
+  "note": "Nella trust policy si può nominare l'ARN del ruolo della Lambda per restringere al massimo."
+ },
+ "an": {
+  "kw": [
+   [
+    "central operations account",
+    "account operativo centrale",
+    "Origine"
+   ],
+   [
+    "30 other accounts",
+    "altri 30 account",
+    "Un ruolo in ognuno"
+   ],
+   [
+    "forbids long-term access keys",
+    "vieta access key a lungo termine",
+    "STS"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicuro",
+    "Least privilege + temporanee"
+   ]
+  ],
+  "attr": [
+   "**Stop ... instances**: il ruolo di destinazione deve fare solo questo."
+  ],
+  "verbs": "\"Give the tool access\": fiducia nella destinazione, permesso nell'origine.",
+  "impl": [
+   [
+    "Trust policy",
+    "Nella destinazione: il ruolo della Lambda può assumere"
+   ],
+   [
+    "Execution role",
+    "Nell'origine: può chiamare sts:AssumeRole"
+   ]
+  ],
+  "steps": [
+   "Accesso da un account a 30 account.",
+   "Ruolo in ogni destinazione.",
+   "Permesso di assumere nella Lambda.",
+   "Niente chiavi."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza chiavi",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "—",
+     "No: EC2 non ha resource policy"
+    ],
+    "4": [
+     "—",
+     "No: RAM non condivide istanze"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Utenti IAM con access key sono credenziali a lungo termine.",
+   "3": "{3} Le istanze EC2 non supportano resource-based policy.",
+   "4": "{4} AWS RAM non condivide istanze EC2."
+  },
+  "deep": {
+   "2": "Vietato dal testo. **Il punto da ricordare:** tra account → ruoli.",
+   "3": "Inventato. **Il punto da ricordare:** non tutte le risorse hanno resource policy.",
+   "4": "RAM condivide subnet, transit gateway e altro, non istanze. **Il punto da ricordare:** RAM ≠ accesso alle API."
+  },
+  "cmp": {
+   "cols": [
+    "Pezzo",
+    "Account",
+    "Contenuto"
+   ],
+   "rows": [
+    [
+     "Ruolo ec2-stopper",
+     "Ognuno dei 30",
+     "ec2:StopInstances"
+    ],
+    [
+     "Trust policy",
+     "Ognuno dei 30",
+     "Principal = ruolo Lambda"
+    ],
+    [
+     "Execution role",
+     "Operativo",
+     "sts:AssumeRole sui ruoli"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Automazione centrale su molti account** → ruolo per account con trust verso il ruolo centrale + sts:AssumeRole."
+ ],
+ "tree": "Uno strumento, molti account?\n├── Ruolo in ogni account (StackSets)\n└── Il ruolo centrale li assume",
+ "traps": [
+  "**EC2** non ha resource-based policy.",
+  "**RAM** non condivide istanze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+   "Credenziali temporanee"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html",
+   "Accesso tra account con ruoli"
+  ]
+ ],
+ "sum": "Ruolo in ogni account\nTrust → ruolo centrale\nAssumeRole → temporanee"
+}

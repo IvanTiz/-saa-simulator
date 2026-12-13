@@ -1,0 +1,153 @@
+{
+ "id": "q-0580",
+ "h": "370b9e1f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Elemento Principal obbligatorio nelle bucket policy",
+ "topics": "Struttura di una resource-based policy",
+ "tr": {
+  "q": "Un amministratore scrive una bucket policy per il bucket reports-archive per permettere a un account AWS partner di caricare oggetti. La policy ha un'istruzione con Effect Allow, Action s3:PutObject e Resource arn:aws:s3:::reports-archive/*. Quando la salva, Amazon S3 la rifiuta con un errore di policy. L'amministratore deve limitare l'accesso ai caricamenti del partner. Come deve correggere la policy?",
+  "o": [
+   "Aggiungere un elemento Principal che nomina l'account partner",
+   "Sostituire l'elemento Resource con un elemento NotResource",
+   "Cambiare l'elemento Action da s3:PutObject a s3:*",
+   "Togliere il suffisso /* perché la Resource sia l'ARN del bucket"
+  ]
+ },
+ "ok": {
+  "why": "Una bucket policy è una resource-based policy, e ogni resource-based policy deve dire a chi dà il permesso con l'elemento Principal. Senza, S3 la rifiuta. {0} risolve l'errore e mantiene il permesso limitato a s3:PutObject.",
+  "req": [
+   [
+    "Policy rifiutata",
+    "Manca il Principal"
+   ],
+   [
+    "Solo il partner",
+    "Principal = account partner"
+   ],
+   [
+    "Solo caricamenti",
+    "Action resta s3:PutObject"
+   ]
+  ],
+  "schema": "{\n  \"Effect\": \"Allow\",\n  \"Principal\": {\"AWS\": \"arn:aws:iam::2222:root\"},\n  \"Action\": \"s3:PutObject\",\n  \"Resource\": \"arn:aws:s3:::reports-archive/*\"\n}",
+  "example": "L'amministratore aggiunge Principal con l'ARN dell'account partner e salva. Il partner, con una IAM policy che permette PutObject sul bucket, carica i report.",
+  "note": "Nelle identity-based policy il Principal non c'è: è implicito nell'identità a cui la policy è collegata."
+ },
+ "an": {
+  "kw": [
+   [
+    "bucket policy",
+    "bucket policy",
+    "Resource-based"
+   ],
+   [
+    "rejects it with a policy error",
+    "la rifiuta con un errore",
+    "Elemento mancante"
+   ],
+   [
+    "keep access limited to uploads by the partner",
+    "solo caricamenti del partner",
+    "Principal + PutObject"
+   ]
+  ],
+  "attr": [
+   "**Rejects**: un errore di sintassi o struttura, non di permessi."
+  ],
+  "verbs": "\"Fix the policy\": aggiungi ciò che manca, senza allargare.",
+  "impl": [
+   [
+    "Resource-based policy",
+    "Sulla risorsa, richiede Principal"
+   ],
+   [
+    "Identity-based policy",
+    "Su utente o ruolo, niente Principal"
+   ]
+  ],
+  "steps": [
+   "S3 rifiuta la policy.",
+   "È una resource-based policy.",
+   "Manca il Principal.",
+   "Aggiungi l'account partner."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve l'errore",
+    "Resta limitata"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: concede su tutto il resto"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì, ma PutObject non vale sul bucket"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} NotResource concederebbe l'upload su tutte le risorse tranne gli oggetti di questo bucket: l'opposto.",
+   "2": "{2} s3:* non aggiunge il Principal e concederebbe molto più dei caricamenti.",
+   "3": "{3} PutObject agisce sugli oggetti, quindi la Resource deve mantenere /*."
+  },
+  "deep": {
+   "1": "Effetto rovesciato. **Il punto da ricordare:** NotResource = tutto tranne.",
+   "2": "Allarga e non risolve. **Il punto da ricordare:** least privilege.",
+   "3": "Azioni su oggetti → ARN con /*. **Il punto da ricordare:** bucket ARN per ListBucket, oggetti /* per Get/Put."
+  },
+  "cmp": {
+   "cols": [
+    "Elemento",
+    "Identity policy",
+    "Resource policy"
+   ],
+   "rows": [
+    [
+     "Principal",
+     "Non presente",
+     "Obbligatorio"
+    ],
+    [
+     "Resource",
+     "Obbligatorio",
+     "Facoltativo per alcuni servizi, presente in S3"
+    ],
+    [
+     "Action",
+     "Obbligatorio",
+     "Obbligatorio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Resource-based policy** → serve sempre l'elemento Principal."
+ ],
+ "tree": "Tipo di policy?\n├── Identity-based → niente Principal\n└── Resource-based → Principal obbligatorio",
+ "traps": [
+  "**NotResource** concede su tutto il resto.",
+  "**s3:*** allarga troppo e non risolve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html",
+   "Elemento Principal"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html",
+   "Bucket policy"
+  ]
+ ],
+ "sum": "Resource policy → Principal obbligatorio\nPutObject → Resource con /*\nNiente NotResource"
+}

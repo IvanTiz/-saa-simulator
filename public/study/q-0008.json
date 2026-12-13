@@ -1,0 +1,154 @@
+{
+ "id": "q-0008",
+ "h": "0a63d638",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "SCP che nega lo stop e la cancellazione dei trail CloudTrail",
+ "topics": "Guardrail di Organizations che valgono anche per il root degli account membri",
+ "tr": {
+  "q": "Un'azienda gestisce 30 account con AWS Organizations e usa AWS CloudTrail in ogni account per l'audit. Dopo un incidente in cui un amministratore ha disattivato i log, il team di sicurezza chiede che nessun utente o ruolo degli account membri, compreso l'utente root dell'account membro, possa fermare o cancellare i trail di CloudTrail. Cosa va fatto?",
+  "o": [
+   "Una IAM policy che nega cloudtrail:StopLogging a tutti gli utenti",
+   "Una SCP che nega le azioni di stop e cancellazione di CloudTrail",
+   "La regola AWS Config cloudtrail-enabled con remediation automatica",
+   "Una bucket policy sul bucket dei log di CloudTrail"
+  ]
+ },
+ "ok": {
+  "why": "{1} fissa il massimo dei permessi negli account membri, e vale anche per il loro utente root. Negando cloudtrail:StopLogging e cloudtrail:DeleteTrail, nessuno negli account membri può più farlo, qualunque IAM policy abbia.",
+  "req": [
+   [
+    "Nessun utente o ruolo",
+    "La SCP vale per tutti i principal dell'account"
+   ],
+   [
+    "Anche il root dell'account membro",
+    "Le SCP limitano anche il root"
+   ],
+   [
+    "30 account",
+    "SCP sull'OU o sulla root dell'organizzazione"
+   ]
+  ],
+  "schema": "Organization root / OU\n   │ SCP: Deny cloudtrail:StopLogging,\n   │          cloudtrail:DeleteTrail\n   ▼\nAccount membro\n   ├── admin IAM  ✗\n   └── root       ✗",
+  "example": "Il team crea la SCP protect-cloudtrail con un Deny sulle due azioni e la collega alla root dell'organizzazione. Un amministratore che prova a fermare un trail riceve AccessDenied, anche con AdministratorAccess.",
+  "note": "Le SCP non si applicano al management account: lì il trail va protetto in altro modo."
+ },
+ "an": {
+  "kw": [
+   [
+    "no user or role in any member account",
+    "nessun utente o ruolo negli account membri",
+    "SCP"
+   ],
+   [
+    "including the member account root user",
+    "compreso il root dell'account membro",
+    "Solo le SCP lo limitano"
+   ],
+   [
+    "stop or delete CloudTrail trails",
+    "fermare o cancellare i trail",
+    "Azioni da negare"
+   ]
+  ],
+  "attr": [
+   "**Including the root user**: una IAM policy non può limitare il root."
+  ],
+  "verbs": "\"Can stop or delete\": serve prevenire, non rilevare dopo.",
+  "impl": [
+   [
+    "SCP",
+    "Limite massimo dei permessi negli account membri"
+   ],
+   [
+    "IAM policy",
+    "Permessi di un utente o ruolo, non del root"
+   ]
+  ],
+  "steps": [
+   "Serve impedire, anche al root.",
+   "Le IAM policy non si applicano al root.",
+   "Config rileva e corregge dopo.",
+   "Risposta: SCP con Deny."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca il root membro",
+    "Previene (non corregge)"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì, ma non per il root"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: reagisce dopo"
+    ],
+    "3": [
+     "No",
+     "No: protegge solo i log"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una IAM policy non si può applicare all'utente root.",
+   "2": "{2} Config rileva il trail spento e lo riaccende, ma non impedisce l'azione.",
+   "3": "{3} Una bucket policy protegge i file di log, non il trail."
+  },
+  "deep": {
+   "0": "Sembra diretto, ma lascia scoperto il root. **Il punto da ricordare:** root di un account membro → solo SCP.",
+   "2": "Utile come seconda difesa. **Il punto da ricordare:** Config = detective; SCP = preventive.",
+   "3": "Protegge i log già scritti, non quelli futuri. **Il punto da ricordare:** proteggere il trail ≠ proteggere il bucket."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Tipo",
+    "Vale per il root membro"
+   ],
+   "rows": [
+    [
+     "SCP",
+     "Preventivo",
+     "Sì"
+    ],
+    [
+     "IAM policy",
+     "Preventivo",
+     "No"
+    ],
+    [
+     "Regola Config",
+     "Detective + remediation",
+     "—"
+    ],
+    [
+     "Bucket policy",
+     "Protegge il bucket",
+     "—"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Impedire un'azione a tutti negli account membri, root compreso** → SCP con Deny."
+ ],
+ "tree": "Chi va limitato?\n├── Un utente o ruolo → IAM policy\n└── Tutto l'account, root compreso → SCP",
+ "traps": [
+  "**IAM policy** non limita il root.",
+  "**Config** reagisce, non previene."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
+   "Service control policies"
+  ]
+ ],
+ "sum": "Root membro limitato → SCP\nSCP = guardrail preventivo\nConfig = rileva dopo"
+}

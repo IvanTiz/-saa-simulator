@@ -1,0 +1,154 @@
+{
+ "id": "q-0954",
+ "h": "e404d469",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Attributi per il controllo d'accesso in Identity Center (ABAC)",
+ "topics": "Passare il reparto dall'IdP come session tag e confrontarlo con i tag delle risorse",
+ "tr": {
+  "q": "Un'azienda usa AWS IAM Identity Center con un identity provider esterno che conserva il reparto di ogni dipendente. Gli ingegneri devono accedere solo alle istanze EC2 e agli oggetti S3 con il tag del proprio reparto. Ogni mese nascono nuovi reparti, e il team di sicurezza non vuole modificare policy o permission set ogni volta. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Passare il reparto come attributo per il controllo d'accesso e confrontare aws:PrincipalTag con aws:ResourceTag",
+   "Creare un permission set per reparto, ciascuno con gli ARN delle risorse di quel reparto",
+   "Creare un gruppo IAM per reparto in ogni account e collegare una policy per gruppo",
+   "Creare una funzione Lambda che riscriva tutti i permission set quando si aggiunge un reparto"
+  ]
+ },
+ "ok": {
+  "why": "Identity Center passa gli attributi dell'IdP come session tag. Con {0} una sola policy permette le azioni quando il tag department del principal coincide con quello della risorsa: un reparto nuovo richiede solo tag.",
+  "req": [
+   [
+    "Reparto nell'IdP",
+    "Attributo passato come session tag"
+   ],
+   [
+    "Solo risorse del proprio reparto",
+    "aws:PrincipalTag = aws:ResourceTag"
+   ],
+   [
+    "Nessuna modifica mensile",
+    "Una sola policy ABAC"
+   ]
+  ],
+  "schema": "IdP: department = data\n   │ attributo → session tag\n   ▼\nIdentity Center → ruolo (PrincipalTag/department=data)\n   ├── EC2 department=data  ✓\n   └── EC2 department=web   ✗",
+  "example": "Il team mappa l'attributo department dell'IdP negli attributes for access control e scrive un permission set con la condizione sui tag. Il nuovo reparto ml funziona appena utenti e risorse hanno department=ml.",
+  "note": "Bisogna impedire che gli ingegneri cambino il tag department delle risorse."
+ },
+ "an": {
+  "kw": [
+   [
+    "stores each employee's department",
+    "conserva il reparto",
+    "Attributo dell'IdP"
+   ],
+   [
+    "tagged with their own department",
+    "con il tag del proprio reparto",
+    "ABAC"
+   ],
+   [
+    "does not want to edit policies or permission sets each time",
+    "non modificare policy ogni volta",
+    "Una policy"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "ABAC"
+   ]
+  ],
+  "attr": [
+   "**Every month**: soluzioni per reparto crescono senza fine."
+  ],
+  "verbs": "\"Access only ... tagged with their own\": confronto tra attributi.",
+  "impl": [
+   [
+    "Attributes for access control",
+    "Attributi dell'IdP passati come session tag"
+   ],
+   [
+    "ABAC",
+    "Permessi basati sui tag"
+   ]
+  ],
+  "steps": [
+   "Il reparto sta nell'IdP.",
+   "Identity Center lo passa come tag.",
+   "La policy confronta i tag.",
+   "Nessuna modifica per i nuovi reparti."
+  ],
+  "matrix": {
+   "cols": [
+    "Una sola policy",
+    "Nessuna modifica per i reparti nuovi"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Automatico ma codice da mantenere"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un permission set per reparto cresce a ogni nuovo reparto.",
+   "2": "{2} Gruppi IAM in ogni account moltiplicano il lavoro e scavalcano Identity Center.",
+   "3": "{3} Una Lambda che riscrive i permission set è codice proprio da mantenere."
+  },
+  "deep": {
+   "1": "RBAC classico. **Il punto da ricordare:** attributi che cambiano spesso → ABAC.",
+   "2": "Torna agli utenti IAM. **Il punto da ricordare:** Identity Center + ABAC.",
+   "3": "Automatizza un problema evitabile. **Il punto da ricordare:** \"least overhead\" → niente codice."
+  },
+  "cmp": {
+   "cols": [
+    "Modello",
+    "Nuovo reparto richiede"
+   ],
+   "rows": [
+    [
+     "ABAC con session tag",
+     "Solo i tag"
+    ],
+    [
+     "Permission set per reparto",
+     "Nuovo permission set"
+    ],
+    [
+     "Gruppi IAM per account",
+     "Nuovi gruppi in ogni account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso per attributo dell'IdP che cambia spesso** → Identity Center attributes for access control + ABAC."
+ ],
+ "tree": "Accesso per reparto o progetto?\n├── Pochi e stabili → permission set dedicati\n└── Molti o nuovi spesso → ABAC con session tag",
+ "traps": [
+  "**Permission set per reparto** crescono sempre.",
+  "**Lambda** aggiunge codice."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/abac.html",
+   "ABAC in Identity Center"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html",
+   "ABAC"
+  ]
+ ],
+ "sum": "Attributo IdP → session tag\nPrincipalTag = ResourceTag\nNuovi reparti = solo tag"
+}

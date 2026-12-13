@@ -1,0 +1,149 @@
+{
+ "id": "q-0469",
+ "h": "6cd399c0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Variabile di policy ${aws:username} per un prefisso per utente",
+ "topics": "Una policy unica che si adatta a ogni utente",
+ "tr": {
+  "q": "Un'azienda dà a 500 dipendenti utenti IAM che condividono un bucket Amazon S3. Ogni dipendente deve poter leggere e scrivere solo oggetti sotto un prefisso uguale al proprio nome utente, come home/alice/. Il team di sicurezza vuole una sola policy per tutti che non debba cambiare quando i dipendenti entrano o escono. Quale approccio soddisfa i requisiti?",
+  "o": [
+   "Una policy per ogni utente, con il suo prefisso scritto dentro",
+   "Una policy di gruppo che usa la variabile di policy ${aws:username}",
+   "Una bucket policy che elenca l'ARN di ogni utente con il suo prefisso",
+   "Un S3 access point per ogni dipendente con la sua policy"
+  ]
+ },
+ "ok": {
+  "why": "Le variabili di policy si sostituiscono al momento della richiesta. Con {1} la risorsa diventa home/${aws:username}/*, quindi ogni utente vede solo il suo prefisso e la policy non cambia mai.",
+  "req": [
+   [
+    "Solo il proprio prefisso",
+    "home/${aws:username}/*"
+   ],
+   [
+    "Una sola policy",
+    "Policy di gruppo"
+   ],
+   [
+    "Nessuna modifica a ingressi e uscite",
+    "Basta aggiungere o togliere l'utente dal gruppo"
+   ]
+  ],
+  "schema": "Gruppo Employees: Allow s3:GetObject, PutObject\n  Resource: bucket/home/${aws:username}/*\nalice → home/alice/*  ✓\nalice → home/bob/*    ✗",
+  "example": "Il team crea il gruppo Employees con la policy e aggiunge i 500 utenti. Quando arriva carla, basta metterla nel gruppo: può subito usare home/carla/.",
+  "note": "Per elencare solo il proprio prefisso serve anche s3:ListBucket con condizione s3:prefix."
+ },
+ "an": {
+  "kw": [
+   [
+    "500 employees IAM users",
+    "500 utenti IAM",
+    "Scala"
+   ],
+   [
+    "a prefix that matches their own user name",
+    "prefisso uguale al proprio nome utente",
+    "${aws:username}"
+   ],
+   [
+    "does not need to change when employees join or leave",
+    "non cambia con ingressi e uscite",
+    "Variabile di policy"
+   ]
+  ],
+  "attr": [
+   "**One policy for all users**: escludi le soluzioni per utente."
+  ],
+  "verbs": "\"Matches their own user name\": il valore va letto dalla richiesta.",
+  "impl": [
+   [
+    "Variabile di policy",
+    "Segnaposto sostituito con il valore della richiesta"
+   ],
+   [
+    "Policy di gruppo",
+    "Si applica a tutti i membri"
+   ]
+  ],
+  "steps": [
+   "Serve un prefisso per utente.",
+   "La policy deve essere unica.",
+   "${aws:username} inserisce il nome in automatico.",
+   "Policy di gruppo con la variabile."
+  ],
+  "matrix": {
+   "cols": [
+    "Una sola policy",
+    "Nessuna modifica"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una policy per utente significa 500 policy da creare e cancellare.",
+   "2": "{2} Una bucket policy con tutti gli ARN va aggiornata a ogni cambio, e ha un limite di dimensione.",
+   "3": "{3} Un access point per dipendente crea 500 risorse da gestire."
+  },
+  "deep": {
+   "0": "Funziona ma non scala. **Il punto da ricordare:** valore per utente → variabile di policy.",
+   "2": "Le bucket policy hanno un limite di 20 KB. **Il punto da ricordare:** liste di ARN = manutenzione.",
+   "3": "Gli access point servono ad applicazioni o team, non a ogni utente. **Il punto da ricordare:** troppe risorse = troppo lavoro."
+  },
+  "cmp": {
+   "cols": [
+    "Variabile",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "${aws:username}",
+     "Nome dell'utente IAM"
+    ],
+    [
+     "${aws:PrincipalTag/chiave}",
+     "Tag del principal"
+    ],
+    [
+     "${cognito-identity.amazonaws.com:sub}",
+     "ID dell'utente Cognito"
+    ],
+    [
+     "${aws:userid}",
+     "ID univoco del principal"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso a un prefisso per utente con una sola policy** → variabile ${aws:username}."
+ ],
+ "tree": "Permesso che dipende da chi chiede?\n├── Nome utente → ${aws:username}\n├── Tag → ${aws:PrincipalTag/...}\n└── Utente Cognito → ${cognito-identity...:sub}",
+ "traps": [
+  "**Policy per utente** non scalano.",
+  "**Access point per utente** sono troppi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html",
+   "Variabili di policy"
+  ]
+ ],
+ "sum": "Prefisso per utente → ${aws:username}\nUna policy di gruppo\nNessuna modifica"
+}

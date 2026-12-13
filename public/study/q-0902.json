@@ -1,0 +1,153 @@
+{
+ "id": "q-0902",
+ "h": "d82f1276",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Service Catalog con launch constraint",
+ "topics": "Catalogo self-service di architetture approvate senza dare permessi sulle risorse",
+ "tr": {
+  "q": "Gli sviluppatori di un'azienda devono poter lanciare solo alcune architetture approvate, come uno stack web standard a tre livelli definito in AWS CloudFormation, senza ricevere permessi IAM per creare da soli le risorse sottostanti. Gli amministratori vogliono un catalogo self-service con prodotti versionati. Cosa deve usare un solutions architect?",
+  "o": [
+   "Portfolio di AWS Service Catalog con un ruolo di launch constraint",
+   "AWS CloudFormation StackSets distribuiti dagli sviluppatori nei propri account",
+   "Un bucket S3 di template approvati e AdministratorAccess per gli sviluppatori",
+   "Conformance pack di AWS Config che cancellano ogni risorsa non approvata"
+  ]
+ },
+ "ok": {
+  "why": "{0} pubblica prodotti CloudFormation approvati e versionati. La launch constraint indica un ruolo IAM che Service Catalog usa per creare le risorse, quindi gli sviluppatori hanno bisogno solo dei permessi su Service Catalog.",
+  "req": [
+   [
+    "Solo architetture approvate",
+    "Prodotti nel portfolio"
+   ],
+   [
+    "Senza permessi sulle risorse",
+    "Launch constraint con ruolo"
+   ],
+   [
+    "Self-service versionato",
+    "Versioni dei prodotti"
+   ]
+  ],
+  "schema": "Sviluppatore (permessi: solo Service Catalog)\n   │ lancia \"web-3-tier v2\"\n   ▼\nService Catalog ──ruolo di launch──▶ CloudFormation\n                                       │\n                                       ▼\n                                 ALB, EC2, RDS",
+  "example": "Gli amministratori creano il portfolio Standard con il prodotto web-3-tier, aggiungono una launch constraint con il ruolo SC-Launch e danno il portfolio al gruppo Developers. Gli sviluppatori lanciano lo stack senza permessi su EC2 o RDS.",
+  "note": "Altre constraint limitano i parametri, per esempio i tipi di istanza."
+ },
+ "an": {
+  "kw": [
+   [
+    "only a few approved architectures",
+    "solo poche architetture approvate",
+    "Catalogo"
+   ],
+   [
+    "without receiving IAM permissions to create the underlying resources",
+    "senza permessi sulle risorse",
+    "Launch constraint"
+   ],
+   [
+    "self-service catalog with versioned products",
+    "catalogo self-service versionato",
+    "Service Catalog"
+   ]
+  ],
+  "attr": [
+   "**Without receiving IAM permissions**: la creazione avviene con un altro ruolo."
+  ],
+  "verbs": "\"Launch only ... approved\": scelta limitata e controllata.",
+  "impl": [
+   [
+    "Portfolio",
+    "Insieme di prodotti assegnato a utenti o gruppi"
+   ],
+   [
+    "Launch constraint",
+    "Ruolo usato per creare le risorse"
+   ]
+  ],
+  "steps": [
+   "Architetture approvate in un catalogo.",
+   "Gli utenti non devono avere permessi sulle risorse.",
+   "La launch constraint lo permette.",
+   "Service Catalog."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo prodotti approvati",
+    "Niente permessi sulle risorse"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Dopo il fatto",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} StackSets distribuisce stack ma non è un catalogo self-service, e richiede permessi.",
+   "2": "{2} Template in S3 con AdministratorAccess non limitano nulla.",
+   "3": "{3} I conformance pack valutano le risorse dopo che sono state create."
+  },
+  "deep": {
+   "1": "StackSets è per distribuire su molti account. **Il punto da ricordare:** self-service approvato → Service Catalog.",
+   "2": "Il contrario del least privilege. **Il punto da ricordare:** mai admin per un catalogo.",
+   "3": "Detective, non preventivo. **Il punto da ricordare:** limitare la scelta prima."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "Service Catalog",
+     "Catalogo di prodotti approvati"
+    ],
+    [
+     "CloudFormation StackSets",
+     "Stack su più account e regioni"
+    ],
+    [
+     "Control Tower Account Factory",
+     "Account nuovi con baseline"
+    ],
+    [
+     "Config conformance pack",
+     "Controlli di conformità"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Self-service di architetture approvate senza permessi sulle risorse** → Service Catalog + launch constraint."
+ ],
+ "tree": "Gli utenti devono creare risorse?\n├── Liberamente → IAM\n└── Solo prodotti approvati → Service Catalog",
+ "traps": [
+  "**StackSets** non è un catalogo self-service.",
+  "**Config** controlla dopo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html",
+   "AWS Service Catalog"
+  ],
+  [
+   "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html",
+   "Launch constraint"
+  ]
+ ],
+ "sum": "Catalogo approvato → Service Catalog\nLaunch constraint = ruolo che crea\nUtenti senza permessi sulle risorse"
+}

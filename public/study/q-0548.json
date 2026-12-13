@@ -1,0 +1,145 @@
+{
+ "id": "q-0548",
+ "h": "07790bbc",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Le SCP vanno permesse a ogni livello dalla root all'account",
+ "topics": "Valutazione delle SCP lungo la gerarchia di Organizations",
+ "tr": {
+  "q": "Un'azienda ha sostituito la policy FullAWSAccess alla root dell'organizzazione con una SCP che permette solo Amazon EC2 e Amazon S3. Una OU dei team di dati ha una SCP che permette Amazon EC2, Amazon S3 e Amazon Athena, e FullAWSAccess resta collegata agli account della OU. Gli amministratori di quegli account ricevono errori di accesso negato quando usano Athena. Qual è la causa?",
+  "o": [
+   "Un'azione deve essere permessa da una SCP a ogni livello dalla root all'account, e la SCP della root non permette Athena.",
+   "La SCP della OU è ignorata perché quella della root è stata creata dopo, e la SCP più recente sostituisce le precedenti.",
+   "Le SCP non permettono mai azioni da sole, quindi gli amministratori hanno bisogno anche di una IAM policy che permetta Athena.",
+   "Athena è un servizio globale, e le SCP che permettono servizi globali vanno collegate solo al management account."
+  ]
+ },
+ "ok": {
+  "why": "Perché un'azione sia permessa, serve un Allow esplicito in una SCP a ogni livello del percorso: root, ogni OU e l'account. Come dice {0}, la root permette solo EC2 e S3, quindi Athena è negata in tutto ciò che sta sotto.",
+  "req": [
+   [
+    "Root: solo EC2 e S3",
+    "Athena bloccata alla radice"
+   ],
+   [
+    "OU: EC2, S3, Athena",
+    "Non basta: serve anche sopra"
+   ],
+   [
+    "Account: FullAWSAccess",
+    "Non basta: serve anche sopra"
+   ]
+  ],
+  "schema": "Root SCP:    EC2 S3          ← manca Athena\nOU SCP:      EC2 S3 Athena\nAccount SCP: tutto\n             ──────────────\nPermessi:    EC2 S3",
+  "example": "Il team aggiunge Athena alla SCP della root, o rimette FullAWSAccess alla root e sposta le restrizioni sulle OU. Gli amministratori dei dati possono usare Athena.",
+  "note": "Con le SCP di tipo allow list è facile bloccare servizi per errore: molte aziende usano FullAWSAccess e SCP di Deny."
+ },
+ "an": {
+  "kw": [
+   [
+    "allows only Amazon EC2 and Amazon S3",
+    "permette solo EC2 e S3",
+    "Root restrittiva"
+   ],
+   [
+    "allows Amazon EC2, Amazon S3 and Amazon Athena",
+    "permette EC2, S3 e Athena",
+    "OU più ampia"
+   ],
+   [
+    "get access denied errors when they use Athena",
+    "accesso negato su Athena",
+    "Manca un livello"
+   ]
+  ],
+  "attr": [
+   "**Replaced the FullAWSAccess policy at the root**: la root ora fa da tetto."
+  ],
+  "verbs": "\"What is the cause\": applica la regola di valutazione lungo la gerarchia.",
+  "impl": [
+   [
+    "Allow nelle SCP",
+    "Serve a ogni livello del percorso"
+   ],
+   [
+    "Deny nelle SCP",
+    "Basta a un solo livello per negare"
+   ]
+  ],
+  "steps": [
+   "Segui il percorso root → OU → account.",
+   "Athena manca alla root.",
+   "Basta un livello senza Allow per negare.",
+   "Causa: la SCP della root."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero",
+    "Spiega il caso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Vero in parte",
+     "No: IAM non supera la SCP"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le SCP non si sostituiscono in base alla data di creazione.",
+   "2": "{2} Le IAM policy servono, ma non possono concedere ciò che una SCP nega.",
+   "3": "{3} Athena non è un servizio globale, e le SCP non si applicano comunque al management account."
+  },
+  "deep": {
+   "1": "Non esiste un ordine temporale. **Il punto da ricordare:** le SCP si valutano tutte.",
+   "2": "Una mezza verità che non spiega l'errore. **Il punto da ricordare:** gli admin hanno già i permessi IAM.",
+   "3": "Inventato. **Il punto da ricordare:** le SCP non valgono nel management account."
+  },
+  "cmp": {
+   "cols": [
+    "Effetto nelle SCP",
+    "Regola lungo il percorso"
+   ],
+   "rows": [
+    [
+     "Allow",
+     "Serve a ogni livello (root, OU, account)"
+    ],
+    [
+     "Deny",
+     "Basta un livello qualsiasi"
+    ],
+    [
+     "Nessuna menzione",
+     "Equivale a non permesso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SCP di tipo Allow** → l'azione deve essere permessa a ogni livello dalla root all'account."
+ ],
+ "tree": "Azione negata dalle SCP?\n├── Deny esplicito a qualche livello? → causa\n└── Manca l'Allow a qualche livello? → causa",
+ "traps": [
+  "**SCP della OU** non supera quella della root.",
+  "**IAM policy** non concede ciò che la SCP nega."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html",
+   "Valutazione delle SCP"
+  ]
+ ],
+ "sum": "Allow a ogni livello\nDeny a un livello basta\nLa root fa da tetto"
+}

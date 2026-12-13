@@ -1,0 +1,154 @@
+{
+ "id": "q-0307",
+ "h": "d2f8b4bb",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SCP con condizione aws:RequestedRegion",
+ "topics": "Limitare le regioni per residenza dei dati su tutta l'organizzazione",
+ "tr": {
+  "q": "Un'azienda europea usa AWS Organizations per gestire circa 40 account. Per la residenza dei dati, nessuno in nessun account membro può creare risorse fuori da due regioni UE approvate. I servizi globali come IAM devono continuare a funzionare, e il controllo deve valere per ogni utente e ruolo, amministratori compresi. Cosa va usato?",
+  "o": [
+   "Una SCP con una condizione su aws:RequestedRegion",
+   "Una IAM policy collegata a ogni utente in ogni account",
+   "Regole AWS Config che cancellano le risorse nelle altre regioni",
+   "Disattivare le altre regioni nella console di fatturazione"
+  ]
+ },
+ "ok": {
+  "why": "{0} nega ogni azione la cui regione richiesta non è nell'elenco approvato. Con NotAction si escludono i servizi globali come IAM. Vale per tutti i principal degli account membri, root compreso.",
+  "req": [
+   [
+    "Solo due regioni UE",
+    "Deny se aws:RequestedRegion non è nell'elenco"
+   ],
+   [
+    "Servizi globali funzionanti",
+    "NotAction per IAM, Organizations, ecc."
+   ],
+   [
+    "Tutti, amministratori compresi",
+    "SCP"
+   ]
+  ],
+  "schema": "SCP Deny\n  NotAction: iam:*, organizations:*, ...\n  Condition: aws:RequestedRegion\n             NOT IN [eu-west-1, eu-central-1]\nAccount membri: altre regioni ✗",
+  "example": "Il team collega la SCP alla root dell'organizzazione. Un amministratore che prova a lanciare un'istanza in us-east-1 riceve AccessDenied, mentre può ancora creare ruoli IAM.",
+  "note": "Control Tower offre lo stesso controllo come Region deny."
+ },
+ "an": {
+  "kw": [
+   [
+    "outside two approved EU Regions",
+    "fuori da due regioni UE approvate",
+    "aws:RequestedRegion"
+   ],
+   [
+    "Global services such as IAM must keep working",
+    "i servizi globali devono funzionare",
+    "NotAction"
+   ],
+   [
+    "including administrators",
+    "amministratori compresi",
+    "SCP"
+   ]
+  ],
+  "attr": [
+   "**No one in any member account**: serve un controllo a livello di organizzazione."
+  ],
+  "verbs": "\"May create resources outside\": prevenzione, non pulizia dopo.",
+  "impl": [
+   [
+    "aws:RequestedRegion",
+    "Regione a cui è diretta la richiesta"
+   ],
+   [
+    "NotAction",
+    "Esclude i servizi globali dal Deny"
+   ]
+  ],
+  "steps": [
+   "Il controllo vale per tutti gli account.",
+   "Deve fermare anche gli admin.",
+   "SCP con condizione sulla regione.",
+   "Esenzione per i servizi globali."
+  ],
+  "matrix": {
+   "cols": [
+    "Vale per tutti",
+    "Preventivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: non vale per il root",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: dopo"
+    ],
+    "3": [
+     "No",
+     "Parziale"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una IAM policy su ogni utente è fragile e non limita il root né i nuovi utenti.",
+   "2": "{2} Config reagisce dopo che la risorsa è stata creata.",
+   "3": "{3} Le regioni attive per impostazione predefinita non si possono disattivare nella console."
+  },
+  "deep": {
+   "1": "Molto lavoro e buchi. **Il punto da ricordare:** tutti gli account → SCP.",
+   "2": "Detective, non preventivo. **Il punto da ricordare:** residenza dei dati → impedire.",
+   "3": "Solo le regioni opt-in si attivano o disattivano. **Il punto da ricordare:** regioni predefinite → SCP."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Preventivo",
+    "Vale per il root"
+   ],
+   "rows": [
+    [
+     "SCP + aws:RequestedRegion",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "IAM policy per utente",
+     "Sì",
+     "No"
+    ],
+    [
+     "Regola Config",
+     "No",
+     "—"
+    ],
+    [
+     "Control Tower Region deny",
+     "Sì",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Limitare le regioni in tutta l'organizzazione** → SCP con aws:RequestedRegion e NotAction per i servizi globali."
+ ],
+ "tree": "Limitare le regioni?\n├── Un utente → IAM policy\n└── Tutti gli account → SCP RequestedRegion",
+ "traps": [
+  "**Servizi globali**: senza NotAction si bloccano.",
+  "**Config** cancella dopo, non impedisce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-requested-region.html",
+   "Negare l'accesso in base alla regione"
+  ]
+ ],
+ "sum": "Regioni → SCP + RequestedRegion\nNotAction per i globali\nConfig = dopo"
+}

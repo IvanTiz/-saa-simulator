@@ -1,0 +1,145 @@
+{
+ "id": "q-0545",
+ "h": "28226c31",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Identity Center con IdP esterno via SAML e provisioning SCIM",
+ "topics": "SSO della forza lavoro con sincronizzazione automatica di utenti e gruppi",
+ "tr": {
+  "q": "Un'azienda usa un identity provider cloud esterno per i suoi 3.000 dipendenti e ha 40 account AWS in AWS Organizations. I dipendenti hanno bisogno di single sign-on sugli account assegnati ai loro gruppi. Quando un dipendente entra, esce o cambia gruppo nell'identity provider, la modifica deve arrivare in AWS in automatico, senza che nessuno esporti utenti. Cosa deve fare un solutions architect?",
+  "o": [
+   "Collegare IAM Identity Center all'identity provider esterno con SAML 2.0 e attivare il provisioning automatico di utenti e gruppi con SCIM.",
+   "Creare un IAM SAML identity provider in ognuno dei 40 account, e in ogni account ruoli IAM che si fidano del provider esterno.",
+   "Usare AWS Directory Service Simple AD come identity source di IAM Identity Center e importarci ogni notte utenti e gruppi.",
+   "Creare un utente IAM nel management account per ogni dipendente e farlo passare ai ruoli degli account membri con la sua password."
+  ]
+ },
+ "ok": {
+  "why": "Con {0} il login avviene sull'IdP esterno tramite SAML 2.0, e SCIM sincronizza in automatico utenti e gruppi in Identity Center. I gruppi ricevono i permission set sugli account.",
+  "req": [
+   [
+    "IdP esterno",
+    "SAML 2.0"
+   ],
+   [
+    "Modifiche automatiche",
+    "Provisioning SCIM"
+   ],
+   [
+    "40 account per gruppo",
+    "Assegnazioni di permission set ai gruppi"
+   ]
+  ],
+  "schema": "IdP esterno ──SAML 2.0 (login)──▶ Identity Center\n            ──SCIM (utenti, gruppi)──▶\n                                     │ permission set\n                                     ▼\n                               40 account",
+  "example": "Il team configura l'IdP come identity source, attiva SCIM e incolla endpoint e token nell'IdP. Un dipendente spostato nel gruppo Data riceve in pochi minuti l'accesso agli account dei dati.",
+  "note": "SAML gestisce l'autenticazione, SCIM la sincronizzazione delle identità."
+ },
+ "an": {
+  "kw": [
+   [
+    "external cloud identity provider",
+    "identity provider cloud esterno",
+    "SAML 2.0"
+   ],
+   [
+    "40 AWS accounts in AWS Organizations",
+    "40 account in Organizations",
+    "Identity Center"
+   ],
+   [
+    "must appear in AWS automatically",
+    "deve arrivare in AWS in automatico",
+    "SCIM"
+   ]
+  ],
+  "attr": [
+   "**Automatically, without anyone exporting**: serve provisioning automatico."
+  ],
+  "verbs": "\"Joins, leaves or changes groups\": il ciclo di vita delle identità va sincronizzato.",
+  "impl": [
+   [
+    "SAML 2.0",
+    "Login federato"
+   ],
+   [
+    "SCIM",
+    "Provisioning automatico di utenti e gruppi"
+   ]
+  ],
+  "steps": [
+   "IdP esterno e molti account.",
+   "Identity Center centralizza.",
+   "SAML per il login.",
+   "SCIM per le modifiche."
+  ],
+  "matrix": {
+   "cols": [
+    "Centralizzato",
+    "Modifiche automatiche"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: 40 configurazioni",
+     "Parziale"
+    ],
+    "2": [
+     "Sì",
+     "No: import notturno"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Provider SAML e ruoli in ogni account non danno assegnazioni centrali e vanno mantenuti 40 volte.",
+   "2": "{2} Simple AD con import notturni crea un secondo insieme di identità da mantenere.",
+   "3": "{3} Utenti IAM per ogni dipendente sono credenziali a lungo termine duplicate."
+  },
+  "deep": {
+   "1": "È la federazione per account, prima di Identity Center. **Il punto da ricordare:** molti account → Identity Center.",
+   "2": "Import notturno ≠ automatico. **Il punto da ricordare:** sync → SCIM.",
+   "3": "3.000 utenti IAM sono ingestibili. **Il punto da ricordare:** forza lavoro → federazione."
+  },
+  "cmp": {
+   "cols": [
+    "Protocollo",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "SAML 2.0",
+     "Autenticazione federata"
+    ],
+    [
+     "SCIM",
+     "Provisioning di utenti e gruppi"
+    ],
+    [
+     "OIDC",
+     "Autenticazione per app e web identity"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IdP esterno con modifiche automatiche in AWS** → Identity Center + SAML 2.0 + SCIM."
+ ],
+ "tree": "Identity source di Identity Center?\n├── IdP esterno → SAML + SCIM\n├── Active Directory → AD Connector / Managed AD\n└── Nessuno → directory di Identity Center",
+ "traps": [
+  "**SAML da solo** non sincronizza i gruppi.",
+  "**Import notturni** non sono automatici."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html",
+   "IdP esterno in Identity Center"
+  ]
+ ],
+ "sum": "Login → SAML 2.0\nSync → SCIM\nAccount → permission set"
+}

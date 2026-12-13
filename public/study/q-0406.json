@@ -1,0 +1,159 @@
+{
+ "id": "q-0406",
+ "h": "d6bb52e7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Generazione di policy di IAM Access Analyzer dalla CloudTrail",
+ "topics": "Ridurre una policy troppo ampia alle azioni realmente usate",
+ "tr": {
+  "q": "Un team di sviluppo ha collegato la policy AdministratorAccess al ruolo IAM di una pipeline di dati durante i test. La pipeline gira in produzione da 90 giorni, e il team di sicurezza vuole sostituire la policy con una che permetta solo le azioni davvero usate dalla pipeline, senza indovinarle a mano. Quale soluzione richiede il MINOR sforzo?",
+  "o": [
+   "Rivedere i dati di ultimo accesso del ruolo e scrivere una policy a mano",
+   "Collegare la managed policy ReadOnlyAccess e correggere gli errori man mano",
+   "Generare una policy con IAM Access Analyzer dall'attività CloudTrail del ruolo",
+   "Aggiungere un permissions boundary che permetta i servizi usati nell'ultima settimana"
+  ]
+ },
+ "ok": {
+  "why": "{2} legge i log CloudTrail nell'intervallo scelto e genera un modello di policy con le azioni che il ruolo ha usato davvero. Il team la rivede, la affina e la sostituisce ad AdministratorAccess.",
+  "req": [
+   [
+    "Solo azioni usate",
+    "Policy generata dall'attività reale"
+   ],
+   [
+    "Senza indovinare",
+    "Basata sui log CloudTrail"
+   ],
+   [
+    "Minor sforzo",
+    "Generazione automatica"
+   ]
+  ],
+  "schema": "CloudTrail (90 giorni)\n   │ attività del ruolo pipeline\n   ▼\nAccess Analyzer: genera policy\n   │ s3:GetObject, glue:StartJobRun, ...\n   ▼\nrevisione → nuova policy del ruolo",
+  "example": "Il team avvia la generazione sul ruolo pipeline con il trail dell'account e un intervallo di 90 giorni. Ottiene una policy con 23 azioni su S3, Glue e CloudWatch Logs, aggiunge gli ARN delle risorse e la applica.",
+  "note": "Dopo la generazione conviene aggiungere ARN specifici dove il modello usa caratteri jolly."
+ },
+ "an": {
+  "kw": [
+   [
+    "AdministratorAccess policy",
+    "policy AdministratorAccess",
+    "Troppi permessi"
+   ],
+   [
+    "only the actions the pipeline actually used",
+    "solo le azioni davvero usate",
+    "Generazione dalla CloudTrail"
+   ],
+   [
+    "without guessing them by hand",
+    "senza indovinarle a mano",
+    "Automatico"
+   ],
+   [
+    "LEAST effort",
+    "MINOR sforzo",
+    "Access Analyzer"
+   ]
+  ],
+  "attr": [
+   "**Actually used**: serve l'attività reale, cioè CloudTrail."
+  ],
+  "verbs": "\"Replace the policy\": l'obiettivo è una nuova policy minima.",
+  "impl": [
+   [
+    "Policy generation",
+    "Policy dalle azioni registrate in CloudTrail"
+   ],
+   [
+    "Last accessed data",
+    "Servizi (e per alcuni le azioni) usati per ultimi"
+   ]
+  ],
+  "steps": [
+   "Serve una policy con le azioni usate.",
+   "Le azioni sono in CloudTrail.",
+   "Access Analyzer genera la policy.",
+   "Le altre opzioni sono manuali o rompono la pipeline."
+  ],
+  "matrix": {
+   "cols": [
+    "Basata sull'uso reale",
+    "Basso sforzo",
+    "Non rompe la pipeline"
+   ],
+   "rows": {
+    "0": [
+     "Parziale",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Rischio"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I dati di ultimo accesso mostrano soprattutto servizi, non ogni azione, e la policy resta da scrivere a mano.",
+   "1": "{1} ReadOnlyAccess blocca le scritture della pipeline.",
+   "3": "{3} Un boundary lascia AdministratorAccess sul ruolo e si costruisce comunque a occhio."
+  },
+  "deep": {
+   "0": "Utile, ma più lavoro. **Il punto da ricordare:** policy dall'uso → Access Analyzer.",
+   "1": "Correggere per tentativi in produzione è rischioso. **Il punto da ricordare:** niente prove in produzione.",
+   "3": "Una settimana può non coprire tutti i job. **Il punto da ricordare:** boundary non sostituisce la policy."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di Access Analyzer",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "External access",
+     "Risorse condivise fuori dalla zona di fiducia"
+    ],
+    [
+     "Unused access",
+     "Ruoli, chiavi e permessi non usati"
+    ],
+    [
+     "Policy generation",
+     "Policy dalle azioni in CloudTrail"
+    ],
+    [
+     "Policy validation",
+     "Controlli su sintassi e best practice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ridurre una policy alle azioni usate** → generazione di policy di IAM Access Analyzer."
+ ],
+ "tree": "Least privilege su un ruolo esistente?\n├── Hai CloudTrail → genera la policy\n└── Rivedi e restringi le risorse",
+ "traps": [
+  "**ReadOnlyAccess** rompe le scritture.",
+  "**Boundary** lascia la policy ampia."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html",
+   "Generazione di policy"
+  ]
+ ],
+ "sum": "Policy dall'uso → Access Analyzer\nFonte: CloudTrail\nPoi rivedi gli ARN"
+}

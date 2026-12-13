@@ -1,0 +1,159 @@
+{
+ "id": "q-0090",
+ "h": "f3f566a8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Bucket policy che nomina l'account partner come Principal",
+ "topics": "Accesso tra account con una resource-based policy",
+ "tr": {
+  "q": "Un'azienda partner deve leggere oggetti in uno dei tuoi bucket Amazon S3 dal proprio account AWS. Vuoi dare questo accesso direttamente sul bucket, senza creare ruoli IAM nel tuo account. L'amministratore del partner deciderà quali dei suoi utenti possono usare l'accesso. Cosa devi usare?",
+  "o": [
+   "Una bucket policy che nomina l'account partner come Principal",
+   "Una identity-based policy collegata a un utente IAM nel tuo account",
+   "Una service control policy collegata al tuo account",
+   "Un permissions boundary sugli utenti IAM del partner"
+  ]
+ },
+ "ok": {
+  "why": "{0} è una resource-based policy: può nominare un altro account come Principal e dargli accesso senza ruoli. L'amministratore del partner poi permette l'azione ai suoi utenti con le loro identity policy.",
+  "req": [
+   [
+    "Accesso sul bucket",
+    "Bucket policy"
+   ],
+   [
+    "Nessun ruolo nel tuo account",
+    "Resource-based policy"
+   ],
+   [
+    "Il partner sceglie i suoi utenti",
+    "Principal = account partner, delega all'admin"
+   ]
+  ],
+  "schema": "Tuo account: bucket\n  bucket policy: Principal = account partner\n                 Allow s3:GetObject\n        ▲\nAccount partner: admin dà s3:GetObject\n                 ai suoi utenti",
+  "example": "La bucket policy permette s3:GetObject su arn:aws:s3:::reports/* al Principal arn:aws:iam::222233334444:root. Il partner aggiunge GetObject sul tuo bucket alla policy del gruppo analisti.",
+  "note": "Nominare l'account come Principal delega all'amministratore del partner la scelta degli utenti."
+ },
+ "an": {
+  "kw": [
+   [
+    "from its own AWS account",
+    "dal proprio account",
+    "Accesso tra account"
+   ],
+   [
+    "directly on the bucket",
+    "direttamente sul bucket",
+    "Bucket policy"
+   ],
+   [
+    "without creating IAM roles in your account",
+    "senza ruoli nel tuo account",
+    "Resource-based policy"
+   ],
+   [
+    "The partner's administrator will decide",
+    "l'admin del partner deciderà",
+    "Principal = account"
+   ]
+  ],
+  "attr": [
+   "**Directly on the bucket**: la policy vive sulla risorsa."
+  ],
+  "verbs": "\"Grant this access directly\": serve una policy che concede, sulla risorsa.",
+  "impl": [
+   [
+    "Resource-based policy",
+    "Sulla risorsa, può nominare altri account"
+   ],
+   [
+    "Identity-based policy",
+    "Su utenti e ruoli del proprio account"
+   ]
+  ],
+  "steps": [
+   "Accesso da un altro account.",
+   "Niente ruoli nel tuo account.",
+   "La bucket policy può nominare l'account partner.",
+   "SCP e boundary non concedono."
+  ],
+  "matrix": {
+   "cols": [
+    "Concede accesso",
+    "Valida per un altro account"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: solo il tuo account"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una policy su un utente del tuo account non dà nulla agli utenti del partner.",
+   "2": "{2} Le SCP limitano i permessi, non li concedono mai.",
+   "3": "{3} Un permissions boundary limita, non concede."
+  },
+  "deep": {
+   "1": "Bisognerebbe dare le chiavi di quell'utente al partner. **Il punto da ricordare:** tra account → resource policy o ruolo.",
+   "2": "Le SCP sono guardrail. **Il punto da ricordare:** SCP non concede.",
+   "3": "Il boundary è un tetto. **Il punto da ricordare:** boundary non concede."
+  },
+  "cmp": {
+   "cols": [
+    "Policy",
+    "Concede?",
+    "Dove"
+   ],
+   "rows": [
+    [
+     "Bucket policy",
+     "Sì, anche ad altri account",
+     "Sul bucket"
+    ],
+    [
+     "Identity policy",
+     "Sì, al proprio principal",
+     "Su utente o ruolo"
+    ],
+    [
+     "SCP",
+     "No",
+     "Su account o OU"
+    ],
+    [
+     "Permissions boundary",
+     "No",
+     "Su utente o ruolo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso tra account senza ruoli** → resource-based policy (es. bucket policy) con l'altro account come Principal."
+ ],
+ "tree": "La risorsa supporta una resource policy?\n├── Sì → nomina l'altro account\n└── No → ruolo cross-account",
+ "traps": [
+  "**SCP e boundary** non concedono mai.",
+  "**Policy sul tuo utente** non vale per il partner."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html",
+   "Bucket policy tra account"
+  ]
+ ],
+ "sum": "Tra account sul bucket → bucket policy\nPartner: IAM per i suoi utenti\nSCP/boundary non concedono"
+}
