@@ -1,0 +1,149 @@
+{
+ "id": "q-0454",
+ "h": "2585b4e3",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda come immagine container da ECR (fino a 10 GB)",
+ "topics": "Superare il limite dei pacchetti .zip",
+ "tr": {
+  "q": "Un team di data science vuole fare inferenza in AWS Lambda con un'applicazione Python che dipende da librerie grandi; l'applicazione impacchettata pesa circa 3 GB. Un deployment .zip fallisce perché supera il limite di dimensione. Il team costruisce già immagini Docker nella sua pipeline CI e vuole continuare a usare Lambda. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Dividere le librerie in più layer Lambda",
+   "Distribuire la funzione come immagine container da Amazon ECR",
+   "Scaricare le librerie da S3 in /tmp a ogni invocazione",
+   "Spostare le librerie nelle variabili d'ambiente di Lambda"
+  ]
+ },
+ "ok": {
+  "why": "Lambda accetta immagini container come pacchetti, fino a 10 GB non compressi compresi i layer. Con {1} l'applicazione da 3 GB entra, e la pipeline Docker c'è già.",
+  "req": [
+   [
+    "3 GB di applicazione",
+    "Immagine fino a 10 GB"
+   ],
+   [
+    "Restare su Lambda",
+    "Funzione da container image"
+   ],
+   [
+    "Pipeline Docker esistente",
+    "Push su ECR"
+   ]
+  ],
+  "schema": "CI ──docker build──▶ ECR (immagine 3 GB)\n                       │\n                       ▼\n          Lambda (package type: Image)\n.zip + layer: max 250 MB decompressi",
+  "example": "Il team parte dall'immagine base AWS per Python, aggiunge le librerie, fa push su ECR e crea la funzione da quell'immagine.",
+  "note": "Le immagini devono implementare il Lambda Runtime API (le immagini base AWS lo fanno già)."
+ },
+ "an": {
+  "kw": [
+   [
+    "about 3 GB",
+    "circa 3 GB",
+    "Oltre il .zip"
+   ],
+   [
+    "exceeds the size limit",
+    "supera il limite",
+    "Container image"
+   ],
+   [
+    "already builds Docker images",
+    "costruisce già immagini Docker",
+    "ECR"
+   ]
+  ],
+  "attr": [
+   "**Keep using Lambda**: non serve passare a ECS."
+  ],
+  "verbs": "\"Recommend\": il tipo di pacchetto giusto.",
+  "impl": [
+   [
+    ".zip + layer",
+    "Max 250 MB decompressi"
+   ],
+   [
+    "Container image",
+    "Max 10 GB"
+   ]
+  ],
+  "steps": [
+   "3 GB > limite .zip.",
+   "Le immagini arrivano a 10 GB.",
+   "Docker c'è già.",
+   "Container image."
+  ],
+  "matrix": {
+   "cols": [
+    "Entra nel limite",
+    "Pratico"
+   ],
+   "rows": {
+    "0": [
+     "No: 250 MB totali",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: lento e costoso"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il limite di 250 MB vale per il .zip con tutti i layer: più layer non aiutano.",
+   "2": "{2} Scaricare 3 GB a ogni invocazione è lento e costoso.",
+   "3": "{3} Le variabili d'ambiente sono piccoli valori chiave-valore."
+  },
+  "deep": {
+   "0": "Il limite è totale. **Il punto da ricordare:** pacchetti grandi → container image.",
+   "2": "Funziona ma male. **Il punto da ricordare:** dipendenze nel pacchetto.",
+   "3": "Impossibile. **Il punto da ricordare:** env var = configurazione."
+  },
+  "cmp": {
+   "cols": [
+    "Pacchetto Lambda",
+    "Limite"
+   ],
+   "rows": [
+    [
+     ".zip caricato direttamente",
+     "50 MB compressi"
+    ],
+    [
+     ".zip + layer decompressi",
+     "250 MB"
+    ],
+    [
+     "Immagine container",
+     "10 GB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pacchetto Lambda oltre 250 MB** → immagine container da ECR (fino a 10 GB)."
+ ],
+ "tree": "Dimensione del pacchetto?\n├── ≤ 250 MB → .zip / layer\n└── Fino a 10 GB → container image",
+ "traps": [
+  "**Più layer** non superano 250 MB.",
+  "**Download a ogni invocazione** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html",
+   "Quote di Lambda"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/images-create.html",
+   "Lambda con immagini container"
+  ]
+ ],
+ "sum": ".zip ≤ 250 MB\nImmagine ≤ 10 GB\nDocker → ECR → Lambda"
+}

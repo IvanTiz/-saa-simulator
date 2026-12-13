@@ -1,0 +1,149 @@
+{
+ "id": "q-0453",
+ "h": "6a6f3e4a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Dead-letter queue SQS su una sottoscrizione SNS",
+ "topics": "Conservare i messaggi SNS non consegnabili",
+ "tr": {
+  "q": "Un'azienda manda eventi d'ordine tramite un topic Amazon SNS a un endpoint HTTPS di un partner. Quando l'endpoint del partner resta giù più a lungo di quanto la retry policy di consegna permetta, gli eventi si perdono. L'azienda vuole conservare ogni evento che non può essere consegnato, per analizzarlo e rimandarlo dopo. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare il filtro dei messaggi SNS sulla sottoscrizione del partner",
+   "Configurare una dead-letter queue SQS sulla sottoscrizione del partner",
+   "Trasformare il topic in un topic SNS FIFO con deduplicazione basata sul contenuto",
+   "Mandare ogni evento due volte così che una copia arrivi al partner"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una sottoscrizione SNS può avere una coda SQS come dead-letter queue per i messaggi che non riesce a consegnare. Restano lì per l'analisi e il reinvio.",
+  "req": [
+   [
+    "Endpoint giù oltre i retry",
+    "Messaggi non consegnati"
+   ],
+   [
+    "Conservare ogni evento",
+    "DLQ della sottoscrizione"
+   ],
+   [
+    "Rimandare dopo",
+    "Messaggi disponibili in SQS"
+   ]
+  ],
+  "schema": "SNS topic ──HTTPS──▶ partner (giù)\n   retry policy esaurita\n        ▼\n   DLQ SQS della sottoscrizione\n   (analisi e reinvio)",
+  "example": "Il team aggiunge una redrive policy alla sottoscrizione verso la coda partner-dlq. Dopo un fermo di sei ore del partner, gli eventi sono nella coda e vengono rimandati.",
+  "note": "La DLQ deve stare nello stesso account e nella stessa regione della sottoscrizione."
+ },
+ "an": {
+  "kw": [
+   [
+    "down for longer than the delivery retry policy allows",
+    "giù oltre la retry policy",
+    "Messaggi non consegnabili"
+   ],
+   [
+    "events are lost",
+    "eventi persi",
+    "Serve una DLQ"
+   ],
+   [
+    "keep every event that cannot be delivered",
+    "conservare ogni evento non consegnato",
+    "DLQ SNS"
+   ]
+  ],
+  "attr": [
+   "**Cannot be delivered**: è la definizione della DLQ."
+  ],
+  "verbs": "\"Keep ... analyze and resend\": conservare i falliti.",
+  "impl": [
+   [
+    "Redrive policy della sottoscrizione",
+    "DLQ SQS per i messaggi non consegnati"
+   ],
+   [
+    "Delivery retry policy",
+    "Quante volte e quanto ritentare (HTTP/S)"
+   ]
+  ],
+  "steps": [
+   "Consegna fallita oltre i retry.",
+   "Eventi persi.",
+   "DLQ SQS sulla sottoscrizione.",
+   "Reinvio dopo."
+  ],
+  "matrix": {
+   "cols": [
+    "Conserva i non consegnati",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Seleziona i messaggi"
+    ],
+    "1": [
+     "Sì",
+     "DLQ"
+    ],
+    "2": [
+     "No",
+     "Ordina e deduplica"
+    ],
+    "3": [
+     "No",
+     "Endpoint comunque giù"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il filtro sceglie quali messaggi riceve un sottoscrittore, non conserva quelli falliti.",
+   "2": "{2} Un topic FIFO ordina e deduplica, ma non conserva i messaggi non consegnabili.",
+   "3": "{3} Mandare doppioni non aiuta se l'endpoint è giù."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** non consegnati → DLQ.",
+   "2": "Garanzie diverse. **Il punto da ricordare:** FIFO ≠ conservazione.",
+   "3": "Peggiora. **Il punto da ricordare:** endpoint giù = serve conservare."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "DLQ per"
+   ],
+   "rows": [
+    [
+     "SNS (sottoscrizione)",
+     "Messaggi non consegnati"
+    ],
+    [
+     "SQS (coda)",
+     "Messaggi non elaborati dopo N ricezioni"
+    ],
+    [
+     "Lambda (async)",
+     "Eventi falliti dopo i retry"
+    ],
+    [
+     "EventBridge (target)",
+     "Eventi non consegnati al target"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SNS perde messaggi quando l'endpoint è giù** → DLQ SQS sulla sottoscrizione."
+ ],
+ "tree": "Dove si perdono i messaggi?\n├── Consegna SNS → DLQ della sottoscrizione\n└── Elaborazione SQS → DLQ della coda",
+ "traps": [
+  "**Filter policy** non conserva.",
+  "**FIFO** non conserva."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html",
+   "DLQ di Amazon SNS"
+  ]
+ ],
+ "sum": "SNS non consegnato → DLQ SQS\nSulla sottoscrizione\nStesso account e regione"
+}

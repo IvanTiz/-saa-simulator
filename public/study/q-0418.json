@@ -1,0 +1,145 @@
+{
+ "id": "q-0418",
+ "h": "6db3afc1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Catch in Step Functions verso uno stato di ripiego",
+ "topics": "Gestire un errore definitivo dopo i retry",
+ "tr": {
+  "q": "Un workflow Step Functions addebita la carta di un cliente con una funzione AWS Lambda. Il workflow ritenta già gli errori transitori. Quando il fornitore di pagamenti rifiuta definitivamente la carta, il workflow non deve semplicemente fallire: deve passare a un passo che segna l'ordine come non pagato e avvisa il cliente. Come deve implementarlo un solutions architect?",
+  "o": [
+   "Aggiungere un campo Catch allo stato Task che porti a uno stato di ripiego",
+   "Aumentare MaxAttempts nel campo Retry dello stato Task",
+   "Attivare una dead-letter queue per la funzione Lambda",
+   "Impostare un valore di TimeoutSeconds sull'intera state machine"
+  ]
+ },
+ "ok": {
+  "why": "{0} intercetta l'errore quando i retry sono finiti e sposta l'esecuzione a uno stato di ripiego, come quello che segna l'ordine come non pagato e avvisa il cliente.",
+  "req": [
+   [
+    "Retry già presenti",
+    "Catch dopo i retry"
+   ],
+   [
+    "Rifiuto definitivo",
+    "ErrorEquals sul codice d'errore"
+   ],
+   [
+    "Passo alternativo",
+    "Next = stato di ripiego"
+   ]
+  ],
+  "schema": "ChargeCard (Task)\n  Retry: errori transitori\n  Catch: CardDeclined → MarkUnpaid\n MarkUnpaid → NotifyCustomer → fine",
+  "example": "Il team aggiunge Catch con ErrorEquals [\"CardDeclined\"] e Next \"MarkUnpaid\". Una carta rifiutata porta l'ordine a \"non pagato\" e il cliente riceve un'email.",
+  "note": "ResultPath nel Catch conserva l'input e aggiunge i dettagli dell'errore."
+ },
+ "an": {
+  "kw": [
+   [
+    "already retries transient errors",
+    "ritenta già gli errori transitori",
+    "Retry c'è"
+   ],
+   [
+    "must not simply fail",
+    "non deve semplicemente fallire",
+    "Catch"
+   ],
+   [
+    "move to a step that marks the order as unpaid",
+    "passare a un passo di ripiego",
+    "Stato di fallback"
+   ]
+  ],
+  "attr": [
+   "**Finally rejects**: errore definitivo, i retry non servono."
+  ],
+  "verbs": "\"Must move to a step\": ramo d'errore.",
+  "impl": [
+   [
+    "Retry",
+    "Ritenta errori transitori"
+   ],
+   [
+    "Catch",
+    "Ramo verso uno stato di ripiego"
+   ]
+  ],
+  "steps": [
+   "Retry fatti.",
+   "Errore definitivo.",
+   "Catch.",
+   "Stato di ripiego."
+  ],
+  "matrix": {
+   "cols": [
+    "Porta al passo di ripiego",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Catch"
+    ],
+    "1": [
+     "No",
+     "Ritarda solo il fallimento"
+    ],
+    "2": [
+     "No",
+     "Vale per invocazioni async"
+    ],
+    "3": [
+     "No",
+     "Termina l'esecuzione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Più tentativi ritardano solo il fallimento.",
+   "2": "{2} La DLQ di Lambda vale per le invocazioni asincrone, non per la gestione degli errori di Step Functions.",
+   "3": "{3} Un timeout termina l'esecuzione, non esegue passi di recupero."
+  },
+  "deep": {
+   "1": "Una carta rifiutata resta rifiutata. **Il punto da ricordare:** definitivo → Catch.",
+   "2": "Meccanismo di un altro contesto. **Il punto da ricordare:** Step Functions → Retry/Catch.",
+   "3": "Fine brusca. **Il punto da ricordare:** recupero → Catch."
+  },
+  "cmp": {
+   "cols": [
+    "Campo dello stato",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Retry",
+     "Errori transitori, con backoff"
+    ],
+    [
+     "Catch",
+     "Ramo di ripiego dopo i retry"
+    ],
+    [
+     "TimeoutSeconds",
+     "Fallire se il task dura troppo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errore definitivo in Step Functions** → Catch verso uno stato di ripiego."
+ ],
+ "tree": "Errore nel Task?\n├── Transitorio → Retry\n└── Definitivo → Catch → ripiego",
+ "traps": [
+  "**Più retry** non cambiano un rifiuto.",
+  "**DLQ** non è di Step Functions."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html",
+   "Gestione degli errori"
+  ]
+ ],
+ "sum": "Transitorio → Retry\nDefinitivo → Catch\nRipiego = stato dedicato"
+}

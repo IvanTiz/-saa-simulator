@@ -1,0 +1,149 @@
+{
+ "id": "q-0419",
+ "h": "93ee84c4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon MQ active/standby su due AZ",
+ "topics": "Broker ActiveMQ con failover automatico",
+ "tr": {
+  "q": "Un'azienda sposta su Amazon MQ, senza modifiche al codice, un'applicazione on premises che usa Apache ActiveMQ con JMS. Oggi il broker gira su un solo server, e ogni interruzione ferma l'elaborazione degli ordini. Su AWS il broker deve continuare a funzionare se si guasta una Availability Zone, con failover automatico su un secondo broker. Quale distribuzione deve scegliere un solutions architect?",
+  "o": [
+   "Un broker single-instance con backup giornalieri su Amazon S3",
+   "Un broker active/standby su due Availability Zone",
+   "Un broker single-instance dietro un Network Load Balancer",
+   "Due broker single-instance in regioni AWS diverse"
+  ]
+ },
+ "ok": {
+  "why": "{1} è formato da due broker in due AZ: uno è attivo, l'altro in standby prende il suo posto se l'attivo si guasta. È il failover automatico richiesto.",
+  "req": [
+   [
+    "Guasto di una AZ",
+    "Broker in due AZ"
+   ],
+   [
+    "Failover automatico",
+    "Standby che subentra"
+   ],
+   [
+    "Niente modifiche al codice",
+    "Stesso ActiveMQ/JMS"
+   ]
+  ],
+  "schema": "Client JMS ──failover:(broker1,broker2)\n   ├── broker attivo   (AZ-a)\n   └── broker standby  (AZ-b)\n   storage condiviso (EFS)",
+  "example": "Il team crea un broker ActiveMQ active/standby e usa l'URL di failover nei client. Durante una manutenzione dell'AZ-a il broker dell'AZ-b diventa attivo e gli ordini continuano.",
+  "note": "Per RabbitMQ si usa il deployment in cluster su tre AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "every outage stops order processing",
+    "ogni interruzione ferma gli ordini",
+    "Punto unico di guasto"
+   ],
+   [
+    "keep working if one Availability Zone fails",
+    "funzionare se cade una AZ",
+    "Due AZ"
+   ],
+   [
+    "automatic failover to a second broker",
+    "failover automatico su un secondo broker",
+    "Active/standby"
+   ]
+  ],
+  "attr": [
+   "**Automatic failover**: backup e restore non bastano."
+  ],
+  "verbs": "\"Must keep working\": alta disponibilità.",
+  "impl": [
+   [
+    "Single-instance",
+    "Una AZ, per sviluppo"
+   ],
+   [
+    "Active/standby",
+    "Due AZ, failover automatico"
+   ]
+  ],
+  "steps": [
+   "Serve HA tra AZ.",
+   "Failover automatico.",
+   "Active/standby.",
+   "Le altre restano in una AZ o non condividono stato."
+  ],
+  "matrix": {
+   "cols": [
+    "Resiste al guasto di AZ",
+    "Failover automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì, ma separati",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un broker single-instance gira in una AZ; i backup servono a ripristinare, non a fare failover.",
+   "2": "{2} Un load balancer davanti a un solo broker non aggiunge un secondo broker.",
+   "3": "{3} Due broker non collegati in regioni diverse non condividono stato e non fanno failover."
+  },
+  "deep": {
+   "0": "Backup ≠ HA. **Il punto da ricordare:** HA MQ → active/standby.",
+   "2": "Non cambia il punto unico. **Il punto da ricordare:** un NLB non duplica il broker.",
+   "3": "Stato separato. **Il punto da ricordare:** failover → coppia ridondante."
+  },
+  "cmp": {
+   "cols": [
+    "Deployment Amazon MQ",
+    "AZ",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Single-instance",
+     "1",
+     "Sviluppo e test"
+    ],
+    [
+     "Active/standby (ActiveMQ)",
+     "2",
+     "Produzione"
+    ],
+    [
+     "Cluster (RabbitMQ)",
+     "3",
+     "Produzione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Amazon MQ in produzione** → active/standby (ActiveMQ) o cluster (RabbitMQ) su più AZ."
+ ],
+ "tree": "Broker MQ?\n├── Sviluppo → single-instance\n└── Produzione → active/standby / cluster",
+ "traps": [
+  "**Backup** non è failover.",
+  "**NLB** non aggiunge broker."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/amazon-mq-broker-architecture.html",
+   "Architettura dei broker"
+  ]
+ ],
+ "sum": "MQ HA → active/standby\nDue AZ, failover automatico\nSingle-instance = test"
+}

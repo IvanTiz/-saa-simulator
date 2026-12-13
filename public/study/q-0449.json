@@ -1,0 +1,145 @@
+{
+ "id": "q-0449",
+ "h": "ae42e1be",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Redrive dalla dead-letter queue",
+ "topics": "Rimettere in elaborazione i messaggi dopo una correzione",
+ "tr": {
+  "q": "Un bug in un elaboratore di ordini ha fatto fallire 20.000 messaggi, che sono passati da una coda Amazon SQS standard alla sua dead-letter queue. Il bug è stato corretto e distribuito. Il team vuole rielaborare questi messaggi con i consumer normali, senza scrivere uno script che li legga e li rimandi. Cosa deve fare un solutions architect?",
+  "o": [
+   "Usare il redrive della dead-letter queue per riportare indietro i messaggi",
+   "Aumentare maxReceiveCount nella policy della coda d'origine",
+   "Svuotare la dead-letter queue e chiedere ai clienti di rimandare",
+   "Trasformare la dead-letter queue in una coda FIFO per riordinarla"
+  ]
+ },
+ "ok": {
+  "why": "{0} sposta i messaggi dalla DLQ alla coda d'origine (o a un'altra coda dello stesso tipo), dalla console o con l'API StartMessageMoveTask. I consumer corretti li rielaborano.",
+  "req": [
+   [
+    "20.000 messaggi da rielaborare",
+    "Redrive"
+   ],
+   [
+    "Consumer normali",
+    "Ritorno alla coda d'origine"
+   ],
+   [
+    "Niente script",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "DLQ (20.000) ──redrive──▶ coda d'origine\n                            │\n                            ▼\n                    consumer corretti",
+  "example": "Il team avvia il redrive dalla console con una velocità limitata. In un'ora i 20.000 ordini tornano nella coda e vengono elaborati.",
+  "note": "Si può impostare la velocità di spostamento per non sovraccaricare i consumer."
+ },
+ "an": {
+  "kw": [
+   [
+    "move from an Amazon SQS standard queue",
+    "passati dalla coda alla DLQ",
+    "Redrive"
+   ],
+   [
+    "process these messages again through the normal consumers",
+    "rielaborare con i consumer normali",
+    "Coda d'origine"
+   ],
+   [
+    "without writing a custom script",
+    "senza script",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Now fixed**: è il momento di rigiocare."
+  ],
+  "verbs": "\"Process again\": riportare i messaggi.",
+  "impl": [
+   [
+    "DLQ redrive",
+    "Sposta messaggi dalla DLQ"
+   ],
+   [
+    "StartMessageMoveTask",
+    "API del redrive"
+   ]
+  ],
+  "steps": [
+   "Messaggi in DLQ.",
+   "Bug corretto.",
+   "Redrive verso la coda d'origine.",
+   "Consumer normali."
+  ],
+  "matrix": {
+   "cols": [
+    "Rielabora i 20.000",
+    "Senza script"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo i futuri",
+     "—"
+    ],
+    "2": [
+     "No: li cancella",
+     "—"
+    ],
+    "3": [
+     "No: non si può",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Cambiare maxReceiveCount vale solo per i messaggi futuri.",
+   "2": "{2} Svuotare la DLQ cancella i messaggi.",
+   "3": "{3} Una coda standard non si può trasformare in FIFO."
+  },
+  "deep": {
+   "1": "Non tocca la DLQ. **Il punto da ricordare:** rigiocare la DLQ → redrive.",
+   "2": "Perde i dati. **Il punto da ricordare:** mai purge prima del redrive.",
+   "3": "Impossibile. **Il punto da ricordare:** tipo di coda fisso."
+  },
+  "cmp": {
+   "cols": [
+    "Azione sulla DLQ",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Redrive",
+     "Riporta i messaggi a una coda"
+    ],
+    [
+     "Purge",
+     "Cancella tutti i messaggi"
+    ],
+    [
+     "Allarme CloudWatch",
+     "Avvisa quando arrivano messaggi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rielaborare i messaggi della DLQ dopo il fix** → DLQ redrive."
+ ],
+ "tree": "Messaggi in DLQ?\n├── Bug corretto → redrive\n└── Ancora rotti → analisi",
+ "traps": [
+  "**maxReceiveCount** vale per il futuro.",
+  "**Purge** cancella."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html",
+   "Redrive della DLQ"
+  ]
+ ],
+ "sum": "DLQ → redrive\nVerso la coda d'origine\nNiente script"
+}

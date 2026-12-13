@@ -1,0 +1,149 @@
+{
+ "id": "q-0414",
+ "h": "261f3b6f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Reserved concurrency per una funzione critica",
+ "topics": "Garantire capacità a una Lambda senza costi aggiuntivi",
+ "tr": {
+  "q": "Un'azienda esegue molte funzioni AWS Lambda in un account. Una funzione critica di pagamento è fallita durante un evento di vendite perché altre funzioni hanno esaurito la concorrenza dell'account, e le sue richieste sono state limitate. L'azienda vuole che la funzione di pagamento abbia sempre una quantità fissa di concorrenza disponibile, senza costi aggiuntivi. Cosa deve fare un solutions architect?",
+  "o": [
+   "Configurare la provisioned concurrency sulla funzione di pagamento",
+   "Aumentare la memoria della funzione di pagamento",
+   "Configurare la reserved concurrency sulla funzione di pagamento",
+   "Spostare la funzione di pagamento in un'altra regione AWS"
+  ]
+ },
+ "ok": {
+  "why": "{2} riserva alla funzione un numero di esecuzioni simultanee che nessun'altra funzione può usare. Fa anche da massimo, ed è gratuita.",
+  "req": [
+   [
+    "Concorrenza sempre disponibile",
+    "Riserva dedicata"
+   ],
+   [
+    "Altre funzioni non la toccano",
+    "Esclusa dal pool condiviso"
+   ],
+   [
+    "Nessun costo aggiuntivo",
+    "Reserved è gratuita"
+   ]
+  ],
+  "schema": "Concorrenza account: 1.000\n  pagamenti: reserved 200 (solo sua)\n  altre funzioni: 800 condivise\nPicco delle altre → pagamenti ha ancora 200",
+  "example": "Il team riserva 200 esecuzioni alla funzione di pagamento. Al picco successivo le altre funzioni vengono limitate a 800, e i pagamenti non perdono richieste.",
+  "note": "La reserved concurrency limita anche il massimo della funzione."
+ },
+ "an": {
+  "kw": [
+   [
+    "used up the account's concurrency",
+    "esaurito la concorrenza dell'account",
+    "Pool condiviso"
+   ],
+   [
+    "always has a fixed amount of concurrency available",
+    "sempre una quantità fissa",
+    "Reserved"
+   ],
+   [
+    "at no extra charge",
+    "senza costi aggiuntivi",
+    "Non provisioned"
+   ]
+  ],
+  "attr": [
+   "**No extra charge**: esclude la provisioned."
+  ],
+  "verbs": "\"Make sure ... always has\": garanzia di capacità.",
+  "impl": [
+   [
+    "Reserved concurrency",
+    "Garanzia e limite, gratis"
+   ],
+   [
+    "Provisioned concurrency",
+    "Ambienti pre-inizializzati, a pagamento"
+   ]
+  ],
+  "steps": [
+   "La funzione è stata limitata.",
+   "Serve capacità garantita.",
+   "Gratis.",
+   "Reserved concurrency."
+  ],
+  "matrix": {
+   "cols": [
+    "Garantisce concorrenza",
+    "Gratis"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La provisioned concurrency riduce i cold start ed è a pagamento.",
+   "1": "{1} Più memoria dà più CPU ma non protegge la concorrenza.",
+   "3": "{3} Cambiare regione aggiunge complessità e non impedisce lo stesso problema lì."
+  },
+  "deep": {
+   "0": "Garantisce anche capacità, ma costa. **Il punto da ricordare:** gratis → reserved.",
+   "1": "Fuori tema. **Il punto da ricordare:** memoria = CPU.",
+   "3": "Sposta il problema. **Il punto da ricordare:** limiti per regione."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Reserved concurrency",
+     "Garantisce e limita la concorrenza, gratis"
+    ],
+    [
+     "Provisioned concurrency",
+     "Ambienti pronti, a pagamento"
+    ],
+    [
+     "Ephemeral storage /tmp",
+     "512 MB – 10.240 MB"
+    ],
+    [
+     "Pacchetto",
+     ".zip 250 MB decompresso; immagine container 10 GB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Funzione critica limitata dalle altre** → reserved concurrency."
+ ],
+ "tree": "Concorrenza Lambda?\n├── Garantire a una funzione → reserved\n└── Niente cold start → provisioned",
+ "traps": [
+  "**Provisioned** costa.",
+  "**Memoria** non riserva concorrenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html",
+   "Reserved concurrency"
+  ]
+ ],
+ "sum": "Capacità garantita → reserved\nGratis, è anche un tetto\nProvisioned = cold start"
+}
