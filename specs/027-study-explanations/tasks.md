@@ -132,7 +132,7 @@ description: "Task list for spec 027 — Spiegazione di studio completa e pulizi
   - Aggiornare le voci `no` delle mini-lezioni, poi eseguire `lesson_stamp.py` sugli id.
   - Eseguire `compare_bank.py main`: OK sulle domande rimaste.
 - [X] T011 [US1] Impostare `OUTSCOPE_STRICT = True` in `tools/guide_check.py`. Poi eseguire `validate.py` (OK senza WARN) e `tests/study_expl_test.py` (scenario 9 verde). → **rilascio possibile** con il sì dell'utente.
-- [ ] T012 [US1] Verificare i domini 1, che sono i più pesanti: `sec` (48), `iam` (47), `sgnacl` (16), `conn` (33).
+- [X] T012 [US1] Verificare i domini 1, che sono i più pesanti: `sec` (48), `iam` (47), `sgnacl` (16), `conn` (33).
   - Procedura di research R3: dump senza risposte nello scratchpad, mie risposte, confronto con uno script.
   - Ogni disaccordo si risolve sulla doc AWS inglese, con correzione o conferma e fonte.
   - Registrare tutto in `verification.md`.
