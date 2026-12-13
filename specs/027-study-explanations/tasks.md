@@ -306,7 +306,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T056 Rendere obbligatoria la spiegazione per tutte le domande in `tools/study_check.py` (ERROR se manca), a contenuti completi.
+- [X] T056 Rendere obbligatoria la spiegazione per tutte le domande in `tools/study_check.py` (ERROR se manca), a contenuti completi.
 - [ ] T057 [P] Aggiornare `CLAUDE.md`:
   - struttura: `study/`, `study.js` e i 3 strumenti nuovi;
   - comandi: `study_check`, `study_stamp`, `patterns`, `study_expl_test`;

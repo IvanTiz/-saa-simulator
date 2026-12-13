@@ -20,8 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STUDY = ROOT / "public" / "study"
 INDEX = STUDY / "index.json"
 FILE = re.compile(r"^q-\d{4}\.json$")
-FIRST_REQUIRED = "q-0965"  # FR-020: questions from here on must have a study explanation
-STUDY_REQUIRED = True  # spec 027 T035: becomes True once the replacement questions have their explanation
+STUDY_REQUIRED = True  # spec 027 T056: every question must have a study explanation (FR-020)
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
 DIFF = ("base", "intermedia", "avanzata")
 TOP = {"id", "h", "updated", "diff", "main", "topics", "tr", "ok", "an", "rules", "tree", "traps", "refs", "sum"}
@@ -229,7 +228,7 @@ def check(questions):
         idx = None
     if not (isinstance(idx, dict) and idx.get("ids") == ids and idx.get("n") == len(ids)):
         E.append("study/index.json: does not match the files present (then: python3 tools/study_check.py --index)")
-    missing = sorted(q for q in questions if q >= FIRST_REQUIRED and q not in ids)
+    missing = sorted(q for q in questions if q not in ids)
     if missing and STUDY_REQUIRED:
         E.append(f"study: question(s) without a study explanation (FR-020): {', '.join(missing)}")
     have = set(ids)
