@@ -1,0 +1,157 @@
+{
+ "id": "q-0533",
+ "h": "3286c48a",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Global Accelerator per un'API POST multi-Region",
+ "topics": "Failover in secondi senza cache DNS",
+ "tr": {
+  "q": "Un'azienda serve un'API REST di pagamenti via HTTPS a client in tutto il mondo da Application Load Balancer in due regioni AWS. Quasi tutte le richieste sono POST con risposte non memorizzabili in cache. Se una regione diventa non sana, le nuove connessioni devono passare all'altra in pochi secondi, senza dipendere dalla cache DNS dei client, e il traffico deve entrare nella rete AWS vicino ai client. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Creare un acceleratore standard di AWS Global Accelerator con un endpoint group per regione che contiene l'ALB della regione.",
+   "Creare una distribuzione Amazon CloudFront con un origin group che usa i due ALB come origine primaria e secondaria.",
+   "Creare record latency-based di Amazon Route 53 per i due ALB, con health check associati a entrambi i record.",
+   "Creare un Network Load Balancer con Elastic IP in ogni regione e registrare l'ALB dell'altra regione come uno dei suoi target."
+  ]
+ },
+ "ok": {
+  "why": "{0}: Global Accelerator instrada sulla rete globale AWS verso l'endpoint sano ottimale secondo posizione e salute, quindi il failover non dipende dalla cache DNS.",
+  "req": [
+   [
+    "POST non cacheabili",
+    "Niente CloudFront failover"
+   ],
+   [
+    "Failover in secondi",
+    "Global Accelerator"
+   ],
+   [
+    "Niente cache DNS",
+    "IP anycast"
+   ],
+   [
+    "Ingresso vicino",
+    "Edge"
+   ]
+  ],
+  "schema": "Client ──▶ IP anycast (edge vicino)\n   ──▶ endpoint group regione A (ALB)\n   regione A non sana → regione B in secondi",
+  "example": "Durante un guasto, le nuove connessioni vanno all'altra regione in pochi secondi, senza aspettare il TTL.",
+  "note": "L'origin failover di CloudFront vale solo per GET, HEAD e OPTIONS."
+ },
+ "an": {
+  "kw": [
+   [
+    "Most requests are POST requests whose responses can't be cached",
+    "POST non cacheabili",
+    "Niente CloudFront"
+   ],
+   [
+    "within seconds, without depending on DNS caching",
+    "in secondi, senza cache DNS",
+    "Global Accelerator"
+   ],
+   [
+    "enter the AWS network close to the clients",
+    "entrare vicino ai client",
+    "Edge"
+   ]
+  ],
+  "attr": [
+   "**POST**: il dettaglio che esclude CloudFront."
+  ],
+  "verbs": "\"Must move ... within seconds\": failover di rete.",
+  "impl": [
+   [
+    "Global Accelerator",
+    "Anycast + health"
+   ],
+   [
+    "Route 53",
+    "DNS con TTL"
+   ]
+  ],
+  "steps": [
+   "POST.",
+   "Secondi.",
+   "Niente DNS.",
+   "Global Accelerator."
+  ],
+  "matrix": {
+   "cols": [
+    "Failover delle POST",
+    "Senza cache DNS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo GET/HEAD/OPTIONS",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'origin failover di CloudFront vale solo per GET, HEAD e OPTIONS, non per POST.",
+   "2": "{2} Il failover di Route 53 dipende dall'aggiornamento della cache DNS dei client.",
+   "3": "{3} Un load balancer in una regione non fa failover tra regioni."
+  },
+  "deep": {
+   "1": "Limite di metodo. **Il punto da ricordare:** POST multi-Region → Global Accelerator.",
+   "2": "Cache DNS. **Il punto da ricordare:** secondi → anycast.",
+   "3": "Regionale. **Il punto da ricordare:** failover globale."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Failover"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S), cache",
+     "Origin group solo per GET/HEAD/OPTIONS"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP, IP anycast",
+     "In secondi, senza DNS"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Dipende dalla cache DNS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**API non cacheabile multi-Region con failover in secondi** → Global Accelerator."
+ ],
+ "tree": "Failover multi-Region?\n├── Contenuti GET cacheabili → CloudFront origin group\n└── POST / TCP / UDP → Global Accelerator",
+ "traps": [
+  "**Origin group** non per POST.",
+  "**Route 53** = cache DNS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html",
+   "Come funziona Global Accelerator"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html",
+   "Origin failover"
+  ]
+ ],
+ "sum": "POST multi-Region → Global Accelerator\nFailover in secondi\nOrigin group = GET"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0480",
+ "h": "cd3cc5af",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Conflitti nelle global tables: last writer wins",
+ "topics": "Cosa succede con scritture contemporanee in due regioni",
+ "tr": {
+  "q": "Un'azienda usa DynamoDB global tables con repliche in us-east-1 ed eu-west-1, create nella modalità predefinita di consistenza eventuale multi-Region. Le applicazioni in entrambe le regioni accettano scritture degli utenti. Uno sviluppatore chiede cosa succede quando lo stesso elemento viene aggiornato in entrambe le regioni quasi nello stesso momento. Cosa deve rispondere un solutions architect?",
+  "o": [
+   "Entrambe le scritture sono rifiutate finché un amministratore non risolve il conflitto",
+   "Per quell'elemento vince la scrittura con il timestamp interno più recente",
+   "Ha sempre la priorità la scrittura della regione creata per prima",
+   "DynamoDB conserva entrambe le versioni dell'elemento e le restituisce"
+  ]
+ },
+ "ok": {
+  "why": "{1}: quando lo stesso elemento si modifica in più regioni insieme, DynamoDB risolve il conflitto per elemento con la modifica dal timestamp interno più recente (last writer wins).",
+  "req": [
+   [
+    "Scritture contemporanee",
+    "Conflitto"
+   ],
+   [
+    "Consistenza eventuale",
+    "Risoluzione automatica"
+   ],
+   [
+    "Per elemento",
+    "Last writer wins"
+   ]
+  ],
+  "schema": "us-east-1: item.x = A (t=10:00:00.100)\neu-west-1: item.x = B (t=10:00:00.150)\n→ tutte le repliche: item.x = B",
+  "example": "Due aggiornamenti al profilo arrivano a 50 ms di distanza in due regioni. Dopo la replica entrambe mostrano il più recente.",
+  "note": "La modalità di consistenza forte multi-Region (MRSC) evita il conflitto, ma non è il default."
+ },
+ "an": {
+  "kw": [
+   [
+    "same item is updated in both Regions at almost the same time",
+    "stesso elemento aggiornato insieme",
+    "Conflitto"
+   ],
+   [
+    "default multi-Region eventual consistency mode",
+    "consistenza eventuale di default",
+    "Last writer wins"
+   ],
+   [
+    "Applications in both Regions accept writes",
+    "scritture in entrambe le regioni",
+    "Multi-active"
+   ]
+  ],
+  "attr": [
+   "**Eventual consistency mode**: risoluzione automatica."
+  ],
+  "verbs": "\"What happens\": regola di risoluzione.",
+  "impl": [
+   [
+    "Last writer wins",
+    "Vince il timestamp più recente"
+   ],
+   [
+    "Rifiuto",
+    "Non succede"
+   ]
+  ],
+  "steps": [
+   "Due scritture.",
+   "Stesso elemento.",
+   "Timestamp.",
+   "Vince l'ultima."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Nessun blocco"
+    ],
+    "1": [
+     "Sì",
+     "Last writer wins"
+    ],
+    "2": [
+     "No",
+     "L'ordine di creazione non conta"
+    ],
+    "3": [
+     "No",
+     "Una sola versione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le scritture non vengono fermate in attesa di un amministratore.",
+   "2": "{2} L'ordine di creazione delle regioni non conta.",
+   "3": "{3} DynamoDB non conserva due versioni dell'elemento."
+  },
+  "deep": {
+   "0": "Inventato. **Il punto da ricordare:** risoluzione automatica.",
+   "2": "Inventato. **Il punto da ricordare:** conta il timestamp.",
+   "3": "Non esiste. **Il punto da ricordare:** una versione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione DynamoDB",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Streams + Lambda",
+     "Reagire ai cambiamenti"
+    ],
+    [
+     "Transazioni",
+     "Tutto o niente su più elementi"
+    ],
+    [
+     "GSI / LSI",
+     "Altri accessi ai dati"
+    ],
+    [
+     "Global tables",
+     "Multi-Region multi-active"
+    ],
+    [
+     "Reserved capacity",
+     "Sconto sul provisioned stabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Conflitti nelle global tables (default)** → last writer wins per elemento."
+ ],
+ "tree": "Global tables?\n├── Eventual (default) → last writer wins\n└── Strong multi-Region → niente conflitti",
+ "traps": [
+  "**Nessun blocco** amministrativo.",
+  "**Una sola versione**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html",
+   "Come funzionano le global tables"
+  ]
+ ],
+ "sum": "Conflitto → last writer wins\nTimestamp interno\nPer elemento"
+}

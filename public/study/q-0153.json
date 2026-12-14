@@ -1,0 +1,154 @@
+{
+ "id": "q-0153",
+ "h": "119c9789",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Copiare AMI e snapshot EBS nella regione di DR",
+ "topics": "AMI e snapshot sono risorse regionali",
+ "tr": {
+  "q": "Le regole di compliance dell'azienda chiedono un piano di recupero tra regioni testato. L'azienda esegue applicazioni su EC2 in eu-west-1 e prepara un piano di disaster recovery in eu-central-1. In un disastro le istanze devono essere avviate in fretta nella regione di DR dalle stesse immagini e con gli stessi dati. Quali passi servono in anticipo? (Scegline due.)",
+  "o": [
+   "Copiare le AMI nella regione di DR",
+   "Copiare gli snapshot EBS nella regione di DR",
+   "Niente, perché le AMI sono risorse globali",
+   "Attivare S3 Transfer Acceleration sul bucket delle AMI",
+   "Usare un cluster placement group nella regione di DR"
+  ]
+ },
+ "ok": {
+  "why": "AMI e snapshot EBS sono risorse regionali: per usarli in eu-central-1 vanno copiati prima. {0} porta le immagini, {1} porta i dati.",
+  "req": [
+   [
+    "Stesse immagini",
+    "AMI copiate"
+   ],
+   [
+    "Stessi dati",
+    "Snapshot EBS copiati"
+   ],
+   [
+    "Avvio rapido",
+    "Tutto già nella regione di DR"
+   ]
+  ],
+  "schema": "eu-west-1                eu-central-1\nAMI ──────copy──────────▶ AMI\nsnapshot EBS ──copy─────▶ snapshot\n                          disastro → launch",
+  "example": "Il team configura AWS Backup per copiare ogni notte AMI e snapshot in eu-central-1. Durante il test di DR le istanze partono in pochi minuti.",
+  "note": "Le copie cifrate richiedono una chiave KMS nella regione di destinazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "cross-Region recovery plan",
+    "piano di recupero tra regioni",
+    "Copie regionali"
+   ],
+   [
+    "from the same machine images",
+    "dalle stesse immagini",
+    "AMI"
+   ],
+   [
+    "with the same data",
+    "con gli stessi dati",
+    "Snapshot"
+   ]
+  ],
+  "attr": [
+   "**In advance**: le copie vanno fatte prima del disastro."
+  ],
+  "verbs": "\"Which steps are needed\": preparare la regione di DR.",
+  "impl": [
+   [
+    "AMI",
+    "Risorsa regionale, si copia"
+   ],
+   [
+    "Snapshot EBS",
+    "Risorsa regionale, si copia"
+   ]
+  ],
+  "steps": [
+   "AMI regionali.",
+   "Snapshot regionali.",
+   "Copia entrambi.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Necessario",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "AMI regionali"
+    ],
+    "1": [
+     "Sì",
+     "Snapshot regionali"
+    ],
+    "2": [
+     "No",
+     "Le AMI non sono globali"
+    ],
+    "3": [
+     "No",
+     "Non c'entra"
+    ],
+    "4": [
+     "No",
+     "Riguarda la rete tra istanze"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Le AMI sono regionali: senza copia non esistono nell'altra regione.",
+   "3": "{3} Transfer Acceleration accelera gli upload su S3, non copia AMI.",
+   "4": "{4} Un placement group riguarda la vicinanza delle istanze, non il DR."
+  },
+  "deep": {
+   "2": "Errore di base. **Il punto da ricordare:** AMI e snapshot = regionali.",
+   "3": "Fuori tema. **Il punto da ricordare:** copia AMI → CopyImage.",
+   "4": "Fuori tema. **Il punto da ricordare:** placement = latenza tra istanze."
+  },
+  "cmp": {
+   "cols": [
+    "Risorsa",
+    "Ambito"
+   ],
+   "rows": [
+    [
+     "AMI",
+     "Regionale"
+    ],
+    [
+     "Snapshot EBS",
+     "Regionale"
+    ],
+    [
+     "Ruoli IAM",
+     "Globale"
+    ],
+    [
+     "Chiave KMS",
+     "Regionale (salvo multi-Region)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DR di EC2 in un'altra regione** → copia AMI e snapshot in anticipo (AWS Backup lo automatizza)."
+ ],
+ "tree": "Risorse per la regione di DR?\n├── AMI → copia\n├── Snapshot → copia\n└── Chiavi KMS → multi-Region o chiave locale",
+ "traps": [
+  "**AMI globali** non esistono.",
+  "**Transfer Acceleration** non copia AMI."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/CopyingAMIs.html",
+   "Copiare un'AMI"
+  ]
+ ],
+ "sum": "AMI e snapshot = regionali\nCopiali prima\nAWS Backup automatizza"
+}

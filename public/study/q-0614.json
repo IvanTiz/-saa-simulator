@@ -1,0 +1,158 @@
+{
+ "id": "q-0614",
+ "h": "c3a8ff78",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "FSx for Windows + FSx for Lustre",
+ "topics": "Due carichi, due file system gestiti",
+ "tr": {
+  "q": "Un'azienda di ingegneria sposta due carichi su AWS. Desktop Windows usano share SMB con permessi dall'Active Directory aziendale. Un cluster di simulazione di istanze Linux ha bisogno di un file system condiviso con centinaia di GB/s di throughput che legge i dati di input da un bucket Amazon S3. L'azienda vuole storage completamente gestito. Quale combinazione di servizi va usata? (Scegline due.)",
+  "o": [
+   "Volumi EBS io2 Multi-Attach condivisi da tutti i nodi del cluster di simulazione",
+   "Amazon FSx for Windows File Server per le share dei desktop",
+   "Amazon FSx for Lustre collegato al bucket S3 per il cluster di simulazione",
+   "Un S3 File Gateway on premises per il cluster di simulazione nel cloud",
+   "File system Amazon EFS montati come share SMB sui desktop Windows"
+  ]
+ },
+ "ok": {
+  "why": "{1} offre share SMB integrate con l'AD. {2} dà un throughput altissimo per l'HPC e si collega a un bucket S3 come data repository.",
+  "req": [
+   [
+    "SMB + AD",
+    "FSx for Windows"
+   ],
+   [
+    "Centinaia di GB/s",
+    "FSx for Lustre"
+   ],
+   [
+    "Input da S3",
+    "Data repository"
+   ]
+  ],
+  "schema": "Desktop Windows ──SMB──▶ FSx for Windows (AD)\nCluster Linux ──▶ FSx for Lustre ◀──▶ S3",
+  "example": "I desktop mappano le share con gli account di dominio. Il cluster legge l'input da Lustre, che lo carica dal bucket.",
+  "note": "EFS è NFS e non è supportato su Windows."
+ },
+ "an": {
+  "kw": [
+   [
+    "SMB file shares with permissions from the company's Active Directory",
+    "share SMB con AD",
+    "FSx Windows"
+   ],
+   [
+    "hundreds of GB/s of throughput",
+    "centinaia di GB/s",
+    "Lustre"
+   ],
+   [
+    "reads input data from an Amazon S3 bucket",
+    "input da S3",
+    "Data repository"
+   ]
+  ],
+  "attr": [
+   "**Two workloads**: due servizi."
+  ],
+  "verbs": "\"Which combination\": un servizio per carico.",
+  "impl": [
+   [
+    "FSx Windows",
+    "SMB"
+   ],
+   [
+    "FSx Lustre",
+    "HPC"
+   ]
+  ],
+  "steps": [
+   "Windows → FSx Windows.",
+   "HPC → Lustre.",
+   "Gestiti.",
+   "Due servizi."
+  ],
+  "matrix": {
+   "cols": [
+    "Adatto",
+    "Per quale carico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "16 istanze, una AZ"
+    ],
+    "1": [
+     "Sì",
+     "Desktop"
+    ],
+    "2": [
+     "Sì",
+     "Cluster"
+    ],
+    "3": [
+     "No",
+     "Client on prem"
+    ],
+    "4": [
+     "No",
+     "NFS, non Windows"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EBS Multi-Attach è limitato a 16 istanze in una zona e richiede un file system cluster.",
+   "3": "{3} Un S3 File Gateway serve client on premises.",
+   "4": "{4} EFS usa NFS e non è supportato su Windows."
+  },
+  "deep": {
+   "0": "Limiti stretti. **Il punto da ricordare:** HPC → Lustre.",
+   "3": "Posizione sbagliata. **Il punto da ricordare:** gateway = on prem.",
+   "4": "Protocollo sbagliato. **Il punto da ricordare:** SMB → FSx Windows."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS Linux condiviso, multi-AZ"
+    ],
+    [
+     "FSx for Windows",
+     "SMB + AD, deduplica"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Max 16 istanze, una AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Share Windows con AD** → FSx for Windows; **HPC con dati S3** → FSx for Lustre."
+ ],
+ "tree": "Carico?\n├── Windows SMB → FSx Windows\n├── HPC → FSx Lustre\n└── Linux generico → EFS",
+ "traps": [
+  "**EFS** non è per Windows.",
+  "**File Gateway** è on prem."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+   "FSx for Windows"
+  ],
+  [
+   "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html",
+   "Lustre collegato a S3"
+  ]
+ ],
+ "sum": "Windows → FSx Windows\nHPC → FSx Lustre\nEFS ≠ Windows"
+}

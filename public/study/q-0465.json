@@ -1,0 +1,149 @@
+{
+ "id": "q-0465",
+ "h": "616f7274",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Data Deduplication di FSx for Windows",
+ "topics": "Meno storage per share con molte copie simili",
+ "tr": {
+  "q": "Un'azienda usa Amazon FSx for Windows File Server per share di reparto con molte copie di documenti simili, installer e modelli di progetto. La capacità cresce in fretta, e l'azienda vuole ridurre i costi di storage senza cancellare file né cambiare il modo in cui gli utenti accedono alle share. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare Data Deduplication sul file system",
+   "Spostare le share su Amazon EFS One Zone",
+   "Passare il file system a un deployment Multi-AZ",
+   "Aumentare gli IOPS SSD del file system"
+  ]
+ },
+ "ok": {
+  "why": "{0} toglie i dati ridondanti per ridurre i costi; i risparmi tipici sono in media del 50-60% per le share di uso generale.",
+  "req": [
+   [
+    "Molte copie simili",
+    "Deduplica"
+   ],
+   [
+    "Senza cancellare",
+    "Trasparente"
+   ],
+   [
+    "Stesso accesso",
+    "Stesso file system"
+   ]
+  ],
+  "schema": "share: doc_v1, doc_v1_copia, installer ×20\nData Deduplication → blocchi uguali salvati una volta\nrisparmio tipico 50-60%",
+  "example": "Il team attiva la deduplica con una pianificazione notturna. Lo spazio occupato scende di circa la metà.",
+  "note": "Si può anche usare la compressione dello storage."
+ },
+ "an": {
+  "kw": [
+   [
+    "many copies of similar documents, installers and project templates",
+    "molte copie simili",
+    "Deduplica"
+   ],
+   [
+    "without deleting files or changing how users access the shares",
+    "senza cancellare né cambiare accesso",
+    "Trasparente"
+   ],
+   [
+    "lower storage costs",
+    "ridurre i costi di storage",
+    "Data Deduplication"
+   ]
+  ],
+  "attr": [
+   "**Copies**: dati ridondanti."
+  ],
+  "verbs": "\"Lower storage costs\": occupare meno spazio.",
+  "impl": [
+   [
+    "Deduplica",
+    "Blocchi uguali una volta"
+   ],
+   [
+    "Multi-AZ",
+    "Disponibilità"
+   ]
+  ],
+  "steps": [
+   "Copie.",
+   "Ridondanza.",
+   "Deduplica.",
+   "Meno storage."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce lo storage",
+    "Stesso accesso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "—",
+     "No: NFS"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} EFS è NFS e cambierebbe l'accesso degli utenti Windows.",
+   "2": "{2} Multi-AZ migliora la disponibilità, non i costi di storage.",
+   "3": "{3} Più IOPS migliorano le prestazioni e costano di più."
+  },
+  "deep": {
+   "1": "Protocollo sbagliato. **Il punto da ricordare:** copie → deduplica.",
+   "2": "Più caro. **Il punto da ricordare:** HA ≠ risparmio.",
+   "3": "Più caro. **Il punto da ricordare:** prestazioni ≠ storage."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS Linux condiviso, multi-AZ"
+    ],
+    [
+     "FSx for Windows",
+     "SMB + AD, deduplica"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Max 16 istanze, una AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Share Windows con molte copie simili** → Data Deduplication di FSx for Windows."
+ ],
+ "tree": "Storage FSx Windows che cresce?\n└── Data Deduplication (+ compressione)",
+ "traps": [
+  "**EFS** non è SMB.",
+  "**IOPS** costano di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/using-data-dedup.html",
+   "Data Deduplication"
+  ]
+ ],
+ "sum": "Copie simili → deduplica\nRisparmio 50-60%\nTrasparente"
+}

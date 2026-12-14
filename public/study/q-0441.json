@@ -1,0 +1,153 @@
+{
+ "id": "q-0441",
+ "h": "9d3789e7",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Nitro Enclaves",
+ "topics": "Elaborazione isolata anche dal root dell'istanza",
+ "tr": {
+  "q": "Un'azienda di pagamenti esegue su Amazon EC2 un'applicazione che deve decifrare ed elaborare dati di carte di credito. Il team di sicurezza chiede che l'elaborazione avvenga in un ambiente isolato che nemmeno gli amministratori con accesso root all'istanza possano raggiungere, senza storage persistente, senza accesso interattivo e senza rete esterna. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un Dedicated Host riservato solo al carico dei pagamenti",
+   "AWS Nitro Enclaves create dall'istanza EC2 madre",
+   "Un'istanza in una subnet privata senza rotta verso Internet",
+   "Un'istanza avviata da una AMI rafforzata con regole CIS"
+  ]
+ },
+ "ok": {
+  "why": "{1} creano ambienti di esecuzione isolati dalle istanze EC2; l'istanza madre non accede a vCPU e memoria dell'enclave, e gli enclave non hanno storage persistente, accesso interattivo né rete esterna.",
+  "req": [
+   [
+    "Isolato anche dal root",
+    "Enclave"
+   ],
+   [
+    "Niente storage, accesso, rete",
+    "Nitro Enclaves"
+   ],
+   [
+    "Dati di carte",
+    "Elaborazione protetta"
+   ]
+  ],
+  "schema": "Istanza madre (root non vede l'enclave)\n  └─ Nitro Enclave: CPU e RAM dedicate\n     niente disco, niente SSH, niente rete\n     canale vsock con la madre",
+  "example": "L'enclave decifra i dati con una chiave KMS concessa solo all'enclave tramite attestazione.",
+  "note": "KMS può verificare l'attestazione dell'enclave."
+ },
+ "an": {
+  "kw": [
+   [
+    "even administrators with root access to the instance cannot reach",
+    "nemmeno gli admin con root",
+    "Enclave"
+   ],
+   [
+    "no persistent storage, no interactive access and no external networking",
+    "niente storage, accesso, rete",
+    "Nitro Enclaves"
+   ],
+   [
+    "decrypt and process credit card data",
+    "decifrare dati di carte",
+    "Elaborazione sensibile"
+   ]
+  ],
+  "attr": [
+   "**Root cannot reach**: isolamento interno all'istanza."
+  ],
+  "verbs": "\"Isolated environment\": enclave.",
+  "impl": [
+   [
+    "Nitro Enclaves",
+    "Isolamento dalla madre"
+   ],
+   [
+    "Dedicated Host",
+    "Isolamento da altri clienti"
+   ]
+  ],
+  "steps": [
+   "Dati sensibili.",
+   "Isolati dal root.",
+   "Niente accessi.",
+   "Nitro Enclaves."
+  ],
+  "matrix": {
+   "cols": [
+    "Isolato dal root",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Isola da altri clienti"
+    ],
+    "1": [
+     "Sì",
+     "Enclave"
+    ],
+    "2": [
+     "No",
+     "Il root vede tutto"
+    ],
+    "3": [
+     "No",
+     "Il root vede tutto"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un Dedicated Host isola dagli altri clienti, non dagli amministratori dell'istanza.",
+   "2": "{2} Una subnet privata non impedisce al root di leggere i dati.",
+   "3": "{3} Una AMI rafforzata non impedisce al root di leggere i dati."
+  },
+  "deep": {
+   "0": "Livello sbagliato. **Il punto da ricordare:** isolato dal root → enclave.",
+   "2": "Rete, non istanza. **Il punto da ricordare:** Nitro Enclaves.",
+   "3": "Hardening ≠ isolamento. **Il punto da ricordare:** enclave."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EC2",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 obbligatorio",
+     "Difesa da SSRF"
+    ],
+    [
+     "EC2 Instance Connect Endpoint",
+     "SSH senza bastion né IP pubblici"
+    ],
+    [
+     "Nitro Enclaves",
+     "Ambiente isolato anche dal root"
+    ],
+    [
+     "Hibernation",
+     "Ripresa con la RAM intatta"
+    ],
+    [
+     "EFA",
+     "Latenza minima per MPI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elaborare dati sensibili isolati anche dal root** → AWS Nitro Enclaves."
+ ],
+ "tree": "Isolare da chi?\n├── Altri clienti → Dedicated Host/Instance\n└── Admin dell'istanza → Nitro Enclaves",
+ "traps": [
+  "**Dedicated Host** non protegge dal root.",
+  "**Subnet privata** non basta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/enclaves/latest/user/nitro-enclave.html",
+   "AWS Nitro Enclaves"
+  ]
+ ],
+ "sum": "Isolato dal root → Nitro Enclaves\nNiente disco, SSH, rete\nAttestazione con KMS"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "q-0658",
+ "h": "a5305133",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Multipart upload + abort degli upload incompleti",
+ "topics": "File oltre 5 GB e parti abbandonate",
+ "tr": {
+  "q": "Un laboratorio di genomica carica file da 50 a 200 GB dal suo data center su Amazon S3. I PUT singoli dei file più grandi falliscono, e i trasferimenti falliti ripartono da capo. Il laboratorio ha anche scoperto di pagare lo storage di molti upload incompleti mai finiti. Quale combinazione di azioni risolve entrambi i problemi nel modo PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Caricare i file con multipart upload così che le parti vadano in parallelo e si ripetano una per una",
+   "Aggiungere una regola di Lifecycle che annulla i multipart upload incompleti dopo pochi giorni",
+   "Attivare S3 Versioning così che ogni upload fallito riprenda dall'ultima versione",
+   "Attivare S3 Transfer Acceleration e continuare con PUT singoli per ogni file",
+   "Comprimere ogni file con gzip così che stia in un PUT singolo da 5 GB"
+  ]
+ },
+ "ok": {
+  "why": "Un PUT singolo arriva a 5 GB: oltre serve {0}, con parti in parallelo ripetute una per una. Le parti di upload mai completati si pagano finché non vengono annullate, cosa che {1} fa in automatico.",
+  "req": [
+   [
+    "File > 5 GB",
+    "Multipart obbligatorio"
+   ],
+   [
+    "Niente ripartenza da capo",
+    "Parti ripetibili"
+   ],
+   [
+    "Parti abbandonate",
+    "Abort via Lifecycle"
+   ]
+  ],
+  "schema": "200 GB → multipart (parti in parallelo)\nupload abbandonato → parti pagate\nLifecycle: AbortIncompleteMultipartUpload dopo 3 giorni",
+  "example": "Lo strumento passa al multipart con parti da 512 MB. Una regola pulisce gli upload abbandonati dopo 3 giorni.",
+  "note": "Un oggetto S3 può arrivare a 5 TB con il multipart."
+ },
+ "an": {
+  "kw": [
+   [
+    "files of 50 to 200 GB",
+    "file da 50 a 200 GB",
+    "Oltre 5 GB"
+   ],
+   [
+    "failed transfers restart from the beginning",
+    "ripartono da capo",
+    "Multipart"
+   ],
+   [
+    "incomplete uploads that were never finished",
+    "upload incompleti mai finiti",
+    "Abort"
+   ]
+  ],
+  "attr": [
+   "**Single PUT ... fail**: limite di 5 GB."
+  ],
+  "verbs": "\"Solves both problems\": due azioni.",
+  "impl": [
+   [
+    "Multipart",
+    "Upload grandi e ripetibili"
+   ],
+   [
+    "Abort incompleti",
+    "Pulizia delle parti"
+   ]
+  ],
+  "steps": [
+   "> 5 GB → multipart.",
+   "Parti orfane → abort.",
+   "Lifecycle.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Upload riesce",
+    "Pulisce le parti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "—",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: limite 5 GB",
+     "No"
+    ],
+    "4": [
+     "No: 200 GB non stanno",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Il versioning non riprende gli upload.",
+   "3": "{3} Transfer Acceleration non toglie il limite di 5 GB del PUT singolo.",
+   "4": "{4} La compressione non può portare 200 GB sotto i 5 GB in modo affidabile."
+  },
+  "deep": {
+   "2": "Fuori tema. **Il punto da ricordare:** riprendere → multipart.",
+   "3": "Stesso limite. **Il punto da ricordare:** > 5 GB → multipart.",
+   "4": "Non realistico. **Il punto da ricordare:** limite del PUT."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di Lifecycle",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Verso IA / One Zone-IA",
+     "Almeno 30 giorni"
+    ],
+    [
+     "Filtro And (prefisso + tag)",
+     "Devono valere tutti"
+    ],
+    [
+     "Scadenza non correnti",
+     "Pulisce le versioni vecchie"
+    ],
+    [
+     "Abort multipart incompleti",
+     "Pulisce le parti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File oltre 5 GB e parti abbandonate** → multipart upload + Lifecycle AbortIncompleteMultipartUpload."
+ ],
+ "tree": "Upload grandi?\n├── > 5 GB → multipart\n└── Parti orfane → abort via Lifecycle",
+ "traps": [
+  "**PUT singolo** max 5 GB.",
+  "**Acceleration** non toglie il limite."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html",
+   "Multipart upload"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html",
+   "Annullare gli upload incompleti"
+  ]
+ ],
+ "sum": "> 5 GB → multipart\nParti orfane → abort\nPUT singolo max 5 GB"
+}

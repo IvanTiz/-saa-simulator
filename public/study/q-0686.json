@@ -1,0 +1,154 @@
+{
+ "id": "q-0686",
+ "h": "98f0a406",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EventBridge Scheduler + Lambda al posto dei cron job",
+ "topics": "Job pianificati senza server",
+ "tr": {
+  "q": "Un'azienda esegue 40 cron job su due server Linux on premises. Ogni job dura meno di cinque minuti e chiama API HTTP interne ora ospitate su AWS. L'azienda vuole dismettere i server ed eseguire i job a orario su AWS con il minor onere operativo e il costo più basso. Quale combinazione di passi deve consigliare un solutions architect? (Scegline due.)",
+  "o": [
+   "Creare pianificazioni di Amazon EventBridge Scheduler con le espressioni cron dei job",
+   "Impacchettare ogni job come funzione AWS Lambda invocata dalle pianificazioni",
+   "Avviare un'istanza EC2 con crontab e spostarci gli script dei job",
+   "Eseguire un servizio Amazon ECS su Fargate che dorme tra le esecuzioni pianificate",
+   "Usare workflow AWS Step Functions Standard che aspettano in un ciclo ogni esecuzione"
+  ]
+ },
+ "ok": {
+  "why": "{0} esegue pianificazioni cron e rate senza server e invoca Lambda direttamente. {1}: job brevi entrano in Lambda e si pagano solo quando girano.",
+  "req": [
+   [
+    "Job pianificati",
+    "EventBridge Scheduler"
+   ],
+   [
+    "Meno di 5 minuti",
+    "Lambda (max 15 minuti)"
+   ],
+   [
+    "Minimo onere e costo",
+    "Serverless, pagato per uso"
+   ]
+  ],
+  "schema": "EventBridge Scheduler (cron)\n   ├── job-01 0 2 * * ? * → Lambda job-01\n   ├── job-02 */15 ...    → Lambda job-02\n   └── ... 40 pianificazioni",
+  "example": "Il team crea 40 pianificazioni con le stesse espressioni cron, ognuna verso la Lambda del suo job. I due server vengono spenti.",
+  "note": "Scheduler supporta fusi orari e retry con DLQ."
+ },
+ "an": {
+  "kw": [
+   [
+    "40 cron jobs",
+    "40 cron job",
+    "Pianificazioni"
+   ],
+   [
+    "runs for less than five minutes",
+    "meno di cinque minuti",
+    "Lambda"
+   ],
+   [
+    "least operational overhead and lowest cost",
+    "minimo onere e costo",
+    "Serverless"
+   ]
+  ],
+  "attr": [
+   "**Retire the servers**: niente server nuovi."
+  ],
+  "verbs": "\"Run the jobs on schedule\": pianificatore + calcolo.",
+  "impl": [
+   [
+    "EventBridge Scheduler",
+    "Pianificazioni cron/rate senza server"
+   ],
+   [
+    "Lambda",
+    "Esecuzioni brevi pagate per uso"
+   ]
+  ],
+  "steps": [
+   "Pianificazioni → Scheduler.",
+   "Job brevi → Lambda.",
+   "Niente EC2 né Fargate sempre acceso.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente server",
+    "Costo solo quando gira"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: paga l'attesa"
+    ],
+    "4": [
+     "Sì",
+     "No: cicli costosi"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un'istanza EC2 con crontab va gestita e pagata di continuo.",
+   "3": "{3} Un servizio Fargate che dorme paga anche il tempo inattivo.",
+   "4": "{4} Workflow che aspettano in ciclo aggiungono costi e complessità."
+  },
+  "deep": {
+   "2": "Sposta il server, non lo elimina. **Il punto da ricordare:** cron → Scheduler.",
+   "3": "Paga l'attesa. **Il punto da ricordare:** job brevi → Lambda.",
+   "4": "Uso improprio. **Il punto da ricordare:** pianificare → Scheduler."
+  },
+  "cmp": {
+   "cols": [
+    "Pianificatore",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "EventBridge Scheduler",
+     "Milioni di pianificazioni, fusi orari, target diretti"
+    ],
+    [
+     "Regola EventBridge con schedule",
+     "Soluzione precedente"
+    ],
+    [
+     "Crontab su EC2",
+     "Server da gestire"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cron job brevi in AWS** → EventBridge Scheduler + Lambda."
+ ],
+ "tree": "Job pianificato?\n├── < 15 min → Scheduler + Lambda\n└── Più lungo → Scheduler + ECS/Fargate task",
+ "traps": [
+  "**EC2 con crontab** è un server.",
+  "**Fargate che dorme** paga l'attesa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html",
+   "EventBridge Scheduler"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+   "AWS Lambda"
+  ]
+ ],
+ "sum": "Cron → EventBridge Scheduler\nJob brevi → Lambda\nNiente server"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0651",
+ "h": "e98e709a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Replica cross-Region di ECR",
+ "topics": "Immagini locali in ogni regione per il DR",
+ "tr": {
+  "q": "Un'azienda distribuisce un servizio containerizzato in due regioni AWS per il disaster recovery. Le immagini si costruiscono in us-east-1 e si conservano in Amazon ECR. Durante un recente incidente in us-east-1, i deploy nella seconda regione sono falliti perché non riuscivano a scaricare le immagini. L'azienda vuole che il servizio sia altamente disponibile tra regioni con il minimo lavoro manuale. Cosa deve fare un solutions architect?",
+  "o": [
+   "Configurare la replica cross-Region di ECR verso la seconda regione e scaricare le immagini dal registro locale",
+   "Rendere pubblico il repository ECR così che la seconda regione scarichi le immagini da Internet",
+   "Ricostruire le immagini nella seconda regione con la stessa pipeline durante un incidente",
+   "Copiare i layer delle immagini in un bucket S3 con Cross-Region Replication e caricarli all'avvio"
+  ]
+ },
+ "ok": {
+  "why": "{0}: la replica di ECR copia le immagini nei registri di altre regioni (e account) in automatico, così ogni regione scarica dal proprio registro anche se la regione di origine ha problemi.",
+  "req": [
+   [
+    "Immagini nella seconda regione",
+    "Replica"
+   ],
+   [
+    "Indipendenza dalla regione di origine",
+    "Registro locale"
+   ],
+   [
+    "Minimo lavoro",
+    "Automatico"
+   ]
+  ],
+  "schema": "build → ECR us-east-1\n   └─ replica ──▶ ECR us-west-2\ndeploy us-west-2 → pull locale",
+  "example": "Al nuovo incidente in us-east-1, i task in us-west-2 scaricano le immagini dal registro locale.",
+  "note": "Un repository pubblico resta ospitato in us-east-1."
+ },
+ "an": {
+  "kw": [
+   [
+    "could not pull the images",
+    "non riuscivano a scaricare le immagini",
+    "Dipendenza"
+   ],
+   [
+    "highly available across Regions",
+    "HA tra regioni",
+    "Replica"
+   ],
+   [
+    "least manual work",
+    "minimo lavoro",
+    "Automatico"
+   ]
+  ],
+  "attr": [
+   "**Built in us-east-1**: dipendenza da una regione."
+  ],
+  "verbs": "\"Highly available across Regions\": dati locali.",
+  "impl": [
+   [
+    "Replica ECR",
+    "Copia automatica"
+   ],
+   [
+    "Ricostruzione",
+    "Manuale e lenta"
+   ]
+  ],
+  "steps": [
+   "Pull fallito.",
+   "Copia locale.",
+   "Automatica.",
+   "Replica ECR."
+  ],
+  "matrix": {
+   "cols": [
+    "Indipendente da us-east-1",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: caricamento personalizzato"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un repository pubblico resta ospitato in us-east-1.",
+   "2": "{2} Ricostruire durante un incidente è lento e manuale.",
+   "3": "{3} Salvare i layer in S3 richiede un caricamento personalizzato."
+  },
+  "deep": {
+   "1": "Stessa regione. **Il punto da ricordare:** immagini in ogni regione → replica ECR.",
+   "2": "Manuale. **Il punto da ricordare:** pronto prima.",
+   "3": "Fai da te. **Il punto da ricordare:** funzione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Immagini disponibili in un'altra regione per il DR** → replica cross-Region di ECR."
+ ],
+ "tree": "DR dei container?\n├── Immagini → replica ECR\n└── Calcolo → servizio nella seconda regione",
+ "traps": [
+  "**Repo pubblico** resta in una regione.",
+  "**Ricostruire** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html",
+   "Amazon ECR"
+  ]
+ ],
+ "sum": "DR delle immagini → replica ECR\nPull locale\nAutomatico"
+}

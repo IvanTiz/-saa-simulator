@@ -1,0 +1,145 @@
+{
+ "id": "q-0134",
+ "h": "11816c1d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Letture strongly consistent in DynamoDB",
+ "topics": "Leggere l'ultimo valore subito dopo una scrittura",
+ "tr": {
+  "q": "Un'applicazione bancaria aggiorna il saldo di un cliente in una tabella Amazon DynamoDB e rilegge subito l'elemento per mostrare il nuovo saldo. A volte lo schermo mostra il vecchio valore, confondendo i clienti. L'applicazione deve sempre leggere l'ultimo valore confermato subito dopo un aggiornamento. Cosa va usato?",
+  "o": [
+   "Letture eventually consistent",
+   "Letture strongly consistent",
+   "Un cluster DAX davanti alla tabella",
+   "Query su un global secondary index"
+  ]
+ },
+ "ok": {
+  "why": "{1} (ConsistentRead=true) restituisce l'ultima scrittura e consuma il doppio della capacità di lettura rispetto alle eventually consistent.",
+  "req": [
+   [
+    "Ultimo valore subito",
+    "Strongly consistent"
+   ],
+   [
+    "Lettura dopo scrittura",
+    "ConsistentRead=true"
+   ]
+  ],
+  "schema": "PutItem(saldo=150) ──▶ GetItem(ConsistentRead=true)\n   → 150 sempre\nGetItem(default, eventual) → a volte 100",
+  "example": "Il team aggiunge ConsistentRead=true alla rilettura del saldo. Il vecchio valore non compare più.",
+  "note": "Costa il doppio delle RCU, quindi si usa solo dove serve."
+ },
+ "an": {
+  "kw": [
+   [
+    "immediately reads the item back",
+    "rilegge subito",
+    "Lettura dopo scrittura"
+   ],
+   [
+    "shows the old value",
+    "mostra il vecchio valore",
+    "Eventual"
+   ],
+   [
+    "always read the latest committed value",
+    "sempre l'ultimo valore",
+    "Strongly consistent"
+   ]
+  ],
+  "attr": [
+   "**Always the latest**: consistenza forte."
+  ],
+  "verbs": "\"Must always read\": niente dati vecchi.",
+  "impl": [
+   [
+    "Eventually consistent",
+    "Default, mezzo costo"
+   ],
+   [
+    "Strongly consistent",
+    "Ultimo valore, doppio costo"
+   ]
+  ],
+  "steps": [
+   "Dato vecchio.",
+   "Serve l'ultimo.",
+   "Consistenza forte.",
+   "ConsistentRead=true."
+  ],
+  "matrix": {
+   "cols": [
+    "Sempre l'ultimo valore",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "È la causa"
+    ],
+    "1": [
+     "Sì",
+     "Consistenza forte"
+    ],
+    "2": [
+     "No",
+     "Cache"
+    ],
+    "3": [
+     "No",
+     "GSI solo eventual"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le letture eventually consistent sono la causa del problema.",
+   "2": "{2} DAX non mette in cache le letture strongly consistent: le passa a DynamoDB.",
+   "3": "{3} I GSI supportano solo letture eventually consistent."
+  },
+  "deep": {
+   "0": "Il default. **Il punto da ricordare:** dato fresco → strongly consistent.",
+   "2": "Cache = rischio di dati vecchi. **Il punto da ricordare:** DAX non aiuta qui.",
+   "3": "Limite dei GSI. **Il punto da ricordare:** GSI = eventual."
+  },
+  "cmp": {
+   "cols": [
+    "Lettura",
+    "Ultimo valore",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Eventually consistent",
+     "Non garantito",
+     "0,5 RCU per 4 KB"
+    ],
+    [
+     "Strongly consistent",
+     "Sì",
+     "1 RCU per 4 KB"
+    ],
+    [
+     "Transazionale",
+     "Sì",
+     "2 RCU per 4 KB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rileggere subito l'ultimo valore in DynamoDB** → strongly consistent read."
+ ],
+ "tree": "Serve il valore più recente?\n├── Sì → ConsistentRead=true\n└── No → eventual (più economico)",
+ "traps": [
+  "**GSI** = solo eventual.",
+  "**DAX** non serve letture forti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html",
+   "Consistenza di lettura"
+  ]
+ ],
+ "sum": "Ultimo valore → strongly consistent\nDoppio costo\nGSI = eventual"
+}

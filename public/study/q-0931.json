@@ -1,0 +1,161 @@
+{
+ "id": "q-0931",
+ "h": "e97ee691",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Polly per l'audio degli articoli",
+ "topics": "Testo in voce naturale salvato in S3",
+ "tr": {
+  "q": "Un sito di notizie pubblica circa 400 articoli al giorno. L'azienda vuole una versione audio di ogni articolo da ascoltare sul telefono. L'audio deve suonare naturale, essere salvato in Amazon S3 e creato in automatico alla pubblicazione di un articolo. Il team non ha esperienza di machine learning. Quale servizio deve produrre l'audio con il MINOR onere operativo?",
+  "o": [
+   "Amazon Polly, chiamato da una funzione Lambda alla pubblicazione di un articolo",
+   "Amazon Transcribe, chiamato da una funzione Lambda alla pubblicazione di un articolo",
+   "Un modello text-to-speech addestrato e ospitato su endpoint Amazon SageMaker AI",
+   "Amazon Lex, con un intent del bot che legge ad alta voce ogni nuovo articolo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Polly è un servizio text-to-speech gestito con voci naturali; un task di sintesi asincrono scrive il file audio direttamente in S3.",
+  "req": [
+   [
+    "Testo → voce",
+    "Polly"
+   ],
+   [
+    "Voce naturale",
+    "Voci neurali"
+   ],
+   [
+    "In S3",
+    "Sintesi asincrona"
+   ],
+   [
+    "Automatico",
+    "Lambda alla pubblicazione"
+   ]
+  ],
+  "schema": "Articolo pubblicato ──▶ Lambda\n   └─ Polly StartSpeechSynthesisTask\n      ──▶ S3 (MP3)",
+  "example": "Ogni articolo pubblicato avvia la Lambda; pochi minuti dopo l'MP3 è nel bucket e il player lo propone.",
+  "note": "Transcribe fa il contrario: voce → testo."
+ },
+ "an": {
+  "kw": [
+   [
+    "audio version of every article",
+    "versione audio di ogni articolo",
+    "Polly"
+   ],
+   [
+    "sound natural, be stored in Amazon S3",
+    "naturale e salvato in S3",
+    "Sintesi asincrona"
+   ],
+   [
+    "has no machine learning experience",
+    "nessuna esperienza ML",
+    "Servizio pronto"
+   ]
+  ],
+  "attr": [
+   "**LEAST operational overhead**: servizio pronto + Lambda."
+  ],
+  "verbs": "\"Produce the audio\": text-to-speech.",
+  "impl": [
+   [
+    "Polly",
+    "Testo → voce"
+   ],
+   [
+    "Transcribe",
+    "Voce → testo"
+   ]
+  ],
+  "steps": [
+   "Testo.",
+   "Voce.",
+   "In S3.",
+   "Polly."
+  ],
+  "matrix": {
+   "cols": [
+    "Testo → voce",
+    "Minimo onere"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: il contrario",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Transcribe fa il contrario: voce in testo.",
+   "2": "{2} Addestrare e ospitare un modello su SageMaker AI richiede competenze ML e gestione.",
+   "3": "{3} Lex costruisce bot conversazionali, non file audio di testi lunghi."
+  },
+  "deep": {
+   "1": "Direzione sbagliata. **Il punto da ricordare:** testo → voce = Polly.",
+   "2": "Onere alto. **Il punto da ricordare:** servizio pronto.",
+   "3": "Bot. **Il punto da ricordare:** audio da testo → Polly."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio AI",
+    "Input → output"
+   ],
+   "rows": [
+    [
+     "Polly",
+     "Testo → voce"
+    ],
+    [
+     "Transcribe",
+     "Voce → testo"
+    ],
+    [
+     "Translate",
+     "Testo → altra lingua"
+    ],
+    [
+     "Comprehend",
+     "Testo → sentiment, entità"
+    ],
+    [
+     "Rekognition",
+     "Immagini/video"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Trasformare testi in audio naturale in S3** → Amazon Polly (sintesi asincrona)."
+ ],
+ "tree": "Voce?\n├── Testo → voce → Polly\n└── Voce → testo → Transcribe",
+ "traps": [
+  "**Transcribe** è il contrario.",
+  "**SageMaker** = onere."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/polly/latest/dg/what-is.html",
+   "Amazon Polly"
+  ],
+  [
+   "https://docs.aws.amazon.com/polly/latest/dg/asynchronous.html",
+   "Sintesi asincrona"
+  ]
+ ],
+ "sum": "Testo → voce → Polly\nSintesi asincrona in S3\nTranscribe = il contrario"
+}

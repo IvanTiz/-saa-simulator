@@ -1,0 +1,149 @@
+{
+ "id": "q-0023",
+ "h": "ba5b1320",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Systems Manager Session Manager",
+ "topics": "Accesso shell senza bastion, porte aperte né chiavi SSH",
+ "tr": {
+  "q": "Un'azienda esegue i workload di produzione in subnet private per sicurezza. Gli amministratori hanno bisogno di accesso shell alle istanze EC2 nelle subnet private per risolvere problemi di produzione. La policy aziendale vieta i bastion host e le porte SSH aperte in ingresso, e ogni sessione va registrata per l'audit. L'azienda non vuole distribuire né ruotare chiavi SSH. Cosa va usato?",
+  "o": [
+   "Un bastion host con un security group ristretto",
+   "AWS Systems Manager Session Manager",
+   "EC2 Instance Connect con la porta 22 aperta all'IP dell'ufficio",
+   "Una Site-to-Site VPN con SSH"
+  ]
+ },
+ "ok": {
+  "why": "{1} non ha bisogno di porte in ingresso né di bastion: l'agente SSM si collega in uscita (o tramite VPC endpoint), l'accesso si controlla con IAM e le sessioni si registrano su S3 o CloudWatch Logs.",
+  "req": [
+   [
+    "Niente bastion né porte aperte",
+    "Connessione in uscita dell'agente"
+   ],
+   [
+    "Sessioni registrate",
+    "Log su S3 / CloudWatch Logs"
+   ],
+   [
+    "Niente chiavi SSH",
+    "Accesso con IAM"
+   ]
+  ],
+  "schema": "Admin ──console/CLI──▶ Session Manager\n                          ▲\n   EC2 privata (agente SSM) ┘ connessione in uscita\n   nessuna porta in ingresso\n   log sessione → S3 / CloudWatch Logs",
+  "example": "Gli amministratori aprono una shell dalla console con il loro ruolo IAM. Ogni comando finisce nei log su S3, e il security group delle istanze non ha regole in ingresso.",
+  "note": "Senza internet servono i VPC endpoint ssm, ssmmessages ed ec2messages."
+ },
+ "an": {
+  "kw": [
+   [
+    "forbids bastion hosts and open inbound SSH ports",
+    "vieta bastion e porte SSH aperte",
+    "Session Manager"
+   ],
+   [
+    "every session must be logged",
+    "ogni sessione registrata",
+    "Log delle sessioni"
+   ],
+   [
+    "does not want to distribute or rotate SSH keys",
+    "niente chiavi SSH",
+    "IAM"
+   ]
+  ],
+  "attr": [
+   "**No inbound**: l'agente si collega in uscita."
+  ],
+  "verbs": "\"Need shell access\": shell gestita.",
+  "impl": [
+   [
+    "Session Manager",
+    "Shell via agente SSM, autorizzata da IAM"
+   ],
+   [
+    "Bastion host",
+    "Istanza pubblica con SSH"
+   ]
+  ],
+  "steps": [
+   "Niente bastion.",
+   "Niente porte.",
+   "Log richiesti.",
+   "Session Manager."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente porte in ingresso",
+    "Niente chiavi SSH"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: porta 22",
+     "Sì"
+    ],
+    "3": [
+     "No: SSH",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un bastion host è vietato dalla policy, anche con un security group ristretto.",
+   "2": "{2} EC2 Instance Connect così richiede la porta 22 aperta.",
+   "3": "{3} Una VPN con SSH usa ancora chiavi e porte SSH."
+  },
+  "deep": {
+   "0": "Vietato. **Il punto da ricordare:** niente bastion → Session Manager.",
+   "2": "Porta aperta. **Il punto da ricordare:** zero porte → Session Manager.",
+   "3": "Chiavi SSH. **Il punto da ricordare:** IAM al posto delle chiavi."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di Systems Manager",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Session Manager",
+     "Shell senza SSH né bastion, con log"
+    ],
+    [
+     "Patch Manager",
+     "Patch pianificate e report di conformità"
+    ],
+    [
+     "Parameter Store",
+     "Configurazione e segreti in gerarchia"
+    ],
+    [
+     "Run Command",
+     "Comandi su molte istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Shell sulle istanze senza bastion, porte né chiavi, con log** → Session Manager."
+ ],
+ "tree": "Accesso shell?\n├── Policy rigida → Session Manager\n└── SSH ammesso → Instance Connect / bastion",
+ "traps": [
+  "**Instance Connect** usa la porta 22.",
+  "**Bastion** è vietato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+   "Session Manager"
+  ]
+ ],
+ "sum": "Shell senza porte → Session Manager\nAccesso con IAM\nLog su S3/CloudWatch"
+}

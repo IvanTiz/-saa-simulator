@@ -1,0 +1,179 @@
+{
+ "id": "q-0575",
+ "h": "92eca201",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Standard come archivio condiviso tra AZ",
+ "topics": "Sostituire un volume EBS singolo",
+ "tr": {
+  "q": "Uno studio legale esegue un'applicazione di gestione documentale su istanze Amazon EC2 in un Auto Scaling group su tre Availability Zone. Ogni istanza deve leggere gli stessi documenti. Ogni documento si richiede più volte al mese e va restituito subito. Oggi i documenti stanno su un solo volume Amazon EBS collegato a una sola istanza. L'archivio dei documenti deve restare disponibile se una Availability Zone si guasta. Quale soluzione altamente disponibile deve scegliere l'architetto?",
+  "o": [
+   "Spostare i documenti in un bucket S3 nella classe S3 Standard",
+   "Spostare i documenti in un bucket S3 in S3 Glacier Flexible Retrieval",
+   "Copiare snapshot EBS ogni ora e ripristinarli come volumi in ogni AZ",
+   "Attivare EBS Multi-Attach sul volume e collegarlo a tutte le istanze"
+  ]
+ },
+ "ok": {
+  "why": "{0}: S3 Standard conserva gli oggetti su almeno tre AZ, è raggiungibile da ogni AZ e restituisce gli oggetti in millisecondi.",
+  "req": [
+   [
+    "Tre AZ",
+    "Archivio regionale"
+   ],
+   [
+    "Stessi documenti per tutti",
+    "Archivio condiviso"
+   ],
+   [
+    "Subito",
+    "ms"
+   ],
+   [
+    "Guasto di AZ",
+    "Multi-AZ"
+   ]
+  ],
+  "schema": "ASG (AZ-a, AZ-b, AZ-c) ──▶ S3 Standard\n   (≥ 3 AZ, ms, condiviso)",
+  "example": "Il team sposta i documenti in S3 e l'app li legge con l'SDK. Il guasto di una AZ non tocca l'archivio.",
+  "note": "Se l'app richiede un file system condiviso, l'alternativa è EFS."
+ },
+ "an": {
+  "kw": [
+   [
+    "across three Availability Zones",
+    "su tre AZ",
+    "Regionale"
+   ],
+   [
+    "must be returned immediately",
+    "restituito subito",
+    "ms"
+   ],
+   [
+    "stay available if an Availability Zone fails",
+    "disponibile se una AZ si guasta",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**One EBS volume**: un singolo punto di guasto."
+  ],
+  "verbs": "\"Highly available\": storage regionale.",
+  "impl": [
+   [
+    "EBS",
+    "Una AZ"
+   ],
+   [
+    "S3 Standard",
+    "≥ 3 AZ"
+   ]
+  ],
+  "steps": [
+   "Più AZ.",
+   "Condiviso.",
+   "ms.",
+   "S3 Standard."
+  ],
+  "matrix": {
+   "cols": [
+    "Multi-AZ",
+    "Subito"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: restore"
+    ],
+    "2": [
+     "Copie vecchie",
+     "Sì"
+    ],
+    "3": [
+     "No: una AZ",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Glacier Flexible Retrieval richiede un restore prima della lettura.",
+   "2": "{2} Snapshot orari danno copie fino a un'ora vecchie e nessun archivio condiviso.",
+   "3": "{3} Multi-Attach vale solo per io1/io2 e solo nella stessa AZ del volume."
+  },
+  "deep": {
+   "1": "Troppo lento. **Il punto da ricordare:** subito → S3 Standard.",
+   "2": "Incoerente. **Il punto da ricordare:** archivio unico.",
+   "3": "Limite di AZ. **Il punto da ricordare:** EBS = una AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "Recupero a pagamento",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms (livelli base)",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms",
+     "Sì",
+     "1"
+    ],
+    [
+     "Glacier Flexible",
+     "Minuti-ore",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "Deep Archive",
+     "12-48 h",
+     "Sì",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Documenti condivisi da più AZ, accesso subito** → S3 Standard."
+ ],
+ "tree": "Storage condiviso tra AZ?\n├── Oggetti → S3\n└── File system → EFS",
+ "traps": [
+  "**Multi-Attach** è in una AZ.",
+  "**Glacier** richiede restore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "EBS Multi-Attach"
+  ]
+ ],
+ "sum": "Condiviso multi-AZ → S3 Standard\nEBS = una AZ\nMulti-Attach = stessa AZ"
+}

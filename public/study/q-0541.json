@@ -1,0 +1,153 @@
+{
+ "id": "q-0541",
+ "h": "c15e7c8e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Durata minima di Glacier Instant Retrieval",
+ "topics": "Dati di 45 giorni pagati per 90",
+ "tr": {
+  "q": "Un'azienda esporta dataset di analisi temporanei su Amazon S3. Ogni dataset si legge qualche volta nella prima settimana e poi viene cancellato da una regola di Lifecycle dopo 45 giorni. Per risparmiare, il team sposta ogni nuovo dataset in S3 Glacier Instant Retrieval il primo giorno. La bolletta mostra costi di storage per più tempo di quanto esistano i dataset. Cosa spiega questi costi?",
+  "o": [
+   "S3 Glacier Instant Retrieval ha una durata minima di 90 giorni, quindi gli oggetti cancellati dopo 45 giorni si pagano comunque per 90 giorni.",
+   "S3 Glacier Instant Retrieval tiene gli oggetti cancellati per altri 30 giorni in un'area cestino, e S3 fa pagare lo storage anche per quel periodo.",
+   "Le regole di scadenza di Lifecycle non valgono per le classi Glacier, quindi i dataset restano finché non vengono cancellati a mano.",
+   "Gli oggetti in S3 Glacier Instant Retrieval vanno ripristinati prima di cancellarli, e le copie ripristinate si pagano al prezzo di S3 Standard."
+  ]
+ },
+ "ok": {
+  "why": "{0}: Glacier Instant e Flexible Retrieval hanno una durata minima di 90 giorni. Oggetti cancellati prima pagano il resto del minimo.",
+  "req": [
+   [
+    "Cancellati a 45 giorni",
+    "Prima del minimo"
+   ],
+   [
+    "Costi più lunghi",
+    "Durata minima"
+   ],
+   [
+    "Dati temporanei",
+    "Classe sbagliata"
+   ]
+  ],
+  "schema": "Glacier Instant Retrieval: minimo 90 giorni\ncancellato al giorno 45 → paghi 90",
+  "example": "Il team lascia i dataset in S3 Standard per 45 giorni. La bolletta scende sotto quella precedente.",
+  "note": "Durate minime: IA 30, Glacier Instant/Flexible 90, Deep Archive 180 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "deleted by a lifecycle rule after 45 days",
+    "cancellato dopo 45 giorni",
+    "Prima del minimo"
+   ],
+   [
+    "transitions every new dataset to S3 Glacier Instant Retrieval on the first day",
+    "Instant Retrieval dal primo giorno",
+    "Minimo 90"
+   ],
+   [
+    "storage charges for longer than the datasets exist",
+    "costi più lunghi della vita dei dati",
+    "Durata minima"
+   ]
+  ],
+  "attr": [
+   "**Temporary**: niente archivio."
+  ],
+  "verbs": "\"What explains\": diagnosi.",
+  "impl": [
+   [
+    "Prezzo per GB",
+    "Basso"
+   ],
+   [
+    "Durata minima",
+    "90 giorni"
+   ]
+  ],
+  "steps": [
+   "45 giorni.",
+   "Minimo 90.",
+   "Addebito.",
+   "Classe sbagliata."
+  ],
+  "matrix": {
+   "cols": [
+    "Spiega il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Durata minima"
+    ],
+    "1": [
+     "No",
+     "Nessun cestino"
+    ],
+    "2": [
+     "No",
+     "Lifecycle funziona"
+    ],
+    "3": [
+     "No",
+     "Nessun restore richiesto"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} S3 non ha un'area cestino per gli oggetti cancellati.",
+   "2": "{2} La scadenza di Lifecycle funziona anche su queste classi.",
+   "3": "{3} Gli oggetti in Glacier Instant Retrieval non richiedono restore."
+  },
+  "deep": {
+   "1": "Inventato. **Il punto da ricordare:** durata minima.",
+   "2": "Falso. **Il punto da ricordare:** Lifecycle vale.",
+   "3": "Falso. **Il punto da ricordare:** Instant = ms senza restore."
+  },
+  "cmp": {
+   "cols": [
+    "Regola di costo S3",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Durata minima IA",
+     "30 giorni"
+    ],
+    [
+     "Durata minima Glacier Instant / Flexible",
+     "90 giorni"
+    ],
+    [
+     "Durata minima Deep Archive",
+     "180 giorni"
+    ],
+    [
+     "Oggetti < 128 KB",
+     "Non transitano per default"
+    ],
+    [
+     "Overhead per oggetto in Glacier",
+     "~40 KB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati cancellati prima della durata minima** → si paga comunque il minimo (90 giorni per Glacier Instant)."
+ ],
+ "tree": "Vita dei dati?\n├── < 30 giorni → Standard\n├── < 90 giorni → niente Glacier\n└── Anni → archivio",
+ "traps": [
+  "**Nessun cestino** in S3.",
+  "**Instant** non richiede restore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+   "Classi di storage"
+  ]
+ ],
+ "sum": "Glacier Instant = minimo 90 giorni\nDati brevi → Standard\nGiorni restanti addebitati"
+}

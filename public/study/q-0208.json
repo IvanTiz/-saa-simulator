@@ -1,0 +1,161 @@
+{
+ "id": "q-0208",
+ "h": "321781db",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route 53 geoproximity con bias",
+ "topics": "Allargare l'area servita da una regione",
+ "tr": {
+  "q": "Un'azienda serve utenti in tutto il mondo da tre regioni e li instrada per posizione con Route 53. Un nuovo deployment più grande in us-east-1 deve ricevere più traffico, quindi l'azienda vuole allargare l'area geografica servita da us-east-1, mentre gli altri utenti vanno ancora alla regione più vicina. Quale policy di routing lo permette?",
+  "o": [
+   "Geolocation routing con un record di default",
+   "Geoproximity routing con un bias",
+   "Latency-based routing con health check",
+   "Weighted routing per regione"
+  ]
+ },
+ "ok": {
+  "why": "{1}: instrada per posizione di utenti e risorse e permette di allargare o restringere l'area servita da una risorsa con un bias.",
+  "req": [
+   [
+    "Per posizione",
+    "Geoproximity"
+   ],
+   [
+    "Allargare l'area di una regione",
+    "Bias positivo"
+   ],
+   [
+    "Gli altri alla più vicina",
+    "Distanza"
+   ]
+  ],
+  "schema": "us-east-1: bias +25 → area più ampia\neu-west-1: bias 0\nap-southeast-1: bias 0\nutente → regione più vicina (con il bias)",
+  "example": "Con bias +25 su us-east-1, gli utenti del Sud America prima mandati altrove passano a us-east-1.",
+  "note": "Geolocation usa confini di paese o continente, senza bias."
+ },
+ "an": {
+  "kw": [
+   [
+    "expand the geographic area that us-east-1 serves",
+    "allargare l'area di us-east-1",
+    "Bias"
+   ],
+   [
+    "routes them by location",
+    "instrada per posizione",
+    "Geo"
+   ],
+   [
+    "other users still go to the nearest Region",
+    "gli altri alla più vicina",
+    "Geoproximity"
+   ]
+  ],
+  "attr": [
+   "**Expand the area**: la parola bias."
+  ],
+  "verbs": "\"Should receive more traffic\": spostare il confine.",
+  "impl": [
+   [
+    "Geoproximity",
+    "Distanza + bias"
+   ],
+   [
+    "Geolocation",
+    "Paesi fissi"
+   ]
+  ],
+  "steps": [
+   "Posizione.",
+   "Allargare.",
+   "Bias.",
+   "Geoproximity."
+  ],
+  "matrix": {
+   "cols": [
+    "Per posizione",
+    "Area regolabile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Geolocation usa confini fissi di paesi o continenti, senza bias.",
+   "2": "{2} Il latency routing sceglie per latenza, non per area.",
+   "3": "{3} Weighted divide per percentuali, non per posizione."
+  },
+  "deep": {
+   "0": "Confini fissi. **Il punto da ricordare:** area regolabile → geoproximity.",
+   "2": "Misura, non area. **Il punto da ricordare:** bias.",
+   "3": "Percentuali. **Il punto da ricordare:** posizione."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Simple",
+     "Un record, niente health check"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo con health check"
+    ],
+    [
+     "Weighted",
+     "Percentuali (canary, blue/green)"
+    ],
+    [
+     "Latency",
+     "La regione più veloce per l'utente"
+    ],
+    [
+     "Geolocation",
+     "Per paese o continente"
+    ],
+    [
+     "Geoproximity",
+     "Per distanza, con bias"
+    ],
+    [
+     "Multivalue",
+     "Fino a 8 IP sani a caso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Instradare per distanza e allargare l'area di una regione** → geoproximity con bias."
+ ],
+ "tree": "Routing geografico?\n├── Per paese → geolocation\n└── Per distanza con bias → geoproximity",
+ "traps": [
+  "**Geolocation** non ha bias.",
+  "**Weighted** non è geografico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geoproximity.html",
+   "Geoproximity"
+  ]
+ ],
+ "sum": "Area regolabile → geoproximity\nBias positivo = più area\nGeolocation = paesi fissi"
+}

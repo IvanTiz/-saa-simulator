@@ -1,0 +1,153 @@
+{
+ "id": "q-0695",
+ "h": "71dcd2ef",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Dimensionare gli shard di Kinesis",
+ "topics": "1 MB/s o 1.000 record/s per shard in scrittura",
+ "tr": {
+  "q": "Una pipeline di telemetria scrive su un data stream Amazon Kinesis in modalità provisioned. I producer inviano in totale 5 MB al secondo, come 4.000 record al secondo, e il team non vuole throttling in scrittura al ritmo attuale. Qual è il numero minimo di shard di cui lo stream ha bisogno?",
+  "o": [
+   "5 shard, perché ogni shard accetta fino a 1 MB/s o 1.000 record/s",
+   "4 shard, perché ogni shard accetta 1.000 record al secondo di qualsiasi dimensione",
+   "3 shard, perché ogni shard accetta fino a 2 MB al secondo in scrittura",
+   "1 shard, perché Kinesis scala le scritture in automatico in modalità provisioned"
+  ]
+ },
+ "ok": {
+  "why": "{0}: in modalità provisioned ogni shard accetta scritture fino a 1 MB/s o 1.000 record/s, quale limite si raggiunge prima. 5 MB/s richiedono 5 shard, 4.000 record/s ne richiedono 4: il minimo è 5.",
+  "req": [
+   [
+    "5 MB/s",
+    "5 shard"
+   ],
+   [
+    "4.000 record/s",
+    "4 shard"
+   ],
+   [
+    "Niente throttling",
+    "Il massimo dei due"
+   ]
+  ],
+  "schema": "scrittura per shard: 1 MB/s o 1.000 record/s\n5 MB/s ÷ 1 = 5 shard\n4.000 rec/s ÷ 1.000 = 4 shard\nminimo = max(5, 4) = 5",
+  "example": "Il team crea lo stream con 5 shard. Se il traffico cresce, aggiunge shard o passa alla modalità on-demand.",
+  "note": "In lettura ogni shard dà 2 MB/s."
+ },
+ "an": {
+  "kw": [
+   [
+    "5 MB per second in total",
+    "5 MB al secondo",
+    "Limite di byte"
+   ],
+   [
+    "4,000 records per second",
+    "4.000 record al secondo",
+    "Limite di record"
+   ],
+   [
+    "in provisioned mode",
+    "modalità provisioned",
+    "Shard fissi"
+   ]
+  ],
+  "attr": [
+   "**Whichever limit is reached first**: si prende il massimo."
+  ],
+  "verbs": "\"Minimum number of shards\": calcolo.",
+  "impl": [
+   [
+    "Scrittura",
+    "1 MB/s o 1.000 rec/s"
+   ],
+   [
+    "Lettura",
+    "2 MB/s"
+   ]
+  ],
+  "steps": [
+   "Byte → 5.",
+   "Record → 4.",
+   "Massimo.",
+   "5 shard."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Limite dei byte"
+    ],
+    "1": [
+     "No",
+     "Ignora i byte"
+    ],
+    "2": [
+     "No",
+     "2 MB/s è la lettura"
+    ],
+    "3": [
+     "No",
+     "Provisioned non scala da solo"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Ignora il limite di 1 MB/s per shard.",
+   "2": "{2} 2 MB/s è il limite di lettura, non di scrittura.",
+   "3": "{3} La modalità provisioned non scala gli shard da sola (on-demand sì)."
+  },
+  "deep": {
+   "1": "Un solo limite. **Il punto da ricordare:** due limiti, vince il più stretto.",
+   "2": "Confonde lettura e scrittura. **Il punto da ricordare:** scrittura 1 MB/s.",
+   "3": "Confonde le modalità. **Il punto da ricordare:** on-demand scala."
+  },
+  "cmp": {
+   "cols": [
+    "Limite per shard",
+    "Valore"
+   ],
+   "rows": [
+    [
+     "Scrittura byte",
+     "1 MB/s"
+    ],
+    [
+     "Scrittura record",
+     "1.000 record/s"
+    ],
+    [
+     "Lettura (condivisa)",
+     "2 MB/s"
+    ],
+    [
+     "Enhanced fan-out",
+     "2 MB/s per consumer"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Shard in scrittura** → max(MB/s ÷ 1, record/s ÷ 1.000)."
+ ],
+ "tree": "Kinesis provisioned?\n└── shard = max(MB/s, record/s ÷ 1.000)",
+ "traps": [
+  "**2 MB/s** è la lettura.",
+  "**Provisioned** non scala da solo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "Dimensionare uno stream"
+  ],
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "Concetti di Kinesis"
+  ]
+ ],
+ "sum": "Scrittura: 1 MB/s o 1.000 rec/s\nSi prende il massimo\nLettura: 2 MB/s"
+}

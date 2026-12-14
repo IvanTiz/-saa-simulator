@@ -1,0 +1,158 @@
+{
+ "id": "q-0705",
+ "h": "44b4d6f7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Provisioned con auto scaling + Standard-IA",
+ "topics": "Leva di throughput e leva di storage",
+ "tr": {
+  "q": "Un'azienda ha due grandi tabelle DynamoDB in modalità on-demand. La tabella ordini ha traffico stabile e prevedibile tutto il giorno. La tabella archivio conserva ordini vecchi letti di rado, e lo storage è la maggior parte del suo costo. Quale combinazione di modifiche è la PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Passare la tabella ordini a capacità provisioned con auto scaling",
+   "Cambiare la tabella archivio alla classe DynamoDB Standard-IA",
+   "Aggiungere un cluster DAX davanti alla tabella archivio per ridurre le letture",
+   "Attivare le global tables per entrambe le tabelle per distribuire il carico",
+   "Passare la tabella archivio a capacità provisioned con molte letture riservate"
+  ]
+ },
+ "ok": {
+  "why": "{0}: per traffico stabile, provisioned con auto scaling costa meno di on-demand. {1}: Standard-IA abbassa lo storage per tabelle conservate a lungo e lette di rado.",
+  "req": [
+   [
+    "Ordini stabili",
+    "Provisioned"
+   ],
+   [
+    "Archivio con storage dominante",
+    "Standard-IA"
+   ],
+   [
+    "Più conveniente",
+    "Una leva per tabella"
+   ]
+  ],
+  "schema": "Orders:  on-demand → provisioned + auto scaling\nArchive: Standard → Standard-IA\n(lettura rara: resta on-demand)",
+  "example": "Il team cambia la tabella ordini in provisioned con target al 70% e l'archivio in Standard-IA.",
+  "note": "Riservare letture per una tabella letta di rado spreca capacità."
+ },
+ "an": {
+  "kw": [
+   [
+    "steady, predictable traffic all day",
+    "traffico stabile e prevedibile",
+    "Provisioned"
+   ],
+   [
+    "rarely read, and storage is most of its cost",
+    "letta di rado, storage dominante",
+    "Standard-IA"
+   ],
+   [
+    "MOST cost-effective",
+    "PIÙ conveniente",
+    "Due leve"
+   ]
+  ],
+  "attr": [
+   "**Rarely read**: niente capacità riservata."
+  ],
+  "verbs": "\"Which combination of changes\": una per tabella.",
+  "impl": [
+   [
+    "Provisioned",
+    "Throughput stabile"
+   ],
+   [
+    "Standard-IA",
+    "Storage"
+   ]
+  ],
+  "steps": [
+   "Ordini → provisioned.",
+   "Archivio → IA.",
+   "Niente extra.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Stabile"
+    ],
+    "1": [
+     "Sì",
+     "Storage"
+    ],
+    "2": [
+     "No",
+     "Costo del cluster"
+    ],
+    "3": [
+     "No",
+     "Più repliche"
+    ],
+    "4": [
+     "No",
+     "Capacità sprecata"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} DAX aggiunge costi e non abbassa lo storage.",
+   "3": "{3} Le global tables replicano e aggiungono costi.",
+   "4": "{4} Riservare letture per una tabella letta di rado spreca capacità."
+  },
+  "deep": {
+   "2": "Costo extra. **Il punto da ricordare:** storage → IA.",
+   "3": "Più costi. **Il punto da ricordare:** global = multi-Region.",
+   "4": "Spreco. **Il punto da ricordare:** raro → on-demand."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ],
+    [
+     "Export su S3",
+     "Copie per analisi senza RCU"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Throughput stabile** → provisioned; **storage dominante** → Standard-IA."
+ ],
+ "tree": "Costo DynamoDB?\n├── Throughput → modalità di capacità\n└── Storage → classe di tabella",
+ "traps": [
+  "**Letture riservate** su una tabella rara.",
+  "**Global tables** costano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
+   "Modalità di capacità"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html",
+   "Classi di tabella"
+  ]
+ ],
+ "sum": "Stabile → provisioned\nStorage → Standard-IA\nRaro → niente riserva"
+}

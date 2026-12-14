@@ -242,15 +242,20 @@ async def study_sheet(browser, scheme, failures):
     if f"Scelte giuste: {L[order.index(qm['answers'][0])]}" not in verdict or f"Scelte sbagliate: {L[order.index(w)]}" not in verdict:
         fail(f"multiple-answer verdict {verdict!r}")
     await ctx.close()
-    # 7. a question without explanation: no button, the mini-lesson stays
+    # 7. a question without explanation: no button, the mini-lesson stays.
+    # Since T056 every question has one: then check that button and mini-lesson coexist.
     ctx, page, e4 = await open_app(browser, scheme)
-    plain = next(x["id"] for x in BANK if x["id"] not in STUDY_IDS)  # any topic: some topics are fully covered
-    await goto_question(page, plain)
-    await answer_with(page, BY_ID[plain], BY_ID[plain]["answers"])
-    if await js(page, "!!document.querySelector('#exp [data-study]')"):
+    plain = next((x["id"] for x in BANK if x["id"] not in STUDY_IDS), None)
+    probe = plain or STUDY_IDS[-1]
+    await goto_question(page, probe)
+    await answer_with(page, BY_ID[probe], BY_ID[probe]["answers"])
+    has_btn = await js(page, "!!document.querySelector('#exp [data-study]')")
+    if plain and has_btn:
         fail(f"{plain}: study button shown for a question without explanation")
+    if not plain and not has_btn:
+        fail(f"{probe}: study button missing")
     if not await js(page, "!!document.querySelector('#exp .ln')"):
-        fail(f"{plain}: mini-lesson missing")
+        fail(f"{probe}: mini-lesson missing")
     failures.extend(f"[{scheme}] page error {x}" for x in errors + e2 + e3 + e4)
     await ctx.close()
 

@@ -1,0 +1,162 @@
+{
+ "id": "q-0381",
+ "h": "09603384",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DynamoDB Streams con trigger Lambda",
+ "topics": "Reagire alle modifiche in pochi secondi senza accoppiare i servizi",
+ "tr": {
+  "q": "Un'azienda di e-commerce conserva gli ordini in una tabella Amazon DynamoDB. Ogni volta che un ordine viene inserito o modificato, un servizio di punti fedeltà va aggiornato entro pochi secondi. Il servizio ordini non deve essere cambiato per chiamare direttamente il servizio fedeltà, così che i due restino disaccoppiati e possano guastarsi in modo indipendente. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Una funzione Lambda pianificata che scansiona la tabella ogni minuto",
+   "Un export della tabella su Amazon S3 elaborato ogni ora da un job",
+   "Un global secondary index interrogato dal servizio fedeltà ogni pochi secondi",
+   "DynamoDB Streams sulla tabella, con una funzione Lambda come trigger"
+  ]
+ },
+ "ok": {
+  "why": "Con {3} ogni modifica della tabella finisce nello stream, e la funzione Lambda associata reagisce in pochi secondi, senza toccare il servizio ordini.",
+  "req": [
+   [
+    "Insert e modifiche",
+    "Stream dei cambiamenti"
+   ],
+   [
+    "Entro pochi secondi",
+    "Trigger Lambda"
+   ],
+   [
+    "Niente chiamata diretta",
+    "Disaccoppiato"
+   ],
+   [
+    "Minimo onere",
+    "Gestito"
+   ]
+  ],
+  "schema": "Servizio ordini ──▶ tabella Orders\n  └─ Stream ──▶ Lambda ──▶ servizio fedeltà",
+  "example": "Il team attiva lo stream con NEW_IMAGE e collega una Lambda. Ogni ordine aggiorna i punti in pochi secondi.",
+  "note": "I record restano nello stream 24 ore."
+ },
+ "an": {
+  "kw": [
+   [
+    "inserted or modified",
+    "inserito o modificato",
+    "Stream"
+   ],
+   [
+    "within seconds",
+    "entro pochi secondi",
+    "Trigger"
+   ],
+   [
+    "must not be changed to call the loyalty service directly",
+    "non deve chiamare direttamente",
+    "Disaccoppiato"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Fail independently**: disaccoppiamento tramite eventi."
+  ],
+  "verbs": "\"Must be updated within seconds\": evento, non polling.",
+  "impl": [
+   [
+    "Streams + Lambda",
+    "Eventi a ogni modifica"
+   ],
+   [
+    "Scan pianificata",
+    "Polling costoso"
+   ]
+  ],
+  "steps": [
+   "Ogni modifica.",
+   "Pochi secondi.",
+   "Senza chiamate dirette.",
+   "Streams + Lambda."
+  ],
+  "matrix": {
+   "cols": [
+    "Entro secondi",
+    "Senza polling"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Quasi",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Scansionare tutta la tabella ogni minuto è lento e costoso.",
+   "1": "{1} Export orari arrivano troppo tardi.",
+   "2": "{2} Un GSI offre solo un altro modo di interrogare: servirebbe ancora il polling."
+  },
+  "deep": {
+   "0": "Polling. **Il punto da ricordare:** cambiamenti → Streams.",
+   "1": "Troppo lento. **Il punto da ricordare:** secondi → evento.",
+   "2": "Indice ≠ evento. **Il punto da ricordare:** GSI = query."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione DynamoDB",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Streams + Lambda",
+     "Reagire ai cambiamenti"
+    ],
+    [
+     "Transazioni",
+     "Tutto o niente su più elementi"
+    ],
+    [
+     "GSI / LSI",
+     "Altri accessi ai dati"
+    ],
+    [
+     "Global tables",
+     "Multi-Region multi-active"
+    ],
+    [
+     "Reserved capacity",
+     "Sconto sul provisioned stabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Reagire alle modifiche di DynamoDB in pochi secondi** → Streams + Lambda."
+ ],
+ "tree": "Reagire ai cambiamenti?\n├── DynamoDB → Streams + Lambda\n└── Altri → EventBridge",
+ "traps": [
+  "**GSI** non notifica.",
+  "**Scan** è costosa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.Lambda.html",
+   "Streams e Lambda"
+  ]
+ ],
+ "sum": "Modifiche → Streams + Lambda\nSecondi\nDisaccoppiato"
+}

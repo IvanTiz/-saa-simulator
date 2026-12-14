@@ -1,0 +1,157 @@
+{
+ "id": "q-0432",
+ "h": "fb17b0e6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Limiti di dati letti nei workgroup di Athena",
+ "topics": "Annullare le query troppo grandi e limitare il totale",
+ "tr": {
+  "q": "Un'azienda dà accesso ad Amazon Athena a 200 analisti. Alcuni eseguono query senza filtri su tabelle di più terabyte, che leggono moltissimi dati e causano costi imprevisti. L'azienda vuole annullare ogni singola query che legge più di 1 TB e limitare il totale di dati letti ogni giorno dal team degli analisti. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Avvisi di AWS Budgets sul costo giornaliero di Athena",
+   "Controlli di uso dei dati per query e per workgroup",
+   "Policy IAM che negano athena:StartQueryExecution",
+   "S3 Requester Pays attivo sui bucket dei dati"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i workgroup di Athena hanno un limite per query, che annulla la query oltre la soglia, e limiti sui totali orari o giornalieri del workgroup.",
+  "req": [
+   [
+    "Annullare la query > 1 TB",
+    "Limite per query"
+   ],
+   [
+    "Totale giornaliero",
+    "Limite del workgroup"
+   ],
+   [
+    "200 analisti",
+    "Workgroup"
+   ]
+  ],
+  "schema": "Workgroup analisti\n  limite per query: 1 TB → la query viene annullata\n  limite giornaliero: es. 20 TB → azione/avviso",
+  "example": "Una query senza filtri su 5 TB viene annullata quando arriva a 1 TB. Il team riceve un avviso quando si avvicina al limite giornaliero.",
+  "note": "Il limite del workgroup può avviare un avviso SNS o una Lambda."
+ },
+ "an": {
+  "kw": [
+   [
+    "cancel any single query that scans more than 1 TB",
+    "annullare ogni query oltre 1 TB",
+    "Limite per query"
+   ],
+   [
+    "limit the total data scanned each day",
+    "limitare il totale giornaliero",
+    "Limite del workgroup"
+   ],
+   [
+    "200 analysts",
+    "200 analisti",
+    "Workgroup"
+   ]
+  ],
+  "attr": [
+   "**Cancel**: serve un controllo, non un avviso."
+  ],
+  "verbs": "\"Cancel ... and limit\": controlli dei workgroup.",
+  "impl": [
+   [
+    "Per query",
+    "Annulla la query"
+   ],
+   [
+    "Per workgroup",
+    "Totali orari o giornalieri"
+   ]
+  ],
+  "steps": [
+   "Query enormi.",
+   "Annullarle.",
+   "Totale giornaliero.",
+   "Controlli del workgroup."
+  ],
+  "matrix": {
+   "cols": [
+    "Annulla la query",
+    "Limita il totale"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: avvisa dopo"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Blocca tutto",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Gli avvisi di Budgets arrivano dopo il costo e non annullano le query.",
+   "2": "{2} Negare StartQueryExecution blocca tutte le query.",
+   "3": "{3} Requester Pays sposta i costi S3, non limita le query Athena."
+  },
+  "deep": {
+   "0": "Detective. **Il punto da ricordare:** annullare → limite per query.",
+   "2": "Troppo drastico. **Il punto da ricordare:** limiti, non divieti.",
+   "3": "Fuori tema. **Il punto da ricordare:** workgroup."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento del data lake",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Glue crawler",
+     "Schemi e partizioni nel Data Catalog"
+    ],
+    [
+     "Glue DataBrew",
+     "Pulizia visuale senza codice"
+    ],
+    [
+     "Firehose: partizionamento dinamico",
+     "Prefissi S3 per chiave"
+    ],
+    [
+     "Firehose: conversione formato",
+     "JSON → Parquet/ORC"
+    ],
+    [
+     "Athena workgroup",
+     "Limiti di dati letti"
+    ],
+    [
+     "Athena Federated Query",
+     "Join con database esterni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Fermare query Athena troppo grandi e limitare il totale** → controlli di uso dei dati dei workgroup."
+ ],
+ "tree": "Costi Athena fuori controllo?\n├── Query singola → limite per query\n└── Totale del team → limite del workgroup",
+ "traps": [
+  "**Budgets** avvisa dopo.",
+  "**IAM deny** blocca tutto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html",
+   "Limiti dei workgroup"
+  ]
+ ],
+ "sum": "Query enorme → limite per query\nTotale → limite del workgroup\nBudgets = solo avviso"
+}

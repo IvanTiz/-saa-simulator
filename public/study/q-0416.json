@@ -1,0 +1,149 @@
+{
+ "id": "q-0416",
+ "h": "538f18ee",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "RDS Blue/Green Deployment per un upgrade di versione",
+ "topics": "Provare l'upgrade su una copia sincronizzata e passare in meno di un minuto",
+ "tr": {
+  "q": "Un'azienda deve fare l'upgrade della versione principale del motore di un database Amazon RDS for MySQL di produzione. L'anno scorso un upgrade in-place ha causato un lungo fermo e il rollback è stato difficile. Questa volta il team vuole provare il database aggiornato con i dati di produzione mentre il database attuale continua a servire traffico, e poi passare con il minimo fermo e senza perdita di dati. Cosa deve usare un solutions architect?",
+  "o": [
+   "Un upgrade in-place in una finestra di manutenzione nel fine settimana",
+   "Un RDS blue/green deployment con switchover",
+   "Una nuova istanza ripristinata dall'ultimo snapshot",
+   "Una read replica promossa dopo l'upgrade dell'origine"
+  ]
+ },
+ "ok": {
+  "why": "{1} crea un ambiente di staging (green) che copia la produzione e resta sincronizzato. Si aggiorna e si prova il green, poi lo switchover dura di solito meno di un minuto, senza perdita di dati.",
+  "req": [
+   [
+    "Provare con i dati di produzione",
+    "Ambiente green sincronizzato"
+   ],
+   [
+    "Produzione attiva intanto",
+    "Blue continua"
+   ],
+   [
+    "Minimo fermo, niente perdite",
+    "Switchover"
+   ]
+  ],
+  "schema": "Blue (produzione, MySQL 5.7) ──replica──▶ Green (MySQL 8.0)\n   test sul green\n   switchover (< 1 min) → il green diventa produzione",
+  "example": "Il team crea il deployment, aggiorna il green alla nuova versione e lo prova per una settimana. Lo switchover rinomina gli endpoint: l'app non cambia configurazione.",
+  "note": "Lo switchover mantiene gli stessi nomi degli endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "upgrade the major engine version",
+    "upgrade della versione principale",
+    "Rischio"
+   ],
+   [
+    "test the upgraded database with production data",
+    "provare con i dati di produzione",
+    "Ambiente green"
+   ],
+   [
+    "minimal downtime and no data loss",
+    "minimo fermo, niente perdite",
+    "Switchover"
+   ]
+  ],
+  "attr": [
+   "**Keeps serving traffic**: il blue resta attivo durante i test."
+  ],
+  "verbs": "\"Test ... then switch over\": blue/green.",
+  "impl": [
+   [
+    "Blue/green deployment",
+    "Copia sincronizzata + switchover"
+   ],
+   [
+    "Upgrade in-place",
+    "Fermo e rollback difficile"
+   ]
+  ],
+  "steps": [
+   "Upgrade rischioso.",
+   "Provare su una copia.",
+   "Restare sincronizzati.",
+   "Blue/green."
+  ],
+  "matrix": {
+   "cols": [
+    "Test con dati reali",
+    "Niente perdita, poco fermo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma vecchi",
+     "No: perde i cambi"
+    ],
+    "3": [
+     "No",
+     "No: cambia l'app"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un upgrade in-place ripete il rischio dell'anno scorso.",
+   "2": "{2} Un ripristino da snapshot perde le modifiche fatte dopo lo snapshot.",
+   "3": "{3} Promuovere una replica rompe la replica e richiede modifiche all'applicazione."
+  },
+  "deep": {
+   "0": "Stesso errore. **Il punto da ricordare:** upgrade sicuro → blue/green.",
+   "2": "Dati non allineati. **Il punto da ricordare:** green sincronizzato.",
+   "3": "Più lavoro. **Il punto da ricordare:** switchover gestito."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo di upgrade",
+    "Fermo",
+    "Rollback"
+   ],
+   "rows": [
+    [
+     "In-place",
+     "Lungo",
+     "Difficile"
+    ],
+    [
+     "Blue/green",
+     "< 1 minuto",
+     "Il blue resta"
+    ],
+    [
+     "Snapshot + restore",
+     "Lungo",
+     "Perde dati recenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Upgrade sicuro di RDS con test e switchover rapido** → RDS Blue/Green Deployment."
+ ],
+ "tree": "Cambio importante su RDS?\n├── Rischioso → blue/green\n└── Minore → in-place in finestra",
+ "traps": [
+  "**Snapshot** perde dati recenti.",
+  "**In-place** è il rischio da evitare."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html",
+   "RDS Blue/Green Deployments"
+  ]
+ ],
+ "sum": "Upgrade sicuro → blue/green\nGreen sincronizzato\nSwitchover < 1 min"
+}

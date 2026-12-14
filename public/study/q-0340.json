@@ -1,0 +1,157 @@
+{
+ "id": "q-0340",
+ "h": "c4d323c6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cache key minima in CloudFront",
+ "topics": "Più hit togliendo valori inutili dalla cache key",
+ "tr": {
+  "q": "Un sito di notizie usa Amazon CloudFront davanti ai server di origine, ma il cache hit ratio è basso e l'origine è sovraccarica. La cache key oggi include tutti gli header, i cookie e le query string, anche se le risposte dell'origine dipendono da un solo parametro della query string. Cosa migliora DI PIÙ il cache hit ratio?",
+  "o": [
+   "Includere nella cache key solo i valori che servono all'origine",
+   "Abbassare a 0 il TTL minimo del cache behavior",
+   "Aggiungere una seconda origine alla distribuzione",
+   "Attivare la field-level encryption sulla distribuzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: ogni valore nella cache key crea copie separate in cache. Usando solo ciò che cambia la risposta, più richieste trovano l'oggetto all'edge.",
+  "req": [
+   [
+    "Hit ratio basso",
+    "Troppe varianti"
+   ],
+   [
+    "La risposta dipende da un parametro",
+    "Cache key minima"
+   ],
+   [
+    "Origine sovraccarica",
+    "Meno miss"
+   ]
+  ],
+  "schema": "Prima: key = header + cookie + query → migliaia di varianti\nDopo:  key = ?lang → poche varianti\n→ hit ratio alto",
+  "example": "Il team crea una cache policy con il solo parametro lang. Il hit ratio sale e il carico sull'origine crolla.",
+  "note": "Un TTL a 0 farebbe il contrario."
+ },
+ "an": {
+  "kw": [
+   [
+    "cache key currently includes all request headers, cookies and query strings",
+    "cache key con tutto",
+    "Troppe varianti"
+   ],
+   [
+    "depend on only one query string parameter",
+    "dipendono da un solo parametro",
+    "Cache key minima"
+   ],
+   [
+    "MOST improve the cache hit ratio",
+    "migliorare di più il hit ratio",
+    "Cache policy"
+   ]
+  ],
+  "attr": [
+   "**Only one parameter**: il resto è rumore."
+  ],
+  "verbs": "\"Improve the cache hit ratio\": meno varianti.",
+  "impl": [
+   [
+    "Cache key ampia",
+    "Molte copie, pochi hit"
+   ],
+   [
+    "Cache key minima",
+    "Poche copie, molti hit"
+   ]
+  ],
+  "steps": [
+   "Hit basso.",
+   "Key troppo ampia.",
+   "Solo ciò che serve.",
+   "Cache policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Più hit",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Meno varianti"
+    ],
+    "1": [
+     "No: meno",
+     "Scadenze più rapide"
+    ],
+    "2": [
+     "No",
+     "Non cambia la cache"
+    ],
+    "3": [
+     "No",
+     "Sicurezza"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un TTL minimo a 0 riduce il tempo in cache e abbassa gli hit.",
+   "2": "{2} Una seconda origine non cambia la cache key.",
+   "3": "{3} La field-level encryption riguarda la sicurezza dei campi."
+  },
+  "deep": {
+   "1": "Il contrario. **Il punto da ricordare:** hit → cache key minima.",
+   "2": "Fuori tema. **Il punto da ricordare:** varianti.",
+   "3": "Fuori tema. **Il punto da ricordare:** cache policy."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Hit ratio basso in CloudFront** → cache key con solo i valori che cambiano la risposta."
+ ],
+ "tree": "Hit ratio basso?\n├── Cache key ampia → riducila\n└── Molte cache regionali → Origin Shield",
+ "traps": [
+  "**TTL 0** peggiora.",
+  "**Altra origine** non aiuta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+   "Aumentare il cache hit ratio"
+  ]
+ ],
+ "sum": "Hit basso → cache key minima\nOgni valore = varianti\nTTL 0 peggiora"
+}

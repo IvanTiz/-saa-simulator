@@ -1,0 +1,153 @@
+{
+ "id": "q-0136",
+ "h": "7851c97d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DynamoDB point-in-time recovery (PITR)",
+ "topics": "Ripristino a qualsiasi secondo degli ultimi 35 giorni",
+ "tr": {
+  "q": "Un'azienda conserva gli ordini dei clienti in DynamoDB. La settimana scorsa uno sviluppatore ha eseguito per errore uno script che ha cancellato migliaia di elementi da una tabella Amazon DynamoDB di produzione. Ora l'azienda vuole poter ripristinare qualsiasi tabella a qualsiasi secondo degli ultimi 35 giorni, senza pianificare backup né scrivere codice. Cosa va attivato?",
+  "o": [
+   "DynamoDB Streams con un archiviatore Lambda",
+   "Point-in-time recovery (PITR)",
+   "Global tables in due regioni",
+   "Un cluster DAX per la tabella"
+  ]
+ },
+ "ok": {
+  "why": "{1} fa backup continui e permette il restore a qualsiasi secondo del periodo di recupero (fino a 35 giorni) in una nuova tabella.",
+  "req": [
+   [
+    "Qualsiasi secondo",
+    "Backup continuo"
+   ],
+   [
+    "35 giorni",
+    "PITR"
+   ],
+   [
+    "Niente pianificazione né codice",
+    "Funzione integrata"
+   ]
+  ],
+  "schema": "PITR attivo → backup continuo\n09:59:59 ok │ 10:00 script ✗\nrestore a 09:59:59 → nuova tabella",
+  "example": "Dopo un nuovo errore il team ripristina la tabella al secondo prima dello script in una nuova tabella e sposta l'applicazione.",
+  "note": "Il restore crea sempre una nuova tabella."
+ },
+ "an": {
+  "kw": [
+   [
+    "accidentally ran a script that deleted thousands of items",
+    "script che ha cancellato elementi",
+    "Errore logico"
+   ],
+   [
+    "any second within the last 35 days",
+    "qualsiasi secondo, 35 giorni",
+    "PITR"
+   ],
+   [
+    "without scheduling backups or writing custom code",
+    "senza backup pianificati né codice",
+    "Integrato"
+   ]
+  ],
+  "attr": [
+   "**Any second**: backup continuo."
+  ],
+  "verbs": "\"Restore ... to any second\": point-in-time.",
+  "impl": [
+   [
+    "PITR",
+    "Backup continuo"
+   ],
+   [
+    "On-demand backup",
+    "Copie puntuali"
+   ]
+  ],
+  "steps": [
+   "Cancellazione errata.",
+   "Qualsiasi secondo.",
+   "Niente codice.",
+   "PITR."
+  ],
+  "matrix": {
+   "cols": [
+    "Restore a ogni secondo",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: replica la cancellazione",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un archiviatore con Streams è codice da scrivere.",
+   "2": "{2} Le global tables replicano anche la cancellazione.",
+   "3": "{3} DAX è una cache, non un backup."
+  },
+  "deep": {
+   "0": "Onere. **Il punto da ricordare:** PITR integrato.",
+   "2": "Replica = stesso errore. **Il punto da ricordare:** HA ≠ backup.",
+   "3": "Fuori tema. **Il punto da ricordare:** cache ≠ recupero."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione DynamoDB",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Global tables",
+     "Multi-Region, multi-active"
+    ],
+    [
+     "DAX",
+     "Cache in memoria, microsecondi"
+    ],
+    [
+     "PITR",
+     "Restore a ogni secondo, 35 giorni"
+    ],
+    [
+     "TTL",
+     "Cancella gli elementi scaduti gratis"
+    ],
+    [
+     "GSI",
+     "Query su un altro attributo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Restore DynamoDB a qualsiasi secondo** → PITR (fino a 35 giorni)."
+ ],
+ "tree": "Recupero DynamoDB?\n├── Qualsiasi secondo → PITR\n└── Archivio lungo → backup on-demand / AWS Backup",
+ "traps": [
+  "**Global tables** replicano l'errore.",
+  "**Restore** = nuova tabella."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.html",
+   "DynamoDB PITR"
+  ]
+ ],
+ "sum": "Ogni secondo → PITR\n35 giorni\nNuova tabella"
+}

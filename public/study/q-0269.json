@@ -1,0 +1,166 @@
+{
+ "id": "q-0269",
+ "h": "035dc28f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Attributi DNS della VPC per il private DNS degli endpoint",
+ "topics": "enableDnsHostnames ed enableDnsSupport",
+ "tr": {
+  "q": "Un'azienda vuole che le sue applicazioni chiamino i servizi AWS senza passare da Internet. Le istanze in una VPC mandano messaggi ad Amazon SQS tramite un interface VPC endpoint con private DNS attivo. Le istanze devono risolvere il nome host predefinito di SQS negli IP privati dell'endpoint, senza modifiche all'applicazione. Quali attributi della VPC vanno attivati? (Scegline due.)",
+  "o": [
+   "Metriche Network Address Usage",
+   "DNS hostnames (enableDnsHostnames)",
+   "Un DHCP options set con un server DNS personalizzato",
+   "DNS resolution (enableDnsSupport)",
+   "Tenancy delle istanze impostata a dedicated"
+  ]
+ },
+ "ok": {
+  "why": "Il private DNS degli interface endpoint richiede {1} e {3}; AWS crea allora una private hosted zone nascosta che mappa il nome del servizio agli IP privati dell'endpoint.",
+  "req": [
+   [
+    "Nome predefinito",
+    "Private DNS"
+   ],
+   [
+    "IP privati dell'endpoint",
+    "Zona nascosta"
+   ],
+   [
+    "Niente modifiche all'app",
+    "Stesso hostname"
+   ]
+  ],
+  "schema": "VPC: enableDnsSupport = true\n     enableDnsHostnames = true\nsqs.eu-west-1.amazonaws.com → 10.0.x.x (endpoint)",
+  "example": "Dopo aver attivato i due attributi, l'SDK chiama lo stesso hostname di SQS e il traffico va all'endpoint.",
+  "note": "Un server DNS personalizzato aggirerebbe il resolver di AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "interface VPC endpoint that has private DNS enabled",
+    "interface endpoint con private DNS",
+    "Attributi DNS"
+   ],
+   [
+    "resolve the default SQS hostname to the private IP addresses",
+    "risolvere l'hostname negli IP privati",
+    "Private DNS"
+   ],
+   [
+    "without changes in the application",
+    "senza modifiche all'app",
+    "Stesso hostname"
+   ]
+  ],
+  "attr": [
+   "**Both**: servono entrambi gli attributi."
+  ],
+  "verbs": "\"Which VPC attributes\": DNS della VPC.",
+  "impl": [
+   [
+    "enableDnsSupport",
+    "Resolver di AWS"
+   ],
+   [
+    "enableDnsHostnames",
+    "Nomi DNS e zone private"
+   ]
+  ],
+  "steps": [
+   "Private DNS.",
+   "Resolver.",
+   "Hostnames.",
+   "Due attributi."
+  ],
+  "matrix": {
+   "cols": [
+    "Necessario",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Metriche"
+    ],
+    "1": [
+     "Sì",
+     "Hostnames"
+    ],
+    "2": [
+     "No: aggira il resolver",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "Resolution"
+    ],
+    "4": [
+     "No",
+     "Tenancy"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le metriche Network Address Usage non c'entrano con il DNS.",
+   "2": "{2} Un server DNS personalizzato aggirerebbe il resolver fornito da Amazon.",
+   "4": "{4} La tenancy non c'entra con il DNS."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** private DNS → due attributi.",
+   "2": "Peggiora. **Il punto da ricordare:** resolver AWS.",
+   "4": "Fuori tema. **Il punto da ricordare:** DNS."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto VPC",
+    "Regola"
+   ],
+   "rows": [
+    [
+     "VPC",
+     "Regionale, su tutte le AZ"
+    ],
+    [
+     "Subnet",
+     "Una sola AZ"
+    ],
+    [
+     "IP riservati",
+     "5 per subnet"
+    ],
+    [
+     "CIDR secondario",
+     "Aggiunge indirizzi senza toccare le risorse"
+    ],
+    [
+     "VPC sharing (RAM)",
+     "Subnet condivise con altri account"
+    ],
+    [
+     "VPC Block Public Access",
+     "Blocca IGW in modo autorevole"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Private DNS degli interface endpoint** → enableDnsSupport + enableDnsHostnames."
+ ],
+ "tree": "Endpoint con private DNS non risolve?\n├── enableDnsSupport?\n└── enableDnsHostnames?",
+ "traps": [
+  "**DNS personalizzato** aggira.",
+  "**Servono entrambi**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html",
+   "Accesso ai servizi con PrivateLink"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns-updating.html",
+   "Attributi DNS della VPC"
+  ]
+ ],
+ "sum": "Private DNS → due attributi\nDnsSupport + DnsHostnames\nZona privata nascosta"
+}

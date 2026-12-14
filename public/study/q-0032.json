@@ -1,0 +1,161 @@
+{
+ "id": "q-0032",
+ "h": "4834da6d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Route 53 failover routing",
+ "topics": "Pagina di manutenzione quando il sito cade",
+ "tr": {
+  "q": "Un'azienda esegue il suo sito pubblico su istanze Amazon EC2 dietro un Application Load Balancer in us-east-1. Se il sito diventa indisponibile, i visitatori devono essere mandati in automatico a una pagina di manutenzione statica in un bucket Amazon S3 in un'altra regione, e tornare al sito quando si riprende. Quale configurazione di Amazon Route 53 soddisfa il requisito?",
+  "o": [
+   "Weighted routing con pesi 100/0 e nessun health check",
+   "Latency-based routing tra l'ALB e la regione di S3",
+   "Failover routing con un health check sul primario",
+   "Geolocation routing con un record di default"
+  ]
+ },
+ "ok": {
+  "why": "{2}: il failover è attivo-passivo; il record secondario (la pagina di manutenzione in S3) risponde quando l'health check del primario fallisce.",
+  "req": [
+   [
+    "Automatico",
+    "Health check"
+   ],
+   [
+    "Pagina di manutenzione",
+    "Record secondario"
+   ],
+   [
+    "Ritorno automatico",
+    "Il primario torna sano"
+   ]
+  ],
+  "schema": "example.com\n  primario → ALB (health check)\n  secondario → S3 manutenzione\nprimario non sano → risponde il secondario",
+  "example": "L'health check fallisce per 3 controlli: Route 53 risponde con il bucket di manutenzione. Quando il sito torna sano, torna il primario.",
+  "note": "Weighted senza health check non cambia nulla in un guasto."
+ },
+ "an": {
+  "kw": [
+   [
+    "sent automatically to a static maintenance page",
+    "mandati in automatico alla pagina di manutenzione",
+    "Failover"
+   ],
+   [
+    "back to the website when it recovers",
+    "tornare al sito",
+    "Health check"
+   ],
+   [
+    "becomes unavailable",
+    "diventa indisponibile",
+    "Primario guasto"
+   ]
+  ],
+  "attr": [
+   "**Active-passive**: un primario e un secondario."
+  ],
+  "verbs": "\"Must be sent automatically\": failover DNS.",
+  "impl": [
+   [
+    "Failover",
+    "Attivo-passivo"
+   ],
+   [
+    "Weighted",
+    "Percentuali"
+   ]
+  ],
+  "steps": [
+   "Primario.",
+   "Health check.",
+   "Secondario.",
+   "Failover."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico al guasto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Senza health check"
+    ],
+    "1": [
+     "No",
+     "Sceglie per latenza"
+    ],
+    "2": [
+     "Sì",
+     "Attivo-passivo"
+    ],
+    "3": [
+     "No",
+     "Sceglie per posizione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Senza health check i pesi non cambiano durante un guasto.",
+   "1": "{1} Il latency routing sceglie la regione più veloce, non un sito di riserva.",
+   "3": "{3} Il geolocation routing sceglie per posizione dell'utente."
+  },
+  "deep": {
+   "0": "Niente rilevamento. **Il punto da ricordare:** attivo-passivo → failover.",
+   "1": "Altro scopo. **Il punto da ricordare:** manutenzione → secondario.",
+   "3": "Altro scopo. **Il punto da ricordare:** failover routing."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Simple",
+     "Un record, niente health check"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo con health check"
+    ],
+    [
+     "Weighted",
+     "Percentuali (canary, blue/green)"
+    ],
+    [
+     "Latency",
+     "La regione più veloce per l'utente"
+    ],
+    [
+     "Geolocation",
+     "Per paese o continente"
+    ],
+    [
+     "Geoproximity",
+     "Per distanza, con bias"
+    ],
+    [
+     "Multivalue",
+     "Fino a 8 IP sani a caso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Pagina di riserva quando il primario cade** → Route 53 failover routing con health check."
+ ],
+ "tree": "Quando il sito cade?\n└── Failover: primario (health check) → secondario",
+ "traps": [
+  "**Weighted senza health check**.",
+  "**Latency** non è DR."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring.html",
+   "DNS failover"
+  ]
+ ],
+ "sum": "Attivo-passivo → failover\nHealth check sul primario\nRitorno automatico"
+}

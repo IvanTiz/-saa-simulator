@@ -1,0 +1,154 @@
+{
+ "id": "q-0042",
+ "h": "6e5378f8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Backup con backup policy di Organizations",
+ "topics": "Backup centralizzati per molti servizi e account",
+ "tr": {
+  "q": "Un'azienda esegue workload su Amazon EC2, Amazon RDS, Amazon DynamoDB e Amazon EFS in 30 account. Oggi ogni team scrive i suoi script di backup, e gli auditor hanno trovato retention incoerenti. L'azienda vuole pianificazioni di backup, regole di retention e copie tra regioni gestite centralmente per tutti questi servizi, con il MINOR sforzo. Cosa va usato?",
+  "o": [
+   "Funzioni Lambda che chiamano l'API di snapshot di ogni servizio",
+   "Piani di AWS Backup gestiti tramite AWS Organizations",
+   "Solo policy di Amazon Data Lifecycle Manager",
+   "Replica S3 dei dati esportati da ogni servizio"
+  ]
+ },
+ "ok": {
+  "why": "{1} centralizza piani di backup, retention e copie tra regioni e tra account per molti servizi (EC2, RDS, DynamoDB, EFS...). Le backup policy di Organizations applicano gli stessi piani a tutti gli account.",
+  "req": [
+   [
+    "Più servizi",
+    "AWS Backup li supporta"
+   ],
+   [
+    "30 account",
+    "Backup policy di Organizations"
+   ],
+   [
+    "Retention coerente",
+    "Regole nel piano"
+   ],
+   [
+    "Copie tra regioni",
+    "Copy action nel piano"
+   ]
+  ],
+  "schema": "Organizations: backup policy\n   │ applicata a 30 account\n   ▼\nAWS Backup plan: giornaliero, 35 gg\n   ├── EC2, RDS, DynamoDB, EFS (per tag)\n   └── copia in un'altra regione",
+  "example": "Il team crea una backup policy con un piano giornaliero, retention di 35 giorni e copia in eu-central-1, selezionando le risorse con il tag backup=daily. Gli script dei team vengono dismessi.",
+  "note": "Data Lifecycle Manager copre solo snapshot EBS e AMI."
+ },
+ "an": {
+  "kw": [
+   [
+    "EC2, Amazon RDS, Amazon DynamoDB and Amazon EFS",
+    "EC2, RDS, DynamoDB ed EFS",
+    "Più servizi"
+   ],
+   [
+    "30 accounts",
+    "30 account",
+    "Organizations"
+   ],
+   [
+    "inconsistent retention",
+    "retention incoerenti",
+    "Piano centrale"
+   ],
+   [
+    "LEAST effort",
+    "MINOR sforzo",
+    "AWS Backup"
+   ]
+  ],
+  "attr": [
+   "**Centrally managed**: un solo punto per tutti."
+  ],
+  "verbs": "\"Needs centrally managed backup\": servizio di backup centralizzato.",
+  "impl": [
+   [
+    "Backup plan",
+    "Frequenza, retention, copie"
+   ],
+   [
+    "Backup policy di Organizations",
+    "Piani applicati agli account"
+   ]
+  ],
+  "steps": [
+   "Molti servizi.",
+   "Molti account.",
+   "Retention coerente.",
+   "AWS Backup + Organizations."
+  ],
+  "matrix": {
+   "cols": [
+    "Tutti i servizi",
+    "Centrale e poco lavoro"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: codice tuo"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: solo EBS e AMI",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Funzioni Lambda per ogni servizio sono il codice che gli auditor hanno trovato incoerente.",
+   "2": "{2} Data Lifecycle Manager copre solo snapshot EBS e AMI.",
+   "3": "{3} Esportare e replicare su S3 non è un backup gestito con retention."
+  },
+  "deep": {
+   "0": "Peggiora la frammentazione. **Il punto da ricordare:** backup centralizzati → AWS Backup.",
+   "2": "Copertura parziale. **Il punto da ricordare:** DLM = EBS.",
+   "3": "Fai da te. **Il punto da ricordare:** retention → piani gestiti."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Copertura"
+   ],
+   "rows": [
+    [
+     "AWS Backup",
+     "EC2, EBS, RDS, Aurora, DynamoDB, EFS, FSx, S3 e altri"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Snapshot EBS e AMI"
+    ],
+    [
+     "Snapshot manuali",
+     "Un servizio alla volta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup coerenti di molti servizi in molti account** → AWS Backup con backup policy di Organizations."
+ ],
+ "tree": "Backup di cosa?\n├── Solo EBS/AMI → DLM\n└── Molti servizi e account → AWS Backup + Organizations",
+ "traps": [
+  "**DLM** copre solo EBS.",
+  "**Script Lambda** sono il problema."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html",
+   "AWS Backup tra account"
+  ]
+ ],
+ "sum": "Backup centrali → AWS Backup\nAccount → backup policy\nDLM = solo EBS/AMI"
+}

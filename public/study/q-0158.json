@@ -1,0 +1,161 @@
+{
+ "id": "q-0158",
+ "h": "a55d3f51",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Route 53 multivalue answer",
+ "topics": "Fino a otto IP sani a caso",
+ "tr": {
+  "q": "Un'azienda esegue un semplice servizio web su diverse istanze Amazon EC2 senza load balancer. Vuole che Route 53 restituisca a caso fino a otto indirizzi IP sani dei web server per ogni query DNS, come forma base di bilanciamento lato client, e che smetta di restituire gli indirizzi dei server che falliscono gli health check. Quale policy di routing va usata?",
+  "o": [
+   "Simple routing con più valori IP",
+   "Multivalue answer routing",
+   "Weighted routing con pesi uguali",
+   "Failover routing"
+  ]
+ },
+ "ok": {
+  "why": "{1} restituisce fino a otto record sani scelti a caso, con health check.",
+  "req": [
+   [
+    "Fino a otto IP",
+    "Multivalue"
+   ],
+   [
+    "A caso",
+    "Distribuzione"
+   ],
+   [
+    "Escludere i non sani",
+    "Health check"
+   ]
+  ],
+  "schema": "web.example.com (multivalue)\n  10.0.1.10 ✓  10.0.1.11 ✓  10.0.1.12 ✗\nrisposta: solo IP sani, a caso (max 8)",
+  "example": "Un server si guasta: Route 53 smette di restituire il suo IP e i client usano gli altri.",
+  "note": "Non sostituisce un load balancer, ma migliora la disponibilità."
+ },
+ "an": {
+  "kw": [
+   [
+    "up to eight healthy IP addresses",
+    "fino a otto IP sani",
+    "Multivalue"
+   ],
+   [
+    "at random",
+    "a caso",
+    "Distribuzione"
+   ],
+   [
+    "stop returning addresses of servers that fail health checks",
+    "escludere i non sani",
+    "Health check"
+   ]
+  ],
+  "attr": [
+   "**Without a load balancer**: bilanciamento DNS."
+  ],
+  "verbs": "\"Return ... healthy\": risposte con health check.",
+  "impl": [
+   [
+    "Simple con più valori",
+    "Niente health check"
+   ],
+   [
+    "Multivalue",
+    "Health check"
+   ]
+  ],
+  "steps": [
+   "Più IP.",
+   "Sani.",
+   "A caso.",
+   "Multivalue."
+  ],
+  "matrix": {
+   "cols": [
+    "Più IP per risposta",
+    "Health check"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: uno per risposta",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Simple routing può restituire più valori, ma senza health check.",
+   "2": "{2} Weighted restituisce un record per risposta.",
+   "3": "{3} Failover è attivo-passivo."
+  },
+  "deep": {
+   "0": "Niente salute. **Il punto da ricordare:** IP sani a caso → multivalue.",
+   "2": "Un record. **Il punto da ricordare:** pesi = percentuali.",
+   "3": "Attivo-passivo. **Il punto da ricordare:** multivalue."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Simple",
+     "Un record, niente health check"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo con health check"
+    ],
+    [
+     "Weighted",
+     "Percentuali (canary, blue/green)"
+    ],
+    [
+     "Latency",
+     "La regione più veloce per l'utente"
+    ],
+    [
+     "Geolocation",
+     "Per paese o continente"
+    ],
+    [
+     "Geoproximity",
+     "Per distanza, con bias"
+    ],
+    [
+     "Multivalue",
+     "Fino a 8 IP sani a caso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più IP sani a caso via DNS** → multivalue answer routing."
+ ],
+ "tree": "Più server senza LB?\n└── Multivalue (fino a 8 IP sani)",
+ "traps": [
+  "**Simple** non ha health check.",
+  "**Non è un load balancer**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html",
+   "Multivalue answer"
+  ]
+ ],
+ "sum": "IP sani a caso → multivalue\nMax 8\nSimple = niente health check"
+}

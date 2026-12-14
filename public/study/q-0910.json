@@ -1,0 +1,161 @@
+{
+ "id": "q-0910",
+ "h": "4bc4e193",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Subscription filter verso Firehose e OpenSearch",
+ "topics": "Log in quasi tempo reale senza shipper",
+ "tr": {
+  "q": "I log applicativi vanno in un log group di CloudWatch Logs. Il team operativo vuole ogni evento di log che contiene ERROR consegnato quasi in tempo reale a un dominio Amazon OpenSearch Service per ricerca e dashboard, senza scrivere un log shipper. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Un subscription filter che manda gli eventi corrispondenti a Firehose e poi a OpenSearch",
+   "Un export giornaliero dal log group a S3 seguito da un job di ingestione in OpenSearch",
+   "Un metric filter che conta gli eventi ERROR e un allarme che avvisa il team",
+   "Una query di CloudWatch Logs Insights eseguita ogni ora dalla console"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un subscription filter consegna gli eventi corrispondenti quasi in tempo reale a Firehose, Kinesis Data Streams o Lambda; Firehose consegna a OpenSearch.",
+  "req": [
+   [
+    "Quasi tempo reale",
+    "Subscription filter"
+   ],
+   [
+    "Solo ERROR",
+    "Filtro"
+   ],
+   [
+    "Verso OpenSearch",
+    "Firehose"
+   ],
+   [
+    "Niente shipper",
+    "Gestito"
+   ]
+  ],
+  "schema": "log group → subscription filter \"ERROR\"\n   → Firehose → OpenSearch Service\n   ricerca e dashboard",
+  "example": "Gli errori compaiono in OpenSearch Dashboards pochi secondi dopo essere scritti.",
+  "note": "Gli export verso S3 sono batch."
+ },
+ "an": {
+  "kw": [
+   [
+    "delivered in near real time to an Amazon OpenSearch Service domain",
+    "quasi tempo reale verso OpenSearch",
+    "Subscription filter"
+   ],
+   [
+    "every log event that contains ERROR",
+    "ogni evento con ERROR",
+    "Filtro"
+   ],
+   [
+    "without writing a log shipper",
+    "senza log shipper",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Near real time**: esclude gli export."
+  ],
+  "verbs": "\"Delivered\": streaming dei log.",
+  "impl": [
+   [
+    "Subscription filter",
+    "Streaming"
+   ],
+   [
+    "Export",
+    "Batch"
+   ]
+  ],
+  "steps": [
+   "Filtro.",
+   "Streaming.",
+   "Firehose.",
+   "OpenSearch."
+  ],
+  "matrix": {
+   "cols": [
+    "Quasi tempo reale",
+    "Consegna a OpenSearch"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No: solo metriche"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Gli export sono batch e possono richiedere ore.",
+   "2": "{2} I metric filter creano solo metriche.",
+   "3": "{3} Le query di Logs Insights sono interattive e non consegnano dati."
+  },
+  "deep": {
+   "1": "Batch. **Il punto da ricordare:** streaming → subscription filter.",
+   "2": "Solo metriche. **Il punto da ricordare:** consegna.",
+   "3": "Interattivo. **Il punto da ricordare:** consegna automatica."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "X-Ray",
+     "Percorso e tempi di una richiesta"
+    ],
+    [
+     "CloudTrail Insights",
+     "API insolite rispetto alla norma"
+    ],
+    [
+     "Subscription filter",
+     "Log in quasi tempo reale verso altri servizi"
+    ],
+    [
+     "AWS Health + EventBridge",
+     "Eventi programmati di AWS sulle tue risorse"
+    ],
+    [
+     "Managed Grafana",
+     "Dashboard su più fonti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Log in quasi tempo reale verso un altro servizio** → subscription filter (Firehose, Kinesis, Lambda)."
+ ],
+ "tree": "Log da CloudWatch?\n├── Streaming → subscription filter\n├── Batch → export su S3\n└── Avvisi → metric filter",
+ "traps": [
+  "**Export** è batch.",
+  "**Metric filter** non consegna."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html",
+   "Subscription filter"
+  ],
+  [
+   "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html",
+   "Amazon Data Firehose"
+  ]
+ ],
+ "sum": "Streaming dei log → subscription filter\nFirehose → OpenSearch\nExport = batch"
+}

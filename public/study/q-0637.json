@@ -1,0 +1,149 @@
+{
+ "id": "q-0637",
+ "h": "9ff7a21d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Backup e restore nativo per RDS for SQL Server",
+ "topics": "Migrazione omogenea più semplice con file .bak",
+ "tr": {
+  "q": "Un'azienda sposta un database Microsoft SQL Server da 2 TB dal suo data center ad Amazon RDS for SQL Server. Il team DBA produce già ogni notte backup nativi completi (file .bak) e vuole la migrazione più semplice con il minor numero di modifiche, accettando un breve fermo durante il restore. Cosa deve fare il team?",
+  "o": [
+   "Caricare il file .bak su Amazon S3 e ripristinarlo con l'opzione di backup e restore nativo di RDS",
+   "Convertire lo schema con AWS Schema Conversion Tool e caricare i dati con un full load di AWS DMS",
+   "Installare SQL Server su un'istanza EC2, ripristinare lì e poi promuoverla a istanza RDS",
+   "Esportare ogni tabella in CSV con gli strumenti di SQL Server e importare i file in RDS con bcp"
+  ]
+ },
+ "ok": {
+  "why": "RDS for SQL Server supporta backup e restore nativo: si aggiunge l'opzione SQLSERVER_BACKUP_RESTORE a un option group e si ripristinano file .bak da S3. Per una migrazione omogenea con fermo accettato {0} è la via più semplice.",
+  "req": [
+   [
+    "File .bak già pronti",
+    "Restore nativo"
+   ],
+   [
+    "Minimo di modifiche",
+    "Stesso motore"
+   ],
+   [
+    "Fermo breve accettato",
+    "Niente CDC"
+   ]
+  ],
+  "schema": "SQL Server on prem ──.bak──▶ S3\nS3 ──restore nativo──▶ RDS for SQL Server\n(option group: SQLSERVER_BACKUP_RESTORE)",
+  "example": "Il team carica il .bak notturno su S3, esegue la stored procedure di restore di RDS e punta l'applicazione alla nuova istanza.",
+  "note": "Se il fermo non fosse accettabile, si userebbe DMS con CDC."
+ },
+ "an": {
+  "kw": [
+   [
+    "full native backup (.bak) files",
+    "backup nativi .bak",
+    "Restore nativo"
+   ],
+   [
+    "simplest migration with the fewest changes",
+    "migrazione più semplice",
+    "Stesso motore"
+   ],
+   [
+    "accepting a short outage during the restore",
+    "fermo breve accettato",
+    "Niente CDC"
+   ]
+  ],
+  "attr": [
+   "**Simplest**: usare quello che il team ha già."
+  ],
+  "verbs": "\"Moving ... to RDS for SQL Server\": migrazione omogenea.",
+  "impl": [
+   [
+    "Restore nativo",
+    "Da .bak in S3"
+   ],
+   [
+    "DMS",
+    "Replica dati, anche continua"
+   ]
+  ],
+  "steps": [
+   "Stesso motore.",
+   "File .bak pronti.",
+   "Fermo accettato.",
+   "Restore nativo da S3."
+  ],
+  "matrix": {
+   "cols": [
+    "Semplice",
+    "Adatto"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: eterogenea"
+    ],
+    "2": [
+     "No",
+     "Impossibile"
+    ],
+    "3": [
+     "No",
+     "Lento e fragile"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La conversione dello schema serve per le migrazioni eterogenee.",
+   "2": "{2} Un'istanza EC2 non si può promuovere a RDS.",
+   "3": "{3} Esportare ogni tabella in CSV è più lento e soggetto a errori."
+  },
+  "deep": {
+   "1": "Motore uguale. **Il punto da ricordare:** SCT = cambio motore.",
+   "2": "Non esiste. **Il punto da ricordare:** EC2 ≠ RDS.",
+   "3": "Lavoro manuale. **Il punto da ricordare:** .bak → restore nativo."
+  },
+  "cmp": {
+   "cols": [
+    "Migrazione DB",
+    "Strumento"
+   ],
+   "rows": [
+    [
+     "Stesso motore, fermo accettato",
+     "Backup/restore nativo"
+    ],
+    [
+     "Stesso motore, app attiva",
+     "DMS full load + CDC"
+    ],
+    [
+     "Motore diverso",
+     "DMS Schema Conversion / SCT + DMS"
+    ],
+    [
+     "Valutare lo sforzo",
+     "Assessment report"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SQL Server verso RDS con .bak e fermo accettato** → restore nativo da S3."
+ ],
+ "tree": "SQL Server → RDS?\n├── Fermo ok → .bak + restore nativo\n└── Fermo minimo → DMS + CDC",
+ "traps": [
+  "**SCT** è per motori diversi.",
+  "**EC2** non diventa RDS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/SQLServer.Procedural.Importing.html",
+   "Backup e restore nativo"
+  ]
+ ],
+ "sum": ".bak → S3 → restore nativo\nOmogenea con fermo\nSCT = eterogenea"
+}

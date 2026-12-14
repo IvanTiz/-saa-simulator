@@ -1,0 +1,159 @@
+{
+ "id": "q-0054",
+ "h": "42440dfa",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Instance store per spazio scratch",
+ "topics": "I/O massimo per dati temporanei",
+ "tr": {
+  "q": "Un job batch di genomica su Amazon EC2 scrive e legge grandi file temporanei durante ogni esecuzione. Ha bisogno delle massime prestazioni di I/O possibili per questo spazio scratch. I dati temporanei non hanno valore dopo la fine del job e si possono rigenerare se un'istanza si guasta, quindi la durabilità non è richiesta. Quale opzione di storage è la PIÙ performante?",
+  "o": [
+   "Amazon EFS con Elastic throughput",
+   "Volumi instance store di EC2",
+   "Volumi EBS sc1 Cold HDD",
+   "Amazon S3 Standard"
+  ]
+ },
+ "ok": {
+  "why": "{1}: storage NVMe fisicamente collegato con l'I/O più alto, ma effimero, il che va bene per dati scratch rigenerabili.",
+  "req": [
+   [
+    "I/O massimo",
+    "NVMe locale"
+   ],
+   [
+    "Dati temporanei",
+    "Effimero ok"
+   ],
+   [
+    "Rigenerabili",
+    "Niente durabilità"
+   ]
+  ],
+  "schema": "istanza (es. i4i) ── NVMe locale (instance store)\n   I/O massimo, latenza minima\n   stop/termine → dati persi (ok per scratch)",
+  "example": "Il job usa un'istanza con NVMe locale per i file temporanei e salva solo i risultati in S3.",
+  "note": "Fermare o terminare l'istanza cancella l'instance store."
+ },
+ "an": {
+  "kw": [
+   [
+    "highest possible I/O performance",
+    "massime prestazioni di I/O",
+    "Instance store"
+   ],
+   [
+    "no value after the job ends",
+    "nessun valore dopo il job",
+    "Effimero"
+   ],
+   [
+    "durability is not a requirement",
+    "durabilità non richiesta",
+    "Instance store"
+   ]
+  ],
+  "attr": [
+   "**Scratch**: il caso tipico dell'instance store."
+  ],
+  "verbs": "\"MOST performant\": storage locale.",
+  "impl": [
+   [
+    "Instance store",
+    "Locale, effimero"
+   ],
+   [
+    "EBS",
+    "Di rete, durevole"
+   ]
+  ],
+  "steps": [
+   "I/O massimo.",
+   "Temporaneo.",
+   "Locale.",
+   "Instance store."
+  ],
+  "matrix": {
+   "cols": [
+    "I/O massimo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Di rete"
+    ],
+    "1": [
+     "Sì",
+     "NVMe locale"
+    ],
+    "2": [
+     "No",
+     "HDD freddo"
+    ],
+    "3": [
+     "No",
+     "Oggetti via rete"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EFS è un file system di rete.",
+   "2": "{2} sc1 è HDD per dati poco usati.",
+   "3": "{3} S3 è storage di oggetti via rete."
+  },
+  "deep": {
+   "0": "Rete. **Il punto da ricordare:** scratch veloce → instance store.",
+   "2": "Lento. **Il punto da ricordare:** I/O massimo.",
+   "3": "Oggetti. **Il punto da ricordare:** locale."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Prestazioni"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Uso generale",
+     "3.000 IOPS / 125 MiB/s base, regolabili"
+    ],
+    [
+     "io2 Block Express",
+     "Database critici",
+     "Fino a 256.000 IOPS, 99,999%"
+    ],
+    [
+     "st1",
+     "Lettura sequenziale, big data",
+     "Throughput economico, non boot"
+    ],
+    [
+     "sc1",
+     "Dati freddi",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "I/O massimo, effimero"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scratch temporaneo con I/O massimo** → instance store."
+ ],
+ "tree": "Dati temporanei?\n├── Rigenerabili, I/O massimo → instance store\n└── Da conservare → EBS",
+ "traps": [
+  "**Effimero**: si perde allo stop.",
+  "**sc1** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html",
+   "Instance store"
+  ]
+ ],
+ "sum": "Scratch veloce → instance store\nNVMe locale\nEffimero"
+}

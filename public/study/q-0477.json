@@ -1,0 +1,149 @@
+{
+ "id": "q-0477",
+ "h": "98751920",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Recycle Bin per snapshot EBS e AMI",
+ "topics": "Recuperare risorse cancellate per errore",
+ "tr": {
+  "q": "Un amministratore ha eseguito per errore uno script di pulizia che ha cancellato decine di snapshot EBS usati per ripristinare server di produzione. L'azienda vuole una protezione per cui gli snapshot EBS e le AMI basate su EBS cancellati si possano recuperare per 14 giorni dopo la cancellazione, lasciando possibile la normale pulizia degli snapshot vecchi. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Copiare ogni notte ogni snapshot in una seconda regione AWS",
+   "Creare una retention rule di Recycle Bin per snapshot e AMI",
+   "Spostare tutti gli snapshot di produzione nel tier EBS Snapshots Archive",
+   "Attivare EBS Fast Snapshot Restore sugli snapshot"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} snapshot EBS, volumi EBS e AMI basate su EBS cancellati restano nel Recycle Bin per il periodo di retention e si possono recuperare. La pulizia normale continua a funzionare.",
+  "req": [
+   [
+    "Recuperare dopo la cancellazione",
+    "Recycle Bin"
+   ],
+   [
+    "14 giorni",
+    "Retention della regola"
+   ],
+   [
+    "Pulizia normale possibile",
+    "La cancellazione funziona, ma è recuperabile"
+   ]
+  ],
+  "schema": "Script cancella snapshot\n   ▼\nRecycle Bin (retention 14 giorni)\n   ├── recupera → snapshot di nuovo disponibile\n   └── dopo 14 gg → eliminato davvero",
+  "example": "Il team crea una regola di Recycle Bin per tutti gli snapshot con retention di 14 giorni. Dopo un errore recupera gli snapshot cancellati dalla console in pochi minuti.",
+  "note": "Si può anche bloccare la regola perché non venga cambiata o eliminata."
+ },
+ "an": {
+  "kw": [
+   [
+    "accidentally ran a cleanup script",
+    "script di pulizia per errore",
+    "Cancellazione accidentale"
+   ],
+   [
+    "recovered for 14 days after deletion",
+    "recuperabili per 14 giorni",
+    "Recycle Bin"
+   ],
+   [
+    "still allowing normal cleanup",
+    "lasciando la pulizia normale",
+    "Non bloccare"
+   ]
+  ],
+  "attr": [
+   "**Recovered after deletion**: è il cestino."
+  ],
+  "verbs": "\"Can be recovered\": protezione dalla cancellazione accidentale.",
+  "impl": [
+   [
+    "Recycle Bin",
+    "Retention dopo la cancellazione"
+   ],
+   [
+    "Snapshots Archive",
+    "Tier di storage economico"
+   ]
+  ],
+  "steps": [
+   "Cancellazioni accidentali.",
+   "Recupero per 14 giorni.",
+   "Pulizia possibile.",
+   "Recycle Bin."
+  ],
+  "matrix": {
+   "cols": [
+    "Recupera dopo la cancellazione",
+    "Pulizia normale possibile"
+   ],
+   "rows": {
+    "0": [
+     "No: lo script può cancellare anche le copie",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le copie in un'altra regione possono essere cancellate dallo stesso script e raddoppiano lo storage.",
+   "2": "{2} Snapshots Archive è un tier più economico, non una protezione dalla cancellazione.",
+   "3": "{3} Fast Snapshot Restore accelera i ripristini."
+  },
+  "deep": {
+   "0": "Più costi, stessa vulnerabilità. **Il punto da ricordare:** cestino → Recycle Bin.",
+   "2": "Costo, non protezione. **Il punto da ricordare:** Archive = risparmio.",
+   "3": "Velocità, non protezione. **Il punto da ricordare:** FSR = restore veloce."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Recycle Bin",
+     "Recuperare snapshot e AMI cancellati"
+    ],
+    [
+     "Snapshots Archive",
+     "Conservare a lungo a basso costo"
+    ],
+    [
+     "Fast Snapshot Restore",
+     "Volumi subito performanti"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Creare e ruotare snapshot"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Recuperare snapshot EBS o AMI cancellati per errore** → Recycle Bin."
+ ],
+ "tree": "Snapshot EBS?\n├── Cancellati per errore → Recycle Bin\n├── Conservare a lungo → Snapshots Archive\n└── Restore veloce → Fast Snapshot Restore",
+ "traps": [
+  "**Archive** non protegge dalla cancellazione.",
+  "**FSR** è velocità."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html",
+   "Recycle Bin"
+  ]
+ ],
+ "sum": "Cancellati per errore → Recycle Bin\nArchive = costo\nFSR = velocità"
+}

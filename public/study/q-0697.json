@@ -1,0 +1,171 @@
+{
+ "id": "q-0697",
+ "h": "535a996d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Scheduler + gp3 + volumi orfani",
+ "topics": "Tre leve di risparmio negli ambienti dev/test",
+ "tr": {
+  "q": "Gli ambienti di sviluppo e test di un'azienda eseguono 60 istanze EC2 con volumi gp2. Le istanze si usano solo in orario di lavoro nei giorni feriali, e una revisione ha trovato molti volumi EBS non più collegati ad alcuna istanza. Quale combinazione di azioni riduce DI PIÙ i costi senza disturbare gli sviluppatori? (Scegline tre.)",
+  "o": [
+   "Fermare le istanze fuori orario con una pianificazione",
+   "Migrare i volumi gp2 a gp3 con prestazioni equivalenti",
+   "Cancellare i volumi EBS non più collegati",
+   "Comprare Standard Reserved Instances di tre anni per ogni istanza",
+   "Cambiare tutti i volumi di sviluppo in io2 Block Express",
+   "Attivare il detailed monitoring per misurare l'inattività"
+  ]
+ },
+ "ok": {
+  "why": "{0} toglie gran parte delle ore di calcolo (lo storage EBS si paga comunque); {1} costa meno per GB a prestazioni uguali; {2} elimina volumi che si pagano finché esistono.",
+  "req": [
+   [
+    "Uso in orario",
+    "Pianificazione"
+   ],
+   [
+    "Volumi gp2",
+    "gp3"
+   ],
+   [
+    "Volumi orfani",
+    "Cancellazione"
+   ]
+  ],
+  "schema": "istanze: accese solo lun-ven in orario\nvolumi: gp2 → gp3 (meno costo per GB)\norfani: cancellati",
+  "example": "Il team applica le tre azioni e la bolletta dell'ambiente di sviluppo scende di circa due terzi.",
+  "note": "Le RI per istanze usate un quarto del tempo sprecano l'impegno."
+ },
+ "an": {
+  "kw": [
+   [
+    "used only during working hours on weekdays",
+    "solo in orario feriale",
+    "Pianificazione"
+   ],
+   [
+    "gp2 volumes",
+    "volumi gp2",
+    "gp3"
+   ],
+   [
+    "no longer attached to any instance",
+    "non più collegati",
+    "Cancellare"
+   ]
+  ],
+  "attr": [
+   "**Without affecting the developers**: in orario tutto resta."
+  ],
+  "verbs": "\"Which combination ... the MOST\": tre leve.",
+  "impl": [
+   [
+    "Scheduler",
+    "Ore"
+   ],
+   [
+    "gp3",
+    "Prezzo per GB"
+   ],
+   [
+    "Cancellazione",
+    "Volumi orfani"
+   ]
+  ],
+  "steps": [
+   "Ore.",
+   "Storage.",
+   "Orfani.",
+   "Tre azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce i costi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Meno ore"
+    ],
+    "1": [
+     "Sì",
+     "Meno per GB"
+    ],
+    "2": [
+     "Sì",
+     "Niente orfani"
+    ],
+    "3": [
+     "No",
+     "Impegno sprecato"
+    ],
+    "4": [
+     "No",
+     "Più caro"
+    ],
+    "5": [
+     "No",
+     "Costo in più"
+    ]
+   }
+  },
+  "no": {
+   "3": "{3} RI per istanze usate circa un quarto del tempo sprecano l'impegno.",
+   "4": "{4} io2 è più caro.",
+   "5": "{5} Il detailed monitoring aggiunge costi."
+  },
+  "deep": {
+   "3": "Spreco. **Il punto da ricordare:** uso parziale → spegnere.",
+   "4": "Più caro. **Il punto da ricordare:** gp3.",
+   "5": "Costo. **Il punto da ricordare:** azioni dirette."
+  },
+  "cmp": {
+   "cols": [
+    "Leva",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Compute Savings Plans",
+     "Base stabile, anche Fargate/Lambda"
+    ],
+    [
+     "Spot",
+     "Job interrompibili"
+    ],
+    [
+     "Instance Scheduler",
+     "Spegnere fuori orario"
+    ],
+    [
+     "gp2 → gp3",
+     "Storage più economico"
+    ],
+    [
+     "Consolidated billing",
+     "Sconti condivisi tra account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dev/test costosi** → spegnere fuori orario + gp3 + cancellare volumi orfani."
+ ],
+ "tree": "Risparmio dev/test?\n├── Calcolo → scheduler\n├── Storage → gp3\n└── Orfani → cancellare",
+ "traps": [
+  "**RI** su uso parziale.",
+  "**io2** costa di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+   "Tipi di volume EBS"
+  ],
+  [
+   "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
+   "Instance Scheduler on AWS"
+  ]
+ ],
+ "sum": "Spegni fuori orario\ngp2 → gp3\nCancella gli orfani"
+}

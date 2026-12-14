@@ -1,0 +1,154 @@
+{
+ "id": "q-0275",
+ "h": "8d88c369",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Pipeline di EC2 Image Builder",
+ "topics": "AMI hardenizzate costruite, testate e distribuite in automatico",
+ "tr": {
+  "q": "Il team di sicurezza vuole che ogni istanza parta da un'immagine approvata e hardenizzata. Un'azienda vuole una pipeline automatica che costruisca ogni mese AMI hardenizzate con le ultime patch, le testi e distribuisca le immagini approvate in diverse regioni AWS. Il team vuole il MINOR codice personalizzato da mantenere. Cosa va usato?",
+  "o": [
+   "AWS CodePipeline con script Packer personalizzati",
+   "Copie AWS Backup di un'istanza di riferimento",
+   "Pipeline di EC2 Image Builder",
+   "AWS Systems Manager Session Manager"
+  ]
+ },
+ "ok": {
+  "why": "{2} è un servizio gestito che automatizza costruzione, test e distribuzione di immagini (AMI o container) nelle regioni scelte, secondo una pianificazione.",
+  "req": [
+   [
+    "Ogni mese, ultime patch",
+    "Pipeline pianificata"
+   ],
+   [
+    "Test",
+    "Componenti di test"
+   ],
+   [
+    "Più regioni",
+    "Distribuzione"
+   ],
+   [
+    "Poco codice",
+    "Servizio gestito"
+   ]
+  ],
+  "schema": "Image Builder pipeline (mensile)\n  build: base + patch + hardening\n  test: componenti di test\n  distribuzione: eu-west-1, us-east-1, ...",
+  "example": "Il team crea una recipe con i componenti di hardening CIS e una distribuzione su tre regioni. Ogni mese la pipeline produce AMI nuove e testate.",
+  "note": "Si può collegare alle Auto Scaling group tramite launch template aggiornati."
+ },
+ "an": {
+  "kw": [
+   [
+    "approved, hardened image",
+    "immagine approvata e hardenizzata",
+    "Golden AMI"
+   ],
+   [
+    "builds hardened Amazon Machine Images every month",
+    "costruisce AMI ogni mese",
+    "Pipeline"
+   ],
+   [
+    "distributes the approved images to several AWS Regions",
+    "distribuisce in più regioni",
+    "Distribuzione"
+   ],
+   [
+    "LEAST custom code",
+    "MINOR codice",
+    "Image Builder"
+   ]
+  ],
+  "attr": [
+   "**Least custom code**: esclude Packer fatto in casa."
+  ],
+  "verbs": "\"Builds, tests, distributes\": le tre fasi di Image Builder.",
+  "impl": [
+   [
+    "Recipe",
+    "Immagine base + componenti"
+   ],
+   [
+    "Distribution",
+    "Regioni e account di destinazione"
+   ]
+  ],
+  "steps": [
+   "Costruire AMI.",
+   "Testarle.",
+   "Distribuirle.",
+   "Image Builder."
+  ],
+  "matrix": {
+   "cols": [
+    "Build + test + distribuzione",
+    "Poco codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una pipeline Packer personalizzata funziona ma è codice da mantenere.",
+   "1": "{1} Copie di backup di un'istanza non sono immagini costruite e testate.",
+   "3": "{3} Session Manager dà accesso shell, non costruisce immagini."
+  },
+  "deep": {
+   "0": "Possibile, ma più lavoro. **Il punto da ricordare:** golden AMI gestite → Image Builder.",
+   "1": "Backup ≠ immagini. **Il punto da ricordare:** build ripetibile.",
+   "3": "Fuori tema. **Il punto da ricordare:** Session Manager = shell."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "EC2 Image Builder",
+     "Golden AMI e container image gestite"
+    ],
+    [
+     "Packer + pipeline",
+     "Fai da te"
+    ],
+    [
+     "AWS Backup",
+     "Backup, non immagini standard"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AMI hardenizzate costruite, testate e distribuite in automatico** → EC2 Image Builder."
+ ],
+ "tree": "Immagini standard?\n├── Gestite → Image Builder\n└── Fai da te → Packer",
+ "traps": [
+  "**Packer** è più codice.",
+  "**Backup** non sono golden AMI."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/imagebuilder/latest/userguide/what-is-image-builder.html",
+   "EC2 Image Builder"
+  ]
+ ],
+ "sum": "Golden AMI → Image Builder\nBuild, test, distribuzione\nMeno codice di Packer"
+}

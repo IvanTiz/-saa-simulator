@@ -1,0 +1,175 @@
+{
+ "id": "q-0566",
+ "h": "2a09f82d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lifecycle verso Deep Archive per log di 10 anni",
+ "topics": "Il costo minimo con audit rari e 48 ore accettate",
+ "tr": {
+  "q": "Un ospedale deve conservare gli archivi dei log applicativi in Amazon S3 per 10 anni per la compliance. I log si leggono solo nei primi 30 giorni, quando gli ingegneri indagano sugli incidenti. Poi si aprono solo per rari audit, e un recupero fino a 48 ore è accettabile. Oggi i log sono in S3 Standard. Quale opzione costa meno?",
+  "o": [
+   "Una regola di Lifecycle che sposta i log in S3 Standard-IA dopo 30 giorni",
+   "Una regola di Lifecycle che sposta i log in S3 Glacier Deep Archive dopo 30 giorni",
+   "Tenere i log in S3 Standard e cancellarli dopo 10 anni con una regola di Lifecycle",
+   "Una regola di Lifecycle che sposta i log in S3 One Zone-IA dopo 30 giorni"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Deep Archive è la classe più economica per la conservazione lunga; il recupero standard finisce entro 12 ore e quello bulk entro 48, adatto ai rari audit.",
+  "req": [
+   [
+    "10 anni",
+    "Archivio lungo"
+   ],
+   [
+    "Letti solo i primi 30 giorni",
+    "Transizione a 30 giorni"
+   ],
+   [
+    "48 ore accettate",
+    "Deep Archive"
+   ]
+  ],
+  "schema": "giorno 0-30: Standard (indagini)\ngiorno 30 → Glacier Deep Archive\naudit → restore standard (≤ 12 h) o bulk (≤ 48 h)",
+  "example": "La regola sposta i log dopo 30 giorni. Per un audit il team avvia un restore bulk e ha i log il giorno dopo.",
+  "note": "Si può aggiungere la scadenza a 10 anni nella stessa regola."
+ },
+ "an": {
+  "kw": [
+   [
+    "keep application log archives in Amazon S3 for 10 years",
+    "conservare per 10 anni",
+    "Archivio"
+   ],
+   [
+    "read only during their first 30 days",
+    "letti solo nei primi 30 giorni",
+    "Transizione"
+   ],
+   [
+    "retrieval time of up to 48 hours is acceptable",
+    "recupero fino a 48 ore",
+    "Deep Archive"
+   ]
+  ],
+  "attr": [
+   "**Rare audits**: nessun bisogno di ms."
+  ],
+  "verbs": "\"Costs the least\": la classe più economica.",
+  "impl": [
+   [
+    "Standard-IA",
+    "ms, caro per archivio"
+   ],
+   [
+    "Deep Archive",
+    "Ore, il più economico"
+   ]
+  ],
+  "steps": [
+   "30 giorni attivi.",
+   "Poi archivio.",
+   "48 h ok.",
+   "Deep Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Costo minimo",
+    "Rispetta le 48 h"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard-IA dà un accesso in ms che non serve, a un prezzo molto più alto.",
+   "2": "{2} Tenere 10 anni di log in Standard è l'opzione più cara.",
+   "3": "{3} One Zone-IA costa di più e tiene i dati in una sola AZ."
+  },
+  "deep": {
+   "0": "Paga velocità inutile. **Il punto da ricordare:** 48 h ok → Deep Archive.",
+   "2": "Il più caro. **Il punto da ricordare:** archivia.",
+   "3": "Caro e fragile. **Il punto da ricordare:** compliance = multi-AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "Recupero a pagamento",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms (livelli base)",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms",
+     "Sì",
+     "1"
+    ],
+    [
+     "Glacier Flexible",
+     "Minuti-ore",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "Deep Archive",
+     "12-48 h",
+     "Sì",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Log conservati anni, audit rari, 48 h ok** → Lifecycle verso Deep Archive."
+ ],
+ "tree": "Recupero accettabile?\n├── ms → IA / Instant\n├── Ore → Flexible\n└── Fino a 48 h → Deep Archive",
+ "traps": [
+  "**IA** paga i ms.",
+  "**One Zone** per la compliance."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html",
+   "Opzioni di recupero"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html",
+   "Transizioni di Lifecycle"
+  ]
+ ],
+ "sum": "48 h ok → Deep Archive\nLifecycle a 30 giorni\nStandard ≤ 12 h, bulk ≤ 48 h"
+}

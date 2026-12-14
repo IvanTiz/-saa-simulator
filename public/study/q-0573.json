@@ -1,0 +1,154 @@
+{
+ "id": "q-0573",
+ "h": "27d8b36b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Snapshot, cancellazione e restore per un uso mensile di 5 giorni",
+ "topics": "Pagare l'istanza solo nei giorni di chiusura",
+ "tr": {
+  "q": "Un team finanziario usa una grande istanza Amazon RDS for PostgreSQL per 5 giorni di chiusura di fine mese, ogni mese. Il resto del mese l'istanza è inattiva. L'azienda vuole ridurre i costi, ma durante ogni esecuzione l'istanza deve avere la stessa dimensione e tutti i suoi dati, e il team accetta un passo di ripristino prima di ogni esecuzione. Quale opzione è la PIÙ conveniente?",
+  "o": [
+   "Fermare l'istanza tra un'esecuzione e l'altra e riavviarla prima della successiva",
+   "Ridurre l'istanza tra le esecuzioni e ingrandirla di nuovo prima di ognuna",
+   "Comprare una Reserved Instance di 1 anno per la classe attuale",
+   "Fare uno snapshot dopo ogni esecuzione, cancellare l'istanza e ripristinarla prima della successiva"
+  ]
+ },
+ "ok": {
+  "why": "Un'istanza RDS si può fermare per al massimo 7 giorni, poi riparte e paga di nuovo. Per circa 25 giorni inattivi al mese, {3} evita di pagare l'istanza: si paga solo lo storage dello snapshot fino al ripristino.",
+  "req": [
+   [
+    "25 giorni inattivi",
+    "Niente istanza"
+   ],
+   [
+    "Stessa dimensione e dati",
+    "Restore dallo snapshot"
+   ],
+   [
+    "Passo di ripristino accettato",
+    "Restore prima dell'uso"
+   ]
+  ],
+  "schema": "giorni 1-5: istanza attiva (chiusura)\ngiorno 5: snapshot + delete\ngiorni 6-30: solo snapshot\nprima del mese dopo: restore",
+  "example": "Il team automatizza snapshot e cancellazione a fine chiusura e il restore due giorni prima del mese successivo. Le ore d'istanza scendono da 30 a 5-7 giorni al mese.",
+  "note": "Lo storage di backup di uno snapshot costa molto meno dell'istanza."
+ },
+ "an": {
+  "kw": [
+   [
+    "5 days of month-end closing",
+    "5 giorni di chiusura",
+    "Uso breve"
+   ],
+   [
+    "idle for the rest of the month",
+    "inattiva il resto del mese",
+    "Pausa lunga"
+   ],
+   [
+    "accepts a restore step before each run",
+    "accetta un ripristino prima",
+    "Snapshot + delete"
+   ],
+   [
+    "MOST cost-effective",
+    "PIÙ conveniente",
+    "Niente ore inutili"
+   ]
+  ],
+  "attr": [
+   "**Restore step**: il testo apre alla cancellazione."
+  ],
+  "verbs": "\"Cut its costs\": non pagare 25 giorni di istanza.",
+  "impl": [
+   [
+    "Stop",
+    "Max 7 giorni"
+   ],
+   [
+    "Snapshot + delete",
+    "Niente istanza, solo snapshot"
+   ]
+  ],
+  "steps": [
+   "25 giorni inattivi.",
+   "Lo stop dura 7.",
+   "Snapshot e cancellazione.",
+   "Restore prima dell'uso."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente ore inutili",
+    "Stessa dimensione e dati"
+   ],
+   "rows": {
+    "0": [
+     "No: riparte dopo 7 gg",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì, con due modifiche"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lo stop dura al massimo 7 giorni: poi l'istanza riparte e paga di nuovo.",
+   "1": "{1} Ridimensionare paga comunque un'istanza tutto il mese e richiede due modifiche.",
+   "2": "{2} Una RI sconta ore che il database non usa."
+  },
+  "deep": {
+   "0": "Limite dei 7 giorni. **Il punto da ricordare:** pausa > 7 giorni → snapshot + delete.",
+   "1": "Sempre un'istanza accesa. **Il punto da ricordare:** zero istanza = zero costo d'istanza.",
+   "2": "Sconto su ore inutili. **Il punto da ricordare:** RI = 24/7."
+  },
+  "cmp": {
+   "cols": [
+    "Uso del DB",
+    "Leva di costo"
+   ],
+   "rows": [
+    [
+     "Pochi giorni al trimestre/mese",
+     "Snapshot + cancellazione, poi restore"
+    ],
+    [
+     "Solo in orario",
+     "Stop programmato (max 7 giorni)"
+    ],
+    [
+     "24/7 stabile",
+     "Reserved Instances"
+    ],
+    [
+     "Imprevedibile",
+     "Aurora Serverless v2"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DB usato pochi giorni al mese, restore accettato** → snapshot + cancellazione + restore."
+ ],
+ "tree": "Giorni inattivi?\n├── ≤ 7 → stop\n└── Di più → snapshot + delete",
+ "traps": [
+  "**Stop** riparte dopo 7 giorni.",
+  "**RI** sconta ore inutili."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html",
+   "Fermare un'istanza RDS"
+  ]
+ ],
+ "sum": "25 giorni inattivi → snapshot + delete\nStop = max 7 giorni\nRestore prima dell'uso"
+}

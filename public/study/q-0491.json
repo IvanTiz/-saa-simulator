@@ -1,0 +1,158 @@
+{
+ "id": "q-0491",
+ "h": "55828798",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora cloning (copy-on-write)",
+ "topics": "Copie di test veloci e con poco storage",
+ "tr": {
+  "q": "Un'azienda esegue un database Amazon Aurora MySQL da 10 TB. Ogni settimana tre team QA hanno bisogno ciascuno di una copia completa dei dati di produzione per i test, e la maggior parte dei dati non cambia durante i test. Ripristinare gli snapshot richiede ore e triplica il costo di storage. Quale soluzione dà le copie più in fretta e al costo di storage più basso?",
+  "o": [
+   "Ripristinare l'ultimo snapshot tre volte a settimana",
+   "Creare cloni Aurora del cluster di produzione",
+   "Aggiungere tre Aurora Replicas per i team QA",
+   "Esportare il database su Amazon S3 per ogni team"
+  ]
+ },
+ "ok": {
+  "why": "{1} usa il copy-on-write: un clone condivide all'inizio i dati con l'origine e occupa spazio solo per ciò che cambia. È più rapido e molto più economico del ripristino di snapshot.",
+  "req": [
+   [
+    "Copie complete",
+    "Clone del cluster"
+   ],
+   [
+    "Veloci",
+    "Niente copia dei 10 TB"
+   ],
+   [
+    "Poco storage",
+    "Copy-on-write"
+   ],
+   [
+    "Modificabili",
+    "Il clone è scrivibile"
+   ]
+  ],
+  "schema": "Produzione (10 TB)\n   ├── clone QA1: pagine condivise + modifiche\n   ├── clone QA2\n   └── clone QA3\n   storage in più = solo pagine modificate",
+  "example": "Ogni lunedì il team crea tre cloni in pochi minuti. A fine settimana occupano qualche decina di GB in più invece di 30 TB.",
+  "note": "I cloni sono cluster indipendenti con le loro istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "full copy of production data for testing",
+    "copia completa per i test",
+    "Clone"
+   ],
+   [
+    "most of the data is never changed",
+    "la maggior parte dei dati non cambia",
+    "Copy-on-write"
+   ],
+   [
+    "faster and at the lowest storage cost",
+    "più veloce e con meno storage",
+    "Cloning"
+   ]
+  ],
+  "attr": [
+   "**Never changed**: il copy-on-write conviene."
+  ],
+  "verbs": "\"Provides the copies faster\": niente copia fisica.",
+  "impl": [
+   [
+    "Clone",
+    "Condivide le pagine con l'origine"
+   ],
+   [
+    "Restore",
+    "Copia completa dei dati"
+   ]
+  ],
+  "steps": [
+   "Tre copie a settimana.",
+   "Pochi cambi.",
+   "Copy-on-write.",
+   "Clone."
+  ],
+  "matrix": {
+   "cols": [
+    "Veloce",
+    "Poco storage",
+    "Scrivibile"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—",
+     "No: non è un DB"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Ripristinare gli snapshot richiede ore e salva copie complete.",
+   "2": "{2} Le Aurora Replicas sono in sola lettura: non si possono modificare nei test.",
+   "3": "{3} Un export su S3 non è un database di test."
+  },
+  "deep": {
+   "0": "Il problema di oggi. **Il punto da ricordare:** copie di test → clone.",
+   "2": "Read-only. **Il punto da ricordare:** test = scritture.",
+   "3": "Formato sbagliato. **Il punto da ricordare:** serve un DB."
+  },
+  "cmp": {
+   "cols": [
+    "Copia Aurora",
+    "Tempo",
+    "Storage"
+   ],
+   "rows": [
+    [
+     "Clone",
+     "Minuti",
+     "Solo le modifiche"
+    ],
+    [
+     "Restore da snapshot",
+     "Ore",
+     "Copia completa"
+    ],
+    [
+     "Aurora Replica",
+     "Minuti",
+     "Condiviso, ma sola lettura"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Copie di test di Aurora veloci ed economiche** → Aurora cloning."
+ ],
+ "tree": "Copia di un DB Aurora?\n├── Test scrivibile, pochi cambi → clone\n├── Solo letture → replica\n└── Archivio → snapshot",
+ "traps": [
+  "**Replicas** sono di sola lettura.",
+  "**Snapshot restore** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html",
+   "Aurora cloning"
+  ]
+ ],
+ "sum": "Copie di test → clone\nCopy-on-write\nReplicas = sola lettura"
+}

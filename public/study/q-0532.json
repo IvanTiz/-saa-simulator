@@ -1,0 +1,149 @@
+{
+ "id": "q-0532",
+ "h": "e1715142",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Traffic dial di Global Accelerator",
+ "topics": "Ridurre il traffico verso una regione senza DNS",
+ "tr": {
+  "q": "Un'azienda esegue la stessa applicazione TCP in us-east-1 ed eu-west-1 dietro Network Load Balancer, con un acceleratore standard di AWS Global Accelerator davanti. Vuole provare un nuovo rilascio distribuito solo in eu-west-1 riducendo al 20% il traffico che l'acceleratore manda a quella regione, e vuole poter tornare indietro subito, senza aspettare le cache DNS. Cosa deve fare un solutions architect?",
+  "o": [
+   "Impostare il traffic dial dell'endpoint group di eu-west-1 al 20 percento. Riportarlo al 100 percento per annullare il test.",
+   "Creare record weighted di Route 53 con peso 20 per eu-west-1. Abbassare il TTL dei record a 60 secondi.",
+   "Creare una distribuzione CloudFront con un origin group. Usare l'NLB di eu-west-1 come origine secondaria del gruppo.",
+   "Disattivare il cross-zone load balancing sull'NLB di eu-west-1. Registrare solo il 20 percento dei target con il nuovo rilascio."
+  ]
+ },
+ "ok": {
+  "why": "{0}: il traffic dial di un endpoint group fissa la percentuale del traffico diretto a quel gruppo che viene accettata; serve per test di nuovi rilasci tra regioni, e il cambio vale per le nuove connessioni senza DNS.",
+  "req": [
+   [
+    "20% verso una regione",
+    "Traffic dial"
+   ],
+   [
+    "Rollback immediato",
+    "Niente DNS"
+   ],
+   [
+    "TCP",
+    "Global Accelerator"
+   ]
+  ],
+  "schema": "Global Accelerator\n  endpoint group us-east-1: dial 100%\n  endpoint group eu-west-1: dial 20% (test)\nrollback → dial 100%",
+  "example": "Il team porta il dial di eu-west-1 al 20% e osserva gli errori. Un problema? Il dial torna al 100% e vale subito.",
+  "note": "I pesi degli endpoint regolano il traffico dentro un gruppo."
+ },
+ "an": {
+  "kw": [
+   [
+    "reducing the traffic that the accelerator sends to that Region to 20%",
+    "ridurre al 20% il traffico verso la regione",
+    "Traffic dial"
+   ],
+   [
+    "roll back immediately, without waiting for DNS caches",
+    "rollback subito, senza cache DNS",
+    "Global Accelerator"
+   ],
+   [
+    "same TCP application",
+    "applicazione TCP",
+    "Niente CloudFront"
+   ]
+  ],
+  "attr": [
+   "**Without waiting for DNS**: esclude Route 53."
+  ],
+  "verbs": "\"Test a new release\": spostare una quota di traffico.",
+  "impl": [
+   [
+    "Traffic dial",
+    "Percentuale per regione"
+   ],
+   [
+    "Endpoint weight",
+    "Percentuale dentro la regione"
+   ]
+  ],
+  "steps": [
+   "Regione.",
+   "20%.",
+   "Rollback rapido.",
+   "Traffic dial."
+  ],
+  "matrix": {
+   "cols": [
+    "Controlla la quota per regione",
+    "Senza DNS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I pesi di Route 53 dipendono dalla cache DNS dei client.",
+   "2": "{2} CloudFront è per HTTP(S), non per un protocollo TCP personalizzato.",
+   "3": "{3} Cambiare i target di un NLB non controlla quanto traffico va alla regione."
+  },
+  "deep": {
+   "1": "Cache DNS. **Il punto da ricordare:** senza DNS → traffic dial.",
+   "2": "Protocollo sbagliato. **Il punto da ricordare:** TCP → Global Accelerator.",
+   "3": "Livello sbagliato. **Il punto da ricordare:** regione = endpoint group."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Failover"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S), cache",
+     "Origin group solo per GET/HEAD/OPTIONS"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP, IP anycast",
+     "In secondi, senza DNS"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Dipende dalla cache DNS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Spostare una percentuale di traffico tra regioni senza DNS** → traffic dial di Global Accelerator."
+ ],
+ "tree": "Global Accelerator?\n├── Quota per regione → traffic dial\n└── Quota per endpoint → endpoint weight",
+ "traps": [
+  "**Route 53** = cache DNS.",
+  "**CloudFront** solo HTTP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-traffic-dial.html",
+   "Traffic dial"
+  ]
+ ],
+ "sum": "Quota per regione → traffic dial\nNiente DNS\nRollback immediato"
+}

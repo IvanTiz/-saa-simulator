@@ -1,0 +1,149 @@
+{
+ "id": "q-0638",
+ "h": "000f3d53",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "FSx for NetApp ONTAP con SnapMirror",
+ "topics": "Volumi multiprotocollo migrati con le stesse funzioni",
+ "tr": {
+  "q": "Un'azienda usa array NetApp ONTAP nel data center e serve share NFS e SMB ad applicazioni Linux e Windows dagli stessi volumi. Vuole spostare questi volumi su AWS con il minimo di modifiche per le applicazioni e continuare a usare funzioni ONTAP come snapshot e replica SnapMirror durante la migrazione. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Amazon FSx for NetApp ONTAP, con replica SnapMirror dagli array on premises",
+   "Amazon EFS per le share NFS e FSx for Windows File Server per le share SMB",
+   "Amazon S3 con un S3 File Gateway che presenta share NFS e SMB",
+   "Amazon FSx for Lustre collegato a un bucket S3 che riceve gli export dei volumi"
+  ]
+ },
+ "ok": {
+  "why": "{0}: file system ONTAP gestiti con accesso multiprotocollo (NFS e SMB), snapshot e SnapMirror, così i volumi si replicano dagli array on premises con poche modifiche.",
+  "req": [
+   [
+    "NFS e SMB sugli stessi volumi",
+    "Multiprotocollo"
+   ],
+   [
+    "Snapshot e SnapMirror",
+    "ONTAP"
+   ],
+   [
+    "Minime modifiche",
+    "Stessa tecnologia"
+   ]
+  ],
+  "schema": "Array ONTAP on prem ──SnapMirror──▶ FSx for NetApp ONTAP\n   NFS (Linux) + SMB (Windows) sugli stessi volumi",
+  "example": "Il team replica i volumi con SnapMirror, interrompe la replica al cutover e punta le applicazioni ai nuovi endpoint.",
+  "note": "Dividere tra EFS e FSx Windows rompe l'accesso agli stessi dati."
+ },
+ "an": {
+  "kw": [
+   [
+    "NetApp ONTAP storage arrays",
+    "array NetApp ONTAP",
+    "FSx ONTAP"
+   ],
+   [
+    "serves NFS and SMB shares to Linux and Windows applications from the same volumes",
+    "NFS e SMB dagli stessi volumi",
+    "Multiprotocollo"
+   ],
+   [
+    "snapshots and SnapMirror replication",
+    "snapshot e SnapMirror",
+    "ONTAP"
+   ]
+  ],
+  "attr": [
+   "**Same volumes**: un unico file system per due protocolli."
+  ],
+  "verbs": "\"Keep using ONTAP features\": ONTAP gestito.",
+  "impl": [
+   [
+    "FSx ONTAP",
+    "Multiprotocollo + SnapMirror"
+   ],
+   [
+    "EFS + FSx Windows",
+    "Dati separati"
+   ]
+  ],
+  "steps": [
+   "ONTAP.",
+   "Multiprotocollo.",
+   "SnapMirror.",
+   "FSx ONTAP."
+  ],
+  "matrix": {
+   "cols": [
+    "Stessi volumi NFS + SMB",
+    "SnapMirror"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Dividere tra EFS e FSx for Windows rompe l'accesso multiprotocollo agli stessi dati.",
+   "2": "{2} Un File Gateway salva oggetti in S3 e non offre funzioni ONTAP.",
+   "3": "{3} FSx for Lustre è per l'HPC e non ha SMB."
+  },
+  "deep": {
+   "1": "Dati divisi. **Il punto da ricordare:** NetApp → FSx ONTAP.",
+   "2": "Oggetti. **Il punto da ricordare:** funzioni ONTAP.",
+   "3": "HPC. **Il punto da ricordare:** Lustre ≠ SMB."
+  },
+  "cmp": {
+   "cols": [
+    "File system",
+    "Caso"
+   ],
+   "rows": [
+    [
+     "EFS Regional",
+     "NFS multi-AZ, elastico"
+    ],
+    [
+     "EFS One Zone",
+     "Una AZ, ricreabile"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB sugli stessi volumi, SnapMirror"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Una AZ, max 16 istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Volumi NetApp multiprotocollo con SnapMirror** → FSx for NetApp ONTAP."
+ ],
+ "tree": "Migrare NetApp?\n└── FSx ONTAP + SnapMirror",
+ "traps": [
+  "**EFS + FSx Windows** divide i dati.",
+  "**Lustre** non è SMB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html",
+   "FSx for NetApp ONTAP"
+  ]
+ ],
+ "sum": "NetApp → FSx ONTAP\nNFS + SMB stessi volumi\nSnapMirror"
+}

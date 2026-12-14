@@ -1,0 +1,145 @@
+{
+ "id": "q-0126",
+ "h": "36ef6301",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Distribuire le istanze su due AZ dietro l'ALB",
+ "topics": "Proteggersi dal guasto di un data center al costo minimo",
+ "tr": {
+  "q": "Un'applicazione interna usata dai dipendenti in orario d'ufficio gira su due istanze EC2 in una sola Availability Zone dietro un Application Load Balancer. Dopo un incidente nel data center di un'altra azienda, il management vuole protezione contro il guasto di un intero data center, con il MINOR costo aggiuntivo. Cosa va fatto?",
+  "o": [
+   "Spostare un'istanza in una seconda AZ attivata sull'ALB",
+   "Distribuire una seconda copia dell'intero stack in un'altra regione",
+   "Sostituire entrambe le istanze con tipi più grandi",
+   "Mettere entrambe le istanze in uno spread placement group"
+  ]
+ },
+ "ok": {
+  "why": "Le AZ sono domini di guasto isolati dentro una regione. Con {0} la stessa capacità è divisa su due AZ: il guasto di una non ferma l'applicazione, e il costo di calcolo non cambia.",
+  "req": [
+   [
+    "Guasto di un data center",
+    "Due AZ"
+   ],
+   [
+    "Costo minimo",
+    "Stesse due istanze"
+   ],
+   [
+    "ALB già presente",
+    "Si attiva la seconda AZ"
+   ]
+  ],
+  "schema": "Prima: ALB → AZ-a: EC2, EC2\nDopo:  ALB → AZ-a: EC2\n            → AZ-b: EC2\n       guasto di AZ-a → AZ-b continua",
+  "example": "Il team aggiunge una subnet in AZ-b all'ALB e sposta una istanza lì. Durante un problema in AZ-a l'ALB manda tutto all'istanza di AZ-b.",
+  "note": "Il traffico tra AZ ha un piccolo costo per GB."
+ },
+ "an": {
+  "kw": [
+   [
+    "single Availability Zone",
+    "una sola AZ",
+    "Punto unico"
+   ],
+   [
+    "failure of a whole data center",
+    "guasto di un intero data center",
+    "AZ diverse"
+   ],
+   [
+    "LOWEST additional cost",
+    "MINOR costo aggiuntivo",
+    "Stesse istanze"
+   ]
+  ],
+  "attr": [
+   "**Data center**: una AZ è uno o più data center."
+  ],
+  "verbs": "\"Protection against the failure of a whole data center\": multi-AZ.",
+  "impl": [
+   [
+    "Availability Zone",
+    "Dominio di guasto isolato"
+   ],
+   [
+    "Region",
+    "Insieme di AZ"
+   ]
+  ],
+  "steps": [
+   "Una AZ = un rischio.",
+   "Due AZ coprono il guasto.",
+   "Stesse istanze, costo uguale.",
+   "Sposta un'istanza."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre il guasto di AZ",
+    "Costo aggiuntivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Quasi nullo"
+    ],
+    "1": [
+     "Sì",
+     "Alto"
+    ],
+    "2": [
+     "No",
+     "Più alto"
+    ],
+    "3": [
+     "No: stessa AZ",
+     "Nullo"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una seconda regione copre anche il guasto regionale, ma costa molto di più.",
+   "2": "{2} Istanze più grandi restano nella stessa AZ.",
+   "3": "{3} Uno spread placement group separa i rack dentro una AZ."
+  },
+  "deep": {
+   "1": "Eccessivo. **Il punto da ricordare:** guasto di AZ → multi-AZ.",
+   "2": "Più potenza, stesso rischio. **Il punto da ricordare:** HA = più AZ.",
+   "3": "Protegge dal guasto di hardware, non di AZ. **Il punto da ricordare:** spread = rack."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione",
+    "Copre"
+   ],
+   "rows": [
+    [
+     "Spread placement group",
+     "Guasto di rack/hardware"
+    ],
+    [
+     "Multi-AZ",
+     "Guasto di un data center (AZ)"
+    ],
+    [
+     "Multi-Region",
+     "Guasto di una regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Guasto di un data center al costo minimo** → stesse istanze distribuite su più AZ."
+ ],
+ "tree": "Guasto da coprire?\n├── Hardware → spread placement group\n├── Data center → multi-AZ\n└── Regione → multi-Region",
+ "traps": [
+  "**Spread** è dentro una AZ.",
+  "**Multi-Region** costa di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html",
+   "Regioni e Availability Zone"
+  ]
+ ],
+ "sum": "Guasto di AZ → multi-AZ\nStesse istanze, costo uguale\nSpread = rack"
+}

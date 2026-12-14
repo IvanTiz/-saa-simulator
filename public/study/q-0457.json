@@ -1,0 +1,157 @@
+{
+ "id": "q-0457",
+ "h": "ee2a9c15",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Local secondary index solo alla creazione",
+ "topics": "Limiti degli LSI e alternativa con GSI",
+ "tr": {
+  "q": "Un'azienda ha una tabella DynamoDB con customer_id come partition key e order_date come sort key. Il team ora deve interrogare gli ordini di un cliente ordinati per order_total, con letture strongly consistent. Uno sviluppatore pensa di aggiungere alla tabella esistente un local secondary index (LSI) con order_total come sort key. Cosa deve dire un solutions architect allo sviluppatore?",
+  "o": [
+   "Un LSI si può aggiungere in qualsiasi momento alla tabella esistente",
+   "Un LSI va creato quando si crea la tabella",
+   "Un LSI non può usare la stessa partition key della tabella",
+   "Un LSI supporta solo letture eventually consistent"
+  ]
+ },
+ "ok": {
+  "why": "{1}: gli LSI si creano insieme alla tabella e non si possono aggiungere dopo. Un LSI ha la stessa partition key con un'altra sort key e supporta letture strongly consistent.",
+  "req": [
+   [
+    "Stessa PK, altro ordinamento",
+    "Sarebbe un LSI"
+   ],
+   [
+    "Strongly consistent",
+    "Solo LSI, non GSI"
+   ],
+   [
+    "Tabella esistente",
+    "LSI non aggiungibile"
+   ]
+  ],
+  "schema": "LSI: PK = customer_id, SK = order_total\n  → solo alla creazione della tabella\nAlternativa: nuova tabella con LSI + migrazione\n  oppure GSI (solo eventual)",
+  "example": "Il team crea una nuova tabella con l'LSI e migra i dati, perché serve la lettura strongly consistent.",
+  "note": "Un GSI si aggiunge sempre, ma supporta solo letture eventually consistent."
+ },
+ "an": {
+  "kw": [
+   [
+    "sorted by order_total",
+    "ordinati per order_total",
+    "Nuova sort key"
+   ],
+   [
+    "with strongly consistent reads",
+    "letture strongly consistent",
+    "LSI"
+   ],
+   [
+    "to the existing table",
+    "alla tabella esistente",
+    "Limite"
+   ]
+  ],
+  "attr": [
+   "**Existing table**: il limite degli LSI."
+  ],
+  "verbs": "\"What should ... tell the developer\": correggere il piano.",
+  "impl": [
+   [
+    "LSI",
+    "Stessa PK, strong, solo alla creazione"
+   ],
+   [
+    "GSI",
+    "Qualsiasi chiave, eventual, sempre"
+   ]
+  ],
+  "steps": [
+   "Stessa PK.",
+   "Strong.",
+   "Tabella esistente.",
+   "LSI impossibile ora."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo alla creazione"
+    ],
+    "1": [
+     "Sì",
+     "Limite degli LSI"
+    ],
+    "2": [
+     "No",
+     "Stessa PK per definizione"
+    ],
+    "3": [
+     "No",
+     "Supporta strong"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un LSI non si può aggiungere a una tabella esistente.",
+   "2": "{2} Un LSI ha per definizione la stessa partition key della tabella.",
+   "3": "{3} Gli LSI supportano letture strongly consistent: sono i GSI a non supportarle."
+  },
+  "deep": {
+   "0": "È il GSI. **Il punto da ricordare:** LSI = creazione.",
+   "2": "Al contrario. **Il punto da ricordare:** local = stessa PK.",
+   "3": "Confonde con il GSI. **Il punto da ricordare:** GSI = eventual."
+  },
+  "cmp": {
+   "cols": [
+    "Indice",
+    "Partition key",
+    "Quando",
+    "Strong"
+   ],
+   "rows": [
+    [
+     "LSI",
+     "Stessa",
+     "Alla creazione",
+     "Sì"
+    ],
+    [
+     "GSI",
+     "Qualsiasi",
+     "Sempre",
+     "No"
+    ],
+    [
+     "Tabella base",
+     "—",
+     "—",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**LSI** → solo alla creazione della tabella; **GSI** → sempre, ma solo eventual."
+ ],
+ "tree": "Nuovo indice?\n├── Tabella nuova + strong → LSI\n└── Tabella esistente → GSI (o nuova tabella)",
+ "traps": [
+  "**LSI** non si aggiunge dopo.",
+  "**GSI** non è strong."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html",
+   "Local secondary index"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html",
+   "Indici secondari"
+  ]
+ ],
+ "sum": "LSI = alla creazione\nLSI = strong\nGSI = sempre, eventual"
+}

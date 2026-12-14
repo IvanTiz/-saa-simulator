@@ -1,0 +1,158 @@
+{
+ "id": "q-0670",
+ "h": "3027ae1b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EMR: primary e core On-Demand, task Spot",
+ "topics": "Risparmiare senza perdere HDFS e il cluster",
+ "tr": {
+  "q": "Un'azienda esegue job Spark notturni su Amazon EMR. I job si possono ripetere se sparisce un po' di capacità, ma i dati HDFS del cluster e il primary node non devono andare persi durante un'esecuzione. L'azienda vuole la configurazione del cluster PIÙ conveniente. Quale combinazione di scelte soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Eseguire il primary node e i core node su istanze On-Demand",
+   "Eseguire i task node, che aggiungono solo calcolo, su istanze Spot",
+   "Eseguire tutti i nodi, compreso il primary, su istanze Spot",
+   "Eseguire i core node su Spot e i task node On-Demand",
+   "Eseguire ogni nodo su Dedicated Host così non si perde capacità"
+  ]
+ },
+ "ok": {
+  "why": "{0}: i core node conservano HDFS e il primary gestisce il cluster, quindi restano On-Demand. {1}: i task node aggiungono solo calcolo e non hanno HDFS, quindi Spot riduce i costi e un'interruzione rallenta solo il job.",
+  "req": [
+   [
+    "HDFS e primary protetti",
+    "On-Demand"
+   ],
+   [
+    "Capacità che può sparire",
+    "Spot per i task"
+   ],
+   [
+    "Il più conveniente",
+    "Spot dove possibile"
+   ]
+  ],
+  "schema": "Primary: On-Demand (gestione)\nCore: On-Demand (HDFS)\nTask: Spot (solo calcolo, interrompibili)",
+  "example": "Il cluster usa 3 core On-Demand e 20 task Spot. Quando AWS riprende alcuni task, il job rallenta ma finisce.",
+  "note": "Dedicated Host aumenta i costi."
+ },
+ "an": {
+  "kw": [
+   [
+    "HDFS data and the primary node must not be lost",
+    "HDFS e primary non persi",
+    "On-Demand"
+   ],
+   [
+    "can be retried if some capacity disappears",
+    "si possono ripetere",
+    "Spot"
+   ],
+   [
+    "MOST cost-effective cluster configuration",
+    "configurazione più conveniente",
+    "Spot sui task"
+   ]
+  ],
+  "attr": [
+   "**Task nodes**: niente dati."
+  ],
+  "verbs": "\"Which combination\": un tipo di acquisto per ruolo.",
+  "impl": [
+   [
+    "Core",
+    "HDFS + calcolo"
+   ],
+   [
+    "Task",
+    "Solo calcolo"
+   ]
+  ],
+  "steps": [
+   "Stato → On-Demand.",
+   "Calcolo → Spot.",
+   "Task Spot.",
+   "Due scelte."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge HDFS e primary",
+    "Risparmia"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Poco"
+    ],
+    "4": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Tutto su Spot rischia di perdere il cluster e i dati.",
+   "3": "{3} Core node Spot rischiano i dati HDFS.",
+   "4": "{4} I Dedicated Host aggiungono costi."
+  },
+  "deep": {
+   "2": "Rischio. **Il punto da ricordare:** stato → On-Demand.",
+   "3": "Invertito. **Il punto da ricordare:** core = dati.",
+   "4": "Più caro. **Il punto da ricordare:** task → Spot."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EMR",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "EMR Serverless",
+     "Job intermittenti, niente cluster"
+    ],
+    [
+     "Cluster transitori + S3",
+     "Paghi solo durante i job"
+    ],
+    [
+     "Primary e core On-Demand",
+     "Stato e HDFS protetti"
+    ],
+    [
+     "Task node Spot",
+     "Solo calcolo, interrompibili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**EMR economico e sicuro** → primary e core On-Demand, task node Spot."
+ ],
+ "tree": "Nodo EMR?\n├── Primary → On-Demand\n├── Core (HDFS) → On-Demand\n└── Task (calcolo) → Spot",
+ "traps": [
+  "**Core su Spot** = rischio HDFS.",
+  "**Dedicated Host** costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+   "Amazon EMR"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html",
+   "Istanze Spot"
+  ]
+ ],
+ "sum": "Primary + core → On-Demand\nTask → Spot\nSpot = interrompibile"
+}

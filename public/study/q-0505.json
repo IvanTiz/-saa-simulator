@@ -1,0 +1,163 @@
+{
+ "id": "q-0505",
+ "h": "6e4b89e6",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "EventBridge API destination con connection e rate limit",
+ "topics": "Consegnare eventi a un webhook esterno senza codice",
+ "tr": {
+  "q": "Un'azienda pubblica eventi d'ordine su un event bus Amazon EventBridge. Il webhook HTTPS di un partner deve ricevere ogni evento OrderShipped, ma il partner accetta al massimo 10 richieste al secondo e richiede una API key in un header. Oggi una funzione Lambda inoltra gli eventi, ed è complessa perché gestisce da sola il limite di velocità, i retry e la chiave. Cosa deve usare un solutions architect?",
+  "o": [
+   "Una API destination di EventBridge con una connection e un limite di velocità di invocazione",
+   "Una sottoscrizione SNS email-JSON per il team operativo del partner",
+   "Una coda SQS che il partner legge con la API key nell'URL",
+   "Un archive dell'event bus che il partner rigioca una volta all'ora"
+  ]
+ },
+ "ok": {
+  "why": "{0}: le API destination sono target HTTPS. La connection contiene l'autorizzazione (qui la API key), si imposta il numero di invocazioni al secondo, ed EventBridge ritenta le consegne fallite. Nessun codice di inoltro.",
+  "req": [
+   [
+    "Webhook HTTPS",
+    "API destination"
+   ],
+   [
+    "API key nell'header",
+    "Connection con autorizzazione API key"
+   ],
+   [
+    "Max 10 richieste/s",
+    "Invocation rate limit"
+   ],
+   [
+    "Retry",
+    "Gestiti da EventBridge"
+   ]
+  ],
+  "schema": "Event bus ──regola OrderShipped──▶ API destination\n   connection: header x-api-key (Secrets Manager)\n   rate limit: 10/s, retry\n        │ HTTPS\n        ▼\n   webhook del partner",
+  "example": "Il team crea una connection con la API key, una API destination con rate 10 al secondo e una regola che la usa come target. La Lambda di inoltro viene eliminata.",
+  "note": "Le credenziali della connection sono conservate in Secrets Manager da EventBridge."
+ },
+ "an": {
+  "kw": [
+   [
+    "HTTPS webhook",
+    "webhook HTTPS",
+    "API destination"
+   ],
+   [
+    "at most 10 requests per second",
+    "massimo 10 richieste al secondo",
+    "Rate limit"
+   ],
+   [
+    "requires an API key in a header",
+    "API key nell'header",
+    "Connection"
+   ],
+   [
+    "handles the rate limit, retries and the key itself",
+    "gestisce rate limit, retry e chiave",
+    "Codice da togliere"
+   ]
+  ],
+  "attr": [
+   "**Partner allows at most**: serve un limite in uscita."
+  ],
+  "verbs": "\"Must receive every event\": consegna affidabile verso HTTP.",
+  "impl": [
+   [
+    "Connection",
+    "Autorizzazione: API key, Basic, OAuth"
+   ],
+   [
+    "API destination",
+    "Endpoint HTTPS + rate limit"
+   ]
+  ],
+  "steps": [
+   "Destinazione HTTP esterna.",
+   "Limite di velocità.",
+   "API key.",
+   "API destination."
+  ],
+  "matrix": {
+   "cols": [
+    "Consegna al webhook",
+    "Rate limit + chiave senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: a caselle email",
+     "No"
+    ],
+    "2": [
+     "No: polling",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una sottoscrizione email-JSON manda gli eventi a caselle di posta, non al webhook.",
+   "2": "{2} Il partner non può leggere una coda SQS con una API key: serve una firma AWS.",
+   "3": "{3} L'archive serve a rigiocare eventi, non a consegnarli a un partner."
+  },
+  "deep": {
+   "1": "Destinazione sbagliata. **Il punto da ricordare:** webhook → API destination.",
+   "2": "Modello sbagliato. **Il punto da ricordare:** SQS richiede credenziali AWS.",
+   "3": "Fuori tema. **Il punto da ricordare:** archive = replay."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Modello",
+    "Uso tipico"
+   ],
+   "rows": [
+    [
+     "SQS",
+     "Coda: ogni messaggio a un consumer",
+     "Disaccoppiare, assorbire picchi"
+    ],
+    [
+     "SNS",
+     "Pub/sub push: copia a ogni sottoscrittore",
+     "Fan-out, notifiche"
+    ],
+    [
+     "EventBridge",
+     "Bus di eventi con regole",
+     "Routing per contenuto, SaaS, API destination"
+    ],
+    [
+     "Kinesis Data Streams",
+     "Stream ordinato per shard, replay",
+     "Più consumer, tempo reale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Eventi verso un endpoint HTTP esterno con auth e rate limit** → EventBridge API destination."
+ ],
+ "tree": "Target di un evento?\n├── Servizio AWS → target nativo\n└── HTTPS esterno → API destination + connection",
+ "traps": [
+  "**SNS email** non è un webhook.",
+  "**Archive** non consegna."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-api-destinations.html",
+   "API destination di EventBridge"
+  ]
+ ],
+ "sum": "Webhook → API destination\nConnection = autorizzazione\nRate limit + retry gestiti"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0117",
+ "h": "0dbba1ef",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "SSE-C: chiavi fornite dal cliente",
+ "topics": "Cifratura lato server senza che AWS conservi la chiave",
+ "tr": {
+  "q": "Un fornitore governativo deve usare la cifratura lato server in Amazon S3, ma la sua policy di sicurezza dice che le chiavi devono essere generate e gestite nel suo sistema di gestione chiavi on premises e non devono mai essere conservate da AWS. L'applicazione può inviare la chiave con ogni richiesta via HTTPS. Quale opzione di cifratura soddisfa i requisiti?",
+  "o": [
+   "SSE-S3 con chiavi gestite da Amazon S3",
+   "SSE-KMS con una customer managed key",
+   "SSE-C con chiavi fornite in ogni richiesta",
+   "DSSE-KMS con una AWS managed key"
+  ]
+ },
+ "ok": {
+  "why": "Con {2} si fornisce la chiave a ogni richiesta via HTTPS: S3 la usa per cifrare o decifrare e poi la scarta.",
+  "req": [
+   [
+    "Lato server",
+    "S3 cifra"
+   ],
+   [
+    "Chiave mai conservata da AWS",
+    "SSE-C"
+   ],
+   [
+    "Chiave inviata con la richiesta",
+    "Header HTTPS"
+   ]
+  ],
+  "schema": "KMS on prem → chiave\nApp ──HTTPS + chiave──▶ S3 cifra, scarta la chiave\nGET: serve di nuovo la stessa chiave",
+  "example": "L'app recupera la chiave dal sistema on premises e la mette negli header di PUT e GET. Senza la chiave l'oggetto non si legge.",
+  "note": "Da aprile 2026 SSE-C è disattivato per default nei nuovi bucket general purpose e va abilitato con PutBucketEncryption."
+ },
+ "an": {
+  "kw": [
+   [
+    "must use server-side encryption",
+    "cifratura lato server",
+    "SSE"
+   ],
+   [
+    "must never be stored by AWS",
+    "mai conservate da AWS",
+    "SSE-C"
+   ],
+   [
+    "send the key with each request over HTTPS",
+    "chiave con ogni richiesta via HTTPS",
+    "SSE-C"
+   ]
+  ],
+  "attr": [
+   "**Never stored by AWS**: esclude KMS."
+  ],
+  "verbs": "\"Which encryption option\": tipo di SSE.",
+  "impl": [
+   [
+    "SSE-KMS",
+    "Chiave in KMS (AWS)"
+   ],
+   [
+    "SSE-C",
+    "Chiave del cliente, non conservata"
+   ]
+  ],
+  "steps": [
+   "Lato server.",
+   "Chiave fuori da AWS.",
+   "Inviata a ogni richiesta.",
+   "SSE-C"
+  ],
+  "matrix": {
+   "cols": [
+    "Lato server",
+    "Chiave non conservata da AWS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} SSE-S3 usa chiavi gestite da S3.",
+   "1": "{1} SSE-KMS usa chiavi conservate in KMS.",
+   "3": "{3} DSSE-KMS usa chiavi KMS con due livelli di cifratura."
+  },
+  "deep": {
+   "0": "Chiave di AWS. **Il punto da ricordare:** chiave tua, mai in AWS → SSE-C",
+   "1": "Anche una customer managed key sta in KMS. **Il punto da ricordare:** KMS = AWS conserva.",
+   "3": "Due livelli, sempre KMS. **Il punto da ricordare:** DSSE = conformità a doppio livello."
+  },
+  "cmp": {
+   "cols": [
+    "Cifratura S3",
+    "Chi gestisce la chiave"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "S3"
+    ],
+    [
+     "SSE-KMS",
+     "KMS (AWS o cliente)"
+    ],
+    [
+     "DSSE-KMS",
+     "KMS, due livelli"
+    ],
+    [
+     "SSE-C",
+     "Il cliente, inviata a ogni richiesta"
+    ],
+    [
+     "Lato client",
+     "Il cliente, cifra prima dell'upload"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SSE con chiave mai conservata da AWS** → SSE-C"
+ ],
+ "tree": "Dove sta la chiave?\n├── S3 → SSE-S3\n├── KMS → SSE-KMS / DSSE-KMS\n└── Fuori da AWS, lato server → SSE-C",
+ "traps": [
+  "**Customer managed key** è comunque in KMS.",
+  "**SSE-C** va abilitato nei nuovi bucket."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html",
+   "SSE-C"
+  ]
+ ],
+ "sum": "Chiave fuori da AWS → SSE-C\nInviata a ogni richiesta\nKMS = conservata da AWS"
+}

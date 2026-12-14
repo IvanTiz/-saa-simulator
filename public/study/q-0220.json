@@ -1,0 +1,149 @@
+{
+ "id": "q-0220",
+ "h": "624af30c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Regola di Lifecycle con transizioni e scadenza",
+ "topics": "Automatizzare costi e cancellazione dopo 7 anni",
+ "tr": {
+  "q": "Una testata giornalistica conserva le immagini degli articoli in Amazon S3. Le immagini si leggono spesso nei primi 30 giorni e a volte nei 90 successivi. Poi non si leggono quasi mai, ma vanno conservate 7 anni per motivi legali e poi cancellate. L'azienda vuole automatizzare la gestione dello storage e minimizzare il costo. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Tenere tutti gli oggetti in S3 Standard e cancellarli a mano dopo 7 anni",
+   "Una regola di Lifecycle: Standard-IA a 30 giorni, Deep Archive a 120, scadenza a 7 anni",
+   "Spostare gli oggetti tra classi con un job manuale trimestrale",
+   "Conservare i dati come snapshot EBS archiviati dopo 120 giorni"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le regole di Lifecycle automatizzano le transizioni tra classi e la scadenza, seguendo l'andamento degli accessi.",
+  "req": [
+   [
+    "Accessi che calano nel tempo",
+    "Transizioni"
+   ],
+   [
+    "7 anni e poi cancellare",
+    "Expiration"
+   ],
+   [
+    "Automatico",
+    "Lifecycle"
+   ]
+  ],
+  "schema": "giorno 0 ── Standard\ngiorno 30 ── Standard-IA\ngiorno 120 ── Glacier Deep Archive\n7 anni ── expiration",
+  "example": "Il team crea una regola sul prefisso images/. Nessuno deve più spostare né cancellare file a mano.",
+  "note": "Attenzione alle durate minime: 30 giorni per IA, 180 per Deep Archive."
+ },
+ "an": {
+  "kw": [
+   [
+    "read frequently for the first 30 days",
+    "spesso nei primi 30 giorni",
+    "Standard"
+   ],
+   [
+    "occasionally for the next 90 days",
+    "a volte nei 90 successivi",
+    "Standard-IA"
+   ],
+   [
+    "kept for 7 years for legal reasons and then deleted",
+    "7 anni poi cancellate",
+    "Expiration"
+   ]
+  ],
+  "attr": [
+   "**Automate**: niente job manuali."
+  ],
+  "verbs": "\"Automate ... and minimize cost\": Lifecycle.",
+  "impl": [
+   [
+    "Transition",
+    "Cambia classe"
+   ],
+   [
+    "Expiration",
+    "Cancella"
+   ]
+  ],
+  "steps": [
+   "Accessi noti nel tempo.",
+   "Transizioni.",
+   "Scadenza.",
+   "Una regola."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "In parte"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard costa troppo e la cancellazione manuale non è automatica.",
+   "2": "{2} Un job manuale non è automatico.",
+   "3": "{3} Gli snapshot EBS non sono uno storage di oggetti per immagini."
+  },
+  "deep": {
+   "0": "Manuale e caro. **Il punto da ricordare:** accessi noti → Lifecycle.",
+   "2": "Lavoro manuale. **Il punto da ricordare:** regola automatica.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** oggetti → S3."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Lifecycle",
+     "Transizioni, scadenze, pulizia multipart"
+    ],
+    [
+     "Requester Pays",
+     "Chi scarica paga"
+    ],
+    [
+     "Storage Lens",
+     "Vista di organizzazione + consigli"
+    ],
+    [
+     "Intelligent-Tiering",
+     "Livelli automatici"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accessi che calano con l'età + scadenza** → regola di Lifecycle con transizioni ed expiration."
+ ],
+ "tree": "Accessi nel tempo?\n├── Prevedibili → Lifecycle\n└── Imprevedibili → Intelligent-Tiering",
+ "traps": [
+  "**Durate minime** delle classi.",
+  "**Job manuali** non sono automazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+   "S3 Lifecycle"
+  ]
+ ],
+ "sum": "Accessi noti → Lifecycle\nTransition + expiration\nDurate minime"
+}

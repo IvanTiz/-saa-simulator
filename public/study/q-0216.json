@@ -1,0 +1,157 @@
+{
+ "id": "q-0216",
+ "h": "18f82333",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Mixed instances policy",
+ "topics": "Base On-Demand e picchi su Spot in un solo ASG",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web in un Auto Scaling group. Per garantire una base stabile, 4 istanze devono essere sempre On-Demand. La capacità aggiuntiva nei picchi deve usare istanze Spot, distribuite su più tipi di istanza per ridurre le interruzioni. L'azienda vuole un solo Auto Scaling group. Cosa va configurato?",
+  "o": [
+   "Due Auto Scaling group separati, uno On-Demand e uno Spot",
+   "Una mixed instances policy: base On-Demand di 4, Spot sopra",
+   "Solo istanze Spot, con capacity rebalancing",
+   "Azioni di scaling pianificate per la capacità aggiuntiva"
+  ]
+ },
+ "ok": {
+  "why": "{1}: combina una base On-Demand e una percentuale sopra la base con Spot, diversificata su più tipi e con strategie di allocazione come price-capacity-optimized.",
+  "req": [
+   [
+    "4 On-Demand fissi",
+    "Base On-Demand"
+   ],
+   [
+    "Picchi su Spot",
+    "Sopra la base"
+   ],
+   [
+    "Più tipi",
+    "Diversificazione"
+   ],
+   [
+    "Un solo ASG",
+    "Mixed instances"
+   ]
+  ],
+  "schema": "ASG (mixed instances policy)\n  On-Demand base: 4\n  sopra la base: 100% Spot\n  tipi: m7g, m6g, c7g... (price-capacity-optimized)",
+  "example": "Nei picchi l'ASG aggiunge istanze Spot di più tipi; la base di 4 On-Demand non cambia.",
+  "note": "Capacity rebalancing aiuta ma non garantisce la base On-Demand."
+ },
+ "an": {
+  "kw": [
+   [
+    "4 instances must always be On-Demand",
+    "4 istanze sempre On-Demand",
+    "Base"
+   ],
+   [
+    "should use Spot Instances, spread across several instance types",
+    "Spot su più tipi",
+    "Diversificazione"
+   ],
+   [
+    "single Auto Scaling group",
+    "un solo ASG",
+    "Mixed instances"
+   ]
+  ],
+  "attr": [
+   "**Stable baseline**: base On-Demand."
+  ],
+  "verbs": "\"What should be configured\": policy di istanze miste.",
+  "impl": [
+   [
+    "Base On-Demand",
+    "Garantita"
+   ],
+   [
+    "Sopra la base",
+    "Spot diversificato"
+   ]
+  ],
+  "steps": [
+   "Base.",
+   "Spot sopra.",
+   "Più tipi.",
+   "Mixed instances policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Un solo ASG",
+    "Base On-Demand + Spot"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: niente base"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Due gruppi violano il requisito di un solo ASG.",
+   "2": "{2} Solo Spot non garantisce la base On-Demand.",
+   "3": "{3} Lo scaling pianificato non sceglie Spot o On-Demand."
+  },
+  "deep": {
+   "0": "Due gruppi. **Il punto da ricordare:** un ASG misto → mixed instances.",
+   "2": "Niente base. **Il punto da ricordare:** base On-Demand.",
+   "3": "Fuori tema. **Il punto da ricordare:** tipo d'acquisto."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Spot",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Avviso di interruzione",
+     "2 minuti (metadati, EventBridge)"
+    ],
+    [
+     "Rebalance recommendation",
+     "Avviso anticipato di rischio"
+    ],
+    [
+     "Capacity Rebalancing",
+     "Sostituzione proattiva nell'ASG"
+    ],
+    [
+     "price-capacity-optimized",
+     "Prezzo basso e poche interruzioni"
+    ],
+    [
+     "Mixed instances policy",
+     "Base On-Demand + Spot sopra"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Base On-Demand e picchi Spot in un ASG** → mixed instances policy."
+ ],
+ "tree": "ASG con Spot?\n├── Base garantita → mixed instances (On-Demand base)\n└── Solo Spot → capacity rebalancing",
+ "traps": [
+  "**Due ASG** non richiesti.",
+  "**Solo Spot** senza base."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html",
+   "Mixed instances"
+  ]
+ ],
+ "sum": "Base + Spot → mixed instances\nPiù tipi\nprice-capacity-optimized"
+}

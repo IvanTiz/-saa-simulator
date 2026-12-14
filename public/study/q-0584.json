@@ -1,0 +1,157 @@
+{
+ "id": "q-0584",
+ "h": "7e9401bb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS per una cartella condivisa da 10-40 istanze",
+ "topics": "Lettura e scrittura condivise su due AZ",
+ "tr": {
+  "q": "Un'applicazione di transcodifica video gira su istanze Amazon EC2 in un Auto Scaling group su due Availability Zone. A seconda del carico girano da 10 a 40 istanze Linux insieme. Ogni istanza deve montare la stessa cartella da 80 GB e leggere e scrivere file al suo interno. La cartella deve restare disponibile se una AZ si guasta. Quale storage altamente disponibile soddisfa i requisiti?",
+  "o": [
+   "Un file system Amazon EFS montato su tutte le istanze",
+   "Un volume EBS io2 con Multi-Attach su tutte le istanze",
+   "Un bucket S3 usato con chiamate API S3 nel codice",
+   "Volumi instance store tenuti sincronizzati da un cron job"
+  ]
+ },
+ "ok": {
+  "why": "{0}: EFS è un file system NFS che migliaia di istanze Linux in più AZ possono montare insieme in lettura e scrittura, e il suo storage regionale sopravvive alla perdita di una AZ.",
+  "req": [
+   [
+    "Fino a 40 istanze",
+    "Molti client"
+   ],
+   [
+    "Due AZ",
+    "Regionale"
+   ],
+   [
+    "Lettura e scrittura",
+    "File system condiviso"
+   ],
+   [
+    "Montare una cartella",
+    "NFS"
+   ]
+  ],
+  "schema": "ASG (10-40 istanze, AZ-a + AZ-b)\n   └─ mount /media ──▶ EFS (regionale)",
+  "example": "Ogni nuova istanza monta EFS all'avvio. Il guasto di una AZ lascia la cartella disponibile all'altra.",
+  "note": "Multi-Attach: massimo 16 istanze Nitro e nella stessa AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "between 10 and 40 Linux instances",
+    "da 10 a 40 istanze Linux",
+    "Molti client"
+   ],
+   [
+    "mount the same 80 GB folder and both read and write",
+    "montare la stessa cartella in lettura e scrittura",
+    "EFS"
+   ],
+   [
+    "remain available if one Availability Zone fails",
+    "disponibile se una AZ cade",
+    "Regionale"
+   ]
+  ],
+  "attr": [
+   "**Mount**: serve un file system."
+  ],
+  "verbs": "\"Must mount\": interfaccia di file.",
+  "impl": [
+   [
+    "EFS",
+    "NFS multi-AZ"
+   ],
+   [
+    "Multi-Attach",
+    "16 istanze, una AZ"
+   ]
+  ],
+  "steps": [
+   "Molte istanze.",
+   "Due AZ.",
+   "File system.",
+   "EFS."
+  ],
+  "matrix": {
+   "cols": [
+    "Multi-AZ",
+    "40 istanze in montaggio"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: max 16"
+    ],
+    "2": [
+     "Sì",
+     "No: non montato"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Multi-Attach vale solo per io1/io2, al massimo 16 istanze Nitro e nella stessa AZ del volume.",
+   "2": "{2} Un bucket usato via API non è una cartella montata: l'app andrebbe riscritta.",
+   "3": "{3} L'instance store è effimero e una copia con cron non dà una cartella coerente."
+  },
+  "deep": {
+   "1": "Doppio limite. **Il punto da ricordare:** molte istanze multi-AZ → EFS.",
+   "2": "Riscrittura. **Il punto da ricordare:** cartella → file system.",
+   "3": "Effimero. **Il punto da ricordare:** niente sincronizzazioni a mano."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS Linux condiviso, multi-AZ"
+    ],
+    [
+     "FSx for Windows",
+     "SMB + AD, deduplica"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Max 16 istanze, una AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cartella condivisa da molte istanze Linux in più AZ** → EFS."
+ ],
+ "tree": "Storage condiviso?\n├── Fino a 16 istanze, una AZ → Multi-Attach (con FS cluster)\n└── Molte istanze, più AZ → EFS",
+ "traps": [
+  "**Multi-Attach** max 16, una AZ.",
+  "**Instance store** è effimero."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "EBS Multi-Attach"
+  ],
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "Amazon EFS"
+  ]
+ ],
+ "sum": "Molte istanze, più AZ → EFS\nMulti-Attach = 16, una AZ\nS3 = API, non mount"
+}

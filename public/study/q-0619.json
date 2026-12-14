@@ -1,0 +1,162 @@
+{
+ "id": "q-0619",
+ "h": "a5d18c29",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Compute Savings Plan per la base + Spot per il batch",
+ "topics": "Due carichi, due opzioni d'acquisto",
+ "tr": {
+  "q": "Un'azienda esegue una piattaforma web su 20 istanze EC2 giorno e notte, e questa base è stabile da due anni. Ogni notte un job batch gira per 3 ore su 100 istanze in più. Il job salva checkpoint e può ripartire se le istanze vengono interrotte. L'azienda potrebbe spostare il livello web su AWS Fargate l'anno prossimo. Quale combinazione di opzioni d'acquisto è la PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Creare On-Demand Capacity Reservations per le istanze della base",
+   "Eseguire il job batch su Dedicated Host così la capacità è garantita",
+   "Comprare un Compute Savings Plan che copre l'uso di base 24/7",
+   "Comprare Standard Reserved Instances per le 100 istanze batch notturne",
+   "Eseguire il job batch notturno su istanze Spot con checkpoint"
+  ]
+ },
+ "ok": {
+  "why": "{2} sconta l'uso stabile e vale anche per Fargate e Lambda, quindi aiuta anche se il web si sposta. {4} dà sconti importanti per lavoro interrompibile, e i checkpoint permettono di riprendere.",
+  "req": [
+   [
+    "Base stabile 24/7",
+    "Savings Plan"
+   ],
+   [
+    "Forse Fargate",
+    "Compute SP"
+   ],
+   [
+    "Batch interrompibile",
+    "Spot"
+   ]
+  ],
+  "schema": "20 istanze 24/7 → Compute Savings Plan (anche Fargate)\n100 istanze × 3 h/notte → Spot + checkpoint",
+  "example": "Il team copre la base con un piano e lancia il batch su Spot. Il costo complessivo scende molto.",
+  "note": "RI per 3 ore al giorno si pagherebbero per 24."
+ },
+ "an": {
+  "kw": [
+   [
+    "stable for two years",
+    "stabile da due anni",
+    "Savings Plan"
+   ],
+   [
+    "saves checkpoints and can restart if instances are interrupted",
+    "checkpoint e ripresa",
+    "Spot"
+   ],
+   [
+    "may move the web tier to AWS Fargate",
+    "forse Fargate",
+    "Compute SP"
+   ]
+  ],
+  "attr": [
+   "**Two workloads**: due opzioni."
+  ],
+  "verbs": "\"Which combination\": base + picco.",
+  "impl": [
+   [
+    "Compute SP",
+    "Base flessibile"
+   ],
+   [
+    "Spot",
+    "Batch interrompibile"
+   ]
+  ],
+  "steps": [
+   "Base → SP.",
+   "Fargate → Compute SP.",
+   "Batch → Spot.",
+   "Due opzioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Conveniente",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Prezzo On-Demand"
+    ],
+    "1": [
+     "No",
+     "Più caro"
+    ],
+    "2": [
+     "Sì",
+     "Base + Fargate"
+    ],
+    "3": [
+     "No",
+     "Paga 24 ore"
+    ],
+    "4": [
+     "Sì",
+     "Interrompibile"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le Capacity Reservations si pagano a tariffa On-Demand.",
+   "1": "{1} I Dedicated Host costano di più.",
+   "3": "{3} RI per un uso di 3 ore al giorno si pagherebbero per 24 ore."
+  },
+  "deep": {
+   "0": "Nessuno sconto. **Il punto da ricordare:** base → SP.",
+   "1": "Più caro. **Il punto da ricordare:** batch → Spot.",
+   "3": "Spreco. **Il punto da ricordare:** impegni per uso costante."
+  },
+  "cmp": {
+   "cols": [
+    "Leva",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Compute Savings Plans",
+     "Base stabile, anche Fargate/Lambda"
+    ],
+    [
+     "Spot",
+     "Job interrompibili"
+    ],
+    [
+     "Instance Scheduler",
+     "Spegnere fuori orario"
+    ],
+    [
+     "gp2 → gp3",
+     "Storage più economico"
+    ],
+    [
+     "Consolidated billing",
+     "Sconti condivisi tra account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Base stabile + batch interrompibile** → Compute Savings Plan + Spot."
+ ],
+ "tree": "Carico?\n├── Stabile → Savings Plan\n├── Interrompibile → Spot\n└── Breve imprevedibile → On-Demand",
+ "traps": [
+  "**RI** per poche ore.",
+  "**ODCR** non sconta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
+   "Tipi di Savings Plans"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html",
+   "Istanze Spot"
+  ]
+ ],
+ "sum": "Base → Compute SP\nBatch → Spot\nFargate coperto"
+}

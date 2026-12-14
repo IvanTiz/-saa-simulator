@@ -1,0 +1,149 @@
+{
+ "id": "q-0468",
+ "h": "cc2b3d70",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Access point con origine di rete VPC",
+ "topics": "Rifiutare le richieste che non arrivano dalla VPC",
+ "tr": {
+  "q": "Un'azienda conserva dati di analisi sensibili in un bucket Amazon S3. Un'applicazione su istanze EC2 in una VPC ha bisogno di leggere tramite un access point dedicato. Il team di sicurezza chiede che le richieste a questo access point siano rifiutate quando non arrivano da quella VPC, anche con credenziali valide usate da Internet. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare l'access point con origine di rete VPC per quella VPC",
+   "Creare un access point Internet e attivare S3 Block Public Access",
+   "Aggiungere al ruolo delle istanze una policy IAM che lo limita alla VPC",
+   "Attivare S3 Transfer Acceleration per l'hostname dell'access point"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un access point con origine VPC è raggiungibile solo dalla VPC indicata, e S3 rifiuta ogni richiesta che non arrivi da lì. L'origine di rete si imposta solo alla creazione.",
+  "req": [
+   [
+    "Solo dalla VPC",
+    "Origine VPC"
+   ],
+   [
+    "Anche con credenziali valide",
+    "Controllo di rete"
+   ],
+   [
+    "Access point dedicato",
+    "Configurazione dell'AP"
+   ]
+  ],
+  "schema": "Access point (network origin = VPC vpc-123)\nEC2 in vpc-123 → ✓\nstesse credenziali da Internet → ✗",
+  "example": "Il team crea l'access point con origine VPC. Una prova da un portatile con le credenziali dell'app viene rifiutata.",
+  "note": "L'origine di rete non si può cambiare dopo la creazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "through a dedicated access point",
+    "tramite un access point dedicato",
+    "Access point"
+   ],
+   [
+    "rejected whenever they do not come from that VPC",
+    "rifiutate se non dalla VPC",
+    "Origine VPC"
+   ],
+   [
+    "even if valid credentials are used from the internet",
+    "anche con credenziali valide",
+    "Controllo di rete"
+   ]
+  ],
+  "attr": [
+   "**Valid credentials**: l'identità non basta."
+  ],
+  "verbs": "\"Rejected whenever\": blocco di rete.",
+  "impl": [
+   [
+    "Origine Internet",
+    "Qualsiasi rete, secondo le policy"
+   ],
+   [
+    "Origine VPC",
+    "Solo dalla VPC"
+   ]
+  ],
+  "steps": [
+   "Access point.",
+   "Solo VPC.",
+   "Credenziali non bastano.",
+   "Origine VPC."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca fuori dalla VPC",
+    "Anche con credenziali valide"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Solo quel ruolo",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Block Public Access ferma l'accesso pubblico, non le richieste autenticate da fuori.",
+   "2": "{2} Una condizione sul ruolo non ferma altre credenziali usate fuori dalla VPC.",
+   "3": "{3} Transfer Acceleration accelera i trasferimenti."
+  },
+  "deep": {
+   "1": "Pubblico ≠ esterno autenticato. **Il punto da ricordare:** VPC → origine VPC.",
+   "2": "Copre un'identità. **Il punto da ricordare:** blocca a livello di access point.",
+   "3": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ accesso."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo di accesso S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "aws:PrincipalOrgID",
+     "Tutti gli account dell'organizzazione"
+    ],
+    [
+     "Access point con origine VPC",
+     "Solo dalla VPC"
+    ],
+    [
+     "aws:SourceVpce",
+     "Solo da un endpoint"
+    ],
+    [
+     "Block Public Access",
+     "Niente accesso pubblico"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Access point usabile solo dalla VPC** → origine di rete VPC."
+ ],
+ "tree": "Access point?\n├── Solo da una VPC → origine VPC\n└── Anche da Internet → origine Internet + policy",
+ "traps": [
+  "**BPA** non blocca gli autenticati.",
+  "**Origine** solo alla creazione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html",
+   "Access point limitati a una VPC"
+  ]
+ ],
+ "sum": "Solo VPC → origine VPC\nRifiuta il resto\nSi imposta alla creazione"
+}

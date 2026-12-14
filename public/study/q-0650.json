@@ -1,0 +1,157 @@
+{
+ "id": "q-0650",
+ "h": "1fcbdf54",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "EKS Pod Identity",
+ "topics": "Ruolo IAM solo per i pod di un servizio",
+ "tr": {
+  "q": "I pod di un microservizio su un cluster Amazon EKS devono leggere oggetti da un bucket Amazon S3. Oggi il ruolo IAM dei nodi worker ha accesso in lettura a S3, quindi ogni pod su quei nodi può leggere il bucket. Il team di sicurezza vuole che solo i pod di questo microservizio abbiano accesso, con credenziali temporanee e nessuna chiave nei container. Quale soluzione è la PIÙ sicura?",
+  "o": [
+   "Usare EKS Pod Identity per associare un ruolo IAM al service account del microservizio",
+   "Tenere il ruolo dei nodi e aggiungere una bucket policy che permette solo l'intervallo di IP privati dei pod",
+   "Salvare le access key di un utente IAM in un secret Kubernetes montato solo nei pod del microservizio",
+   "Eseguire il microservizio su nodi dedicati il cui ruolo IAM è l'unico con accesso in lettura a S3"
+  ]
+ },
+ "ok": {
+  "why": "{0} (o gli IAM roles for service accounts) dà ai pod di un service account credenziali temporanee per un ruolo specifico, quindi solo quei pod leggono il bucket.",
+  "req": [
+   [
+    "Solo un microservizio",
+    "Ruolo per service account"
+   ],
+   [
+    "Credenziali temporanee",
+    "Pod Identity"
+   ],
+   [
+    "Niente chiavi",
+    "Nessun segreto"
+   ]
+  ],
+  "schema": "service account \"reader\" ↔ ruolo IAM s3-read\npod del microservizio → credenziali temporanee\naltri pod → nessun accesso\nruolo dei nodi: senza S3",
+  "example": "Il team toglie S3 dal ruolo dei nodi e crea l'associazione Pod Identity. Solo i pod del microservizio leggono il bucket.",
+  "note": "IRSA è l'alternativa basata su OIDC."
+ },
+ "an": {
+  "kw": [
+   [
+    "only the pods of this microservice to get access",
+    "solo i pod del microservizio",
+    "Pod Identity"
+   ],
+   [
+    "with temporary credentials and no keys in the containers",
+    "credenziali temporanee, niente chiavi",
+    "Ruolo"
+   ],
+   [
+    "worker node IAM role has S3 read access",
+    "ruolo dei nodi con S3",
+    "Troppo ampio"
+   ]
+  ],
+  "attr": [
+   "**Every pod**: il problema del ruolo di nodo."
+  ],
+  "verbs": "\"MOST secure\": privilegio minimo per pod.",
+  "impl": [
+   [
+    "Ruolo di nodo",
+    "Tutti i pod"
+   ],
+   [
+    "Pod Identity",
+    "Solo il service account"
+   ]
+  ],
+  "steps": [
+   "Ruolo troppo ampio.",
+   "Per pod.",
+   "Temporaneo.",
+   "Pod Identity."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo quei pod",
+    "Credenziali temporanee"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: ogni pod sui nodi",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una bucket policy sugli IP dei pod non funziona così e gli IP cambiano.",
+   "2": "{2} Le access key in un secret sono credenziali a lungo termine.",
+   "3": "{3} Nodi dedicati danno comunque accesso a ogni pod schedulato su di essi."
+  },
+  "deep": {
+   "1": "Fragile. **Il punto da ricordare:** per pod → Pod Identity.",
+   "2": "Chiavi lunghe. **Il punto da ricordare:** credenziali temporanee.",
+   "3": "Ancora per nodo. **Il punto da ricordare:** per service account."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Permessi AWS solo per alcuni pod EKS** → EKS Pod Identity (o IRSA)."
+ ],
+ "tree": "Permessi in EKS?\n├── Per pod → Pod Identity / IRSA\n└── Per nodo → evitarlo",
+ "traps": [
+  "**Ruolo di nodo** = tutti i pod.",
+  "**Chiavi nei secret**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html",
+   "EKS Pod Identity"
+  ]
+ ],
+ "sum": "Ruolo per pod → Pod Identity\nCredenziali temporanee\nRuolo di nodo = troppo"
+}

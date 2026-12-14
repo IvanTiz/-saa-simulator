@@ -1,0 +1,157 @@
+{
+ "id": "q-0348",
+ "h": "1a40902d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Budgets action con SCP",
+ "topics": "Bloccare i nuovi lanci quando il budget è superato",
+ "tr": {
+  "q": "Un'azienda vuole incoraggiare la sperimentazione tenendo sotto controllo i costi. Dà a ogni team di sviluppo un account sandbox con un budget mensile. Quando un account sandbox supera il budget, deve smettere in automatico di poter lanciare nuove risorse, senza aspettare che qualcuno legga un'email di avviso e agisca a mano. Cosa va configurato?",
+  "o": [
+   "Una AWS Budgets action che applica una SCP",
+   "Un report di Cost Explorer inviato via email",
+   "Un monitor di Cost Anomaly Detection",
+   "Solo un allarme di fatturazione CloudWatch"
+  ]
+ },
+ "ok": {
+  "why": "{0}: le Budgets action girano in automatico (o dopo approvazione) quando si supera una soglia, applicando una policy IAM o una SCP, o fermando istanze EC2 o RDS.",
+  "req": [
+   [
+    "Budget superato",
+    "Soglia"
+   ],
+   [
+    "Niente nuove risorse",
+    "SCP deny"
+   ],
+   [
+    "Automatico",
+    "Budgets action"
+   ]
+  ],
+  "schema": "Budget sandbox: 500 USD/mese\n   > 100% → Budgets action\n   → SCP: Deny ec2:RunInstances, rds:Create* ...",
+  "example": "Un account supera il budget il giorno 20: la SCP blocca nuovi lanci fino al mese dopo.",
+  "note": "Report e allarmi avvisano soltanto."
+ },
+ "an": {
+  "kw": [
+   [
+    "exceeds its budget",
+    "supera il budget",
+    "Soglia"
+   ],
+   [
+    "automatically stop being able to launch new resources",
+    "smettere in automatico di lanciare",
+    "SCP"
+   ],
+   [
+    "without waiting for someone to read an alert email",
+    "senza aspettare un'email",
+    "Azione"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: azione, non avviso."
+  ],
+  "verbs": "\"Must stop being able\": Budgets action.",
+  "impl": [
+   [
+    "Avviso",
+    "Notifica"
+   ],
+   [
+    "Budgets action",
+    "Policy o stop delle istanze"
+   ]
+  ],
+  "steps": [
+   "Budget.",
+   "Superato.",
+   "Azione.",
+   "SCP."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca in automatico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Azione su soglia"
+    ],
+    "1": [
+     "No",
+     "Report"
+    ],
+    "2": [
+     "No",
+     "Avviso"
+    ],
+    "3": [
+     "No",
+     "Avviso"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un report di Cost Explorer informa soltanto.",
+   "2": "{2} Cost Anomaly Detection avvisa su anomalie, non blocca.",
+   "3": "{3} Un allarme di fatturazione avvisa soltanto."
+  },
+  "deep": {
+   "1": "Informativo. **Il punto da ricordare:** bloccare → Budgets action.",
+   "2": "Avviso. **Il punto da ricordare:** azione.",
+   "3": "Avviso. **Il punto da ricordare:** SCP."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento di costo",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Pricing Calculator",
+     "Stimare un'architettura che non esiste"
+    ],
+    [
+     "Cost Explorer",
+     "Analizzare e prevedere la spesa"
+    ],
+    [
+     "Budgets",
+     "Avvisi e azioni su soglie (anche previste)"
+    ],
+    [
+     "Cost Anomaly Detection",
+     "Spese insolite senza soglie"
+    ],
+    [
+     "Data Exports (CUR)",
+     "Righe dettagliate in S3 per Athena"
+    ],
+    [
+     "Cost Optimization Hub",
+     "Tutti i consigli in un posto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare automaticamente un account oltre il budget** → Budgets action con SCP."
+ ],
+ "tree": "Budget superato?\n├── Avvisare → Budgets alert\n└── Agire → Budgets action (IAM, SCP, stop)",
+ "traps": [
+  "**Allarmi** non bloccano.",
+  "**Anomaly** non blocca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html",
+   "Budgets action"
+  ]
+ ],
+ "sum": "Bloccare oltre il budget → Budgets action\nSCP o policy IAM\nAnche stop di EC2/RDS"
+}

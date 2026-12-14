@@ -1,0 +1,153 @@
+{
+ "id": "q-0048",
+ "h": "464ad1e2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ECS su Fargate in più AZ",
+ "topics": "Microservizio resiliente senza server",
+ "tr": {
+  "q": "Un'azienda containerizza un microservizio rivolto ai clienti. Il servizio deve girare su più Availability Zone per sopravvivere al guasto di una AZ, e il team di piattaforma non vuole aggiornare, scalare o gestire server o nodi del cluster. Il team vuole usare Amazon ECS. Cosa va usato?",
+  "o": [
+   "Amazon ECS su istanze EC2 in un Auto Scaling group",
+   "Un servizio ECS su Fargate con subnet in più AZ",
+   "Docker Compose su una grande istanza EC2 con un EIP",
+   "Un ambiente Elastic Beanstalk a istanza singola"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Fargate elimina la gestione dei server, e un servizio ECS distribuisce e sostituisce i task nelle AZ delle sue subnet.",
+  "req": [
+   [
+    "Più AZ",
+    "Subnet in più AZ"
+   ],
+   [
+    "Niente server",
+    "Fargate"
+   ],
+   [
+    "ECS",
+    "Servizio ECS"
+   ]
+  ],
+  "schema": "ECS service (Fargate)\n  subnet AZ-a, AZ-b, AZ-c\n  task distribuiti → AZ guasta → task sostituiti",
+  "example": "Il servizio gira con 6 task su tre AZ. Quando una AZ cade, ECS ricrea i task nelle altre.",
+  "note": "ECS su EC2 lascia istanze da aggiornare."
+ },
+ "an": {
+  "kw": [
+   [
+    "run across multiple Availability Zones",
+    "su più AZ",
+    "Subnet"
+   ],
+   [
+    "does not want to patch, scale or manage any servers or cluster nodes",
+    "niente server né nodi",
+    "Fargate"
+   ],
+   [
+    "wants to use Amazon ECS",
+    "Amazon ECS",
+    "Servizio"
+   ]
+  ],
+  "attr": [
+   "**Survives an AZ failure**: distribuzione dei task."
+  ],
+  "verbs": "\"What should be used\": ECS + Fargate.",
+  "impl": [
+   [
+    "Fargate",
+    "Senza server"
+   ],
+   [
+    "EC2",
+    "Istanze da gestire"
+   ]
+  ],
+  "steps": [
+   "ECS.",
+   "Niente server.",
+   "Più AZ.",
+   "Servizio su Fargate."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente server",
+    "Più AZ"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} ECS su EC2 lascia istanze da aggiornare e scalare.",
+   "2": "{2} Una sola istanza è un singolo punto di guasto.",
+   "3": "{3} Un ambiente a istanza singola non sopravvive a una AZ."
+  },
+  "deep": {
+   "0": "Server. **Il punto da ricordare:** senza server → Fargate.",
+   "2": "Fragile. **Il punto da ricordare:** più AZ.",
+   "3": "Fragile. **Il punto da ricordare:** servizio multi-AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio container",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ECS su Fargate",
+     "Nessun server, AWS-native"
+    ],
+    [
+     "ECS su EC2",
+     "Carichi grandi e stabili, istanze ben usate"
+    ],
+    [
+     "EKS",
+     "Kubernetes, manifest e Helm"
+    ],
+    [
+     "EKS + Fargate profile",
+     "Alcuni pod senza nodi"
+    ],
+    [
+     "Fargate Spot",
+     "Task interrompibili, sconto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Container multi-AZ senza server con ECS** → servizio ECS su Fargate con subnet in più AZ."
+ ],
+ "tree": "Container?\n├── Niente server → Fargate\n└── Controllo delle istanze → EC2",
+ "traps": [
+  "**ECS su EC2** = istanze da gestire.",
+  "**Istanza singola** = SPOF."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html",
+   "AWS Fargate"
+  ]
+ ],
+ "sum": "Senza server → Fargate\nSubnet in più AZ\nServizio ECS"
+}

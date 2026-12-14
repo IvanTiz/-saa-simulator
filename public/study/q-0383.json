@@ -1,0 +1,149 @@
+{
+ "id": "q-0383",
+ "h": "feb34e70",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "RDS Proxy per failover più rapidi",
+ "topics": "Evitare la cache DNS dei client durante il failover",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione su un'istanza Amazon RDS for PostgreSQL Multi-AZ. Durante un recente failover i server applicativi hanno continuato a collegarsi al vecchio primario per i record DNS in cache, e gli utenti hanno visto errori per più di un minuto. L'azienda vuole ridurre il tempo di failover senza cambiare motore né riscrivere la logica di connessione dell'applicazione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Collegare l'applicazione tramite Amazon RDS Proxy",
+   "Aggiungere una read replica tra regioni verso cui fare failover",
+   "Spostare lo standby su una classe d'istanza più grande",
+   "Disattivare i backup automatici in orario d'ufficio"
+  ]
+ },
+ "ok": {
+  "why": "{0} evita le cache DNS dei client e riduce i tempi di failover fino al 66% per le istanze Multi-AZ: il proxy sa subito qual è il nuovo primario. L'applicazione cambia solo l'endpoint.",
+  "req": [
+   [
+    "Cache DNS",
+    "Il proxy non dipende dal DNS dei client"
+   ],
+   [
+    "Failover più rapido",
+    "Fino al 66% in meno"
+   ],
+   [
+    "Niente riscrittura",
+    "Solo nuovo endpoint"
+   ]
+  ],
+  "schema": "App ──▶ RDS Proxy ──▶ primario\n          │ failover\n          └──────────▶ nuovo primario\n(l'app resta connessa al proxy)",
+  "example": "Il team crea un proxy e cambia l'endpoint nella configurazione. Al test di failover gli errori durano pochi secondi.",
+  "note": "Il proxy tiene anche le connessioni in pool."
+ },
+ "an": {
+  "kw": [
+   [
+    "cached DNS records",
+    "record DNS in cache",
+    "Proxy"
+   ],
+   [
+    "reduce failover time",
+    "ridurre il tempo di failover",
+    "RDS Proxy"
+   ],
+   [
+    "rewriting the application's connection logic",
+    "senza riscrivere la logica di connessione",
+    "Solo endpoint"
+   ]
+  ],
+  "attr": [
+   "**Cached DNS**: il problema è lato client."
+  ],
+  "verbs": "\"Reduce failover time\": instradamento immediato.",
+  "impl": [
+   [
+    "Failover Multi-AZ",
+    "Il DNS punta al nuovo primario"
+   ],
+   [
+    "RDS Proxy",
+    "Il proxy reindirizza senza DNS"
+   ]
+  ],
+  "steps": [
+   "Il DNS in cache rallenta.",
+   "Serve un intermediario.",
+   "RDS Proxy.",
+   "Cambia solo l'endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il failover",
+    "Senza riscrivere"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: più lento",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una replica tra regioni richiede una promozione manuale ed è più lenta.",
+   "2": "{2} Uno standby più grande non cambia come i client trovano il nuovo primario.",
+   "3": "{3} I backup automatici non c'entrano con il tempo di failover."
+  },
+  "deep": {
+   "1": "Più lento. **Il punto da ricordare:** failover rapido → RDS Proxy.",
+   "2": "Problema di routing, non di capacità. **Il punto da ricordare:** DNS in cache.",
+   "3": "Fuori tema. **Il punto da ricordare:** backup ≠ failover."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "Multi-AZ DB instance",
+     "Failover tra AZ, standby non leggibile"
+    ],
+    [
+     "Aurora Replica",
+     "Letture + target di failover"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s"
+    ],
+    [
+     "RDS Proxy",
+     "Pool di connessioni, failover più rapido"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Failover RDS rallentato dalla cache DNS dei client** → RDS Proxy."
+ ],
+ "tree": "Failover lento?\n├── DNS in cache → RDS Proxy\n└── Nessuno standby → Multi-AZ",
+ "traps": [
+  "**Standby più grande** non aiuta.",
+  "**Replica cross-Region** è più lenta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-planning.html",
+   "Pianificare RDS Proxy"
+  ]
+ ],
+ "sum": "Failover rapido → RDS Proxy\nNiente cache DNS\nCambia solo l'endpoint"
+}

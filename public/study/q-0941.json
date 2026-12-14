@@ -1,0 +1,153 @@
+{
+ "id": "q-0941",
+ "h": "aea78dfa",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Header x-amz-request-payer",
+ "topics": "Perché i partner ricevono 403 dopo Requester Pays",
+ "tr": {
+  "q": "Un'azienda ha attivato Requester Pays su un bucket S3 che i partner usano per scaricare grandi dataset. La bucket policy concede s3:GetObject agli account partner. Dal cambio ogni download dei partner fallisce con HTTP 403 Forbidden, mentre gli utenti dell'azienda leggono ancora gli oggetti. Cosa devono fare i partner per scaricare di nuovo?",
+  "o": [
+   "Aggiungere il parametro request-payer a ogni richiesta per accettare i costi",
+   "Chiedere all'azienda di rendere pubblico il bucket così i download sono anonimi",
+   "Chiedere all'azienda di disattivare S3 Block Public Access su tutto l'account",
+   "Scaricare tramite un S3 access point dell'account dell'azienda"
+  ]
+ },
+ "ok": {
+  "why": "Su un bucket Requester Pays i richiedenti devono confermare che pagheranno con l'header x-amz-request-payer (o --request-payer requester nella CLI); senza, S3 restituisce 403. Quindi {0}.",
+  "req": [
+   [
+    "403 solo per i partner",
+    "Manca la conferma del pagamento"
+   ],
+   [
+    "Requester Pays",
+    "Header obbligatorio"
+   ],
+   [
+    "Il proprietario legge",
+    "Non ha bisogno dell'header"
+   ]
+  ],
+  "schema": "GET senza header → 403\nGET + x-amz-request-payer: requester → 200\naws s3 cp ... --request-payer requester",
+  "example": "I partner aggiungono --request-payer requester ai loro script. I download ripartono e i costi finiscono nelle loro bollette.",
+  "note": "Il proprietario del bucket non deve aggiungere l'header."
+ },
+ "an": {
+  "kw": [
+   [
+    "enabled Requester Pays",
+    "attivato Requester Pays",
+    "Header"
+   ],
+   [
+    "fails with HTTP 403 Forbidden",
+    "fallisce con 403",
+    "Conferma mancante"
+   ],
+   [
+    "company's own users can still read",
+    "gli utenti dell'azienda leggono",
+    "Proprietario esente"
+   ]
+  ],
+  "attr": [
+   "**Since the change**: la causa è Requester Pays."
+  ],
+  "verbs": "\"What must the partners do\": lato client.",
+  "impl": [
+   [
+    "Senza header",
+    "403"
+   ],
+   [
+    "Con header",
+    "Accettano i costi"
+   ]
+  ],
+  "steps": [
+   "Requester Pays.",
+   "403.",
+   "Header.",
+   "request-payer."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Conferma dei costi"
+    ],
+    "1": [
+     "No",
+     "Anonimi non ammessi"
+    ],
+    "2": [
+     "No",
+     "Non è la causa"
+    ],
+    "3": [
+     "No",
+     "Serve comunque l'header"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le richieste anonime non sono ammesse su un bucket Requester Pays.",
+   "2": "{2} Block Public Access non è la causa.",
+   "3": "{3} Un access point non toglie la necessità di accettare i costi."
+  },
+  "deep": {
+   "1": "Non funziona e rischia. **Il punto da ricordare:** Requester Pays = autenticati + header.",
+   "2": "Causa sbagliata. **Il punto da ricordare:** 403 da header mancante.",
+   "3": "Stesso requisito. **Il punto da ricordare:** header sempre."
+  },
+  "cmp": {
+   "cols": [
+    "Requester Pays",
+    "Chi paga"
+   ],
+   "rows": [
+    [
+     "Storage",
+     "Proprietario"
+    ],
+    [
+     "Richieste e download",
+     "Richiedente"
+    ],
+    [
+     "Richieste anonime",
+     "Non ammesse"
+    ],
+    [
+     "Header x-amz-request-payer",
+     "Obbligatorio per i richiedenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**403 su un bucket Requester Pays** → il richiedente deve inviare x-amz-request-payer."
+ ],
+ "tree": "403 dopo Requester Pays?\n└── Il richiedente aggiunge request-payer",
+ "traps": [
+  "**Pubblico** non funziona.",
+  "**BPA** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ObjectsinRequesterPaysBuckets.html",
+   "Scaricare da Requester Pays"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html",
+   "Requester Pays"
+  ]
+ ],
+ "sum": "403 → manca request-payer\nHeader obbligatorio\nProprietario esente"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0352",
+ "h": "5281d8c9",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EC2 Instance Connect Endpoint",
+ "topics": "SSH a istanze private senza bastion",
+ "tr": {
+  "q": "Gli amministratori hanno bisogno di accesso SSH a istanze EC2 Linux in subnet private per il troubleshooting. Le istanze non hanno IP pubblici, l'azienda non vuole gestire un bastion host, e il team di sicurezza vuole che SSH sia permesso solo da un punto di ingresso specifico gestito da AWS nella VPC, non da Internet. Cosa va usato?",
+  "o": [
+   "Un EC2 Instance Connect Endpoint nella VPC",
+   "Un bastion host in una subnet pubblica con un Elastic IP",
+   "Un NAT gateway che inoltra le connessioni SSH in ingresso",
+   "IP pubblici con SSH permesso da 0.0.0.0/0"
+  ]
+ },
+ "ok": {
+  "why": "{0} permette di collegarsi a istanze senza IP pubblico e senza bastion; il security group dell'istanza permette SSH solo dall'endpoint.",
+  "req": [
+   [
+    "Istanze private",
+    "Niente IP pubblici"
+   ],
+   [
+    "Niente bastion",
+    "Endpoint gestito"
+   ],
+   [
+    "SSH solo dall'endpoint",
+    "Security group"
+   ]
+  ],
+  "schema": "Admin (IAM) ──▶ EC2 Instance Connect Endpoint (VPC)\n   ──SSH──▶ istanza privata\nSG istanza: 22 solo dall'SG dell'endpoint",
+  "example": "Un admin usa la CLI per aprire una sessione tramite l'endpoint; l'accesso è autorizzato con IAM e registrato.",
+  "note": "Un NAT gateway non accetta connessioni in ingresso da Internet."
+ },
+ "an": {
+  "kw": [
+   [
+    "no public IP addresses",
+    "nessun IP pubblico",
+    "Privato"
+   ],
+   [
+    "does not want to run a bastion host",
+    "nessun bastion",
+    "Endpoint gestito"
+   ],
+   [
+    "specific, AWS-managed entry point in the VPC",
+    "punto di ingresso gestito da AWS",
+    "Instance Connect Endpoint"
+   ]
+  ],
+  "attr": [
+   "**AWS-managed**: niente server da gestire."
+  ],
+  "verbs": "\"SSH access\": accesso privato gestito.",
+  "impl": [
+   [
+    "Instance Connect Endpoint",
+    "Gestito, senza IP pubblici"
+   ],
+   [
+    "Bastion",
+    "Server da gestire"
+   ]
+  ],
+  "steps": [
+   "SSH.",
+   "Istanze private.",
+   "Niente bastion.",
+   "Instance Connect Endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza bastion",
+    "Senza esposizione a Internet"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "—: non funziona",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un bastion è proprio ciò che l'azienda non vuole gestire.",
+   "2": "{2} Un NAT gateway non accetta connessioni in ingresso da Internet.",
+   "3": "{3} SSH aperto a 0.0.0.0/0 espone le istanze."
+  },
+  "deep": {
+   "1": "Server. **Il punto da ricordare:** SSH privato → Instance Connect Endpoint.",
+   "2": "Solo in uscita. **Il punto da ricordare:** NAT = outbound.",
+   "3": "Pericoloso. **Il punto da ricordare:** mai 0.0.0.0/0 su SSH."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EC2",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 obbligatorio",
+     "Difesa da SSRF"
+    ],
+    [
+     "EC2 Instance Connect Endpoint",
+     "SSH senza bastion né IP pubblici"
+    ],
+    [
+     "Nitro Enclaves",
+     "Ambiente isolato anche dal root"
+    ],
+    [
+     "Hibernation",
+     "Ripresa con la RAM intatta"
+    ],
+    [
+     "EFA",
+     "Latenza minima per MPI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SSH a istanze private senza bastion** → EC2 Instance Connect Endpoint (o Session Manager)."
+ ],
+ "tree": "Accesso amministrativo?\n├── SSH senza bastion → Instance Connect Endpoint\n└── Senza porte aperte → Session Manager",
+ "traps": [
+  "**NAT** non accetta ingressi.",
+  "**0.0.0.0/0** su SSH."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html",
+   "EC2 Instance Connect Endpoint"
+  ]
+ ],
+ "sum": "SSH privato → Instance Connect Endpoint\nNiente bastion\nNAT = solo uscita"
+}

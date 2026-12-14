@@ -1,0 +1,153 @@
+{
+ "id": "q-0174",
+ "h": "307a6117",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EBS Fast Snapshot Restore",
+ "topics": "Volumi da snapshot con prestazioni piene subito",
+ "tr": {
+  "q": "Un'azienda prova ogni trimestre le procedure di recupero ripristinando i database di produzione da snapshot EBS. Dopo ogni ripristino il database è lento per ore, perché i volumi creati da snapshot hanno latenza alta al primo accesso finché tutti i blocchi non sono letti. Il prossimo ripristino deve dare prestazioni piene subito. Cosa va usato?",
+  "o": [
+   "EBS Fast Snapshot Restore",
+   "Un'istanza più grande",
+   "Volumi st1",
+   "S3 Transfer Acceleration"
+  ]
+ },
+ "ok": {
+  "why": "I volumi creati da snapshot caricano i blocchi da S3 al primo accesso. {0} (FSR) rende i volumi completamente inizializzati alla creazione.",
+  "req": [
+   [
+    "Lento dopo il ripristino",
+    "Caricamento pigro"
+   ],
+   [
+    "Prestazioni piene subito",
+    "FSR"
+   ],
+   [
+    "Da snapshot",
+    "Funzione degli snapshot"
+   ]
+  ],
+  "schema": "Senza FSR: blocchi caricati da S3 al primo accesso → lento\nCon FSR (per AZ): volume già inizializzato → veloce subito",
+  "example": "Il team attiva FSR sullo snapshot nelle AZ del test. Il database ripristinato è veloce dal primo minuto.",
+  "note": "FSR si attiva per snapshot e per AZ, con un costo orario."
+ },
+ "an": {
+  "kw": [
+   [
+    "high latency on first access until all blocks are read",
+    "latenza al primo accesso",
+    "Caricamento pigro"
+   ],
+   [
+    "deliver full performance immediately",
+    "prestazioni piene subito",
+    "FSR"
+   ],
+   [
+    "restoring production databases from EBS snapshots",
+    "ripristino da snapshot",
+    "Snapshot"
+   ]
+  ],
+  "attr": [
+   "**First access**: il comportamento da eliminare."
+  ],
+  "verbs": "\"Must deliver full performance\": inizializzazione.",
+  "impl": [
+   [
+    "Restore normale",
+    "Lazy loading"
+   ],
+   [
+    "FSR",
+    "Inizializzato subito"
+   ]
+  ],
+  "steps": [
+   "Snapshot.",
+   "Lento all'inizio.",
+   "Inizializzare.",
+   "FSR."
+  ],
+  "matrix": {
+   "cols": [
+    "Prestazioni subito",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Inizializzazione"
+    ],
+    "1": [
+     "No",
+     "Il volume è il limite"
+    ],
+    "2": [
+     "No",
+     "HDD"
+    ],
+    "3": [
+     "No",
+     "S3, non EBS"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un'istanza più grande non toglie il caricamento pigro dei blocchi.",
+   "2": "{2} I volumi st1 sono HDD e più lenti per un database.",
+   "3": "{3} Transfer Acceleration riguarda S3, non i volumi EBS."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** restore veloce → FSR.",
+   "2": "Peggiora. **Il punto da ricordare:** SSD.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** FSR."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Snapshot",
+     "Backup incrementali, regionali"
+    ],
+    [
+     "Fast Snapshot Restore",
+     "Volumi pronti subito"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Creazione e retention automatiche"
+    ],
+    [
+     "Snapshots Archive",
+     "Lungo periodo a costo ridotto"
+    ],
+    [
+     "Encryption by default",
+     "Per regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Volumi da snapshot con prestazioni piene subito** → Fast Snapshot Restore."
+ ],
+ "tree": "Restore lento?\n└── FSR sullo snapshot (per AZ)",
+ "traps": [
+  "**Istanza grande** non aiuta.",
+  "**FSR** ha un costo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html",
+   "Fast Snapshot Restore"
+  ]
+ ],
+ "sum": "Restore veloce → FSR\nPer snapshot e AZ\nSenza: lazy loading"
+}

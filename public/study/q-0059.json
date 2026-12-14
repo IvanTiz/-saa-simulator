@@ -1,0 +1,149 @@
+{
+ "id": "q-0059",
+ "h": "c8308325",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cluster placement group",
+ "topics": "Latenza minima tra nodi HPC",
+ "tr": {
+  "q": "Un team di ricerca esegue una simulazione HPC fortemente accoppiata su decine di istanze Amazon EC2. I nodi si scambiano continuamente grandi quantità di dati, e la simulazione è limitata dalla latenza di rete tra le istanze. Il team accetta che tutti i nodi girino in una sola Availability Zone. Quale strategia di posizionamento va usata?",
+  "o": [
+   "Spread placement group",
+   "Partition placement group",
+   "Cluster placement group",
+   "Istanze distribuite su tre AZ"
+  ]
+ },
+ "ok": {
+  "why": "{2}: mette le istanze vicine in una AZ per latenza bassa e throughput alto.",
+  "req": [
+   [
+    "Fortemente accoppiato",
+    "Rete veloce"
+   ],
+   [
+    "Latenza tra istanze",
+    "Cluster"
+   ],
+   [
+    "Una AZ accettata",
+    "Cluster"
+   ]
+  ],
+  "schema": "AZ-a, stesso segmento di rete:\n  [nodo][nodo][nodo][nodo] ← cluster placement group\n  latenza minima, throughput alto",
+  "example": "Il team lancia i nodi in un cluster placement group con EFA. La simulazione accelera.",
+  "note": "Spread e partition servono per l'isolamento dai guasti."
+ },
+ "an": {
+  "kw": [
+   [
+    "tightly coupled high performance computing (HPC)",
+    "HPC fortemente accoppiato",
+    "Cluster"
+   ],
+   [
+    "limited by network latency between instances",
+    "limitata dalla latenza di rete",
+    "Cluster"
+   ],
+   [
+    "accepts that all nodes run in a single Availability Zone",
+    "una sola AZ accettata",
+    "Cluster"
+   ]
+  ],
+  "attr": [
+   "**Tightly coupled**: rete prima di tutto."
+  ],
+  "verbs": "\"Which placement strategy\": cluster, partition, spread.",
+  "impl": [
+   [
+    "Cluster",
+    "Vicini"
+   ],
+   [
+    "Spread",
+    "Separati"
+   ]
+  ],
+  "steps": [
+   "HPC.",
+   "Latenza.",
+   "Una AZ.",
+   "Cluster."
+  ],
+  "matrix": {
+   "cols": [
+    "Latenza minima",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Separa"
+    ],
+    "1": [
+     "No",
+     "Separa per rack"
+    ],
+    "2": [
+     "Sì",
+     "Vicini"
+    ],
+    "3": [
+     "No",
+     "Tra AZ"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Spread separa le istanze su hardware diverso.",
+   "1": "{1} Partition separa gruppi di istanze su rack diversi.",
+   "3": "{3} Più AZ aumentano la latenza."
+  },
+  "deep": {
+   "0": "Isolamento. **Il punto da ricordare:** latenza → cluster.",
+   "1": "Isolamento. **Il punto da ricordare:** HPC → cluster.",
+   "3": "Più latenza. **Il punto da ricordare:** una AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Placement group",
+    "Per cosa",
+    "Limite"
+   ],
+   "rows": [
+    [
+     "Cluster",
+     "Latenza minima, una AZ",
+     "Rischio correlato"
+    ],
+    [
+     "Partition",
+     "Sistemi distribuiti, partizioni su rack diversi",
+     "7 partizioni per AZ"
+    ],
+    [
+     "Spread",
+     "Pochi nodi critici su hardware distinto",
+     "7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HPC fortemente accoppiato** → cluster placement group."
+ ],
+ "tree": "Placement group?\n├── Latenza → cluster\n├── Sistemi distribuiti → partition\n└── Pochi nodi critici → spread",
+ "traps": [
+  "**Spread** separa.",
+  "**Più AZ** = più latenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "Placement group"
+  ]
+ ],
+ "sum": "HPC → cluster\nUna AZ\nSpread/partition = isolamento"
+}

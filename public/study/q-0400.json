@@ -1,0 +1,153 @@
+{
+ "id": "q-0400",
+ "h": "14148617",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Pausa e ripresa pianificate di Redshift",
+ "topics": "Non pagare il calcolo quando il cluster è inattivo",
+ "tr": {
+  "q": "Un'azienda usa un cluster Amazon Redshift provisioned per report che gli analisti eseguono solo in orario d'ufficio nei giorni feriali. Il cluster è inattivo ogni notte e nel fine settimana. L'azienda non vuole cancellare e ricreare il cluster, e tutti i dati vanno conservati. Come si riduce il costo del cluster con il MINOR sforzo?",
+  "o": [
+   "Comprare Reserved Nodes per il cluster",
+   "Pianificare azioni di pausa e ripresa per il cluster",
+   "Spostare i dati notturni in tabelle Redshift Spectrum",
+   "Ridurre il cluster a un solo nodo ogni sera"
+  ]
+ },
+ "ok": {
+  "why": "{1}: un cluster in pausa sospende la fatturazione on-demand e paga solo lo storage. La pianificazione evita interventi manuali.",
+  "req": [
+   [
+    "Inattivo notte e weekend",
+    "Pausa"
+   ],
+   [
+    "Niente cancellazioni",
+    "Stesso cluster"
+   ],
+   [
+    "Dati conservati",
+    "Storage pagato"
+   ],
+   [
+    "Minimo sforzo",
+    "Pianificazione"
+   ]
+  ],
+  "schema": "lun-ven 08:00 → resume\nlun-ven 19:00 → pause\nin pausa: paghi solo lo storage",
+  "example": "Il team crea due azioni pianificate. Il costo di calcolo scende di oltre la metà.",
+  "note": "Reserved Nodes pagano anche le ore inattive."
+ },
+ "an": {
+  "kw": [
+   [
+    "only during business hours on weekdays",
+    "solo in orario feriale",
+    "Pausa"
+   ],
+   [
+    "does not want to delete and recreate the cluster",
+    "non cancellare e ricreare",
+    "Stesso cluster"
+   ],
+   [
+    "LEAST effort",
+    "MINOR sforzo",
+    "Pianificazione"
+   ]
+  ],
+  "attr": [
+   "**Idle every night**: ore sprecate."
+  ],
+  "verbs": "\"Reduce the cost\": non pagare l'inattività.",
+  "impl": [
+   [
+    "Pausa",
+    "Niente calcolo"
+   ],
+   [
+    "Reserved Nodes",
+    "Sconto su ogni ora"
+   ]
+  ],
+  "steps": [
+   "Uso in orario.",
+   "Pausa.",
+   "Pianificata.",
+   "Paghi lo storage."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente calcolo da inattivo",
+    "Minimo sforzo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I Reserved Nodes abbassano la tariffa ma pagano anche le ore inattive.",
+   "2": "{2} Spectrum interroga dati in S3 e non ferma i costi del cluster.",
+   "3": "{3} Ridimensionare ogni sera è lento e lascia comunque un nodo acceso."
+  },
+  "deep": {
+   "0": "Paga l'inattività. **Il punto da ricordare:** uso in orario → pausa.",
+   "2": "Fuori tema. **Il punto da ricordare:** Spectrum = S3.",
+   "3": "Lento. **Il punto da ricordare:** pausa pianificata."
+  },
+  "cmp": {
+   "cols": [
+    "Leva Redshift",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Pausa e ripresa pianificate",
+     "Niente calcolo da inattivo"
+    ],
+    [
+     "Concurrency scaling",
+     "Capacità extra nei picchi di utenti"
+    ],
+    [
+     "Reserved Nodes",
+     "Sconto per uso continuo"
+    ],
+    [
+     "Serverless",
+     "Paghi solo l'uso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Redshift provisioned usato solo in orario** → pausa e ripresa pianificate."
+ ],
+ "tree": "Costo Redshift?\n├── Inattivo a orari noti → pausa pianificata\n├── Uso continuo → Reserved Nodes\n└── Uso imprevedibile → Serverless",
+ "traps": [
+  "**Reserved Nodes** pagano le ore inattive.",
+  "**Resize** è lento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html",
+   "Pausa e ripresa di Redshift"
+  ]
+ ],
+ "sum": "Inattivo a orari noti → pausa\nPaghi lo storage\nRI = continuo"
+}

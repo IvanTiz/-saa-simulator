@@ -1,0 +1,149 @@
+{
+ "id": "q-0299",
+ "h": "7d06cac2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Replica di Amazon EFS tra regioni",
+ "topics": "Copia gestita con RPO di minuti",
+ "tr": {
+  "q": "L'applicazione web di un'azienda, che serve clienti in tutto il mondo, conserva file condivisi su Amazon EFS in us-east-1. Per il disaster recovery l'azienda ha bisogno di una copia del file system in un'altra regione, con un RPO di minuti, e vuole evitare script pianificati o job di trasferimento da gestire. Cosa va usato?",
+  "o": [
+   "Un task AWS DataSync orario verso un'altra regione",
+   "La replica di Amazon EFS verso l'altra regione",
+   "Snapshot EBS copiati nell'altra regione",
+   "S3 Cross-Region Replication del file system"
+  ]
+ },
+ "ok": {
+  "why": "{1} mantiene un file system replica in sola lettura in un'altra regione e, dopo la copia iniziale, mantiene un RPO di 15 minuti per la maggior parte dei file system.",
+  "req": [
+   [
+    "Altra regione",
+    "Replica cross-Region"
+   ],
+   [
+    "RPO di minuti",
+    "~15 minuti"
+   ],
+   [
+    "Niente job",
+    "Gestita"
+   ]
+  ],
+  "schema": "EFS us-east-1 ──replica──▶ EFS us-west-2 (sola lettura)\nDR: failover → la replica diventa scrivibile",
+  "example": "Il team attiva la replica. In un test di DR rompe la replica e punta l'app al file system in us-west-2.",
+  "note": "La replica è in sola lettura finché non si fa failover."
+ },
+ "an": {
+  "kw": [
+   [
+    "copy of the file system in another Region",
+    "copia in un'altra regione",
+    "Replica EFS"
+   ],
+   [
+    "RPO of minutes",
+    "RPO di minuti",
+    "15 minuti"
+   ],
+   [
+    "avoid scheduling scripts or managing transfer jobs",
+    "niente script né job",
+    "Gestita"
+   ]
+  ],
+  "attr": [
+   "**Minutes**: DataSync orario non basta."
+  ],
+  "verbs": "\"Needs a copy\": replica continua.",
+  "impl": [
+   [
+    "Replica EFS",
+    "Continua, gestita"
+   ],
+   [
+    "DataSync",
+    "Task pianificati"
+   ]
+  ],
+  "steps": [
+   "DR regionale.",
+   "RPO minuti.",
+   "Gestita.",
+   "Replica EFS."
+  ],
+  "matrix": {
+   "cols": [
+    "RPO di minuti",
+    "Senza job"
+   ],
+   "rows": {
+    "0": [
+     "No: orario",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: non è EFS",
+     "—"
+    ],
+    "3": [
+     "—: non è EFS",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I task DataSync vanno pianificati e danno un RPO più ampio.",
+   "2": "{2} Gli snapshot EBS non valgono per EFS.",
+   "3": "{3} La replica S3 non vale per EFS."
+  },
+  "deep": {
+   "0": "Job da gestire. **Il punto da ricordare:** EFS DR → replica EFS.",
+   "2": "Servizio sbagliato. **Il punto da ricordare:** EFS ≠ EBS.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** EFS ≠ S3."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Elastic throughput",
+     "Scala e paghi l'uso"
+    ],
+    [
+     "Lifecycle → IA / Archive",
+     "File non letti più economici"
+    ],
+    [
+     "One Zone",
+     "Una AZ, costo più basso"
+    ],
+    [
+     "Replica",
+     "Copia in altra regione, RPO ~15 min"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Copia EFS in altra regione con RPO di minuti** → replica di EFS."
+ ],
+ "tree": "DR di EFS?\n├── RPO minuti → replica EFS\n└── Backup a punti → AWS Backup",
+ "traps": [
+  "**DataSync** = job.",
+  "**EBS/S3** non si applicano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html",
+   "Replica di EFS"
+  ]
+ ],
+ "sum": "EFS DR → replica EFS\nRPO ~15 minuti\nReplica in sola lettura"
+}

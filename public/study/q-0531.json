@@ -1,0 +1,157 @@
+{
+ "id": "q-0531",
+ "h": "798f5946",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Una distribuzione CloudFront con due origini",
+ "topics": "Cache behavior per path: /api/* verso l'ALB",
+ "tr": {
+  "q": "Un'azienda globale serve il sito da due fonti: immagini, CSS e JavaScript statici in un bucket Amazon S3, e un'API dinamica su istanze Amazon EC2 dietro un Application Load Balancer al path /api/*. L'azienda vuole latenza più bassa per gli utenti di tutto il mondo per entrambe le parti, con un solo nome di dominio e i file statici in cache negli edge location. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare una distribuzione Amazon CloudFront con il bucket S3 e l'ALB come origini. Aggiungere un cache behavior per il path /api/* che inoltra all'ALB, e usare il cache behavior di default per il bucket S3.",
+   "Creare una distribuzione CloudFront per il bucket S3 e una per l'ALB. Configurare lo stesso nome di dominio alternativo su entrambe così che Route 53 scelga la distribuzione giusta per ogni path.",
+   "Creare un acceleratore standard di AWS Global Accelerator con il bucket S3 e l'ALB come endpoint. Puntare il dominio agli IP statici dell'acceleratore con un record alias di Route 53.",
+   "Attivare S3 Transfer Acceleration sul bucket per i file statici. Tenere l'ALB per l'API, e usare il latency routing di Route 53 per mandare ogni utente alla regione più vicina."
+  ]
+ },
+ "ok": {
+  "why": "{0}: una distribuzione può avere più origini; ogni cache behavior ha un path pattern e un'origine, e il behavior di default gestisce tutti gli altri path.",
+  "req": [
+   [
+    "Un dominio",
+    "Una distribuzione"
+   ],
+   [
+    "Statico in cache",
+    "Behavior di default → S3"
+   ],
+   [
+    "API dinamica",
+    "Behavior /api/* → ALB"
+   ],
+   [
+    "Latenza globale",
+    "Edge"
+   ]
+  ],
+  "schema": "www.example.com → CloudFront\n  /api/* → ALB (niente cache, inoltro)\n  default (*) → S3 (cache)",
+  "example": "Le pagine caricano gli asset dall'edge e chiamano /api/ordini, che CloudFront inoltra all'ALB sulla rete AWS.",
+  "note": "Global Accelerator non accetta bucket S3 come endpoint."
+ },
+ "an": {
+  "kw": [
+   [
+    "through one domain name",
+    "un solo nome di dominio",
+    "Una distribuzione"
+   ],
+   [
+    "at the path /api/*",
+    "path /api/*",
+    "Cache behavior"
+   ],
+   [
+    "static files cached at edge locations",
+    "file statici in cache all'edge",
+    "CloudFront"
+   ]
+  ],
+  "attr": [
+   "**Two sources**: due origini."
+  ],
+  "verbs": "\"Lower latency ... for both parts\": CloudFront per tutto.",
+  "impl": [
+   [
+    "Origine",
+    "Da dove prende"
+   ],
+   [
+    "Cache behavior",
+    "Quale path va dove"
+   ]
+  ],
+  "steps": [
+   "Un dominio.",
+   "Due origini.",
+   "Behavior per path.",
+   "Una distribuzione."
+  ],
+  "matrix": {
+   "cols": [
+    "Un dominio",
+    "Statico in cache"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: non si divide per path",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: niente cache, niente S3"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un dominio non si divide per path tra due distribuzioni.",
+   "2": "{2} Global Accelerator non accetta bucket S3 e non fa cache.",
+   "3": "{3} Transfer Acceleration non è una cache per gli utenti del sito."
+  },
+  "deep": {
+   "1": "Non funziona. **Il punto da ricordare:** più origini → cache behavior.",
+   "2": "Niente cache. **Il punto da ricordare:** statico → CloudFront.",
+   "3": "Upload. **Il punto da ricordare:** edge cache."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione CloudFront",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Price class",
+     "Meno edge location, meno costo"
+    ],
+    [
+     "Cache behavior per path",
+     "Più origini in una distribuzione"
+    ],
+    [
+     "TTL min/default/max",
+     "max-age dell'origine dentro i limiti"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Statico e API sotto un dominio con edge** → una distribuzione CloudFront, cache behavior per path."
+ ],
+ "tree": "Più origini sotto un dominio?\n└── CloudFront: behavior per path → origine",
+ "traps": [
+  "**Global Accelerator** non accetta S3.",
+  "**Due distribuzioni** non si dividono per path."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html",
+   "Cache behavior"
+  ],
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html",
+   "Endpoint di Global Accelerator"
+  ]
+ ],
+ "sum": "Un dominio, più origini → cache behavior\n/api/* → ALB\nDefault → S3"
+}

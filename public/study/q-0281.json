@@ -1,0 +1,157 @@
+{
+ "id": "q-0281",
+ "h": "e95427b7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Segreti di Secrets Manager nella task definition",
+ "topics": "Password iniettata all'avvio, mai in chiaro",
+ "tr": {
+  "q": "Un'azienda containerizza un'applicazione legacy che si collega a un database. Un task Amazon ECS ha bisogno di una password del database all'avvio. La password sta in AWS Secrets Manager, e il team di sicurezza chiede che non compaia mai in chiaro nella task definition, nell'immagine container o nel repository del codice. Cosa va fatto?",
+  "o": [
+   "Riferire l'ARN del segreto nel campo secrets del container",
+   "Mettere la password in una variabile d'ambiente in chiaro",
+   "Inserire la password nell'immagine durante la build",
+   "Salvare la password nei tag della task definition"
+  ]
+ },
+ "ok": {
+  "why": "{0}: nella task definition il parametro secrets riferisce il segreto di Secrets Manager; ECS inietta il valore come variabile d'ambiente all'avvio del container.",
+  "req": [
+   [
+    "Password in Secrets Manager",
+    "Riferimento ARN"
+   ],
+   [
+    "Mai in chiaro",
+    "Iniezione all'avvio"
+   ],
+   [
+    "Niente immagine né repo",
+    "Solo riferimento"
+   ]
+  ],
+  "schema": "task definition: secrets: [{name: DB_PASSWORD,\n  valueFrom: arn:...:secret:db}]\navvio → execution role legge il segreto\n→ variabile d'ambiente nel container",
+  "example": "La task definition contiene solo l'ARN. All'avvio il container trova DB_PASSWORD già impostata.",
+  "note": "Il task execution role deve poter leggere il segreto."
+ },
+ "an": {
+  "kw": [
+   [
+    "stored in AWS Secrets Manager",
+    "in Secrets Manager",
+    "Riferimento"
+   ],
+   [
+    "never appears in plain text in the task definition",
+    "mai in chiaro nella task definition",
+    "secrets"
+   ],
+   [
+    "needs a database password when it starts",
+    "password all'avvio",
+    "Iniezione"
+   ]
+  ],
+  "attr": [
+   "**Container image or source code**: niente copie."
+  ],
+  "verbs": "\"What should be done\": riferimento al segreto.",
+  "impl": [
+   [
+    "secrets",
+    "Riferimento, iniettato"
+   ],
+   [
+    "environment",
+    "Valore in chiaro"
+   ]
+  ],
+  "steps": [
+   "Segreto.",
+   "Riferimento.",
+   "Iniezione.",
+   "Campo secrets."
+  ],
+  "matrix": {
+   "cols": [
+    "Mai in chiaro",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Solo ARN"
+    ],
+    "1": [
+     "No",
+     "Valore visibile"
+    ],
+    "2": [
+     "No",
+     "Nell'immagine"
+    ],
+    "3": [
+     "No",
+     "Nei tag"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una variabile in chiaro rende visibile la password nella task definition.",
+   "2": "{2} Una password nell'immagine si può estrarre.",
+   "3": "{3} I tag non sono un posto per segreti."
+  },
+  "deep": {
+   "1": "Visibile. **Il punto da ricordare:** segreti → campo secrets.",
+   "2": "Estraibile. **Il punto da ricordare:** mai nell'immagine.",
+   "3": "Visibile. **Il punto da ricordare:** Secrets Manager."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto ECS",
+    "Cosa fa"
+   ],
+   "rows": [
+    [
+     "Task definition",
+     "Il progetto del container"
+    ],
+    [
+     "Service",
+     "Numero desiderato, ALB, deploy"
+    ],
+    [
+     "Cluster",
+     "Raggruppamento logico"
+    ],
+    [
+     "Task role",
+     "Permessi dell'app"
+    ],
+    [
+     "Task execution role",
+     "Permessi dell'agente (immagini, log, segreti)"
+    ],
+    [
+     "Circuit breaker",
+     "Rollback dei deploy falliti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Segreto per un task ECS senza esporlo** → campo secrets con l'ARN di Secrets Manager."
+ ],
+ "tree": "Configurazione del task?\n├── Valori normali → environment\n└── Segreti → secrets (Secrets Manager / Parameter Store)",
+ "traps": [
+  "**environment** è in chiaro.",
+  "**Execution role** deve leggere il segreto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/secrets-envvar-secrets-manager.html",
+   "Segreti nelle variabili d'ambiente"
+  ]
+ ],
+ "sum": "Segreti → campo secrets\nSolo ARN\nExecution role legge"
+}

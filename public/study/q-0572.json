@@ -1,0 +1,153 @@
+{
+ "id": "q-0572",
+ "h": "127986fd",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Global Accelerator con NLB per UDP",
+ "topics": "L'endpoint giusto per il traffico UDP",
+ "tr": {
+  "q": "Una società di videogiochi esegue server multiplayer che comunicano con i giocatori via UDP in tre regioni AWS. I giocatori in tutto il mondo vanno instradati alla regione sana più vicina su un percorso di rete veloce, e se una regione cade il traffico deve passare a un'altra in pochi secondi, senza aspettare la scadenza delle cache DNS. Quale soluzione deve scegliere l'architetto?",
+  "o": [
+   "Amazon CloudFront con origini Application Load Balancer in ogni regione",
+   "Route 53 latency-based routing verso Application Load Balancer con health check",
+   "AWS Global Accelerator con un endpoint Network Load Balancer in ogni regione",
+   "AWS Global Accelerator con un endpoint Application Load Balancer in ogni regione"
+  ]
+ },
+ "ok": {
+  "why": "{2}: Global Accelerator supporta listener UDP, instrada verso l'endpoint sano più vicino con IP anycast e reindirizza le nuove connessioni appena un endpoint non è sano. L'NLB gestisce UDP; l'ALB solo HTTP e HTTPS.",
+  "req": [
+   [
+    "UDP",
+    "NLB"
+   ],
+   [
+    "Regione sana più vicina",
+    "Global Accelerator"
+   ],
+   [
+    "Secondi, niente DNS",
+    "Anycast"
+   ]
+  ],
+  "schema": "Giocatori ──UDP──▶ Global Accelerator (anycast)\n   ──▶ NLB (regione più vicina e sana)\n   guasto → altra regione in secondi",
+  "example": "Il listener UDP inoltra ai tre NLB. Quando una regione cade, i giocatori si ricollegano alla successiva in pochi secondi.",
+  "note": "L'ALB non gestisce UDP."
+ },
+ "an": {
+  "kw": [
+   [
+    "communicate with players over UDP",
+    "comunicano via UDP",
+    "NLB"
+   ],
+   [
+    "within seconds, without waiting for DNS caches to expire",
+    "in secondi, senza cache DNS",
+    "Global Accelerator"
+   ],
+   [
+    "nearest healthy Region over a fast network path",
+    "regione sana più vicina, percorso veloce",
+    "Anycast"
+   ]
+  ],
+  "attr": [
+   "**UDP**: esclude ALB e CloudFront."
+  ],
+  "verbs": "\"Must be routed\": accelerazione di rete.",
+  "impl": [
+   [
+    "NLB",
+    "TCP/UDP"
+   ],
+   [
+    "ALB",
+    "HTTP/HTTPS"
+   ]
+  ],
+  "steps": [
+   "UDP.",
+   "Global Accelerator.",
+   "Endpoint NLB.",
+   "Failover in secondi."
+  ],
+  "matrix": {
+   "cols": [
+    "UDP",
+    "Failover senza DNS"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: ALB = HTTP",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} CloudFront non inoltra traffico di gioco UDP.",
+   "1": "{1} Il failover di Route 53 dipende dalla cache DNS, e l'ALB non gestisce UDP.",
+   "3": "{3} Un ALB gestisce solo HTTP e HTTPS, non il traffico UDP del gioco."
+  },
+  "deep": {
+   "0": "HTTP. **Il punto da ricordare:** UDP → Global Accelerator + NLB.",
+   "1": "DNS + protocollo. **Il punto da ricordare:** anycast.",
+   "3": "Quasi giusto. **Il punto da ricordare:** UDP → NLB."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio edge",
+    "Protocolli",
+    "Failover"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "HTTP(S), cache",
+     "Origin group solo per GET/HEAD/OPTIONS"
+    ],
+    [
+     "Global Accelerator",
+     "TCP/UDP, IP anycast",
+     "In secondi, senza DNS"
+    ],
+    [
+     "Route 53",
+     "DNS",
+     "Dipende dalla cache DNS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**UDP multi-Region con failover rapido** → Global Accelerator con endpoint NLB."
+ ],
+ "tree": "Endpoint di Global Accelerator?\n├── UDP / TCP puro → NLB\n└── HTTP(S) → ALB",
+ "traps": [
+  "**ALB** non fa UDP.",
+  "**CloudFront** non fa UDP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html",
+   "Come funziona Global Accelerator"
+  ],
+  [
+   "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html",
+   "Endpoint"
+  ]
+ ],
+ "sum": "UDP → Global Accelerator + NLB\nALB = HTTP\nFailover in secondi"
+}

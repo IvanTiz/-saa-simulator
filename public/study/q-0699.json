@@ -1,0 +1,153 @@
+{
+ "id": "q-0699",
+ "h": "7bde21f6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Redshift Serverless per report sporadici",
+ "topics": "Stesso SQL Redshift, niente cluster inattivo",
+ "tr": {
+  "q": "Un piccolo team finanziario esegue report SQL complessi su un data warehouse da 2 TB poche volte a settimana, di solito per meno di un'ora. Oggi un cluster Amazon Redshift provisioned gira tutto il mese. Il team vuole l'opzione PIÙ conveniente che mantenga funzionanti l'SQL di Redshift e i suoi strumenti BI.",
+  "o": [
+   "Amazon Redshift Serverless, fatturato per la capacità solo mentre le query girano",
+   "Un cluster Redshift provisioned più grande con concurrency scaling attivo",
+   "Amazon RDS for PostgreSQL su una Reserved Instance con lo stesso schema",
+   "Amazon EMR con un warehouse Hive su un cluster sempre attivo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: si pagano le RPU-ore usate mentre le query girano, quindi un carico sporadico smette di pagare un cluster inattivo, e restano SQL e integrazioni BI di Redshift.",
+  "req": [
+   [
+    "Poche volte a settimana",
+    "A consumo"
+   ],
+   [
+    "SQL Redshift",
+    "Stesso motore"
+   ],
+   [
+    "Strumenti BI",
+    "Stesse integrazioni"
+   ]
+  ],
+  "schema": "Prima: cluster provisioned 24/7\nDopo:  Redshift Serverless → RPU solo durante le query\nstesso SQL, stessi strumenti BI",
+  "example": "Il team migra il warehouse in Serverless. La bolletta mensile scende alle poche ore di report.",
+  "note": "Concurrency scaling serve per picchi di utenti, non per l'inattività."
+ },
+ "an": {
+  "kw": [
+   [
+    "a few times a week, usually for less than an hour",
+    "poche volte a settimana, meno di un'ora",
+    "Serverless"
+   ],
+   [
+    "runs all month",
+    "gira tutto il mese",
+    "Spreco"
+   ],
+   [
+    "keeps Redshift SQL and its BI tools working",
+    "SQL Redshift e strumenti BI",
+    "Stesso motore"
+   ]
+  ],
+  "attr": [
+   "**MOST cost-effective**: pagare solo l'uso."
+  ],
+  "verbs": "\"Keeps ... working\": nessuna migrazione di motore.",
+  "impl": [
+   [
+    "Provisioned",
+    "Paghi il cluster"
+   ],
+   [
+    "Serverless",
+    "Paghi le RPU-ore"
+   ]
+  ],
+  "steps": [
+   "Uso sporadico.",
+   "Stesso SQL.",
+   "A consumo.",
+   "Redshift Serverless."
+  ],
+  "matrix": {
+   "cols": [
+    "Paghi l'uso",
+    "Stesso SQL Redshift"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un cluster più grande costa di più.",
+   "2": "{2} RDS for PostgreSQL non è un warehouse colonnare.",
+   "3": "{3} Un cluster EMR sempre attivo paga anche da inattivo e cambia motore SQL."
+  },
+  "deep": {
+   "1": "Più caro. **Il punto da ricordare:** sporadico → Serverless.",
+   "2": "Motore diverso. **Il punto da ricordare:** OLAP → Redshift.",
+   "3": "Sempre acceso. **Il punto da ricordare:** paghi l'uso."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di analisi",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Athena",
+     "SQL serverless su S3"
+    ],
+    [
+     "Redshift Serverless",
+     "Warehouse intermittente"
+    ],
+    [
+     "QuickSight (AWS Quick)",
+     "Dashboard, row-level security"
+    ],
+    [
+     "Data Exchange",
+     "Dati di terzi in abbonamento"
+    ],
+    [
+     "Glue job bookmarks",
+     "Solo i dati nuovi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Warehouse Redshift usato di rado** → Redshift Serverless."
+ ],
+ "tree": "Redshift?\n├── Sporadico → Serverless\n├── Picchi di utenti → concurrency scaling\n└── 24/7 → provisioned + RI",
+ "traps": [
+  "**Concurrency scaling** non risolve l'inattività.",
+  "**RDS** non è OLAP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html",
+   "Redshift Serverless"
+  ]
+ ],
+ "sum": "Sporadico → Redshift Serverless\nRPU-ore\nStesso SQL"
+}

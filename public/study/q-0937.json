@@ -1,0 +1,145 @@
+{
+ "id": "q-0937",
+ "h": "2a38e026",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "RDS Storage Auto Scaling",
+ "topics": "Pagare lo storage che serve, non quello allocato in anticipo",
+ "tr": {
+  "q": "Un'azienda esegue un database ordini su Amazon RDS for MySQL con 500 GiB di storage General Purpose SSD. La crescita dei dati è difficile da prevedere: alcuni mesi aggiungono 5 GiB, altri 120 GiB dopo una campagna marketing. Oggi il team alloca 2 TiB in anticipo per non finire lo spazio, e quasi tutto resta vuoto. Qual è l'approccio PIÙ conveniente?",
+  "o": [
+   "Attivare RDS Storage Auto Scaling con una soglia massima di storage",
+   "Tenere 2 TiB allocati e passare il volume a Provisioned IOPS SSD",
+   "Creare una read replica e spostarci metà delle tabelle",
+   "Pianificare una funzione Lambda che aggiunge 100 GiB di storage ogni mese"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} RDS aumenta lo storage allocato quando lo spazio libero scende, fino alla soglia massima. L'azienda parte con meno storage e paga quello in cui cresce.",
+  "req": [
+   [
+    "Crescita imprevedibile",
+    "Aumento automatico"
+   ],
+   [
+    "Niente spazio vuoto pagato",
+    "Partire piccoli"
+   ],
+   [
+    "Nessun rischio di finire lo spazio",
+    "Soglia massima alta"
+   ]
+  ],
+  "schema": "allocato 600 GiB → spazio libero basso\n   → RDS aumenta lo storage in automatico\n   → ... fino alla soglia massima (es. 2 TiB)",
+  "example": "Il team riduce l'allocazione iniziale e imposta la soglia massima a 2 TiB. Dopo una campagna RDS aggiunge spazio da solo, senza fermi.",
+  "note": "Lo storage allocato di RDS non si riduce: si parte bassi e si lascia crescere."
+ },
+ "an": {
+  "kw": [
+   [
+    "Data growth is hard to predict",
+    "crescita difficile da prevedere",
+    "Auto Scaling"
+   ],
+   [
+    "provisions 2 TiB in advance",
+    "alloca 2 TiB in anticipo",
+    "Spreco"
+   ],
+   [
+    "most of it stays empty",
+    "quasi tutto resta vuoto",
+    "Pagare l'usato"
+   ]
+  ],
+  "attr": [
+   "**Hard to predict**: allocazione dinamica."
+  ],
+  "verbs": "\"MOST cost-effective\": non pagare lo spazio vuoto.",
+  "impl": [
+   [
+    "Storage Auto Scaling",
+    "Cresce quando serve"
+   ],
+   [
+    "Allocazione fissa",
+    "Paghi tutto subito"
+   ]
+  ],
+  "steps": [
+   "Crescita imprevedibile.",
+   "Spazio vuoto pagato.",
+   "Crescita automatica.",
+   "Storage Auto Scaling."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce lo spazio vuoto",
+    "Segue la crescita"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: costa di più",
+     "—"
+    ],
+    "2": [
+     "No: copia tutto",
+     "No"
+    ],
+    "3": [
+     "In parte",
+     "No: passo fisso"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Provisioned IOPS costa di più e non riduce lo spazio inutilizzato.",
+   "2": "{2} Una read replica copia tutti i dati, non divide le tabelle.",
+   "3": "{3} Un aumento fisso sovradimensiona nei mesi tranquilli e può non bastare dopo una campagna."
+  },
+  "deep": {
+   "1": "Più costi. **Il punto da ricordare:** crescita → Auto Scaling.",
+   "2": "Replica = copia. **Il punto da ricordare:** non è sharding.",
+   "3": "Script fragile. **Il punto da ricordare:** usa la funzione integrata."
+  },
+  "cmp": {
+   "cols": [
+    "Storage del DB",
+    "Crescita"
+   ],
+   "rows": [
+    [
+     "RDS con Storage Auto Scaling",
+     "Automatica fino a una soglia"
+    ],
+    [
+     "Aurora cluster volume",
+     "Automatica, paghi l'usato"
+    ],
+    [
+     "RDS con storage fisso",
+     "Manuale, paghi l'allocato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Crescita dello storage RDS imprevedibile** → Storage Auto Scaling con soglia massima."
+ ],
+ "tree": "Storage RDS?\n├── Crescita nota → allocazione fissa\n└── Imprevedibile → Storage Auto Scaling",
+ "traps": [
+  "**Read replica** copia tutto.",
+  "**Lambda mensile** non segue i picchi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html",
+   "RDS Storage Auto Scaling"
+  ]
+ ],
+ "sum": "Crescita imprevedibile → Auto Scaling\nSoglia massima\nNon si riduce"
+}

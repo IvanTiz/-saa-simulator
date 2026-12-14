@@ -1,0 +1,153 @@
+{
+ "id": "q-0655",
+ "h": "d95afaff",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Accesso cross-account: serve anche la policy IAM nell'altro account",
+ "topics": "La bucket policy delega all'account, che deve delegare ai suoi utenti",
+ "tr": {
+  "q": "L'account A possiede un bucket Amazon S3 la cui bucket policy permette al principal arn:aws:iam::222233334444:root di chiamare s3:GetObject sugli oggetti. Gli oggetti sono cifrati con SSE-S3. Gli sviluppatori dell'account 222233334444 ricevono comunque AccessDenied quando scaricano, anche se la bucket policy sembra corretta. Cosa va fatto per risolvere?",
+  "o": [
+   "Un amministratore dell'account 222233334444 deve concedere s3:GetObject sul bucket alle identità IAM degli sviluppatori",
+   "L'account A deve sostituire il principal dell'account con l'ARN dell'utente IAM di ogni sviluppatore",
+   "L'account A deve attivare S3 Transfer Acceleration per permettere le richieste da altri account",
+   "Gli sviluppatori devono passare gli oggetti a SSE-KMS con una chiave usabile da entrambi gli account"
+  ]
+ },
+ "ok": {
+  "why": "Quando una bucket policy concede l'accesso a un altro account (il suo root principal), quell'account deve delegare il permesso ai propri utenti o ruoli con policy IAM. Quindi {0}.",
+  "req": [
+   [
+    "Policy verso l'account",
+    "Delega all'account"
+   ],
+   [
+    "Sviluppatori negati",
+    "Manca la policy IAM"
+   ],
+   [
+    "SSE-S3",
+    "Niente permessi KMS"
+   ]
+  ],
+  "schema": "Account A: bucket policy → Allow 222233334444:root\nAccount 222233334444: policy IAM → Allow s3:GetObject\nservono entrambe",
+  "example": "L'admin dell'altro account collega al ruolo Developers una policy con s3:GetObject sul bucket. I download funzionano.",
+  "note": "Nell'accesso cross-account servono il permesso della risorsa e quello dell'identità."
+ },
+ "an": {
+  "kw": [
+   [
+    "arn:aws:iam::222233334444:root",
+    "root dell'altro account",
+    "Delega all'account"
+   ],
+   [
+    "still receive AccessDenied",
+    "ricevono AccessDenied",
+    "Manca la policy IAM"
+   ],
+   [
+    "encrypted with SSE-S3",
+    "cifrati SSE-S3",
+    "Niente KMS"
+   ]
+  ],
+  "attr": [
+   "**Root principal**: l'account deve delegare."
+  ],
+  "verbs": "\"What must be done\": completare la delega.",
+  "impl": [
+   [
+    "Bucket policy",
+    "Concede all'account"
+   ],
+   [
+    "Policy IAM",
+    "Concede agli utenti"
+   ]
+  ],
+  "steps": [
+   "Cross-account.",
+   "Due lati.",
+   "Manca il lato IAM.",
+   "Policy IAM agli sviluppatori."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Completa la delega"
+    ],
+    "1": [
+     "Non necessario",
+     "La delega all'account basta"
+    ],
+    "2": [
+     "No",
+     "Prestazioni"
+    ],
+    "3": [
+     "No",
+     "SSE-S3 non richiede KMS"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Elencare ogni utente nella bucket policy non serve: basta la delega dell'altro account.",
+   "2": "{2} Transfer Acceleration non influisce sull'autorizzazione.",
+   "3": "{3} Gli oggetti SSE-S3 non richiedono permessi KMS."
+  },
+  "deep": {
+   "1": "Funziona ma è inutile. **Il punto da ricordare:** cross-account = due policy.",
+   "2": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ permessi.",
+   "3": "Peggiora. **Il punto da ricordare:** SSE-S3 è trasparente."
+  },
+  "cmp": {
+   "cols": [
+    "Accesso cross-account a S3",
+    "Serve"
+   ],
+   "rows": [
+    [
+     "Bucket policy (account A)",
+     "Allow all'account B"
+    ],
+    [
+     "Policy IAM (account B)",
+     "Allow agli utenti/ruoli"
+    ],
+    [
+     "SSE-KMS",
+     "Anche la key policy"
+    ],
+    [
+     "SSE-S3",
+     "Niente di più"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cross-account S3** → bucket policy verso l'account + policy IAM nell'account che riceve."
+ ],
+ "tree": "AccessDenied cross-account?\n├── Bucket policy ok?\n├── Policy IAM nell'altro account?\n└── KMS: key policy?",
+ "traps": [
+  "**Root principal** non basta da solo.",
+  "**SSE-S3** non richiede KMS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html",
+   "Accesso cross-account"
+  ],
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+   "Valutazione delle policy"
+  ]
+ ],
+ "sum": "Cross-account = due policy\nBucket → account\nIAM → utenti"
+}

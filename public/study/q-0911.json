@@ -1,0 +1,157 @@
+{
+ "id": "q-0911",
+ "h": "07d338e4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS X-Ray per trovare la chiamata lenta",
+ "topics": "Il percorso di una richiesta tra i componenti",
+ "tr": {
+  "q": "Un'API ordini è costruita con API Gateway, sei funzioni Lambda, DynamoDB e chiamate a un servizio di pagamento esterno. Alcune richieste durano 4 secondi invece di 300 ms, e i log di ogni funzione sembrano normali. Il team deve vedere il percorso di una singola richiesta tra tutti i componenti e trovare quale chiamata causa il ritardo. Cosa deve usare un solutions architect?",
+  "o": [
+   "Il tracing di AWS X-Ray con service map e trace delle richieste",
+   "I data events di CloudTrail per le funzioni Lambda e la tabella DynamoDB",
+   "I VPC Flow Logs sulle subnet delle funzioni Lambda",
+   "Una dashboard CloudWatch con la durata media di ogni funzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: X-Ray raccoglie le trace delle richieste attraverso API Gateway, Lambda, chiamate SDK come DynamoDB e chiamate HTTP esterne, con una service map e i tempi di ogni segmento.",
+  "req": [
+   [
+    "Una singola richiesta",
+    "Trace"
+   ],
+   [
+    "Tutti i componenti",
+    "Service map"
+   ],
+   [
+    "Quale chiamata",
+    "Tempi per segmento"
+   ]
+  ],
+  "schema": "trace: API Gateway 20 ms\n  → Lambda A 40 ms\n  → DynamoDB 15 ms\n  → pagamento esterno 3.800 ms ← colpevole",
+  "example": "La trace mostra che il ritardo è nella chiamata al fornitore di pagamenti; il team aggiunge un timeout e un retry.",
+  "note": "Le medie non seguono una singola richiesta."
+ },
+ "an": {
+  "kw": [
+   [
+    "see the path of a single request across all components",
+    "percorso di una richiesta",
+    "X-Ray"
+   ],
+   [
+    "find which call causes the delay",
+    "quale chiamata causa il ritardo",
+    "Segmenti"
+   ],
+   [
+    "each function's logs look normal",
+    "log normali",
+    "Serve la trace"
+   ]
+  ],
+  "attr": [
+   "**Across all components**: tracing distribuito."
+  ],
+  "verbs": "\"Find which call\": tracing.",
+  "impl": [
+   [
+    "X-Ray",
+    "Trace per richiesta"
+   ],
+   [
+    "Metriche",
+    "Aggregati"
+   ]
+  ],
+  "steps": [
+   "Richiesta lenta.",
+   "Percorso.",
+   "Segmenti.",
+   "X-Ray."
+  ],
+  "matrix": {
+   "cols": [
+    "Percorso di una richiesta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Trace"
+    ],
+    "1": [
+     "No",
+     "Audit"
+    ],
+    "2": [
+     "No",
+     "Traffico IP"
+    ],
+    "3": [
+     "No",
+     "Medie"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} CloudTrail registra chiamate API per l'audit, non la latenza.",
+   "2": "{2} I flow log registrano traffico IP.",
+   "3": "{3} Le durate medie non seguono una singola richiesta tra i servizi."
+  },
+  "deep": {
+   "1": "Audit. **Il punto da ricordare:** latenza tra componenti → X-Ray.",
+   "2": "Rete. **Il punto da ricordare:** tracing.",
+   "3": "Aggregato. **Il punto da ricordare:** per richiesta."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "X-Ray",
+     "Percorso e tempi di una richiesta"
+    ],
+    [
+     "CloudTrail Insights",
+     "API insolite rispetto alla norma"
+    ],
+    [
+     "Subscription filter",
+     "Log in quasi tempo reale verso altri servizi"
+    ],
+    [
+     "AWS Health + EventBridge",
+     "Eventi programmati di AWS sulle tue risorse"
+    ],
+    [
+     "Managed Grafana",
+     "Dashboard su più fonti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Trovare il componente lento di una richiesta distribuita** → AWS X-Ray."
+ ],
+ "tree": "Lentezza?\n├── Quale componente → X-Ray\n└── Quanto in media → metriche CloudWatch",
+ "traps": [
+  "**CloudTrail** non misura latenza.",
+  "**Medie** nascondono."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+   "AWS X-Ray"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html",
+   "Lambda e X-Ray"
+  ]
+ ],
+ "sum": "Richiesta lenta → X-Ray\nService map + trace\nMedie nascondono"
+}

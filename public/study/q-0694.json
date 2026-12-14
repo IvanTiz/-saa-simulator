@@ -1,0 +1,150 @@
+{
+ "id": "q-0694",
+ "h": "980c3b3d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Requisiti dell'attributo TTL",
+ "topics": "Number in epoch secondi e cancellazione non immediata",
+ "tr": {
+  "q": "Una tabella DynamoDB conserva sessioni utente con Time to Live attivo sull'attributo expiresAt. Gli sviluppatori salvano expiresAt come stringa ISO 8601, per esempio 2026-12-31T10:00:00Z, e le sessioni scadute non vengono mai cancellate. Cosa devono cambiare gli sviluppatori? (Scegline due.)",
+  "o": [
+   "Salvare expiresAt come Number in epoch Unix in secondi",
+   "Aspettarsi la cancellazione in background, non esattamente alla scadenza",
+   "Passare la tabella a capacità provisioned perché le cancellazioni TTL possano girare",
+   "Aggiungere un global secondary index su expiresAt per avviare le cancellazioni",
+   "Attivare DynamoDB Streams, perché TTL funziona solo se esiste uno stream"
+  ]
+ },
+ "ok": {
+  "why": "{0}: TTL cancella un elemento solo se l'attributo è un Number con un tempo epoch Unix in secondi; gli altri tipi sono ignorati. {1}: la cancellazione è un processo in background e avviene di solito entro pochi giorni.",
+  "req": [
+   [
+    "Mai cancellate",
+    "Tipo sbagliato"
+   ],
+   [
+    "Number epoch secondi",
+    "Formato TTL"
+   ],
+   [
+    "Aspettative corrette",
+    "Cancellazione non immediata"
+   ]
+  ],
+  "schema": "expiresAt = \"2026-12-31T10:00:00Z\" → ignorato\nexpiresAt = 1798711200 (Number) → TTL ok\nnelle query: filtra expiresAt < now",
+  "example": "Gli sviluppatori salvano il timestamp in secondi come Number e aggiungono un filtro alle query. Le sessioni scadute spariscono nei giorni seguenti.",
+  "note": "TTL non dipende da modalità di capacità, indici o Streams."
+ },
+ "an": {
+  "kw": [
+   [
+    "ISO 8601 string",
+    "stringa ISO 8601",
+    "Tipo sbagliato"
+   ],
+   [
+    "expired sessions are never deleted",
+    "mai cancellate",
+    "TTL ignorato"
+   ],
+   [
+    "What must the developers change",
+    "cosa cambiare",
+    "Formato"
+   ]
+  ],
+  "attr": [
+   "**String**: TTL vuole un Number."
+  ],
+  "verbs": "\"Must change\": correggere il formato.",
+  "impl": [
+   [
+    "Number epoch secondi",
+    "Riconosciuto da TTL"
+   ],
+   [
+    "Stringa",
+    "Ignorata"
+   ]
+  ],
+  "steps": [
+   "Tipo sbagliato.",
+   "Number in secondi.",
+   "Background.",
+   "Filtra nelle query."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Formato TTL"
+    ],
+    "1": [
+     "Sì",
+     "Processo in background"
+    ],
+    "2": [
+     "No",
+     "Non richiesto"
+    ],
+    "3": [
+     "No",
+     "Non richiesto"
+    ],
+    "4": [
+     "No",
+     "Non richiesto"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} La modalità di capacità non è un requisito del TTL.",
+   "3": "{3} Un indice non avvia le cancellazioni.",
+   "4": "{4} Streams non è un requisito del TTL."
+  },
+  "deep": {
+   "2": "Inventato. **Il punto da ricordare:** TTL = Number epoch.",
+   "3": "Inventato. **Il punto da ricordare:** TTL lavora da solo.",
+   "4": "Gli stream registrano le cancellazioni, non le abilitano. **Il punto da ricordare:** non serve."
+  },
+  "cmp": {
+   "cols": [
+    "Valore di expiresAt",
+    "TTL"
+   ],
+   "rows": [
+    [
+     "Number, epoch in secondi",
+     "Funziona"
+    ],
+    [
+     "String ISO 8601",
+     "Ignorato"
+    ],
+    [
+     "Number in millisecondi",
+     "Data lontanissima, non scade"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**TTL non cancella** → l'attributo deve essere Number in epoch secondi; la cancellazione non è immediata."
+ ],
+ "tree": "TTL non funziona?\n├── Tipo Number? epoch in secondi?\n└── Aspetta: background, giorni",
+ "traps": [
+  "**Stringa** = ignorata.",
+  "**Millisecondi** = mai scaduta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+   "DynamoDB TTL"
+  ]
+ ],
+ "sum": "TTL = Number epoch secondi\nCancellazione in background\nFiltra nelle query"
+}

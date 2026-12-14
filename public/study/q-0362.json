@@ -1,0 +1,149 @@
+{
+ "id": "q-0362",
+ "h": "25f287ac",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Route 53 IP-based routing",
+ "topics": "Rispondere secondo il CIDR di origine",
+ "tr": {
+  "q": "Un servizio video conosce gli intervalli di indirizzi IP (blocchi CIDR) che ogni ISP partner usa per i suoi clienti. Vuole che Amazon Route 53 mandi gli utenti di ogni ISP all'endpoint che funziona meglio per la rete di quell'ISP, in base agli intervalli IP di origine invece che alla geografia o alla latenza misurata. Quale policy di routing va usata?",
+  "o": [
+   "IP-based routing con CIDR collection",
+   "Geolocation routing per paese",
+   "Latency-based routing tra regioni",
+   "Weighted routing con pesi uguali"
+  ]
+ },
+ "ok": {
+  "why": "{0}: si definiscono blocchi CIDR in collection associate ai record, e Route 53 risponde secondo l'intervallo IP di origine della query.",
+  "req": [
+   [
+    "CIDR noti degli ISP",
+    "CIDR collection"
+   ],
+   [
+    "Non geografia né latenza",
+    "IP-based"
+   ],
+   [
+    "Endpoint per ISP",
+    "Record per collection"
+   ]
+  ],
+  "schema": "CIDR collection\n  isp-a: 203.0.113.0/24 → endpoint A\n  isp-b: 198.51.100.0/24 → endpoint B\n  default → endpoint generale",
+  "example": "Gli utenti dell'ISP A ricevono l'endpoint con peering diretto verso quell'ISP.",
+  "note": "Serve un record di default per gli IP non elencati."
+ },
+ "an": {
+  "kw": [
+   [
+    "IP address ranges (CIDR blocks) that each partner internet service provider uses",
+    "intervalli CIDR degli ISP",
+    "IP-based"
+   ],
+   [
+    "based on the source IP ranges",
+    "in base agli IP di origine",
+    "CIDR collection"
+   ],
+   [
+    "rather than on geography or measured latency",
+    "non geografia né latenza",
+    "Esclusioni"
+   ]
+  ],
+  "attr": [
+   "**ISP network**: si conoscono gli indirizzi."
+  ],
+  "verbs": "\"Send users from each ISP\": routing per IP.",
+  "impl": [
+   [
+    "IP-based",
+    "CIDR di origine"
+   ],
+   [
+    "Geolocation",
+    "Posizione"
+   ]
+  ],
+  "steps": [
+   "CIDR noti.",
+   "Per ISP.",
+   "IP-based.",
+   "Collection."
+  ],
+  "matrix": {
+   "cols": [
+    "Per IP di origine",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "CIDR collection"
+    ],
+    "1": [
+     "No",
+     "Paese"
+    ],
+    "2": [
+     "No",
+     "Latenza"
+    ],
+    "3": [
+     "No",
+     "Percentuali"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Geolocation usa la posizione dell'utente.",
+   "2": "{2} Il latency routing usa la latenza misurata.",
+   "3": "{3} Weighted divide per percentuali."
+  },
+  "deep": {
+   "1": "Escluso dal testo. **Il punto da ricordare:** CIDR → IP-based.",
+   "2": "Escluso dal testo. **Il punto da ricordare:** IP noti.",
+   "3": "Casuale. **Il punto da ricordare:** per rete."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Route 53",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Private hosted zone",
+     "Nomi privati nelle VPC associate"
+    ],
+    [
+     "Evaluate target health",
+     "L'alias eredita la salute dell'ALB"
+    ],
+    [
+     "Calculated health check",
+     "Decisione su più health check"
+    ],
+    [
+     "IP-based routing",
+     "Risposta per CIDR di origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Instradare per blocchi CIDR noti** → IP-based routing con CIDR collection."
+ ],
+ "tree": "Criterio di routing?\n├── IP di origine → IP-based\n├── Posizione → geolocation\n└── Latenza → latency",
+ "traps": [
+  "**Geolocation** ≠ IP.",
+  "**Serve un default**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-ipbased.html",
+   "IP-based routing"
+  ]
+ ],
+ "sum": "CIDR noti → IP-based routing\nCIDR collection\nRecord di default"
+}

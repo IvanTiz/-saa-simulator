@@ -1,0 +1,149 @@
+{
+ "id": "q-0538",
+ "h": "109a19e6",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "EFS access point",
+ "topics": "Directory radice e utente POSIX imposti per applicazione",
+ "tr": {
+  "q": "Diverse applicazioni containerizzate condividono un file system Amazon EFS. Ogni applicazione deve vedere solo la propria directory, e ogni file che scrive deve appartenere a un utente e gruppo POSIX fisso, qualunque sia l'utente del container. Il team di piattaforma vuole imporre queste regole nello strato di storage, senza cambiare le applicazioni. Cosa deve fare un solutions architect?",
+  "o": [
+   "Creare un access point EFS per ogni applicazione. Impostare la directory radice e l'utente e gruppo POSIX su ogni access point, e montare tramite esso.",
+   "Creare un mount target EFS separato per ogni applicazione nella sua subnet. Permettere a ogni subnet solo il proprio mount target.",
+   "Configurare il lifecycle management di EFS con una policy separata per ogni applicazione. Spostare i file di ogni applicazione nella sua classe di storage.",
+   "Creare un security group separato per la connessione di mount di ogni applicazione. Permettere NFS sulla porta 2049 solo dai task dell'applicazione corrispondente."
+  ]
+ },
+ "ok": {
+  "why": "{0}: un access point impone un'identità utente, con i gruppi POSIX, per tutte le richieste che passano da esso, e una directory radice diversa così che il client veda solo quella e le sue sottodirectory.",
+  "req": [
+   [
+    "Solo la propria directory",
+    "Root directory dell'access point"
+   ],
+   [
+    "Utente POSIX fisso",
+    "Identità imposta"
+   ],
+   [
+    "Senza cambiare le app",
+    "Imposto dallo storage"
+   ]
+  ],
+  "schema": "EFS\n  AP app-a: root /app-a, uid 1001, gid 1001\n  AP app-b: root /app-b, uid 1002, gid 1002\ncontainer → monta il suo AP",
+  "example": "Ogni task ECS monta il file system tramite il proprio access point. L'app A non vede /app-b, e i suoi file appartengono sempre a uid 1001.",
+  "note": "Si può combinare con policy IAM che richiedono un access point specifico."
+ },
+ "an": {
+  "kw": [
+   [
+    "see only its own directory",
+    "vedere solo la propria directory",
+    "Root directory"
+   ],
+   [
+    "owned by a fixed POSIX user and group ID",
+    "utente e gruppo POSIX fissi",
+    "Identità imposta"
+   ],
+   [
+    "enforce these rules in the storage layer",
+    "imporre nello storage",
+    "Access point"
+   ]
+  ],
+  "attr": [
+   "**Whatever user the container runs as**: l'identità la impone EFS."
+  ],
+  "verbs": "\"Enforce ... without changing the applications\": punto di accesso gestito.",
+  "impl": [
+   [
+    "Access point",
+    "Directory e identità"
+   ],
+   [
+    "Mount target / SG",
+    "Accesso di rete"
+   ]
+  ],
+  "steps": [
+   "Directory per app.",
+   "Utente fisso.",
+   "Lato storage.",
+   "Access point."
+  ],
+  "matrix": {
+   "cols": [
+    "Isola le directory",
+    "Impone l'utente POSIX"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I mount target controllano l'accesso di rete a tutto il file system, non alle directory.",
+   "2": "{2} Il lifecycle sposta i file tra classi di storage.",
+   "3": "{3} I security group controllano la rete, non directory né proprietà dei file."
+  },
+  "deep": {
+   "1": "Livello di rete. **Il punto da ricordare:** directory + utente → access point.",
+   "2": "Costo. **Il punto da ricordare:** lifecycle ≠ permessi.",
+   "3": "Rete. **Il punto da ricordare:** SG = porta 2049."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Mount target per AZ",
+     "Accesso che sopravvive a una AZ"
+    ],
+    [
+     "Access point",
+     "Directory radice e utente POSIX imposti"
+    ],
+    [
+     "Lifecycle → IA → Archive",
+     "File freddi più economici"
+    ],
+    [
+     "One Zone",
+     "Dati ricreabili, costo minore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ogni app vede solo la sua directory con utente POSIX fisso** → EFS access point per app."
+ ],
+ "tree": "Isolare app su un EFS condiviso?\n└── Access point: root directory + utente POSIX",
+ "traps": [
+  "**Mount target** = rete.",
+  "**SG** non vede le directory."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-access-points.html",
+   "EFS access point"
+  ]
+ ],
+ "sum": "Directory + utente → access point\nImposto da EFS\nRete ≠ permessi"
+}

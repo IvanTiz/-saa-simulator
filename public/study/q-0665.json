@@ -1,0 +1,153 @@
+{
+ "id": "q-0665",
+ "h": "f28f7c1d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Longest prefix match con il gateway endpoint",
+ "topics": "Quale percorso prende il traffico verso S3",
+ "tr": {
+  "q": "La route table di una subnet privata ha queste rotte: 10.0.0.0/16 verso local, 0.0.0.0/0 verso un NAT gateway, e la prefix list di Amazon S3 nella regione (pl-xxxx) verso un gateway VPC endpoint. Un'istanza nella subnet scarica un oggetto da un bucket nella stessa regione. Che percorso prende il traffico?",
+  "o": [
+   "Attraverso il gateway VPC endpoint, perché la rotta della prefix list è più specifica di 0.0.0.0/0",
+   "Attraverso il NAT gateway, perché le rotte di default hanno sempre priorità sulle rotte degli endpoint",
+   "Prima attraverso il NAT gateway e poi attraverso l'endpoint, perché le due rotte si applicano in sequenza",
+   "Attraverso la rotta local, perché gli indirizzi di Amazon S3 sono dentro il CIDR della VPC"
+  ]
+ },
+ "ok": {
+  "why": "{0}: le route table usano la rotta più specifica che corrisponde (longest prefix match). La prefix list di S3 copre gli intervalli IP di S3 ed è più specifica di 0.0.0.0/0.",
+  "req": [
+   [
+    "Più rotte possibili",
+    "Longest prefix match"
+   ],
+   [
+    "Prefix list S3",
+    "Più specifica"
+   ],
+   [
+    "Una rotta per pacchetto",
+    "Endpoint"
+   ]
+  ],
+  "schema": "destinazione: IP di S3\n  10.0.0.0/16 → no\n  pl-s3 (es. /16, /17...) → sì, più specifica\n  0.0.0.0/0 → corrisponde ma è /0\n→ endpoint",
+  "example": "Il team verifica con i flow log che il traffico verso S3 non passa più dal NAT dopo aver aggiunto l'endpoint.",
+  "note": "Si usa una sola rotta per pacchetto."
+ },
+ "an": {
+  "kw": [
+   [
+    "0.0.0.0/0 to a NAT gateway",
+    "0.0.0.0/0 verso il NAT",
+    "Rotta di default"
+   ],
+   [
+    "the prefix list of Amazon S3 in the Region (pl-xxxx) to a gateway VPC endpoint",
+    "prefix list di S3 verso l'endpoint",
+    "Più specifica"
+   ],
+   [
+    "Which path does the traffic take",
+    "che percorso prende",
+    "Longest prefix match"
+   ]
+  ],
+  "attr": [
+   "**Same Region**: l'endpoint vale."
+  ],
+  "verbs": "\"Which path\": regola di routing.",
+  "impl": [
+   [
+    "Rotta più specifica",
+    "Vince"
+   ],
+   [
+    "0.0.0.0/0",
+    "Ultima scelta"
+   ]
+  ],
+  "steps": [
+   "Rotte candidate.",
+   "Più specifica.",
+   "Prefix list.",
+   "Endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Longest prefix match"
+    ],
+    "1": [
+     "No",
+     "La default ha la priorità più bassa"
+    ],
+    "2": [
+     "No",
+     "Una rotta per pacchetto"
+    ],
+    "3": [
+     "No",
+     "S3 fuori dalla VPC"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La rotta di default è la meno specifica, quindi l'ultima scelta.",
+   "2": "{2} Per ogni pacchetto si usa una sola rotta.",
+   "3": "{3} Gli indirizzi di S3 non sono nel CIDR della VPC."
+  },
+  "deep": {
+   "1": "Il contrario. **Il punto da ricordare:** più specifica vince.",
+   "2": "Inventato. **Il punto da ricordare:** una rotta.",
+   "3": "Falso. **Il punto da ricordare:** S3 è fuori."
+  },
+  "cmp": {
+   "cols": [
+    "Endpoint",
+    "Servizi",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Gateway endpoint",
+     "Solo S3 e DynamoDB",
+     "Gratuito, via route table"
+    ],
+    [
+     "Interface endpoint",
+     "Molti servizi AWS e PrivateLink",
+     "Orario + per GB"
+    ],
+    [
+     "NAT gateway",
+     "Qualsiasi destinazione Internet",
+     "Orario + per GB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scelta della rotta** → vince la più specifica (longest prefix match)."
+ ],
+ "tree": "Più rotte corrispondono?\n└── Vince il prefisso più lungo",
+ "traps": [
+  "**0.0.0.0/0** è l'ultima scelta.",
+  "**Una rotta** per pacchetto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+   "Gateway endpoint"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+   "Gateway endpoint per S3"
+  ]
+ ],
+ "sum": "Longest prefix match\nPrefix list S3 > 0.0.0.0/0\nUna rotta per pacchetto"
+}

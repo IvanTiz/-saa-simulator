@@ -1,0 +1,157 @@
+{
+ "id": "q-0512",
+ "h": "e9d67ee6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Athena Federated Query",
+ "topics": "Join tra S3 e un database senza ETL",
+ "tr": {
+  "q": "Un'azienda conserva dati clickstream in Amazon S3 e record clienti in un database Amazon RDS for MySQL. Gli analisti devono eseguire una sola query SQL che unisce i due insiemi di dati per report ad hoc. L'azienda non vuole costruire, pianificare o mantenere una pipeline ETL che copi prima i dati del database in Amazon S3. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Amazon Athena Federated Query con un connettore per il database",
+   "Un job AWS Glue ETL che esporta le tabelle del database in S3 ogni notte",
+   "Amazon Redshift che carica entrambi gli insiemi ogni giorno con comandi COPY",
+   "Dashboard Amazon QuickSight costruite direttamente sui file del bucket"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Athena interroga i dati sul posto in fonti diverse da S3, compresi database relazionali, tramite connettori, e li unisce ai dati in S3 in una sola query SQL.",
+  "req": [
+   [
+    "Una query, due fonti",
+    "Federazione"
+   ],
+   [
+    "Niente ETL",
+    "Interrogazione sul posto"
+   ],
+   [
+    "Ad hoc",
+    "Athena"
+   ]
+  ],
+  "schema": "Athena\n  ├─ S3 (clickstream)\n  └─ connettore (Lambda) → RDS MySQL (clienti)\nSELECT ... JOIN ... in una query",
+  "example": "Un analista unisce i click di ottobre con il segmento cliente in una sola SELECT, senza copie.",
+  "note": "I connettori girano come funzioni Lambda."
+ },
+ "an": {
+  "kw": [
+   [
+    "run one SQL query that joins both data sets",
+    "una query che unisce i due insiemi",
+    "Federazione"
+   ],
+   [
+    "does not want to build, schedule or maintain an ETL pipeline",
+    "niente pipeline ETL",
+    "Sul posto"
+   ],
+   [
+    "Amazon RDS for MySQL database",
+    "database RDS for MySQL",
+    "Connettore"
+   ]
+  ],
+  "attr": [
+   "**Ad hoc**: niente pipeline fisse."
+  ],
+  "verbs": "\"Joins both\": query federata.",
+  "impl": [
+   [
+    "Federated Query",
+    "Interroga sul posto"
+   ],
+   [
+    "ETL",
+    "Copia prima"
+   ]
+  ],
+  "steps": [
+   "Due fonti.",
+   "Niente copie.",
+   "Connettore.",
+   "Federated Query."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza ETL",
+    "Join S3 + DB"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: manca il DB"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un job Glue ETL notturno è la pipeline da evitare.",
+   "2": "{2} I caricamenti COPY in Redshift sono una pipeline di copia.",
+   "3": "{3} Dashboard sui file del bucket non includono i record del database."
+  },
+  "deep": {
+   "1": "ETL. **Il punto da ricordare:** sul posto → Federated Query.",
+   "2": "Copia. **Il punto da ricordare:** niente pipeline.",
+   "3": "Dati incompleti. **Il punto da ricordare:** due fonti."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento del data lake",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Glue crawler",
+     "Schemi e partizioni nel Data Catalog"
+    ],
+    [
+     "Glue DataBrew",
+     "Pulizia visuale senza codice"
+    ],
+    [
+     "Firehose: partizionamento dinamico",
+     "Prefissi S3 per chiave"
+    ],
+    [
+     "Firehose: conversione formato",
+     "JSON → Parquet/ORC"
+    ],
+    [
+     "Athena workgroup",
+     "Limiti di dati letti"
+    ],
+    [
+     "Athena Federated Query",
+     "Join con database esterni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una query SQL su S3 e un database senza ETL** → Athena Federated Query."
+ ],
+ "tree": "Unire fonti diverse?\n├── Ad hoc, sul posto → Athena Federated Query\n└── Ricorrente e pesante → ETL verso un warehouse",
+ "traps": [
+  "**Glue ETL** = copia.",
+  "**QuickSight su S3** non vede il DB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/federated-queries.html",
+   "Athena Federated Query"
+  ]
+ ],
+ "sum": "S3 + DB in una query → Federated Query\nConnettori Lambda\nNiente ETL"
+}

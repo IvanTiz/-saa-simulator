@@ -1,0 +1,149 @@
+{
+ "id": "q-0556",
+ "h": "f9952c6d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "aws:PrincipalOrgID per account attuali e futuri",
+ "topics": "Una condizione invece di liste da mantenere",
+ "tr": {
+  "q": "Una holding gestisce 40 account AWS in AWS Organizations e crea nuovi account ogni pochi mesi. Un bucket in un account centrale contiene modelli di compliance condivisi. Ogni account dell'organizzazione, compresi quelli aggiunti dopo, deve poter leggere i modelli, e nessun principal esterno all'organizzazione può leggerli. La soluzione deve richiedere la minima manutenzione possibile. Cosa deve fare l'architetto?",
+  "o": [
+   "Elencare ogni ID di account nella bucket policy e aggiornarla quando cambiano gli account",
+   "Aggiungere alla bucket policy una condizione aws:PrincipalOrgID che permette le letture",
+   "Creare utenti IAM nell'account centrale per ogni team che ha bisogno dei modelli",
+   "Generare presigned URL ogni settimana e inviarle al team di ogni account"
+  ]
+ },
+ "ok": {
+  "why": "{1}: la condizione confronta l'organizzazione del principal con l'ID nella policy; quando si aggiungono o tolgono account la policy resta corretta senza modifiche.",
+  "req": [
+   [
+    "Tutta l'organizzazione",
+    "PrincipalOrgID"
+   ],
+   [
+    "Account futuri",
+    "Automatico"
+   ],
+   [
+    "Minima manutenzione",
+    "Nessun aggiornamento"
+   ]
+  ],
+  "schema": "Allow s3:GetObject se aws:PrincipalOrgID = o-holding\nnuovo account → incluso subito\naccount esterno → escluso",
+  "example": "Un account creato il mese dopo legge i modelli senza alcuna modifica alla policy.",
+  "note": "Per limitare a una OU si usa aws:PrincipalOrgPaths."
+ },
+ "an": {
+  "kw": [
+   [
+    "creates new accounts every few months",
+    "nuovi account ogni pochi mesi",
+    "Futuri"
+   ],
+   [
+    "no principal outside the organization",
+    "nessun esterno",
+    "Confine di org"
+   ],
+   [
+    "as little ongoing upkeep as possible",
+    "minima manutenzione",
+    "PrincipalOrgID"
+   ]
+  ],
+  "attr": [
+   "**Upkeep**: niente liste."
+  ],
+  "verbs": "\"Must be able to read\": accesso per org.",
+  "impl": [
+   [
+    "Lista di account",
+    "Manutenzione continua"
+   ],
+   [
+    "PrincipalOrgID",
+    "Nessuna manutenzione"
+   ]
+  ],
+  "steps": [
+   "Tutta l'org.",
+   "Futuri.",
+   "Niente manutenzione.",
+   "PrincipalOrgID."
+  ],
+  "matrix": {
+   "cols": [
+    "Include i futuri",
+    "Senza manutenzione"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una lista di account va modificata per ogni nuovo account.",
+   "2": "{2} Gli utenti IAM sono credenziali a lungo termine da creare e ruotare.",
+   "3": "{3} Le presigned URL scadono e vanno rigenerate e distribuite."
+  },
+  "deep": {
+   "0": "Manutenzione. **Il punto da ricordare:** org → PrincipalOrgID.",
+   "2": "Cattiva pratica. **Il punto da ricordare:** niente chiavi lunghe.",
+   "3": "Lavoro ricorrente. **Il punto da ricordare:** condizione di org."
+  },
+  "cmp": {
+   "cols": [
+    "Condizione nella bucket policy",
+    "Chi passa"
+   ],
+   "rows": [
+    [
+     "aws:PrincipalOrgID",
+     "Tutta l'organizzazione"
+    ],
+    [
+     "aws:PrincipalOrgPaths",
+     "Una OU e le sue figlie"
+    ],
+    [
+     "aws:SourceVpce",
+     "Solo da un endpoint"
+    ],
+    [
+     "Lista di account",
+     "Da aggiornare a mano"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lettura per tutta l'organizzazione senza manutenzione** → aws:PrincipalOrgID."
+ ],
+ "tree": "Accesso cross-account?\n├── Tutta l'org → PrincipalOrgID\n└── Pochi account fissi → Principal",
+ "traps": [
+  "**Liste** invecchiano.",
+  "**Utenti IAM** = chiavi lunghe."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+   "Condition key globali"
+  ]
+ ],
+ "sum": "Tutta l'org → PrincipalOrgID\nFuturi inclusi\nNessuna manutenzione"
+}

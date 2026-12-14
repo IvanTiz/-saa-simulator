@@ -1,0 +1,157 @@
+{
+ "id": "q-0478",
+ "h": "c72f59c5",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Maximum event age e on-failure destination per Lambda asincrona",
+ "topics": "Scartare eventi vecchi e conservare quelli falliti",
+ "tr": {
+  "q": "Una funzione AWS Lambda è invocata in modo asincrono dalle notifiche di eventi di Amazon S3 per aggiornare un indice di ricerca. Quando il servizio dell'indice è sovraccarico, la funzione fallisce e i retry di Lambda peggiorano le cose. Gli eventi più vecchi di un'ora sono inutili, e quelli falliti vanno conservati per analisi successive. Quale configurazione soddisfa i requisiti?",
+  "o": [
+   "Impostare a 0 la reserved concurrency della funzione finché il servizio non si riprende",
+   "Impostare la maximum event age a 1 ora e una on-failure destination",
+   "Aumentare il timeout della funzione a 15 minuti",
+   "Passare la funzione a invocazione sincrona da parte di S3"
+  ]
+ },
+ "ok": {
+  "why": "Per le invocazioni asincrone si possono impostare l'età massima di un evento (fino a 6 ore) e i retry (da 0 a 2). Con {1} gli eventi oltre un'ora vengono scartati e quelli falliti o scaduti finiscono nella destination.",
+  "req": [
+   [
+    "Eventi oltre un'ora inutili",
+    "Maximum event age = 3.600 s"
+   ],
+   [
+    "Meno pressione con i retry",
+    "Retry attempts ridotti"
+   ],
+   [
+    "Conservare i falliti",
+    "On-failure destination"
+   ]
+  ],
+  "schema": "S3 ──async──▶ coda interna Lambda\n   età > 1 h → scartato → on-failure destination\n   retry (0-2) falliti → on-failure destination\n   destination: SQS / SNS / S3 / EventBridge",
+  "example": "Il team imposta MaximumEventAgeInSeconds = 3600, MaximumRetryAttempts = 1 e una destination SQS. Durante un sovraccarico gli eventi vecchi non vengono più rielaborati e finiscono nella coda per l'analisi.",
+  "note": "S3 invoca Lambda sempre in modo asincrono."
+ },
+ "an": {
+  "kw": [
+   [
+    "invoked asynchronously",
+    "invocata in modo asincrono",
+    "Impostazioni async"
+   ],
+   [
+    "Events older than one hour are useless",
+    "eventi oltre un'ora inutili",
+    "Maximum event age"
+   ],
+   [
+    "failed events must be kept",
+    "eventi falliti da conservare",
+    "On-failure destination"
+   ]
+  ],
+  "attr": [
+   "**Retries make things worse**: anche il numero di retry si regola."
+  ],
+  "verbs": "\"Which configuration\": impostazioni dell'invocazione asincrona.",
+  "impl": [
+   [
+    "Maximum event age",
+    "60 s – 6 ore"
+   ],
+   [
+    "Retry attempts",
+    "0 – 2"
+   ],
+   [
+    "On-failure destination",
+    "Record degli eventi falliti o scaduti"
+   ]
+  ],
+  "steps": [
+   "Invocazione asincrona.",
+   "Eventi vecchi inutili.",
+   "Falliti da conservare.",
+   "Event age + destination."
+  ],
+  "matrix": {
+   "cols": [
+    "Scarta gli eventi vecchi",
+    "Conserva i falliti"
+   ],
+   "rows": {
+    "0": [
+     "No: blocca tutto",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: S3 è asincrono",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una reserved concurrency di 0 blocca ogni evento.",
+   "2": "{2} Un timeout più lungo non aiuta una dipendenza sovraccarica.",
+   "3": "{3} Le notifiche S3 invocano Lambda in modo asincrono: non si può cambiare."
+  },
+  "deep": {
+   "0": "Ferma tutto. **Il punto da ricordare:** limitare i retry, non bloccare.",
+   "2": "Peggiora la pressione. **Il punto da ricordare:** dipendenza lenta → meno retry.",
+   "3": "Impossibile. **Il punto da ricordare:** S3 → async."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione async",
+    "Valori"
+   ],
+   "rows": [
+    [
+     "Maximum event age",
+     "60 s – 6 ore"
+    ],
+    [
+     "Retry attempts",
+     "0 – 2"
+    ],
+    [
+     "Destinations",
+     "SQS, SNS, Lambda, EventBridge, S3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda asincrona: eventi vecchi inutili, falliti da conservare** → maximum event age + on-failure destination."
+ ],
+ "tree": "Invocazione asincrona?\n├── Eventi scadono → maximum event age\n├── Troppi retry → retry attempts\n└── Falliti → on-failure destination",
+ "traps": [
+  "**Reserved 0** blocca tutto.",
+  "**S3 sincrono** non esiste."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-configuring.html",
+   "Configurare l'invocazione asincrona"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html",
+   "Errori nelle invocazioni asincrone"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html",
+   "Lambda con S3"
+  ]
+ ],
+ "sum": "Max event age ≤ 6 ore\nRetry 0-2\nFalliti → destination"
+}

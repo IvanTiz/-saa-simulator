@@ -1,0 +1,158 @@
+{
+ "id": "q-0914",
+ "h": "c53654e4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "SSM Inventory + resource data sync + Athena",
+ "topics": "Software installato su EC2 e on prem, interrogabile in SQL",
+ "tr": {
+  "q": "I revisori chiedono un elenco delle applicazioni installate e delle loro versioni su 300 istanze EC2 e 80 server on premises, aggiornato ogni giorno, e il team di sicurezza vuole interrogarlo con SQL su tutti gli account. Quale combinazione di passi soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Raccogliere l'inventario software con Systems Manager Inventory, usando hybrid activation per i server on premises",
+   "Configurare un resource data sync di Systems Manager verso un bucket S3 e interrogarlo con Athena",
+   "Eseguire ogni giorno i controlli di AWS Trusted Advisor e scaricare il report come foglio di calcolo",
+   "Cercare nell'event history di CloudTrail i comandi di installazione su ogni server",
+   "Usare AWS Compute Optimizer per elencare le applicazioni su ogni istanza e server"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Inventory raccoglie applicazioni e versioni dai managed node, compresi i server on premises registrati con hybrid activation. {1}: il resource data sync raccoglie l'inventario di account e regioni in un bucket S3 interrogabile con Athena.",
+  "req": [
+   [
+    "Applicazioni e versioni",
+    "Inventory"
+   ],
+   [
+    "On premises",
+    "Hybrid activation"
+   ],
+   [
+    "SQL su tutti gli account",
+    "Data sync + Athena"
+   ]
+  ],
+  "schema": "EC2 + server on prem (managed node)\n   → SSM Inventory (giornaliero)\n   → resource data sync → S3 ◀── Athena (SQL)",
+  "example": "Il team trova in una query tutte le istanze con una versione vulnerabile di una libreria.",
+  "note": "Trusted Advisor, CloudTrail e Compute Optimizer non elencano software."
+ },
+ "an": {
+  "kw": [
+   [
+    "installed applications and their versions",
+    "applicazioni installate e versioni",
+    "Inventory"
+   ],
+   [
+    "80 on-premises servers",
+    "80 server on prem",
+    "Hybrid activation"
+   ],
+   [
+    "query it with SQL across all accounts",
+    "SQL su tutti gli account",
+    "Data sync + Athena"
+   ]
+  ],
+  "attr": [
+   "**Refreshed daily**: inventario pianificato."
+  ],
+  "verbs": "\"Which combination\": raccolta + interrogazione.",
+  "impl": [
+   [
+    "Inventory",
+    "Raccolta"
+   ],
+   [
+    "Resource data sync",
+    "Centralizzazione in S3"
+   ]
+  ],
+  "steps": [
+   "Raccogliere.",
+   "Centralizzare.",
+   "SQL.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Elenca il software",
+    "SQL centrale"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "—",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Trusted Advisor non elenca il software installato.",
+   "3": "{3} CloudTrail registra chiamate API, non installazioni nel sistema operativo.",
+   "4": "{4} Compute Optimizer consiglia dimensioni, non elenca applicazioni."
+  },
+  "deep": {
+   "2": "Fuori tema. **Il punto da ricordare:** software → SSM Inventory.",
+   "3": "API. **Il punto da ricordare:** dentro l'OS.",
+   "4": "Rightsizing. **Il punto da ricordare:** Inventory."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Systems Manager",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Hybrid activation",
+     "Server on prem come managed node"
+    ],
+    [
+     "State Manager",
+     "Stato desiderato applicato e mantenuto"
+    ],
+    [
+     "Run Command",
+     "Azione una tantum"
+    ],
+    [
+     "Inventory + resource data sync",
+     "Software installato, interrogabile con Athena"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Inventario software interrogabile in SQL** → SSM Inventory + resource data sync + Athena."
+ ],
+ "tree": "Software installato?\n├── Raccolta → SSM Inventory\n└── Query multi-account → data sync + Athena",
+ "traps": [
+  "**CloudTrail** non vede l'OS.",
+  "**Compute Optimizer** = taglie."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-inventory.html",
+   "SSM Inventory"
+  ],
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/inventory-create-resource-data-sync.html",
+   "Resource data sync"
+  ]
+ ],
+ "sum": "Software → SSM Inventory\nData sync → S3\nAthena per SQL"
+}

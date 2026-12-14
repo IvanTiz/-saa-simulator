@@ -1,0 +1,158 @@
+{
+ "id": "q-0601",
+ "h": "3e0527cc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Visibility timeout più lungo + dead-letter queue",
+ "topics": "Togliere i doppioni e isolare i messaggi rotti",
+ "tr": {
+  "q": "Un servizio ordini manda messaggi a una coda Amazon SQS standard. Le istanze worker elaborano ogni messaggio in un massimo di 4 minuti. Il visibility timeout è di 30 secondi. Alcuni ordini vengono elaborati due volte, e alcuni messaggi malformati vengono ritentati per giorni e bloccano i worker. Il team vuole che ogni ordine sia elaborato una volta in condizioni normali e che i messaggi rotti vengano messi da parte. Quale combinazione di modifiche va fatta? (Scegline due.)",
+  "o": [
+   "Impostare il visibility timeout sopra il tempo massimo di elaborazione di un messaggio",
+   "Configurare una dead-letter queue con una redrive policy e un maxReceiveCount",
+   "Attivare il long polling così che i worker ricevano ogni messaggio una volta sola",
+   "Ridurre a un minuto il periodo di retention della coda",
+   "Sostituire la coda con un topic Amazon SNS che consegna ai worker"
+  ]
+ },
+ "ok": {
+  "why": "{0} impedisce che un messaggio in elaborazione da 4 minuti torni visibile dopo 30 secondi. {1} sposta nella DLQ i messaggi che falliscono più di maxReceiveCount volte, così i malformati smettono di girare.",
+  "req": [
+   [
+    "Doppioni",
+    "Visibility timeout > 4 minuti"
+   ],
+   [
+    "Messaggi rotti per giorni",
+    "DLQ con maxReceiveCount"
+   ],
+   [
+    "Una volta in condizioni normali",
+    "Entrambe le modifiche"
+   ]
+  ],
+  "schema": "Visibility timeout: 30 s → 5 min (> 4 min)\nRedrive policy: maxReceiveCount 5 → DLQ\nordini: una volta | rotti: in DLQ",
+  "example": "Il team imposta il visibility timeout a 5 minuti e una DLQ con maxReceiveCount 5. I doppioni spariscono e i messaggi malformati finiscono nella DLQ dopo cinque tentativi.",
+  "note": "Con SQS standard resta utile rendere i consumer idempotenti."
+ },
+ "an": {
+  "kw": [
+   [
+    "up to 4 minutes",
+    "fino a 4 minuti",
+    "Timeout troppo corto"
+   ],
+   [
+    "visibility timeout is 30 seconds",
+    "visibility timeout di 30 secondi",
+    "Causa dei doppioni"
+   ],
+   [
+    "retried for days",
+    "ritentati per giorni",
+    "DLQ"
+   ]
+  ],
+  "attr": [
+   "**Processed twice**: messaggio di nuovo visibile durante il lavoro."
+  ],
+  "verbs": "\"Processed once ... set aside\": due correzioni.",
+  "impl": [
+   [
+    "Visibility timeout",
+    "Deve superare la durata dell'elaborazione"
+   ],
+   [
+    "DLQ",
+    "Dopo maxReceiveCount ricezioni"
+   ]
+  ],
+  "steps": [
+   "30 s < 4 minuti → doppioni.",
+   "Alza il timeout.",
+   "Messaggi rotti → DLQ.",
+   "Due modifiche."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie i doppioni",
+    "Isola i messaggi rotti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: cancella anche i buoni"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Il long polling riduce le risposte vuote, non i doppioni.",
+   "3": "{3} Una retention di un minuto cancellerebbe gli ordini prima dell'elaborazione.",
+   "4": "{4} SNS spinge i messaggi e non li accoda per i worker."
+  },
+  "deep": {
+   "2": "Confonde costo e duplicati. **Il punto da ricordare:** doppioni → visibility timeout.",
+   "3": "Perde dati. **Il punto da ricordare:** retention ≠ errori.",
+   "4": "Niente coda. **Il punto da ricordare:** worker → SQS."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione SQS",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Visibility timeout",
+     "Tempo per elaborare prima di tornare visibile"
+    ],
+    [
+     "Dead-letter queue",
+     "Isolare i messaggi che falliscono"
+    ],
+    [
+     "Retention",
+     "Quanto resta un messaggio (60 s – 14 giorni)"
+    ],
+    [
+     "Long polling",
+     "Meno risposte vuote"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Doppioni e poison message in SQS** → visibility timeout > durata + DLQ con maxReceiveCount."
+ ],
+ "tree": "Problema SQS?\n├── Doppioni → visibility timeout\n└── Messaggi sempre falliti → DLQ",
+ "traps": [
+  "**Long polling** non toglie doppioni.",
+  "**Retention corta** perde ordini."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+   "Visibility timeout"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html",
+   "Dead-letter queue"
+  ]
+ ],
+ "sum": "Doppioni → timeout > durata\nRotti → DLQ\nIdempotenza comunque"
+}

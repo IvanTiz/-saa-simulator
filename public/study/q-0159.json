@@ -1,0 +1,157 @@
+{
+ "id": "q-0159",
+ "h": "f07e2192",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront origin group con failover",
+ "topics": "Origine secondaria senza DNS né codice",
+ "tr": {
+  "q": "Un'azienda serve contenuti statici con Amazon CloudFront da un bucket S3 in us-east-1, e replica il bucket in eu-west-1. Se il bucket primario diventa indisponibile o restituisce errori 5xx, CloudFront deve prendere i contenuti dal bucket in eu-west-1 in automatico, senza modifiche DNS né codice personalizzato. Cosa va configurato?",
+  "o": [
+   "Due distribuzioni dietro un record di failover di Route 53",
+   "Un origin group con origin failover",
+   "Una funzione Lambda@Edge che riscrive l'origine",
+   "Route 53 latency routing tra i due bucket"
+  ]
+ },
+ "ok": {
+  "why": "{1}: gli origin group definiscono un'origine primaria e una secondaria; CloudFront passa alla secondaria sui codici di stato configurati o sugli errori di connessione, senza codice.",
+  "req": [
+   [
+    "Bucket primario guasto",
+    "Origine secondaria"
+   ],
+   [
+    "Su 5xx",
+    "Codici configurati"
+   ],
+   [
+    "Niente DNS né codice",
+    "Origin group"
+   ]
+  ],
+  "schema": "CloudFront\n  origin group\n    primaria: S3 us-east-1\n    secondaria: S3 eu-west-1\n  5xx / timeout → secondaria",
+  "example": "Durante un problema in us-east-1, le richieste che ricevono 503 vengono ripetute sul bucket in eu-west-1.",
+  "note": "Il failover vale per le richieste GET, HEAD e OPTIONS."
+ },
+ "an": {
+  "kw": [
+   [
+    "unavailable or returns 5xx errors",
+    "indisponibile o 5xx",
+    "Failover"
+   ],
+   [
+    "fetch content from the bucket in eu-west-1",
+    "prendere da eu-west-1",
+    "Origine secondaria"
+   ],
+   [
+    "without DNS changes or custom code",
+    "senza DNS né codice",
+    "Origin group"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: funzione integrata."
+  ],
+  "verbs": "\"Must automatically fetch\": failover di origine.",
+  "impl": [
+   [
+    "Origin group",
+    "Primaria + secondaria"
+   ],
+   [
+    "Route 53 failover",
+    "Cambio DNS"
+   ]
+  ],
+  "steps": [
+   "Due bucket.",
+   "Failover.",
+   "Senza DNS.",
+   "Origin group."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza DNS né codice",
+    "Failover su 5xx"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: codice",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Due distribuzioni con Route 53 richiedono un cambio DNS.",
+   "2": "{2} Lambda@Edge è codice personalizzato.",
+   "3": "{3} Il latency routing non reagisce agli errori 5xx dell'origine."
+  },
+  "deep": {
+   "0": "DNS. **Il punto da ricordare:** failover di origine → origin group.",
+   "2": "Codice. **Il punto da ricordare:** integrato.",
+   "3": "Non è failover. **Il punto da ricordare:** origin group."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "OAC",
+     "Bucket privato raggiungibile solo dalla distribuzione"
+    ],
+    [
+     "Signed URL",
+     "Un file per utente"
+    ],
+    [
+     "Signed cookies",
+     "Molti file senza cambiare URL"
+    ],
+    [
+     "Geo restriction",
+     "Bloccare paesi all'edge"
+    ],
+    [
+     "Origin group",
+     "Failover tra origini"
+    ],
+    [
+     "CloudFront Functions",
+     "Logica leggera per ogni richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Failover tra origini in CloudFront senza DNS né codice** → origin group."
+ ],
+ "tree": "Origine guasta?\n├── Dentro CloudFront → origin group\n└── Tra siti interi → Route 53 failover",
+ "traps": [
+  "**Route 53** cambia il DNS.",
+  "**Lambda@Edge** è codice."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html",
+   "Origin failover"
+  ]
+ ],
+ "sum": "Failover di origine → origin group\nSu 5xx o timeout\nNiente DNS"
+}

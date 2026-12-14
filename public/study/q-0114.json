@@ -1,0 +1,157 @@
+{
+ "id": "q-0114",
+ "h": "ddf6d867",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Block Public Access a livello di account con SCP",
+ "topics": "Nessun bucket pubblico in tutta l'organizzazione",
+ "tr": {
+  "q": "Un'azienda gestisce più di 50 account AWS con AWS Organizations. Dopo una fuga di dati causata da un bucket mal configurato, il team di sicurezza chiede che nessun bucket S3 in nessun account possa mai diventare pubblico, anche se una bucket policy o un'ACL concedesse l'accesso pubblico. Gli amministratori degli account non devono poter togliere questa protezione. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare S3 Object Lock in compliance mode su ogni bucket di ogni account",
+   "Attivare S3 Block Public Access a livello di account, protetto da una SCP",
+   "Attivare la cifratura predefinita con SSE-KMS su ogni bucket di ogni account",
+   "Attivare S3 Versioning con MFA Delete su ogni bucket di ogni account"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Block Public Access prevale su policy e ACL che darebbero accesso pubblico. A livello di account copre tutti i bucket, e una SCP impedisce di disattivarlo.",
+  "req": [
+   [
+    "Mai pubblico",
+    "Block Public Access"
+   ],
+   [
+    "Prevale su policy e ACL",
+    "Override"
+   ],
+   [
+    "Admin non possono toglierlo",
+    "SCP"
+   ],
+   [
+    "50 account",
+    "Organizations"
+   ]
+  ],
+  "schema": "Account: Block Public Access (tutti e 4) = ON\nSCP: Deny s3:PutAccountPublicAccessBlock\n→ policy/ACL pubbliche ignorate o rifiutate",
+  "example": "Il team attiva le impostazioni in ogni account e applica una SCP all'organizzazione. Un admin che prova a disattivarle riceve AccessDenied.",
+  "note": "Si può anche gestire il blocco centralmente con le policy di Organizations."
+ },
+ "an": {
+  "kw": [
+   [
+    "no S3 bucket in any account can ever be made public",
+    "nessun bucket mai pubblico",
+    "Block Public Access"
+   ],
+   [
+    "even if a bucket policy or an ACL would grant public access",
+    "anche con policy o ACL pubbliche",
+    "Override"
+   ],
+   [
+    "must not be able to remove this protection",
+    "non possono toglierla",
+    "SCP"
+   ]
+  ],
+  "attr": [
+   "**Any account**: livello di account + organizzazione."
+  ],
+  "verbs": "\"Can ever be made public\": prevenzione.",
+  "impl": [
+   [
+    "Block Public Access",
+    "Blocca l'accesso pubblico"
+   ],
+   [
+    "SCP",
+    "Impedisce la modifica"
+   ]
+  ],
+  "steps": [
+   "Niente pubblico.",
+   "Tutti gli account.",
+   "Non rimovibile.",
+   "BPA + SCP."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca il pubblico",
+    "Non rimovibile"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Object Lock impedisce cancellazioni, non l'accesso pubblico.",
+   "2": "{2} La cifratura non impedisce che un bucket sia pubblico.",
+   "3": "{3} Versioning e MFA Delete proteggono dalle cancellazioni."
+  },
+  "deep": {
+   "0": "Altro scopo. **Il punto da ricordare:** pubblico → BPA.",
+   "2": "Un oggetto cifrato SSE-S3 resta leggibile se pubblico. **Il punto da ricordare:** accesso ≠ cifratura.",
+   "3": "Altro scopo. **Il punto da ricordare:** BPA + SCP."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Block Public Access",
+     "Blocca ogni accesso pubblico"
+    ],
+    [
+     "Bucket policy + aws:SecureTransport",
+     "Rifiuta HTTP"
+    ],
+    [
+     "Access point",
+     "Policy separate per team"
+    ],
+    [
+     "Presigned URL",
+     "Accesso temporaneo senza credenziali"
+    ],
+    [
+     "Object Lock",
+     "WORM"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nessun bucket pubblico, non rimovibile** → Block Public Access a livello di account + SCP."
+ ],
+ "tree": "Evitare bucket pubblici?\n├── Tutti i bucket → BPA account\n└── Non rimovibile → SCP",
+ "traps": [
+  "**Object Lock** non blocca il pubblico.",
+  "**Cifratura** non nega l'accesso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+   "Block Public Access"
+  ]
+ ],
+ "sum": "Mai pubblico → BPA\nAccount + SCP\nPrevale su policy e ACL"
+}

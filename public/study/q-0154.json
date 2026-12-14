@@ -1,0 +1,145 @@
+{
+ "id": "q-0154",
+ "h": "8e9ed52f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Active/active con Route 53 latency o weighted routing",
+ "topics": "Distribuire il traffico tra due regioni sempre attive",
+ "tr": {
+  "q": "Un'azienda globale con clienti in Nord America ed Europa esegue la sua applicazione in configurazione multi-site active/active in due regioni AWS. Entrambe le regioni servono sempre traffico di produzione, e i dati sono replicati tra loro. L'architetto deve spiegare come viene distribuito il traffico degli utenti tra le regioni. Come si fa di solito?",
+  "o": [
+   "Tutto il traffico va alla regione primaria fino al failover",
+   "Route 53 con routing weighted o latency su entrambe le regioni",
+   "Il VPC peering tra le regioni inoltra il traffico",
+   "Un solo Network Load Balancer che copre entrambe le regioni"
+  ]
+ },
+ "ok": {
+  "why": "In active/active tutti i siti servono traffico insieme. Con {1} (o con Global Accelerator) gli utenti vanno alla regione più vicina o in proporzione, e i dati sono replicati, per esempio con Aurora Global Database o DynamoDB global tables.",
+  "req": [
+   [
+    "Entrambe le regioni attive",
+    "Routing su entrambe"
+   ],
+   [
+    "Utenti in due continenti",
+    "Latency routing"
+   ],
+   [
+    "Dati replicati",
+    "Global tables / Global Database"
+   ]
+  ],
+  "schema": "Utenti NA ──┐ Route 53 latency\nUtenti EU ──┤\n            ├──▶ us-east-1 (attiva)\n            └──▶ eu-west-1 (attiva)\n   dati replicati tra le regioni",
+  "example": "Route 53 usa latency routing con health check: gli utenti europei vanno in eu-west-1, quelli americani in us-east-1. Se una regione cade, i record sani ricevono tutto.",
+  "note": "I load balancer sono regionali: non coprono due regioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "multi-site active/active configuration",
+    "configurazione active/active",
+    "Entrambe attive"
+   ],
+   [
+    "Both Regions serve production traffic at all times",
+    "entrambe servono sempre traffico",
+    "Routing su due regioni"
+   ],
+   [
+    "how user traffic is distributed",
+    "come si distribuisce il traffico",
+    "Route 53"
+   ]
+  ],
+  "attr": [
+   "**At all times**: non c'è una primaria passiva."
+  ],
+  "verbs": "\"How is traffic distributed\": routing DNS globale.",
+  "impl": [
+   [
+    "Latency routing",
+    "Regione con latenza più bassa"
+   ],
+   [
+    "Weighted routing",
+    "Percentuali tra le regioni"
+   ]
+  ],
+  "steps": [
+   "Due regioni attive.",
+   "Serve distribuire gli utenti.",
+   "DNS globale.",
+   "Route 53 latency/weighted."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa entrambe le regioni",
+    "Possibile"
+   ],
+   "rows": {
+    "0": [
+     "No: è active/passive",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: non distribuisce utenti"
+    ],
+    "3": [
+     "—",
+     "No: NLB regionale"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Mandare tutto alla primaria descrive active/passive, non active/active.",
+   "2": "{2} Il peering collega VPC, non distribuisce il traffico degli utenti.",
+   "3": "{3} I load balancer sono regionali e non coprono due regioni."
+  },
+  "deep": {
+   "0": "Altra architettura. **Il punto da ricordare:** active/active = tutte servono.",
+   "2": "Rete privata, non utenti. **Il punto da ricordare:** utenti → DNS o Global Accelerator.",
+   "3": "Inesistente. **Il punto da ricordare:** ELB = regionale."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Distribuisce tra regioni"
+   ],
+   "rows": [
+    [
+     "Route 53 (latency, weighted, geolocation)",
+     "Sì, via DNS"
+    ],
+    [
+     "Global Accelerator",
+     "Sì, IP anycast"
+    ],
+    [
+     "ALB / NLB",
+     "No, regionali"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Active/active tra regioni** → Route 53 latency/weighted (o Global Accelerator) + dati replicati."
+ ],
+ "tree": "Traffico su più regioni?\n├── DNS → Route 53\n└── IP statici, failover rapido → Global Accelerator",
+ "traps": [
+  "**NLB multi-regione** non esiste.",
+  "**Peering** non instrada utenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "Active/active → Route 53\nLatency o weighted\nELB = regionale"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "q-0448",
+ "h": "cfe66a86",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Replica dei backup automatici di RDS in un'altra regione",
+ "topics": "Point-in-time restore in un'altra regione a basso costo",
+ "tr": {
+  "q": "Un'azienda esegue un database Amazon RDS for PostgreSQL in eu-west-1. Per il DR deve poter ripristinare il database in eu-central-1 a un momento del passato recente se eu-west-1 diventa indisponibile. Una read replica costerebbe troppo, e il tempo di recupero può essere di qualche ora. Quale soluzione soddisfa i requisiti al costo più basso?",
+  "o": [
+   "Fare snapshot manuali ogni settimana e copiarli in eu-central-1",
+   "Replicare i backup automatici in eu-central-1",
+   "Creare un Multi-AZ DB cluster che copre entrambe le regioni",
+   "Esportare il database su Amazon S3 una volta al mese per il DR"
+  ]
+ },
+ "ok": {
+  "why": "RDS può replicare i backup automatici in un'altra regione: copia snapshot e log delle transazioni appena sono pronti. Con {1} il database si ripristina in eu-central-1 a un momento preciso, senza pagare una replica sempre accesa.",
+  "req": [
+   [
+    "Ripristino a un momento recente",
+    "Snapshot + log delle transazioni"
+   ],
+   [
+    "In un'altra regione",
+    "Replica dei backup"
+   ],
+   [
+    "Niente read replica",
+    "Nessuna istanza accesa"
+   ],
+   [
+    "RTO di ore",
+    "Restore accettabile"
+   ]
+  ],
+  "schema": "eu-west-1: RDS + backup automatici\n     │ snapshot + log transazioni (continuo)\n     ▼\neu-central-1: backup replicati\n     disastro → restore point-in-time",
+  "example": "Il team attiva la replica dei backup automatici verso eu-central-1 con retention di 7 giorni. Nel test di DR ripristina il database a 5 minuti prima dell'ora scelta.",
+  "note": "È più economico di una read replica ma ha un RTO più lungo."
+ },
+ "an": {
+  "kw": [
+   [
+    "to a point in time from the recent past",
+    "a un momento del passato recente",
+    "PITR"
+   ],
+   [
+    "A read replica would cost too much",
+    "una read replica costa troppo",
+    "Niente istanza accesa"
+   ],
+   [
+    "recovery time can be a few hours",
+    "recupero in qualche ora",
+    "Restore"
+   ],
+   [
+    "lowest cost",
+    "costo più basso",
+    "Backup replicati"
+   ]
+  ],
+  "attr": [
+   "**Point in time**: servono i log, non solo snapshot."
+  ],
+  "verbs": "\"Restore ... to a point in time\": PITR nella regione di DR.",
+  "impl": [
+   [
+    "Backup automatici replicati",
+    "Snapshot + log nell'altra regione"
+   ],
+   [
+    "Read replica cross-Region",
+    "Istanza accesa, RTO più breve"
+   ]
+  ],
+  "steps": [
+   "PITR in un'altra regione.",
+   "Niente replica accesa.",
+   "Ore di RTO accettate.",
+   "Replica dei backup automatici."
+  ],
+  "matrix": {
+   "cols": [
+    "PITR nell'altra regione",
+    "Costo basso"
+   ],
+   "rows": {
+    "0": [
+     "No: fino a una settimana persa",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: una sola regione",
+     "—"
+    ],
+    "3": [
+     "No: un mese perso",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Snapshot settimanali perdono fino a una settimana di dati.",
+   "2": "{2} Un Multi-AZ DB cluster copre più AZ di una sola regione.",
+   "3": "{3} Un export mensile perde troppi dati ed è lento da ripristinare."
+  },
+  "deep": {
+   "0": "RPO troppo alto. **Il punto da ricordare:** PITR → backup automatici.",
+   "2": "Non attraversa le regioni. **Il punto da ricordare:** Multi-AZ = una regione.",
+   "3": "Troppo vecchio. **Il punto da ricordare:** RPO = frequenza."
+  },
+  "cmp": {
+   "cols": [
+    "DR regionale RDS",
+    "RTO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup automatici replicati",
+     "Ore",
+     "Basso"
+    ],
+    [
+     "Cross-Region read replica",
+     "Minuti",
+     "Medio"
+    ],
+    [
+     "Aurora Global Database",
+     "Minuti",
+     "Più alto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**PITR di RDS in un'altra regione al costo minimo** → replica dei backup automatici."
+ ],
+ "tree": "DR regionale RDS?\n├── RTO ore, costo minimo → backup replicati\n└── RTO minuti → read replica cross-Region",
+ "traps": [
+  "**Multi-AZ** non attraversa le regioni.",
+  "**Snapshot settimanali** perdono troppo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReplicateBackups.html",
+   "Replica dei backup automatici"
+  ]
+ ],
+ "sum": "PITR in altra regione → backup replicati\nEconomico, RTO ore\nReplica = RTO minuti"
+}

@@ -1,0 +1,161 @@
+{
+ "id": "q-0654",
+ "h": "442a1e95",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EKS con Fargate profile per una migrazione Kubernetes",
+ "topics": "Manifest invariati e niente nodi da gestire",
+ "tr": {
+  "q": "Un'azienda esegue 30 microservizi su un cluster Kubernetes autogestito nel suo data center, distribuiti con chart Helm e kubectl. Vuole spostarli su AWS con il minimo onere operativo per control plane e nodi worker, mantenendo invariati manifest e strumenti Kubernetes. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Amazon EKS con Fargate profile per i carichi, riusando manifest e chart Helm esistenti",
+   "Amazon ECS su Fargate, dopo aver convertito ogni manifest Kubernetes in una task definition ECS",
+   "Un cluster Kubernetes autogestito su istanze EC2 creato con gli stessi script di installazione",
+   "AWS Elastic Beanstalk con la piattaforma Docker, un ambiente per ogni microservizio"
+  ]
+ },
+ "ok": {
+  "why": "{0}: EKS ha un control plane Kubernetes gestito e compatibile, quindi manifest, chart Helm e kubectl funzionano; i Fargate profile tolgono i nodi worker da gestire.",
+  "req": [
+   [
+    "Manifest invariati",
+    "Kubernetes"
+   ],
+   [
+    "Control plane gestito",
+    "EKS"
+   ],
+   [
+    "Niente nodi",
+    "Fargate profile"
+   ]
+  ],
+  "schema": "Helm / kubectl esistenti ──▶ EKS (control plane gestito)\n   Fargate profile → pod senza nodi\n   30 microservizi invariati",
+  "example": "Il team applica gli stessi chart al cluster EKS. Nessun nodo da aggiornare.",
+  "note": "ECS e Beanstalk richiedono di riscrivere le definizioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "self-managed Kubernetes cluster",
+    "Kubernetes autogestito",
+    "EKS"
+   ],
+   [
+    "least operational overhead for the control plane and worker nodes",
+    "minimo onere per control plane e nodi",
+    "EKS + Fargate"
+   ],
+   [
+    "keeping its Kubernetes manifests and tooling unchanged",
+    "manifest e strumenti invariati",
+    "Kubernetes"
+   ]
+  ],
+  "attr": [
+   "**Worker nodes**: Fargate."
+  ],
+  "verbs": "\"Move ... with the least overhead\": gestito su due livelli.",
+  "impl": [
+   [
+    "EKS",
+    "Control plane gestito"
+   ],
+   [
+    "Fargate profile",
+    "Niente nodi"
+   ]
+  ],
+  "steps": [
+   "Kubernetes.",
+   "Control plane gestito.",
+   "Niente nodi.",
+   "EKS + Fargate."
+  ],
+  "matrix": {
+   "cols": [
+    "Manifest invariati",
+    "Niente nodi da gestire"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Parziale"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} ECS richiede di convertire ogni manifest in task definition.",
+   "2": "{2} Un cluster autogestito su EC2 mantiene tutto il lavoro operativo.",
+   "3": "{3} Elastic Beanstalk richiede di riscrivere le definizioni di deploy."
+  },
+  "deep": {
+   "1": "Riscrittura. **Il punto da ricordare:** Kubernetes → EKS.",
+   "2": "Onere. **Il punto da ricordare:** control plane gestito.",
+   "3": "Riscrittura. **Il punto da ricordare:** manifest invariati."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione container",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ECS su Fargate",
+     "Niente server"
+    ],
+    [
+     "EKS + Fargate profile",
+     "Kubernetes senza nodi"
+    ],
+    [
+     "Karpenter",
+     "Nodi EKS della taglia giusta"
+    ],
+    [
+     "ECS Anywhere",
+     "ECS su server propri"
+    ],
+    [
+     "EKS Anywhere",
+     "Kubernetes EKS on prem con gestione AWS"
+    ],
+    [
+     "EKS Distro",
+     "Solo la distribuzione, strumenti propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Migrare Kubernetes con manifest invariati e senza nodi** → EKS + Fargate profile."
+ ],
+ "tree": "Kubernetes su AWS?\n├── Senza nodi → EKS + Fargate\n└── Con nodi → EKS + node group / Karpenter",
+ "traps": [
+  "**ECS** = riscrittura.",
+  "**Autogestito** = onere."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html",
+   "Amazon EKS"
+  ],
+  [
+   "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html",
+   "EKS su Fargate"
+  ]
+ ],
+ "sum": "Kubernetes invariato → EKS\nNiente nodi → Fargate profile\nECS = riscrittura"
+}

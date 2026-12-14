@@ -1,0 +1,159 @@
+{
+ "id": "q-0666",
+ "h": "abd71bd6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Dimensionare una subnet",
+ "topics": "La più piccola con almeno 100 IP utili",
+ "tr": {
+  "q": "Un team ricava subnet da una VPC con CIDR 10.20.0.0/16. Ogni subnet deve dare almeno 100 indirizzi IP utilizzabili per le istanze EC2, e il team vuole lasciare libero il più possibile dello spazio per subnet future. Qual è la dimensione di subnet più piccola che soddisfa il requisito?",
+  "o": [
+   "/25, che dà 128 indirizzi di cui 123 utilizzabili",
+   "/26, che dà 64 indirizzi di cui 59 utilizzabili",
+   "/24, che dà 256 indirizzi di cui 251 utilizzabili",
+   "/27, che dà 32 indirizzi di cui 27 utilizzabili"
+  ]
+ },
+ "ok": {
+  "why": "{0}: AWS riserva 5 indirizzi per subnet; una /25 ha 128 indirizzi e 123 utili, la dimensione più piccola con almeno 100.",
+  "req": [
+   [
+    "Almeno 100 utili",
+    "≥ 105 totali"
+   ],
+   [
+    "La più piccola",
+    "/25"
+   ],
+   [
+    "5 riservati",
+    "128 - 5"
+   ]
+  ],
+  "schema": "/27 = 32 → 27 utili ✗\n/26 = 64 → 59 utili ✗\n/25 = 128 → 123 utili ✓ (la più piccola)\n/24 = 256 → 251 utili (spreca)",
+  "example": "Il team usa /25 per ogni subnet e lascia libero il resto del /16.",
+  "note": "Una /24 funziona ma usa il doppio dello spazio."
+ },
+ "an": {
+  "kw": [
+   [
+    "at least 100 usable IP addresses",
+    "almeno 100 IP utili",
+    "/25"
+   ],
+   [
+    "keep as much address space free as possible",
+    "lasciare libero più spazio",
+    "La più piccola"
+   ],
+   [
+    "10.20.0.0/16",
+    "VPC /16",
+    "Spazio"
+   ]
+  ],
+  "attr": [
+   "**Usable**: meno 5."
+  ],
+  "verbs": "\"Smallest that meets\": calcolo.",
+  "impl": [
+   [
+    "Totale",
+    "2^(32 - prefisso)"
+   ],
+   [
+    "Utili",
+    "Totale - 5"
+   ]
+  ],
+  "steps": [
+   "≥ 100 utili.",
+   "≥ 105 totali.",
+   "128.",
+   "/25."
+  ],
+  "matrix": {
+   "cols": [
+    "≥ 100 utili",
+    "La più piccola"
+   ],
+   "rows": {
+    "0": [
+     "Sì (123)",
+     "Sì"
+    ],
+    "1": [
+     "No (59)",
+     "—"
+    ],
+    "2": [
+     "Sì (251)",
+     "No"
+    ],
+    "3": [
+     "No (27)",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una /26 dà solo 59 indirizzi utili.",
+   "2": "{2} Una /24 funziona ma usa il doppio dello spazio.",
+   "3": "{3} Una /27 dà solo 27 indirizzi utili."
+  },
+  "deep": {
+   "1": "Troppo piccola. **Il punto da ricordare:** utili = totale - 5.",
+   "2": "Spreca. **Il punto da ricordare:** la più piccola.",
+   "3": "Troppo piccola. **Il punto da ricordare:** /25."
+  },
+  "cmp": {
+   "cols": [
+    "Prefisso",
+    "Totale",
+    "Utili"
+   ],
+   "rows": [
+    [
+     "/24",
+     "256",
+     "251"
+    ],
+    [
+     "/25",
+     "128",
+     "123"
+    ],
+    [
+     "/26",
+     "64",
+     "59"
+    ],
+    [
+     "/27",
+     "32",
+     "27"
+    ],
+    [
+     "/28 (minimo)",
+     "16",
+     "11"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dimensionare una subnet** → la più piccola con totale - 5 ≥ indirizzi richiesti."
+ ],
+ "tree": "Quanti IP utili servono?\n└── prendi la potenza di 2 ≥ richiesti + 5",
+ "traps": [
+  "**5 riservati**.",
+  "**/28** è il minimo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html",
+   "Dimensionare le subnet"
+  ]
+ ],
+ "sum": "Utili = totale - 5\n100 utili → /25\n/28 = minimo"
+}

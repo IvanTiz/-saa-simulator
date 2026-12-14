@@ -1,0 +1,161 @@
+{
+ "id": "q-0403",
+ "h": "26bcade2",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "CloudFront VPC origin",
+ "topics": "ALB interno come origine, CloudFront unico ingresso",
+ "tr": {
+  "q": "Un'azienda vuole servire la sua applicazione web solo tramite Amazon CloudFront. Il team di sicurezza chiede che l'Application Load Balancer e le istanze EC2 dietro di esso non abbiano IP pubblici e stiano in subnet private, così che CloudFront sia l'unico punto di ingresso da Internet. Il team non vuole gestire header personalizzati né allow list di IP. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Un ALB internet-facing con un header segreto controllato da una regola del listener",
+   "Una CloudFront VPC origin che punta a un ALB interno in subnet private",
+   "Origin access control (OAC) configurato per l'Application Load Balancer",
+   "Un NLB internet-facing davanti all'ALB interno come origine personalizzata"
+  ]
+ },
+ "ok": {
+  "why": "{1}: con le VPC origin, ALB, NLB e istanze EC2 in subnet private possono essere origini, e CloudFront diventa l'unico punto di ingresso.",
+  "req": [
+   [
+    "ALB senza IP pubblici",
+    "ALB interno"
+   ],
+   [
+    "Subnet private",
+    "VPC origin"
+   ],
+   [
+    "Unico ingresso",
+    "CloudFront"
+   ],
+   [
+    "Niente header né IP",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "Internet ──▶ CloudFront ──VPC origin──▶ ALB interno\n   (subnet private, nessun IP pubblico) ──▶ EC2",
+  "example": "Il team crea la VPC origin verso l'ALB interno. Da Internet l'ALB non è raggiungibile in nessun modo.",
+  "note": "OAC vale per origini come S3, non per un ALB."
+ },
+ "an": {
+  "kw": [
+   [
+    "have no public IP addresses and sit in private subnets",
+    "niente IP pubblici, subnet private",
+    "VPC origin"
+   ],
+   [
+    "CloudFront is the single point of entry",
+    "CloudFront unico ingresso",
+    "VPC origin"
+   ],
+   [
+    "does not want to manage custom headers or IP allow lists",
+    "niente header né allow list",
+    "Nativo"
+   ]
+  ],
+  "attr": [
+   "**Single point of entry**: l'origine non deve essere pubblica."
+  ],
+  "verbs": "\"Serve ... only through CloudFront\": origine privata.",
+  "impl": [
+   [
+    "VPC origin",
+    "Origine privata"
+   ],
+   [
+    "Header segreto",
+    "Origine pubblica protetta a mano"
+   ]
+  ],
+  "steps": [
+   "ALB privato.",
+   "CloudFront unico.",
+   "Niente header.",
+   "VPC origin."
+  ],
+  "matrix": {
+   "cols": [
+    "ALB privato",
+    "Senza header/IP"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—: non per ALB",
+     "—"
+    ],
+    "3": [
+     "No: NLB pubblico",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un header segreto richiede ancora un ALB pubblico e la gestione degli header.",
+   "2": "{2} OAC limita l'accesso a origini come S3, non a un ALB.",
+   "3": "{3} Un NLB pubblico aggiunge un altro punto di ingresso da Internet."
+  },
+  "deep": {
+   "0": "Pubblico. **Il punto da ricordare:** origine privata → VPC origin.",
+   "2": "Servizio sbagliato. **Il punto da ricordare:** OAC = S3.",
+   "3": "Altro ingresso. **Il punto da ricordare:** unico ingresso."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ALB o EC2 privati con CloudFront unico ingresso** → CloudFront VPC origin."
+ ],
+ "tree": "Proteggere l'origine di CloudFront?\n├── S3 → OAC\n└── ALB / NLB / EC2 privati → VPC origin",
+ "traps": [
+  "**OAC** non vale per ALB.",
+  "**NLB pubblico** = altro ingresso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html",
+   "CloudFront VPC origin"
+  ]
+ ],
+ "sum": "ALB privato → VPC origin\nCloudFront unico ingresso\nOAC = S3"
+}

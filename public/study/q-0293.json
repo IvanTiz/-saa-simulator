@@ -1,0 +1,149 @@
+{
+ "id": "q-0293",
+ "h": "df8c5d82",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Evaluate target health sugli alias",
+ "topics": "Failover senza health check separati",
+ "tr": {
+  "q": "Un'applicazione web gira su istanze Amazon EC2 dietro Application Load Balancer in due regioni. Record alias di failover di Amazon Route 53 puntano ai due ALB. Il traffico deve passare in automatico alla regione secondaria quando l'ALB primario non ha target sani, e il team non vuole creare e pagare health check separati di Route 53. Cosa va impostato?",
+  "o": [
+   "Un TTL più basso sui record alias",
+   "Evaluate target health sul record alias primario",
+   "Latency-based routing tra i due ALB",
+   "Cross-zone load balancing su entrambi gli ALB"
+  ]
+ },
+ "ok": {
+  "why": "{1}: con Evaluate target health su Yes, un alias verso un ALB eredita la salute dei target del load balancer, quindi Route 53 fa failover quando il primario non ha target sani.",
+  "req": [
+   [
+    "Nessun target sano",
+    "Salute dell'ALB"
+   ],
+   [
+    "Failover automatico",
+    "Record di failover"
+   ],
+   [
+    "Niente health check separati",
+    "Evaluate target health"
+   ]
+  ],
+  "schema": "app.example.com (failover)\n  primario: alias ALB-1, evaluate target health = Yes\n  secondario: alias ALB-2\nALB-1 senza target sani → ALB-2",
+  "example": "Tutti i target di ALB-1 falliscono: Route 53 considera il primario non sano e risponde con ALB-2.",
+  "note": "I record alias non hanno un TTL impostabile."
+ },
+ "an": {
+  "kw": [
+   [
+    "failover alias records",
+    "alias di failover",
+    "Failover"
+   ],
+   [
+    "no healthy targets",
+    "nessun target sano",
+    "Salute dell'ALB"
+   ],
+   [
+    "does not want to create and pay for separate Route 53 health checks",
+    "niente health check separati",
+    "Evaluate target health"
+   ]
+  ],
+  "attr": [
+   "**Alias to ALB**: può ereditare la salute."
+  ],
+  "verbs": "\"Must move ... automatically\": failover basato sulla salute.",
+  "impl": [
+   [
+    "Health check Route 53",
+    "Separato, a pagamento"
+   ],
+   [
+    "Evaluate target health",
+    "Salute ereditata"
+   ]
+  ],
+  "steps": [
+   "Failover.",
+   "Salute dell'ALB.",
+   "Senza health check.",
+   "Evaluate target health."
+  ],
+  "matrix": {
+   "cols": [
+    "Failover sui target",
+    "Senza health check separati"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I record alias non hanno un TTL impostabile.",
+   "2": "{2} Il latency routing da solo non esprime primario e secondario.",
+   "3": "{3} Il cross-zone load balancing riguarda la distribuzione dentro una regione."
+  },
+  "deep": {
+   "0": "Non esiste. **Il punto da ricordare:** alias + evaluate target health.",
+   "2": "Non è failover. **Il punto da ricordare:** primario/secondario.",
+   "3": "Fuori tema. **Il punto da ricordare:** regione ≠ AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Route 53",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Private hosted zone",
+     "Nomi privati nelle VPC associate"
+    ],
+    [
+     "Evaluate target health",
+     "L'alias eredita la salute dell'ALB"
+    ],
+    [
+     "Calculated health check",
+     "Decisione su più health check"
+    ],
+    [
+     "IP-based routing",
+     "Risposta per CIDR di origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Failover DNS verso ALB senza health check separati** → alias con Evaluate target health."
+ ],
+ "tree": "Salute per il failover?\n├── Alias verso risorsa AWS → evaluate target health\n└── Endpoint esterno → health check Route 53",
+ "traps": [
+  "**TTL** non c'è sugli alias.",
+  "**Latency** non è failover."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html",
+   "Valori dei record alias"
+  ]
+ ],
+ "sum": "Alias + evaluate target health\nFailover senza health check\nAlias = niente TTL"
+}

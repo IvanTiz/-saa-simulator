@@ -1,0 +1,161 @@
+{
+ "id": "q-0960",
+ "h": "872afae4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Batch con compute environment Spot",
+ "topics": "Code, scelta delle istanze e scala a zero",
+ "tr": {
+  "q": "Un team di ricerca esegue ogni notte migliaia di job di simulazione containerizzati. Ogni job dura da 10 a 50 minuti, si può ripetere se viene interrotto, e richiede da 4 a 64 vCPU. Oggi uno scienziato avvia a mano istanze EC2 e copia i job con script. Il team vuole che AWS metta i job in coda, scelga le istanze e scenda a zero quando la coda è vuota. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "AWS Batch con un compute environment gestito che usa istanze Spot",
+   "Un cluster Amazon EKS con uno scheduler di job scritto dal team",
+   "Un EC2 Auto Scaling group che scala sul numero di file in una cartella S3",
+   "Amazon EMR con un cluster sempre attivo dimensionato per la notte più pesante"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Batch mette in coda i job, sceglie tipi di istanza adatti a vCPU e memoria, ripete i job interrotti secondo la job definition e scende a zero quando non ci sono job; Spot è adatto a job interrompibili.",
+  "req": [
+   [
+    "Coda di job",
+    "Job queue"
+   ],
+   [
+    "Scelta delle istanze",
+    "Compute environment gestito"
+   ],
+   [
+    "Scala a zero",
+    "Batch"
+   ],
+   [
+    "Ripetibili",
+    "Spot + retry"
+   ]
+  ],
+  "schema": "job queue ──▶ Batch scheduler\n   compute environment gestito (Spot, 4-64 vCPU)\n   coda vuota → 0 istanze",
+  "example": "Gli scienziati inviano i job la sera. Batch avvia istanze Spot adatte e la mattina il compute environment è a zero.",
+  "note": "Uno scheduler su EKS è codice da mantenere."
+ },
+ "an": {
+  "kw": [
+   [
+    "queue the jobs, choose the instances and scale to zero",
+    "coda, istanze, scala a zero",
+    "AWS Batch"
+   ],
+   [
+    "can be retried if it is interrupted",
+    "ripetibili se interrotti",
+    "Spot"
+   ],
+   [
+    "starts EC2 instances by hand",
+    "istanze avviate a mano",
+    "Da automatizzare"
+   ]
+  ],
+  "attr": [
+   "**4 to 64 vCPUs**: istanze diverse per job."
+  ],
+  "verbs": "\"Wants AWS to queue the jobs\": scheduler gestito.",
+  "impl": [
+   [
+    "Batch",
+    "Coda + capacità"
+   ],
+   [
+    "EKS + scheduler",
+    "Codice proprio"
+   ]
+  ],
+  "steps": [
+   "Job.",
+   "Coda.",
+   "Spot.",
+   "AWS Batch."
+  ],
+  "matrix": {
+   "cols": [
+    "Coda e scelta istanze",
+    "Scala a zero"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Da scrivere",
+     "Dipende"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno scheduler su EKS è codice da costruire e mantenere.",
+   "2": "{2} Scalare sul numero di file richiede comunque una distribuzione dei job personalizzata.",
+   "3": "{3} Un cluster EMR sempre attivo è per big data e gira anche senza job."
+  },
+  "deep": {
+   "1": "Codice. **Il punto da ricordare:** job batch → AWS Batch.",
+   "2": "Fai da te. **Il punto da ricordare:** coda gestita.",
+   "3": "Sempre acceso. **Il punto da ricordare:** scala a zero."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 + hop limit 1",
+     "Difesa da SSRF"
+    ],
+    [
+     "Ruolo minimo",
+     "Limita i danni"
+    ],
+    [
+     "SSM Run Command",
+     "Comandi senza SSH, con rate control"
+    ],
+    [
+     "Hibernation",
+     "Stop con RAM conservata"
+    ],
+    [
+     "AWS Batch (array job)",
+     "Molti job uguali con un indice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Job containerizzati notturni, coda gestita, Spot e scala a zero** → AWS Batch."
+ ],
+ "tree": "Job batch?\n├── Coda gestita → AWS Batch\n└── Framework big data → EMR",
+ "traps": [
+  "**Scheduler proprio** = codice.",
+  "**EMR sempre attivo** costa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
+   "AWS Batch"
+  ],
+  [
+   "https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html",
+   "Compute environment"
+  ]
+ ],
+ "sum": "Job batch → AWS Batch\nSpot + retry\nScala a zero"
+}

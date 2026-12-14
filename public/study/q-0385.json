@@ -1,0 +1,149 @@
+{
+ "id": "q-0385",
+ "h": "dbe21ea4",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "ElastiCache Global Datastore",
+ "topics": "Copia della cache in un'altra regione, leggibile e promuovibile",
+ "tr": {
+  "q": "Una società di videogiochi usa Amazon ElastiCache for Valkey come session store per i giocatori, in us-east-1. Ora aggiunge un piano di disaster recovery: se la regione cade, una copia della cache in us-west-2 deve essere promossa per accettare scritture. In condizioni normali, i giocatori dell'ovest devono anche avere letture a bassa latenza da quella copia. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Multi-AZ con failover automatico attivo sul cluster esistente",
+   "Backup giornalieri di ElastiCache copiati in un bucket in us-west-2",
+   "Un cluster DAX in us-west-2 davanti alla cache esistente",
+   "Un ElastiCache Global Datastore con un cluster in us-west-2"
+  ]
+ },
+ "ok": {
+  "why": "{3} replica i dati dal cluster primario a un cluster secondario in un'altra regione: serve letture a bassa latenza e si può promuovere a primario per il DR.",
+  "req": [
+   [
+    "Copia in us-west-2",
+    "Cluster secondario"
+   ],
+   [
+    "Letture locali",
+    "Secondario leggibile"
+   ],
+   [
+    "Promuovibile",
+    "Failover regionale"
+   ]
+  ],
+  "schema": "us-east-1 (primario, R/W)\n   └─ replica ──▶ us-west-2 (secondario, R)\nregione persa → promuovi us-west-2 a primario",
+  "example": "I giocatori dell'ovest leggono dalle sessioni in us-west-2. In un test di DR il team promuove il secondario in pochi minuti.",
+  "note": "Multi-AZ protegge da una AZ, non da una regione."
+ },
+ "an": {
+  "kw": [
+   [
+    "if the Region fails",
+    "se la regione cade",
+    "Multi-Region"
+   ],
+   [
+    "promoted so that it accepts writes",
+    "promossa per accettare scritture",
+    "Global Datastore"
+   ],
+   [
+    "low-latency reads from that copy",
+    "letture a bassa latenza dalla copia",
+    "Secondario leggibile"
+   ]
+  ],
+  "attr": [
+   "**Region fails**: oltre il Multi-AZ."
+  ],
+  "verbs": "\"Promoted\": un cluster secondario attivo.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "HA nella regione"
+   ],
+   [
+    "Global Datastore",
+    "Copia tra regioni"
+   ]
+  ],
+  "steps": [
+   "DR regionale.",
+   "Letture locali.",
+   "Promuovibile.",
+   "Global Datastore."
+  ],
+  "matrix": {
+   "cols": [
+    "Copia in altra regione",
+    "Letture locali"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Solo backup",
+     "No"
+    ],
+    "2": [
+     "No: DAX è per DynamoDB",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Multi-AZ protegge dal guasto di una AZ, non di una regione.",
+   "1": "{1} Backup giornalieri danno grande perdita di dati, ripristino lento e nessuna lettura locale.",
+   "2": "{2} DAX è una cache per DynamoDB, non per ElastiCache."
+  },
+  "deep": {
+   "0": "Ambito sbagliato. **Il punto da ricordare:** regione → Global Datastore.",
+   "1": "DR lento. **Il punto da ricordare:** backup ≠ replica.",
+   "2": "Servizio sbagliato. **Il punto da ricordare:** DAX = DynamoDB."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio in memoria",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "ElastiCache (nodi)",
+     "Cache, capacità da dimensionare"
+    ],
+    [
+     "ElastiCache Serverless",
+     "Cache senza pianificare"
+    ],
+    [
+     "Global Datastore",
+     "Copia in altra regione"
+    ],
+    [
+     "MemoryDB",
+     "Database primario durevole, Redis-compatibile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cache ElastiCache in un'altra regione, leggibile e promuovibile** → Global Datastore."
+ ],
+ "tree": "Resilienza cache?\n├── AZ → Multi-AZ\n└── Regione → Global Datastore",
+ "traps": [
+  "**Multi-AZ** è nella regione.",
+  "**DAX** non è per ElastiCache."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Redis-Global-Datastore.html",
+   "Global Datastore"
+  ]
+ ],
+ "sum": "Cache multi-Region → Global Datastore\nLetture locali\nPromuovibile"
+}

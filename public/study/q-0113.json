@@ -1,0 +1,157 @@
+{
+ "id": "q-0113",
+ "h": "34e74917",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront geographic restrictions",
+ "topics": "Bloccare paesi all'edge",
+ "tr": {
+  "q": "Una società media distribuisce contenuti video con Amazon CloudFront. Il contratto di licenza permette la distribuzione solo a spettatori nei paesi dell'Unione Europea, e gli spettatori di altri paesi devono essere bloccati all'edge prima che le richieste arrivino all'origine. L'azienda vuole la soluzione integrata più semplice. Cosa va usato?",
+  "o": [
+   "Le restrizioni geografiche di CloudFront",
+   "Route 53 latency-based routing",
+   "Bucket policy S3 con aws:SourceIp",
+   "Security group sull'origine"
+  ]
+ },
+ "ok": {
+  "why": "{0} permettono o bloccano paesi negli edge location, prima dell'origine.",
+  "req": [
+   [
+    "Solo paesi UE",
+    "Allow list di paesi"
+   ],
+   [
+    "Blocco all'edge",
+    "Geo restriction"
+   ],
+   [
+    "Il più semplice",
+    "Funzione integrata"
+   ]
+  ],
+  "schema": "Spettatore (UE) ──▶ edge ✓ ──▶ origine\nSpettatore (extra UE) ──▶ edge ✗ (403)",
+  "example": "Il team imposta una allow list con i paesi UE. Uno spettatore da fuori riceve 403 dall'edge.",
+  "note": "In alternativa si può usare una regola geo match di AWS WAF."
+ },
+ "an": {
+  "kw": [
+   [
+    "only to viewers in countries of the European Union",
+    "solo paesi UE",
+    "Geo restriction"
+   ],
+   [
+    "blocked at the edge before requests reach the origin",
+    "bloccati all'edge",
+    "CloudFront"
+   ],
+   [
+    "simplest built-in solution",
+    "soluzione integrata più semplice",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Licensing**: vincolo per paese."
+  ],
+  "verbs": "\"Must be blocked\": controllo all'edge.",
+  "impl": [
+   [
+    "Geo restriction",
+    "Paesi all'edge"
+   ],
+   [
+    "Route 53",
+    "Instradamento, non blocco"
+   ]
+  ],
+  "steps": [
+   "Per paese.",
+   "All'edge.",
+   "Integrato.",
+   "Geo restriction."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca all'edge",
+    "Per paese"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: all'origine",
+     "No: per IP"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il routing di Route 53 non blocca gli utenti.",
+   "2": "{2} Una bucket policy per IP agisce sull'origine e non mappa i paesi.",
+   "3": "{3} I security group agiscono sull'origine."
+  },
+  "deep": {
+   "1": "Instradare ≠ bloccare. **Il punto da ricordare:** paesi → geo restriction.",
+   "2": "Troppo tardi. **Il punto da ricordare:** all'edge.",
+   "3": "Troppo tardi. **Il punto da ricordare:** edge."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "OAC",
+     "Bucket privato raggiungibile solo dalla distribuzione"
+    ],
+    [
+     "Signed URL",
+     "Un file per utente"
+    ],
+    [
+     "Signed cookies",
+     "Molti file senza cambiare URL"
+    ],
+    [
+     "Geo restriction",
+     "Bloccare paesi all'edge"
+    ],
+    [
+     "Origin group",
+     "Failover tra origini"
+    ],
+    [
+     "CloudFront Functions",
+     "Logica leggera per ogni richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare paesi prima dell'origine** → CloudFront geo restriction (o WAF geo match)."
+ ],
+ "tree": "Filtrare per paese?\n├── Semplice → geo restriction\n└── Con altre regole → WAF geo match",
+ "traps": [
+  "**Route 53** non blocca.",
+  "**SG** sono all'origine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html",
+   "Geo restriction"
+  ]
+ ],
+ "sum": "Per paese → geo restriction\nAll'edge\nWAF in alternativa"
+}

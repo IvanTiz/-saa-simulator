@@ -1,0 +1,154 @@
+{
+ "id": "q-0131",
+ "h": "394e43b0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Storage di Aurora: sei copie su tre AZ",
+ "topics": "Come Aurora protegge i dati da guasti di disco e di AZ",
+ "tr": {
+  "q": "Un'azienda sceglie tra Amazon RDS for PostgreSQL e Amazon Aurora PostgreSQL per un'applicazione critica di elaborazione ordini che deve restare disponibile durante i guasti dell'infrastruttura. Il CTO chiede come Aurora conserva i dati e come li protegge dal guasto dei dispositivi di storage o di una Availability Zone. Quale affermazione sullo storage di Amazon Aurora è corretta?",
+  "o": [
+   "I dati stanno su un solo volume EBS collegato al writer",
+   "Sei copie dei dati su tre AZ in un volume di cluster condiviso",
+   "Serve un'istanza standby separata per la durabilità",
+   "Lo storage va previsto in anticipo e ridimensionato a mano"
+  ]
+ },
+ "ok": {
+  "why": "Il volume di cluster di Aurora replica i dati in sei copie su tre AZ, si ripara da solo e cresce automaticamente, come dice {1}. Le repliche condividono lo stesso storage, quindi il failover è rapido.",
+  "req": [
+   [
+    "Guasto di disco",
+    "Sei copie"
+   ],
+   [
+    "Guasto di AZ",
+    "Tre AZ"
+   ],
+   [
+    "Failover rapido",
+    "Repliche sullo stesso volume"
+   ]
+  ],
+  "schema": "Volume di cluster Aurora\n  AZ-a: copia 1, copia 2\n  AZ-b: copia 3, copia 4\n  AZ-c: copia 5, copia 6\n  writer + replicas leggono lo stesso volume",
+  "example": "Un disco si guasta in AZ-b: Aurora continua a scrivere sulle altre copie e ricostruisce quella persa in automatico.",
+  "note": "Il failover verso una replica avviene di solito in meno di 30 secondi."
+ },
+ "an": {
+  "kw": [
+   [
+    "how Aurora stores data",
+    "come Aurora conserva i dati",
+    "Volume di cluster"
+   ],
+   [
+    "failure of storage devices or of an Availability Zone",
+    "guasto di storage o di AZ",
+    "Sei copie, tre AZ"
+   ],
+   [
+    "must stay available",
+    "deve restare disponibile",
+    "Durabilità"
+   ]
+  ],
+  "attr": [
+   "**Storage**: la differenza principale tra Aurora e RDS."
+  ],
+  "verbs": "\"Which statement is correct\": architettura dello storage.",
+  "impl": [
+   [
+    "Volume di cluster",
+    "Distribuito su 3 AZ, 6 copie"
+   ],
+   [
+    "RDS classico",
+    "Volume EBS per istanza"
+   ]
+  ],
+  "steps": [
+   "Aurora ha uno storage condiviso.",
+   "Sei copie.",
+   "Tre AZ.",
+   "Cresce da solo."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretto",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "È RDS classico"
+    ],
+    "1": [
+     "Sì",
+     "Architettura di Aurora"
+    ],
+    "2": [
+     "No",
+     "La durabilità è nello storage"
+    ],
+    "3": [
+     "No",
+     "Cresce da solo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un singolo volume EBS descrive RDS classico, non Aurora.",
+   "2": "{2} In Aurora la durabilità è nello storage, non in uno standby.",
+   "3": "{3} Lo storage di Aurora cresce in automatico."
+  },
+  "deep": {
+   "0": "Confonde i due motori. **Il punto da ricordare:** Aurora = 6 copie, 3 AZ.",
+   "2": "Le repliche servono alla disponibilità di calcolo. **Il punto da ricordare:** storage già replicato.",
+   "3": "Comportamento di RDS. **Il punto da ricordare:** Aurora storage auto-scaling."
+  },
+  "cmp": {
+   "cols": [
+    "Caratteristica",
+    "RDS",
+    "Aurora"
+   ],
+   "rows": [
+    [
+     "Storage",
+     "EBS per istanza",
+     "Volume condiviso 6 copie / 3 AZ"
+    ],
+    [
+     "Crescita",
+     "Storage auto scaling configurabile",
+     "Automatica"
+    ],
+    [
+     "Repliche",
+     "Fino a 15, asincrone",
+     "Fino a 15, stesso volume"
+    ],
+    [
+     "Failover",
+     "1-2 min (Multi-AZ)",
+     "Di solito < 30 s"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Storage di Aurora** → sei copie su tre AZ, auto-riparante, cresce da solo."
+ ],
+ "tree": "Durabilità?\n├── Aurora → nel volume di cluster\n└── RDS → EBS + Multi-AZ",
+ "traps": [
+  "**Un volume EBS** è RDS.",
+  "**Standby per durabilità** non serve in Aurora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html",
+   "Affidabilità dello storage di Aurora"
+  ]
+ ],
+ "sum": "Aurora: 6 copie, 3 AZ\nCresce da solo\nFailover < 30 s"
+}

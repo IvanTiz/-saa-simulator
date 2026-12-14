@@ -1,0 +1,149 @@
+{
+ "id": "q-0185",
+ "h": "3831e8a5",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Global secondary index (GSI)",
+ "topics": "Query su un attributo diverso dalla chiave in una tabella esistente",
+ "tr": {
+  "q": "Un sistema di gestione ordini conserva gli ordini in una tabella Amazon DynamoDB con l'ID ordine come partition key. Una nuova funzione deve trovare in fretta tutti gli ordini di un dato indirizzo email cliente, che è un attributo normale di ogni elemento. La tabella esiste già e contiene milioni di elementi. Cosa va creato?",
+  "o": [
+   "Una copia della tabella con quell'attributo come chiave",
+   "Un global secondary index (GSI) su quell'attributo",
+   "Un local secondary index aggiunto dopo la creazione della tabella",
+   "Un cluster DAX davanti alla tabella"
+  ]
+ },
+ "ok": {
+  "why": "{1}: un GSI può avere partition e sort key diverse dalla tabella e si può aggiungere in qualsiasi momento.",
+  "req": [
+   [
+    "Query su email",
+    "Nuova chiave"
+   ],
+   [
+    "Tabella esistente",
+    "GSI aggiungibile dopo"
+   ],
+   [
+    "Milioni di elementi",
+    "Niente scan"
+   ]
+  ],
+  "schema": "Tabella: PK = orderId\nGSI: PK = customerEmail\nQuery(GSI, email = x) → tutti i suoi ordini",
+  "example": "Il team aggiunge un GSI con customerEmail come partition key. La nuova funzione fa una Query sull'indice invece di una Scan.",
+  "note": "Gli LSI vanno definiti alla creazione della tabella."
+ },
+ "an": {
+  "kw": [
+   [
+    "look up all orders for a given customer email address",
+    "ordini per email",
+    "Nuova chiave"
+   ],
+   [
+    "regular attribute of each item",
+    "attributo normale",
+    "Indice"
+   ],
+   [
+    "The table already exists",
+    "la tabella esiste già",
+    "GSI"
+   ]
+  ],
+  "attr": [
+   "**Already exists**: esclude l'LSI."
+  ],
+  "verbs": "\"Quickly look up\": Query, non Scan.",
+  "impl": [
+   [
+    "GSI",
+    "Chiavi diverse, aggiungibile sempre"
+   ],
+   [
+    "LSI",
+    "Stessa partition key, solo alla creazione"
+   ]
+  ],
+  "steps": [
+   "Altro attributo.",
+   "Tabella esistente.",
+   "Indice globale.",
+   "GSI."
+  ],
+  "matrix": {
+   "cols": [
+    "Query per email",
+    "Su tabella esistente"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Duplica e sincronizza a mano"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una copia della tabella va tenuta sincronizzata a mano.",
+   "2": "{2} Gli LSI condividono la partition key della tabella e si definiscono solo alla creazione.",
+   "3": "{3} DAX fa cache, non cambia le chiavi di accesso."
+  },
+  "deep": {
+   "0": "Onere. **Il punto da ricordare:** nuovo accesso → GSI.",
+   "2": "Doppio limite. **Il punto da ricordare:** LSI = creazione.",
+   "3": "Fuori tema. **Il punto da ricordare:** cache ≠ indice."
+  },
+  "cmp": {
+   "cols": [
+    "Indice",
+    "Partition key",
+    "Quando si crea"
+   ],
+   "rows": [
+    [
+     "GSI",
+     "Diversa",
+     "In qualsiasi momento"
+    ],
+    [
+     "LSI",
+     "Uguale alla tabella",
+     "Solo alla creazione"
+    ],
+    [
+     "Nessuno",
+     "—",
+     "Scan costosa"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Query su un altro attributo in una tabella esistente** → GSI."
+ ],
+ "tree": "Nuovo accesso?\n├── Altra partition key → GSI\n└── Stessa PK, altro ordinamento → LSI (alla creazione)",
+ "traps": [
+  "**LSI** solo alla creazione.",
+  "**DAX** non è un indice."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html",
+   "Global secondary index"
+  ]
+ ],
+ "sum": "Altro attributo → GSI\nLSI = creazione\nGSI = eventual"
+}

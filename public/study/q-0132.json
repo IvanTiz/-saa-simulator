@@ -1,0 +1,153 @@
+{
+ "id": "q-0132",
+ "h": "f7a62f2e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Backup automatici con 30 giorni di retention (PITR)",
+ "topics": "Ripristino a qualsiasi secondo della finestra",
+ "tr": {
+  "q": "Una società finanziaria esegue un database Amazon RDS for PostgreSQL. Dopo un incidente in cui un batch sbagliato ha corrotto i dati, l'azienda chiede di poter ripristinare il database a qualsiasi secondo degli ultimi 30 giorni. La soluzione deve essere automatica e non richiedere script di snapshot manuali. Cosa va configurato?",
+  "o": [
+   "Snapshot manuali giornalieri per 30 giorni",
+   "Backup automatici con retention di 30 giorni",
+   "Una read replica tra regioni",
+   "Un deployment Multi-AZ DB instance"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i backup automatici (retention da 1 a 35 giorni) più i log delle transazioni permettono il ripristino a qualsiasi secondo della finestra, di solito fino agli ultimi 5 minuti.",
+  "req": [
+   [
+    "Qualsiasi secondo",
+    "Point-in-time recovery"
+   ],
+   [
+    "30 giorni",
+    "Retention 30"
+   ],
+   [
+    "Automatico",
+    "Backup automatici"
+   ]
+  ],
+  "schema": "Snapshot giornaliero + log transazioni (5 min)\n  ──────────── 30 giorni ────────────▶\n  restore a: 12 nov 14:32:17 ✓",
+  "example": "Dopo il batch sbagliato delle 14:33, il team ripristina una nuova istanza alle 14:32:17 e copia i dati buoni.",
+  "note": "Il ripristino crea sempre una nuova istanza."
+ },
+ "an": {
+  "kw": [
+   [
+    "restore the database to any second",
+    "ripristinare a qualsiasi secondo",
+    "PITR"
+   ],
+   [
+    "within the last 30 days",
+    "negli ultimi 30 giorni",
+    "Retention"
+   ],
+   [
+    "no manual snapshot scripts",
+    "niente script di snapshot",
+    "Automatico"
+   ]
+  ],
+  "attr": [
+   "**Any second**: gli snapshot giornalieri non bastano."
+  ],
+  "verbs": "\"Restore to any second\": point-in-time recovery.",
+  "impl": [
+   [
+    "Backup automatici",
+    "Snapshot + log, 1-35 giorni"
+   ],
+   [
+    "Snapshot manuali",
+    "Solo il momento dello snapshot"
+   ]
+  ],
+  "steps": [
+   "Qualsiasi secondo.",
+   "30 giorni.",
+   "Automatico.",
+   "Backup automatici + PITR."
+  ],
+  "matrix": {
+   "cols": [
+    "Qualsiasi secondo",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: copia anche gli errori",
+     "Sì"
+    ],
+    "3": [
+     "No: HA",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Gli snapshot giornalieri ripristinano solo all'ora dello snapshot.",
+   "2": "{2} Una replica copia anche i dati corrotti, subito.",
+   "3": "{3} Multi-AZ è alta disponibilità: lo standby riceve anche la corruzione."
+  },
+  "deep": {
+   "0": "Granularità troppo grossa. **Il punto da ricordare:** PITR → backup automatici.",
+   "2": "Replica ≠ backup. **Il punto da ricordare:** gli errori si replicano.",
+   "3": "HA ≠ backup. **Il punto da ricordare:** corruzione → PITR."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione RDS",
+    "Protegge da"
+   ],
+   "rows": [
+    [
+     "Backup automatici (PITR)",
+     "Errori logici, fino a 35 giorni"
+    ],
+    [
+     "Multi-AZ",
+     "Guasto di AZ"
+    ],
+    [
+     "Read replica",
+     "Carico di lettura"
+    ],
+    [
+     "Snapshot manuali",
+     "Copie a lungo termine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ripristino a qualsiasi secondo fino a 35 giorni** → backup automatici RDS (PITR)."
+ ],
+ "tree": "Dati corrotti?\n└── PITR dai backup automatici (nuova istanza)",
+ "traps": [
+  "**Replica e Multi-AZ** copiano anche gli errori.",
+  "**Snapshot giornalieri** non vanno al secondo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html",
+   "Backup automatici"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html",
+   "Point-in-time recovery"
+  ]
+ ],
+ "sum": "Qualsiasi secondo → PITR\nRetention 1-35 giorni\nReplica copia gli errori"
+}

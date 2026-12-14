@@ -1,0 +1,158 @@
+{
+ "id": "q-0607",
+ "h": "a27699b7",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Change set + DeletionPolicy sul database",
+ "topics": "Evitare sostituzioni inattese e proteggere i dati",
+ "tr": {
+  "q": "Un'azienda gestisce l'ambiente di produzione con AWS CloudFormation. Lo stack include un'istanza Amazon RDS. Il mese scorso un update ha sostituito per errore l'istanza e i dati sono andati persi. Il team vuole vedere esattamente quali risorse un update modificherà o sostituirà prima che venga eseguito. Il database deve anche sopravvivere se qualcuno cancella lo stack. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Creare un change set e rivederlo prima di eseguire ogni update dello stack",
+   "Impostare l'attributo DeletionPolicy dell'istanza DB a Snapshot o Retain",
+   "Eseguire la drift detection dopo ogni update per trovare le risorse cambiate",
+   "Disattivare il rollback in caso di errore così che gli update parziali non vengano annullati",
+   "Distribuire lo stesso template in altri account con CloudFormation StackSets"
+  ]
+ },
+ "ok": {
+  "why": "{0} elenca prima dell'esecuzione le risorse che saranno aggiunte, modificate o sostituite. {1} conserva l'istanza (Retain) o crea uno snapshot finale (Snapshot) alla cancellazione dello stack o della risorsa.",
+  "req": [
+   [
+    "Vedere prima le sostituzioni",
+    "Change set"
+   ],
+   [
+    "Database salvo alla cancellazione",
+    "DeletionPolicy"
+   ],
+   [
+    "Dati persi in passato",
+    "Entrambe le protezioni"
+   ]
+  ],
+  "schema": "Update: change set → \"Replace: MyDB\" (!) → stop\nDelete stack: DeletionPolicy Snapshot/Retain → dati salvi",
+  "example": "Il change set del rilascio successivo mostra Replacement: True sull'istanza RDS. Il team corregge la proprietà che causava la sostituzione prima di eseguire.",
+  "note": "Per le sostituzioni durante un update esiste anche UpdateReplacePolicy."
+ },
+ "an": {
+  "kw": [
+   [
+    "replaced the DB instance by mistake",
+    "sostituito per errore",
+    "Change set"
+   ],
+   [
+    "before it runs",
+    "prima che venga eseguito",
+    "Anteprima"
+   ],
+   [
+    "survive if someone deletes the stack",
+    "sopravvivere alla cancellazione",
+    "DeletionPolicy"
+   ]
+  ],
+  "attr": [
+   "**Before**: serve un'anteprima, non un controllo dopo."
+  ],
+  "verbs": "\"Which combination\": anteprima + protezione.",
+  "impl": [
+   [
+    "Change set",
+    "Anteprima"
+   ],
+   [
+    "DeletionPolicy",
+    "Retain o Snapshot"
+   ]
+  ],
+  "steps": [
+   "Vedere prima → change set.",
+   "Sopravvivere alla cancellazione → DeletionPolicy.",
+   "Drift e StackSets fanno altro.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Anteprima delle sostituzioni",
+    "Protegge alla cancellazione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No: dopo",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} La drift detection trova modifiche fatte fuori da CloudFormation, dopo il fatto.",
+   "3": "{3} Disattivare il rollback lascia uno stack rotto e non protegge i dati.",
+   "4": "{4} StackSets distribuisce su più account e regioni."
+  },
+  "deep": {
+   "2": "A posteriori. **Il punto da ricordare:** prima → change set.",
+   "3": "Peggiora. **Il punto da ricordare:** rollback = sicurezza.",
+   "4": "Fuori tema. **Il punto da ricordare:** StackSets = scala."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFormation",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Change set",
+     "Vedere cosa cambierà prima dell'update"
+    ],
+    [
+     "Drift detection",
+     "Trovare modifiche fatte fuori da CloudFormation"
+    ],
+    [
+     "DeletionPolicy (Retain/Snapshot)",
+     "Proteggere i dati alla cancellazione"
+    ],
+    [
+     "StackSets",
+     "Stessa infrastruttura in molti account e regioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Evitare sostituzioni e perdite di dati in CloudFormation** → change set + DeletionPolicy (e UpdateReplacePolicy)."
+ ],
+ "tree": "Proteggere un DB in CloudFormation?\n├── Prima dell'update → change set\n├── Alla cancellazione → DeletionPolicy\n└── Alla sostituzione → UpdateReplacePolicy",
+ "traps": [
+  "**Drift** è dopo.",
+  "**Senza rollback** lo stack resta rotto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
+   "Change set"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html",
+   "DeletionPolicy"
+  ]
+ ],
+ "sum": "Anteprima → change set\nCancellazione → DeletionPolicy\nSostituzione → UpdateReplacePolicy"
+}

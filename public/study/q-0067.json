@@ -1,0 +1,167 @@
+{
+ "id": "q-0067",
+ "h": "c8bc629d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Read replica + ElastiCache per ridurre le letture sul primario",
+ "topics": "Scaricare le letture di un sito di notizie",
+ "tr": {
+  "q": "Un sito di notizie usa un'istanza Amazon RDS for MySQL. Quasi tutto il traffico sono letture di articoli, e durante le notizie importanti l'istanza primaria si sovraccarica, rallentando anche i redattori che pubblicano. L'azienda vuole ridurre il carico di lettura sul primario. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Creare read replica e mandarci le letture",
+   "Aggiungere una cache ElastiCache per le query frequenti",
+   "Mandare le letture all'istanza standby Multi-AZ",
+   "Aumentare lo storage allocato per alzare gli IOPS di base",
+   "Fare snapshot più frequenti del primario"
+  ]
+ },
+ "ok": {
+  "why": "{0} sposta le letture su copie asincrone. {1} risponde alle query frequenti dalla memoria senza toccare il database. Insieme liberano il primario per le scritture dei redattori.",
+  "req": [
+   [
+    "Letture pesanti",
+    "Read replica"
+   ],
+   [
+    "Stessi articoli letti molte volte",
+    "Cache"
+   ],
+   [
+    "Primario libero per le scritture",
+    "Letture fuori dal primario"
+   ]
+  ],
+  "schema": "Lettori ──▶ ElastiCache (hit)\n          └─ miss ─▶ read replica\nRedattori ──▶ primario (scritture)",
+  "example": "Il team mette in cache gli articoli più letti per 60 secondi e manda le altre letture a due read replica. Durante le notizie importanti il primario resta veloce.",
+  "note": "Nel classico Multi-AZ DB instance lo standby non serve letture."
+ },
+ "an": {
+  "kw": [
+   [
+    "Most traffic consists of read queries",
+    "quasi tutto letture",
+    "Scaricare le letture"
+   ],
+   [
+    "primary instance becomes overloaded",
+    "il primario si sovraccarica",
+    "Liberarlo"
+   ],
+   [
+    "reduce the read load on the primary",
+    "ridurre le letture sul primario",
+    "Replica + cache"
+   ]
+  ],
+  "attr": [
+   "**Read queries for articles**: ripetitive, ideali per la cache."
+  ],
+  "verbs": "\"Reduce the read load\": spostare e mettere in cache.",
+  "impl": [
+   [
+    "Read replica",
+    "Copia asincrona per le letture"
+   ],
+   [
+    "ElastiCache",
+    "Cache in memoria"
+   ]
+  ],
+  "steps": [
+   "Letture → replica.",
+   "Ripetute → cache.",
+   "Lo standby non legge.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce le letture sul primario",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Letture su copie"
+    ],
+    "1": [
+     "Sì",
+     "Letture dalla cache"
+    ],
+    "2": [
+     "No",
+     "Lo standby non legge"
+    ],
+    "3": [
+     "No",
+     "Più IOPS, stesso carico"
+    ],
+    "4": [
+     "No",
+     "Backup"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Nel Multi-AZ DB instance classico lo standby non può servire letture.",
+   "3": "{3} Più IOPS non tolgono letture dal primario.",
+   "4": "{4} Gli snapshot sono backup, non riducono il carico."
+  },
+  "deep": {
+   "2": "Trappola classica. **Il punto da ricordare:** standby Multi-AZ = solo failover.",
+   "3": "Cura sbagliata. **Il punto da ricordare:** letture → replica/cache.",
+   "4": "Fuori tema. **Il punto da ricordare:** snapshot = backup."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ, stesso endpoint",
+     "No: lo standby non serve letture"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili",
+     "Sì"
+    ],
+    [
+     "Read replica",
+     "Scalare le letture, asincrona",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s",
+     "Sì, nelle regioni secondarie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Troppe letture sul primario RDS** → read replica + cache (ElastiCache)."
+ ],
+ "tree": "Carico di lettura?\n├── Ripetitivo → cache\n└── Vario → read replica",
+ "traps": [
+  "**Standby Multi-AZ** non legge.",
+  "**Più IOPS** non spostano letture."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "Read replica"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+   "Multi-AZ"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html",
+   "ElastiCache"
+  ]
+ ],
+ "sum": "Letture → read replica\nRipetute → cache\nStandby non legge"
+}

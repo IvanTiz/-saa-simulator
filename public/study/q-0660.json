@@ -1,0 +1,154 @@
+{
+ "id": "q-0660",
+ "h": "4c5e993b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Redis AUTH con cifratura in transito",
+ "topics": "Password richiesta e mai in chiaro sulla rete",
+ "tr": {
+  "q": "Un'applicazione web conserva i dati di sessione in Amazon ElastiCache for Redis OSS. Una revisione di sicurezza chiede che solo i client che conoscono una password possano eseguire comandi sulla cache e che la password non viaggi mai in chiaro sulla rete. Quale combinazione di impostazioni è il modo PIÙ sicuro per soddisfare i requisiti? (Scegline due.)",
+  "o": [
+   "Attivare la cifratura in transito (TLS) sul replication group",
+   "Attivare Redis AUTH con un token di autenticazione sul replication group",
+   "Attivare la cifratura at rest con una customer managed key di AWS KMS",
+   "Mettere la cache in una subnet pubblica con un security group per i client",
+   "Conservare la password nel codice dell'applicazione come variabile d'ambiente"
+  ]
+ },
+ "ok": {
+  "why": "{1} obbliga i client a presentare un token prima dei comandi. ElastiCache richiede {0} per usare AUTH, quindi il token viaggia su TLS.",
+  "req": [
+   [
+    "Solo chi conosce la password",
+    "Redis AUTH (o RBAC)"
+   ],
+   [
+    "Mai in chiaro",
+    "TLS"
+   ],
+   [
+    "Il più sicuro",
+    "AUTH + TLS"
+   ]
+  ],
+  "schema": "Client ──TLS──▶ ElastiCache Redis OSS\n   AUTH <token> → comandi permessi\n   senza token → rifiutato",
+  "example": "Il team crea il replication group con TLS e un token AUTH conservato in Secrets Manager. I client senza token ricevono un errore.",
+  "note": "In alternativa ad AUTH si può usare RBAC con gruppi di utenti."
+ },
+ "an": {
+  "kw": [
+   [
+    "only clients that know a password",
+    "solo chi conosce la password",
+    "AUTH"
+   ],
+   [
+    "never travels in clear text over the network",
+    "mai in chiaro sulla rete",
+    "TLS"
+   ],
+   [
+    "MOST secure",
+    "PIÙ sicuro",
+    "AUTH + TLS"
+   ]
+  ],
+  "attr": [
+   "**Over the network**: in transito, non at rest."
+  ],
+  "verbs": "\"Which combination of settings\": autenticazione + cifratura.",
+  "impl": [
+   [
+    "AUTH",
+    "Token prima dei comandi"
+   ],
+   [
+    "TLS",
+    "Cifra il canale"
+   ]
+  ],
+  "steps": [
+   "Password → AUTH.",
+   "Rete → TLS.",
+   "AUTH richiede TLS.",
+   "Due impostazioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Richiede la password",
+    "Protegge sulla rete"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Con TLS"
+    ],
+    "2": [
+     "No",
+     "No: at rest"
+    ],
+    "3": [
+     "No",
+     "No: più esposto"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} La cifratura at rest protegge i dati su disco, non la password sulla rete.",
+   "3": "{3} Una subnet pubblica aumenta l'esposizione.",
+   "4": "{4} Mettere la password nel codice non è un controllo di sicurezza."
+  },
+  "deep": {
+   "2": "At rest ≠ in transito. **Il punto da ricordare:** rete → TLS.",
+   "3": "Il contrario. **Il punto da ricordare:** cache in subnet privata.",
+   "4": "Cattiva pratica. **Il punto da ricordare:** segreti → Secrets Manager."
+  },
+  "cmp": {
+   "cols": [
+    "Cache",
+    "Caratteristiche"
+   ],
+   "rows": [
+    [
+     "DAX",
+     "Solo DynamoDB, stessa API, microsecondi, solo letture eventual"
+    ],
+    [
+     "ElastiCache Valkey/Redis OSS",
+     "Sorted set, repliche, AUTH + TLS"
+    ],
+    [
+     "ElastiCache Memcached",
+     "Chiave-valore semplice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ElastiCache Redis con password protetta** → AUTH (o RBAC) + cifratura in transito."
+ ],
+ "tree": "Sicurezza ElastiCache?\n├── Chi accede → AUTH / RBAC\n├── Rete → TLS\n└── Disco → cifratura at rest",
+ "traps": [
+  "**At rest** non protegge la rete.",
+  "**Subnet pubblica** è peggio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/auth.html",
+   "Redis AUTH"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/in-transit-encryption.html",
+   "Cifratura in transito"
+  ]
+ ],
+ "sum": "Password → AUTH\nRete → TLS\nAUTH richiede TLS"
+}

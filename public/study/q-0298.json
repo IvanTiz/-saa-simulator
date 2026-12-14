@@ -1,0 +1,153 @@
+{
+ "id": "q-0298",
+ "h": "6dc9ab96",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Capacity Rebalancing",
+ "topics": "Sostituire le istanze Spot a rischio in anticipo",
+ "tr": {
+  "q": "Un'azienda esegue un livello web stateless in un Auto Scaling group con istanze Spot. Le interruzioni a volte riducono la capacità nei periodi di punta. Il team vuole che Auto Scaling lanci istanze sostitutive in anticipo quando un'istanza Spot ha un rischio elevato di interruzione, prima che venga davvero recuperata. Cosa va attivato?",
+  "o": [
+   "Scale-in protection delle istanze",
+   "Capacity Rebalancing",
+   "Un lifecycle hook all'avvio",
+   "Azioni di scaling pianificate"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} Auto Scaling reagisce alle rebalance recommendation lanciando un'istanza Spot sostitutiva prima che quella a rischio venga interrotta.",
+  "req": [
+   [
+    "Rischio elevato",
+    "Rebalance recommendation"
+   ],
+   [
+    "Sostituire prima",
+    "Capacity Rebalancing"
+   ],
+   [
+    "Capacità stabile",
+    "Proattivo"
+   ]
+  ],
+  "schema": "rebalance recommendation su istanza A\n  → ASG lancia B (Spot, altro pool)\n  → B sana → A terminata\n(prima dell'avviso di 2 minuti)",
+  "example": "Durante una punta, le istanze a rischio vengono sostituite prima di sparire, e la capacità non cala.",
+  "note": "La scale-in protection blocca solo la terminazione per scale-in."
+ },
+ "an": {
+  "kw": [
+   [
+    "launch replacement instances proactively",
+    "lanciare sostitute in anticipo",
+    "Capacity Rebalancing"
+   ],
+   [
+    "elevated risk of interruption",
+    "rischio elevato",
+    "Rebalance recommendation"
+   ],
+   [
+    "before it is actually reclaimed",
+    "prima del recupero",
+    "Proattivo"
+   ]
+  ],
+  "attr": [
+   "**Proactively**: prima dell'avviso."
+  ],
+  "verbs": "\"Launch replacement instances\": funzione dell'ASG.",
+  "impl": [
+   [
+    "Capacity Rebalancing",
+    "Sostituzione proattiva"
+   ],
+   [
+    "Scale-in protection",
+    "Evita lo scale-in"
+   ]
+  ],
+  "steps": [
+   "Spot a rischio.",
+   "Avviso anticipato.",
+   "Sostituzione.",
+   "Capacity Rebalancing."
+  ],
+  "matrix": {
+   "cols": [
+    "Sostituisce prima",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo scale-in"
+    ],
+    "1": [
+     "Sì",
+     "Reagisce ai rebalance"
+    ],
+    "2": [
+     "No",
+     "Azione all'avvio"
+    ],
+    "3": [
+     "No",
+     "Orari fissi"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La scale-in protection impedisce solo la terminazione per scale-in.",
+   "2": "{2} Un lifecycle hook all'avvio non reagisce al rischio di interruzione.",
+   "3": "{3} Lo scaling pianificato segue orari, non il rischio Spot."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** Spot a rischio → Capacity Rebalancing.",
+   "2": "Altro momento. **Il punto da ricordare:** rebalance recommendation.",
+   "3": "Fuori tema. **Il punto da ricordare:** proattivo."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Spot",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Avviso di interruzione",
+     "2 minuti (metadati, EventBridge)"
+    ],
+    [
+     "Rebalance recommendation",
+     "Avviso anticipato di rischio"
+    ],
+    [
+     "Capacity Rebalancing",
+     "Sostituzione proattiva nell'ASG"
+    ],
+    [
+     "price-capacity-optimized",
+     "Prezzo basso e poche interruzioni"
+    ],
+    [
+     "Mixed instances policy",
+     "Base On-Demand + Spot sopra"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Sostituire Spot a rischio prima dell'interruzione** → Capacity Rebalancing."
+ ],
+ "tree": "Spot nell'ASG?\n├── Base garantita → mixed instances\n└── Sostituzione proattiva → Capacity Rebalancing",
+ "traps": [
+  "**Scale-in protection** non sostituisce.",
+  "**Lifecycle hook** non anticipa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html",
+   "Capacity Rebalancing"
+  ]
+ ],
+ "sum": "Spot a rischio → Capacity Rebalancing\nRebalance recommendation\nPrima dei 2 minuti"
+}

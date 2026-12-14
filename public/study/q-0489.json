@@ -1,0 +1,157 @@
+{
+ "id": "q-0489",
+ "h": "d769b8fd",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Partizionamento dinamico di Firehose",
+ "topics": "Prefissi S3 per cliente durante la consegna",
+ "tr": {
+  "q": "Un'azienda invia eventi clickstream di molti clienti tramite Amazon Data Firehose a un data lake in Amazon S3. Gli analisti interrogano i dati con Amazon Athena, di solito un cliente alla volta, ma ogni query legge tutti i file perché gli eventi dei clienti sono mescolati. L'azienda vuole che Firehose scriva in automatico gli eventi di ogni cliente sotto il proprio prefisso S3. Cosa va usato?",
+  "o": [
+   "Regole di S3 Lifecycle che spostano i file in cartelle per cliente",
+   "Il partizionamento dinamico di Firehose con l'ID cliente come chiave",
+   "Una S3 Event Notification che copia i file in nuovi prefissi",
+   "Un buffer di Firehose più grande per creare meno file più grandi"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Firehose raggruppa i dati in transito per chiave, come l'ID cliente preso dai record, e li consegna in prefissi S3 separati, così Athena legge solo le partizioni che servono.",
+  "req": [
+   [
+    "Prefisso per cliente",
+    "Partizionamento dinamico"
+   ],
+   [
+    "Automatico",
+    "Durante la consegna"
+   ],
+   [
+    "Athena legge meno",
+    "Partizioni"
+   ]
+  ],
+  "schema": "Firehose: chiave = customer_id (dal record)\n  → s3://lake/customer=42/...\n  → s3://lake/customer=77/...\nAthena WHERE customer = 42 → una partizione",
+  "example": "Una query su un cliente legge solo il suo prefisso. Il costo per query scende di molto.",
+  "note": "Le chiavi si estraggono con espressioni JQ o con una Lambda."
+ },
+ "an": {
+  "kw": [
+   [
+    "one customer at a time",
+    "un cliente alla volta",
+    "Partizione per cliente"
+   ],
+   [
+    "every query scans all the files",
+    "ogni query legge tutti i file",
+    "Mescolati"
+   ],
+   [
+    "write each customer's events under its own S3 prefix automatically",
+    "ogni cliente sotto il suo prefisso",
+    "Partizionamento dinamico"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: durante la consegna."
+  ],
+  "verbs": "\"Write ... under its own prefix\": routing per chiave.",
+  "impl": [
+   [
+    "Partizionamento dinamico",
+    "Prefissi per chiave"
+   ],
+   [
+    "Buffer più grande",
+    "Meno file, ancora mescolati"
+   ]
+  ],
+  "steps": [
+   "Dati mescolati.",
+   "Chiave cliente.",
+   "Prefissi.",
+   "Partizionamento dinamico."
+  ],
+  "matrix": {
+   "cols": [
+    "Prefisso per cliente",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì, con copie",
+     "No: lavoro doppio"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le regole di Lifecycle cambiano classe, non prefisso.",
+   "2": "{2} Copiare i file dopo la consegna raddoppia storage e lavoro.",
+   "3": "{3} Un buffer più grande crea meno file ma i clienti restano mescolati."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** prefissi → partizionamento dinamico.",
+   "2": "Doppio lavoro. **Il punto da ricordare:** partiziona in consegna.",
+   "3": "Non separa. **Il punto da ricordare:** chiave di partizione."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento del data lake",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Glue crawler",
+     "Schemi e partizioni nel Data Catalog"
+    ],
+    [
+     "Glue DataBrew",
+     "Pulizia visuale senza codice"
+    ],
+    [
+     "Firehose: partizionamento dinamico",
+     "Prefissi S3 per chiave"
+    ],
+    [
+     "Firehose: conversione formato",
+     "JSON → Parquet/ORC"
+    ],
+    [
+     "Athena workgroup",
+     "Limiti di dati letti"
+    ],
+    [
+     "Athena Federated Query",
+     "Join con database esterni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Firehose che scrive in prefissi S3 per chiave** → partizionamento dinamico."
+ ],
+ "tree": "Firehose verso S3?\n├── Prefissi per chiave → partizionamento dinamico\n└── Formato colonnare → conversione Parquet",
+ "traps": [
+  "**Lifecycle** non sposta tra prefissi.",
+  "**Buffer** non separa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html",
+   "Partizionamento dinamico"
+  ]
+ ],
+ "sum": "Prefissi per chiave → partizionamento dinamico\nAthena legge meno\nIn consegna"
+}

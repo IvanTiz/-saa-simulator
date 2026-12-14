@@ -1,0 +1,161 @@
+{
+ "id": "q-0361",
+ "h": "52fe70f1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Nomi di file versionati",
+ "topics": "Aggiornamenti immediati con TTL lunghi",
+ "tr": {
+  "q": "Un'azienda serve i file CSS e JavaScript del sito tramite Amazon CloudFront con TTL di cache lunghi. Dopo ogni rilascio alcuni utenti continuano a ricevere i file vecchi per ore. L'azienda rilascia più volte a settimana e vuole che gli utenti ricevano subito i nuovi file mantenendo TTL lunghi e un alto cache hit ratio. Qual è l'approccio consigliato?",
+  "o": [
+   "Usare nomi di file versionati richiamati dall'HTML",
+   "Impostare a 0 il TTL minimo di ogni cache behavior",
+   "Disattivare la cache per tutti i file CSS e JavaScript",
+   "Inviare ogni ora un'invalidazione completa di tutti i percorsi"
+  ]
+ },
+ "ok": {
+  "why": "{0}: CloudFront consiglia nomi versionati (per esempio app.v42.js); i nomi nuovi si scaricano subito, mentre le versioni vecchie scadono da sole.",
+  "req": [
+   [
+    "Nuovi file subito",
+    "Nome nuovo"
+   ],
+   [
+    "TTL lunghi",
+    "Nessuna invalidazione"
+   ],
+   [
+    "Hit ratio alto",
+    "Cache intatta"
+   ]
+  ],
+  "schema": "rilascio 41: index.html → app.v41.js\nrilascio 42: index.html → app.v42.js (nuovo nome)\napp.v41.js scade da solo",
+  "example": "Il build aggiunge un hash al nome dei file. Al rilascio l'HTML punta ai nuovi nomi e gli utenti li ricevono subito.",
+  "note": "Le invalidazioni sono per correzioni occasionali."
+ },
+ "an": {
+  "kw": [
+   [
+    "keep receiving the old files for hours",
+    "file vecchi per ore",
+    "Cache"
+   ],
+   [
+    "releases several times a week",
+    "più rilasci a settimana",
+    "Frequente"
+   ],
+   [
+    "keeping the long TTLs and high cache hit ratio",
+    "TTL lunghi e hit alto",
+    "Nomi versionati"
+   ]
+  ],
+  "attr": [
+   "**Several times a week**: invalidazioni continue non convengono."
+  ],
+  "verbs": "\"Get the new files immediately\": nuovi nomi.",
+  "impl": [
+   [
+    "Nomi versionati",
+    "Nuovi oggetti"
+   ],
+   [
+    "Invalidazione",
+    "Rimuove oggetti, occasionale"
+   ]
+  ],
+  "steps": [
+   "Rilasci frequenti.",
+   "TTL lunghi.",
+   "Nuovi nomi.",
+   "Versioning dei file."
+  ],
+  "matrix": {
+   "cols": [
+    "Nuovi file subito",
+    "Hit ratio alto"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Entro un'ora",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} TTL minimi a 0 abbassano il hit ratio.",
+   "2": "{2} Disattivare la cache toglie i benefici di CloudFront.",
+   "3": "{3} Invalidazioni orarie sono lente e costose."
+  },
+  "deep": {
+   "1": "Peggiora. **Il punto da ricordare:** rilasci → nomi versionati.",
+   "2": "Perde la cache. **Il punto da ricordare:** TTL lunghi.",
+   "3": "Costoso. **Il punto da ricordare:** invalidazione = occasionale."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Aggiornare asset in cache con rilasci frequenti** → nomi di file versionati."
+ ],
+ "tree": "Aggiornare contenuti in cache?\n├── Rilasci frequenti → nomi versionati\n└── Correzione rara → invalidazione",
+ "traps": [
+  "**TTL 0** abbassa gli hit.",
+  "**Invalidazioni** frequenti costano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html",
+   "Aggiornare i contenuti"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html",
+   "Invalidazioni"
+  ]
+ ],
+ "sum": "Rilasci → nomi versionati\nTTL lunghi\nInvalidazione = occasionale"
+}

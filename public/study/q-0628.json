@@ -1,0 +1,157 @@
+{
+ "id": "q-0628",
+ "h": "367a9ab8",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "AWS Data Transfer Terminal",
+ "topics": "Grande trasferimento una tantum con rete satura",
+ "tr": {
+  "q": "Una società media conserva 400 TB di progetti finiti su un NAS on premises. I dati devono andare in Amazon S3 Glacier Deep Archive, e nessuno li leggerà per anni. L'ufficio ha un collegamento Internet da 1 Gbps occupato tutto il giorno, e la migrazione deve finire in poche settimane. I dispositivi AWS Snowball Edge non sono più disponibili per l'azienda. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Copiare i dati sui dispositivi di storage dell'azienda e caricarli in una sede AWS Data Transfer Terminal",
+   "Usare AWS DataSync sul collegamento Internet esistente di notte e mandare i dati direttamente in S3 Glacier Deep Archive",
+   "Ordinare una connessione AWS Direct Connect dedicata e copiare i dati quando è attiva",
+   "Installare un S3 File Gateway in ufficio e lasciare che carichi i progetti in background"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Data Transfer Terminal è una sede fisica sicura dove si portano i propri dispositivi e si caricano i dati in AWS su una connessione ad alto throughput, per grandi trasferimenti una tantum.",
+  "req": [
+   [
+    "400 TB in poche settimane",
+    "Trasferimento fisico"
+   ],
+   [
+    "Rete occupata",
+    "Non usare la linea"
+   ],
+   [
+    "Snowball Edge non disponibile",
+    "Dischi propri"
+   ]
+  ],
+  "schema": "NAS → dischi dell'azienda → Data Transfer Terminal\n   → upload ad alta velocità → S3 → Deep Archive",
+  "example": "Il team copia i progetti su dischi propri, prenota uno slot al terminal e carica i dati in poche ore.",
+  "note": "400 TB su 1 Gbps occupato richiederebbero mesi."
+ },
+ "an": {
+  "kw": [
+   [
+    "400 TB of finished projects",
+    "400 TB",
+    "Grande volume"
+   ],
+   [
+    "1 Gbps internet link that is busy all day",
+    "1 Gbps occupato",
+    "Rete inadatta"
+   ],
+   [
+    "Snowball Edge devices are no longer available",
+    "Snowball Edge non disponibile",
+    "Alternativa fisica"
+   ]
+  ],
+  "attr": [
+   "**A few weeks**: la rete non basta."
+  ],
+  "verbs": "\"Must move\": trasferimento una tantum.",
+  "impl": [
+   [
+    "Data Transfer Terminal",
+    "Dischi propri in sede AWS"
+   ],
+   [
+    "DataSync",
+    "Rete"
+   ]
+  ],
+  "steps": [
+   "Troppi dati.",
+   "Rete satura.",
+   "Niente Snowball.",
+   "Data Transfer Terminal."
+  ],
+  "matrix": {
+   "cols": [
+    "Entro settimane",
+    "Senza la linea occupata"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: mesi",
+     "No"
+    ],
+    "2": [
+     "No: settimane di attivazione",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} 400 TB sulla linea occupata richiederebbero mesi, anche di notte.",
+   "2": "{2} Una Direct Connect dedicata richiede settimane di attivazione e non si giustifica per una copia una tantum.",
+   "3": "{3} Un File Gateway usa la stessa linea Internet."
+  },
+  "deep": {
+   "1": "Troppo lento. **Il punto da ricordare:** tanti TB e rete scarsa → fisico.",
+   "2": "Lenta da attivare. **Il punto da ricordare:** una tantum → terminal.",
+   "3": "Stessa linea. **Il punto da ricordare:** banda = limite."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Tape Gateway",
+     "Nastri virtuali verso Glacier"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache"
+    ],
+    [
+     "S3 File Gateway",
+     "Share NFS/SMB con cache, AD"
+    ],
+    [
+     "Transfer Family",
+     "SFTP, FTPS, AS2 gestiti"
+    ],
+    [
+     "Data Transfer Terminal",
+     "Upload fisico da dischi propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Grande copia una tantum, rete satura, niente Snowball** → AWS Data Transfer Terminal."
+ ],
+ "tree": "Trasferire tanti TB?\n├── Rete adeguata → DataSync\n└── Rete satura → Data Transfer Terminal",
+ "traps": [
+  "**DataSync** su linea satura = mesi.",
+  "**Direct Connect** lenta da attivare."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/data-transfer-terminal/",
+   "AWS Data Transfer Terminal"
+  ],
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "AWS DataSync"
+  ]
+ ],
+ "sum": "Tanti TB, rete satura → Data Transfer Terminal\nDischi propri\nSnowball Edge non per i nuovi"
+}

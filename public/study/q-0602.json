@@ -1,0 +1,158 @@
+{
+ "id": "q-0602",
+ "h": "ea477a4b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Failover routing di Route 53 verso un sito statico su S3",
+ "topics": "Record primario con Evaluate Target Health e record secondario",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web in us-east-1 dietro un Application Load Balancer. Il dominio è ospitato in Amazon Route 53. Per il DR, un sito statico di manutenzione è in un bucket Amazon S3 configurato per il website hosting in us-west-2. Gli utenti devono essere mandati al sito di manutenzione in automatico solo quando l'applicazione principale non è sana. Quale combinazione di passi deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Creare un record latency per ogni regione senza valutazione dello stato",
+   "Creare un record failover secondario che punta all'endpoint del sito S3",
+   "Creare un record failover primario per l'ALB con Evaluate Target Health",
+   "Creare due record weighted con peso 50 per l'ALB e per il sito",
+   "Creare un record simple con entrambi gli endpoint come valori multipli"
+  ]
+ },
+ "ok": {
+  "why": "Il failover routing manda il traffico al primario finché è sano e al secondario quando non lo è. {2}: per un alias verso l'ALB, Evaluate Target Health usa lo stato dei target. {1}: il secondario è il sito di manutenzione.",
+  "req": [
+   [
+    "Solo quando l'app non è sana",
+    "Failover con valutazione dello stato"
+   ],
+   [
+    "Primario = ALB",
+    "Evaluate Target Health"
+   ],
+   [
+    "Secondario = S3",
+    "Record failover secondario"
+   ]
+  ],
+  "schema": "Route 53 failover\n  primario: alias ALB (Evaluate Target Health)\n     sano → ALB\n     non sano ↓\n  secondario: alias sito S3 (us-west-2)",
+  "example": "Quando tutti i target dell'ALB diventano non sani, Route 53 risponde con il sito S3 di manutenzione. Al ritorno dei target, il traffico torna all'applicazione.",
+  "note": "Il bucket deve avere lo stesso nome del dominio per l'alias verso il sito S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "only when the main application is unhealthy",
+    "solo quando l'app non è sana",
+    "Failover"
+   ],
+   [
+    "static maintenance site",
+    "sito statico di manutenzione",
+    "Secondario"
+   ],
+   [
+    "Application Load Balancer",
+    "ALB",
+    "Evaluate Target Health"
+   ]
+  ],
+  "attr": [
+   "**Only when**: traffico al secondario solo in caso di guasto."
+  ],
+  "verbs": "\"Sent ... automatically\": failover DNS basato sullo stato.",
+  "impl": [
+   [
+    "Failover routing",
+    "Primario sano, altrimenti secondario"
+   ],
+   [
+    "Evaluate Target Health",
+    "Stato del target dell'alias"
+   ]
+  ],
+  "steps": [
+   "Instradamento condizionato allo stato.",
+   "Failover routing.",
+   "Primario ALB con stato.",
+   "Secondario S3."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo in caso di guasto",
+    "Usa lo stato dell'app"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì (con il primario)",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: sempre metà",
+     "No"
+    ],
+    "4": [
+     "No: casuale",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Record latency senza valutazione dello stato continuano a mandare gli utenti all'app guasta.",
+   "3": "{3} I record weighted dividono il traffico sempre, non solo nel guasto.",
+   "4": "{4} Un record simple con più valori li restituisce in ordine casuale senza controllare lo stato."
+  },
+  "deep": {
+   "0": "Niente salute. **Il punto da ricordare:** failover → health.",
+   "3": "Metà degli utenti in manutenzione. **Il punto da ricordare:** weighted = divisione.",
+   "4": "Nessun controllo. **Il punto da ricordare:** simple = niente health check."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Failover",
+     "Primario/secondario in base allo stato"
+    ],
+    [
+     "Weighted",
+     "Percentuali"
+    ],
+    [
+     "Latency",
+     "Regione più veloce"
+    ],
+    [
+     "Simple",
+     "Un record, nessun health check"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Sito di riserva solo quando il principale è giù** → Route 53 failover: primario con health/Evaluate Target Health, secondario."
+ ],
+ "tree": "Quando usare il secondo endpoint?\n├── Solo nel guasto → failover\n└── Sempre una parte → weighted",
+ "traps": [
+  "**Weighted** divide sempre.",
+  "**Simple** non controlla lo stato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html",
+   "Tipi di failover"
+  ],
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring.html",
+   "Configurare il failover"
+  ]
+ ],
+ "sum": "Solo nel guasto → failover\nPrimario: Evaluate Target Health\nSecondario: sito S3"
+}

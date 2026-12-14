@@ -1,0 +1,145 @@
+{
+ "id": "q-0568",
+ "h": "ff7239ae",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Coda SQS e writer a concorrenza limitata davanti a RDS",
+ "topics": "Proteggere il database dalle troppe connessioni nei picchi",
+ "tr": {
+  "q": "Un'API di acquisizione IoT costruita con Amazon API Gateway, AWS Lambda e Amazon RDS for MySQL funziona bene con carico normale. Durante le ondate da migliaia di dispositivi, le funzioni aprono troppe connessioni al database, che raggiunge il limite e inizia a limitare. I dispositivi non hanno bisogno di una conferma immediata della scrittura. Il team vuole smussare il carico con il minor numero di modifiche. Quale modifica deve fare l'architetto?",
+  "o": [
+   "Aumentare la dimensione dell'istanza RDS e alzare il limite di concorrenza di Lambda",
+   "Aggiungere un topic Amazon SNS tra una funzione di ingresso e una di scrittura",
+   "Aggiungere una coda SQS tra una funzione di ingresso e un writer a concorrenza limitata",
+   "Sostituire le funzioni Lambda con una flotta di istanze EC2 dietro un ALB"
+  ]
+ },
+ "ok": {
+  "why": "Con {2} la coda assorbe le ondate, e la maximum concurrency dell'event source mapping (o la reserved concurrency) limita i writer simultanei. Le connessioni restano sotto il limite mentre la coda si svuota.",
+  "req": [
+   [
+    "Troppe connessioni",
+    "Writer limitati"
+   ],
+   [
+    "Conferma non immediata",
+    "Elaborazione asincrona"
+   ],
+   [
+    "Poche modifiche",
+    "Coda + impostazione di concorrenza"
+   ]
+  ],
+  "schema": "Dispositivi ──▶ API GW ──▶ Lambda ingresso ──▶ SQS\n                                 │ max concurrency 20\n                                 ▼\n                        Lambda writer ──▶ RDS (≤ 20 conn.)",
+  "example": "Il team imposta maximum concurrency 20 sull'event source mapping. Durante un'ondata la coda arriva a 50.000 messaggi e si svuota in pochi minuti senza saturare RDS.",
+  "note": "RDS Proxy è un'altra soluzione per il pooling delle connessioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "open too many database connections",
+    "troppe connessioni al database",
+    "Limitare i writer"
+   ],
+   [
+    "don't need an immediate write confirmation",
+    "non serve conferma immediata",
+    "Asincrono"
+   ],
+   [
+    "as few changes as possible",
+    "meno modifiche possibili",
+    "Coda"
+   ]
+  ],
+  "attr": [
+   "**Bursts**: il problema è il picco, non la media."
+  ],
+  "verbs": "\"Smooth the load\": buffer + ritmo costante.",
+  "impl": [
+   [
+    "Buffer SQS",
+    "Assorbe le ondate"
+   ],
+   [
+    "Concorrenza limitata",
+    "Numero massimo di writer"
+   ]
+  ],
+  "steps": [
+   "Il database è il limite.",
+   "Scrittura differibile.",
+   "Coda + writer limitati.",
+   "Connessioni sotto controllo."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita le connessioni",
+    "Poche modifiche"
+   ],
+   "rows": {
+    "0": [
+     "No: sposta il limite",
+     "Sì"
+    ],
+    "1": [
+     "No: push immediato",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Non da solo",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un'istanza più grande e più concorrenza spostano solo il limite.",
+   "1": "{1} SNS spinge subito ogni messaggio al sottoscrittore: non smussa le ondate.",
+   "3": "{3} Passare a EC2 è un grande cambiamento e serve comunque un buffer."
+  },
+  "deep": {
+   "0": "Il prossimo picco lo supera di nuovo. **Il punto da ricordare:** buffer + limite.",
+   "1": "Niente buffer. **Il punto da ricordare:** smussare → SQS.",
+   "3": "Troppo lavoro. **Il punto da ricordare:** cambia poco."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Effetto sulle connessioni"
+   ],
+   "rows": [
+    [
+     "SQS + writer limitati",
+     "Connessioni costanti e limitate"
+    ],
+    [
+     "RDS Proxy",
+     "Pool di connessioni condivise"
+    ],
+    [
+     "Istanza più grande",
+     "Limite più alto, stesso problema"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picchi che saturano le connessioni del DB, scrittura differibile** → SQS + writer a concorrenza limitata."
+ ],
+ "tree": "Troppe connessioni al DB?\n├── Scrittura differibile → SQS + concorrenza limitata\n└── Serve risposta immediata → RDS Proxy",
+ "traps": [
+  "**Più concorrenza** peggiora.",
+  "**SNS** non smussa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html",
+   "Scaling di Lambda con SQS"
+  ]
+ ],
+ "sum": "Picchi + DB fragile → SQS\nWriter con concorrenza limitata\nRDS Proxy per risposte sincrone"
+}

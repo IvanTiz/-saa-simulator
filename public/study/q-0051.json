@@ -1,0 +1,145 @@
+{
+ "id": "q-0051",
+ "h": "ad52acea",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ElastiCache davanti a RDS per letture ripetute",
+ "topics": "Togliere carico al database con una cache in memoria",
+ "tr": {
+  "q": "Un sito di e-commerce gira su Amazon RDS for MySQL. Le pagine prodotto eseguono le stesse query di lettura complesse migliaia di volte al minuto, la CPU del database resta sopra il 90% e i tempi di caricamento crescono. I dati dei prodotti cambiano solo poche volte al giorno. Quale soluzione migliora DI PIÙ le prestazioni di lettura e riduce il carico sul database?",
+  "o": [
+   "Aumentare lo storage allocato dell'istanza",
+   "Mettere in cache i risultati delle query in Amazon ElastiCache",
+   "Attivare Multi-AZ sull'istanza",
+   "Attivare i backup automatici con una conservazione più lunga"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una cache in memoria serve le letture ripetute in meno di un millisecondo e toglie carico al database. Con dati che cambiano poco, quasi tutte le letture vengono dalla cache.",
+  "req": [
+   [
+    "Stesse query ripetute",
+    "Cache"
+   ],
+   [
+    "CPU al 90%",
+    "Togliere letture"
+   ],
+   [
+    "Dati che cambiano poco",
+    "Alto tasso di hit"
+   ]
+  ],
+  "schema": "App ──▶ ElastiCache ──hit──▶ risposta (< 1 ms)\n          │ miss\n          ▼\n       RDS MySQL ──▶ scrive in cache",
+  "example": "Il team mette in cache i risultati per 10 minuti. La CPU del database scende sotto il 30% e le pagine caricano più in fretta.",
+  "note": "Un TTL limita i dati vecchi in cache."
+ },
+ "an": {
+  "kw": [
+   [
+    "the same complex read queries thousands of times per minute",
+    "stesse query migliaia di volte",
+    "Cache"
+   ],
+   [
+    "product data changes only a few times per day",
+    "dati che cambiano poco",
+    "Hit alto"
+   ],
+   [
+    "MOST improve read performance",
+    "migliorare di più le letture",
+    "In memoria"
+   ]
+  ],
+  "attr": [
+   "**Same queries**: perfette per una cache."
+  ],
+  "verbs": "\"Reduce the load\": letture fuori dal database.",
+  "impl": [
+   [
+    "ElastiCache",
+    "Risultati in memoria"
+   ],
+   [
+    "Multi-AZ",
+    "Standby per disponibilità"
+   ]
+  ],
+  "steps": [
+   "Letture ripetute.",
+   "Dati stabili.",
+   "Cache.",
+   "ElastiCache."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il carico di lettura",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Spazio, non CPU"
+    ],
+    "1": [
+     "Sì",
+     "Cache in memoria"
+    ],
+    "2": [
+     "No",
+     "Standby non legge"
+    ],
+    "3": [
+     "No",
+     "Backup"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Più storage non riduce la CPU usata dalle query.",
+   "2": "{2} Multi-AZ aggiunge disponibilità, non capacità di lettura.",
+   "3": "{3} I backup non c'entrano con le prestazioni."
+  },
+  "deep": {
+   "0": "Problema sbagliato. **Il punto da ricordare:** letture ripetute → cache.",
+   "2": "Trappola classica. **Il punto da ricordare:** Multi-AZ = HA.",
+   "3": "Fuori tema. **Il punto da ricordare:** backup = recupero."
+  },
+  "cmp": {
+   "cols": [
+    "Cache",
+    "Caratteristiche"
+   ],
+   "rows": [
+    [
+     "DAX",
+     "Solo DynamoDB, stessa API, microsecondi"
+    ],
+    [
+     "ElastiCache Valkey/Redis OSS",
+     "Strutture dati, repliche, persistenza"
+    ],
+    [
+     "ElastiCache Memcached",
+     "Chiave-valore semplice, multithread"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Letture ripetute che saturano RDS** → ElastiCache davanti al database."
+ ],
+ "tree": "Letture pesanti su RDS?\n├── Query ripetute → ElastiCache\n└── Query diverse → read replica",
+ "traps": [
+  "**Multi-AZ** non scala le letture.",
+  "**Storage** non riduce la CPU."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html",
+   "Amazon ElastiCache"
+  ]
+ ],
+ "sum": "Query ripetute → ElastiCache\nMulti-AZ = HA\nRepliche = letture varie"
+}

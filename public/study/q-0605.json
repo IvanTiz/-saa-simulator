@@ -1,0 +1,170 @@
+{
+ "id": "q-0605",
+ "h": "0d30374d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Servizio ECS su Fargate multi-AZ + ALB",
+ "topics": "Togliere il singolo punto di guasto",
+ "tr": {
+  "q": "Un'azienda sposta su AWS un'API REST containerizzata che gira su una sola istanza EC2 con Docker. Quando l'istanza si è fermata il mese scorso, l'API è rimasta giù per ore. L'azienda vuole che l'API continui a funzionare se un task o una Availability Zone si guasta. Non vuole gestire server né patch del sistema operativo. Quale combinazione di passi deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Eseguire un servizio Amazon ECS su Fargate con task distribuiti su due zone",
+   "Registrare il servizio ECS in un target group di un Application Load Balancer",
+   "Impacchettare l'API in un solo container che gira su un Dedicated Host",
+   "Replicare ogni ora le immagini di Amazon ECR in un'altra regione",
+   "Eseguire i container su un'istanza EC2 più grande con una restart policy di Docker"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il servizio mantiene il numero di task e sostituisce quelli guasti, senza server, distribuendo i task su due AZ. {1}: il load balancer manda traffico solo ai task sani, e il servizio sostituisce quelli che falliscono gli health check.",
+  "req": [
+   [
+    "Guasto di task",
+    "Servizio ECS"
+   ],
+   [
+    "Guasto di AZ",
+    "Due zone"
+   ],
+   [
+    "Niente server",
+    "Fargate"
+   ],
+   [
+    "Traffico ai sani",
+    "ALB"
+   ]
+  ],
+  "schema": "ALB ──▶ target group\n   ├─ task (AZ-a, Fargate)\n   └─ task (AZ-b, Fargate)\ntask guasto → sostituito",
+  "example": "Un task si blocca: l'ALB smette di mandargli traffico e il servizio ne avvia un altro.",
+  "note": "Una sola istanza resta un singolo punto di guasto."
+ },
+ "an": {
+  "kw": [
+   [
+    "one EC2 instance that runs Docker",
+    "una sola istanza con Docker",
+    "SPOF"
+   ],
+   [
+    "keep running if a task or an Availability Zone fails",
+    "funzionare se un task o una AZ si guasta",
+    "Servizio multi-AZ"
+   ],
+   [
+    "does not want to manage servers or operating system patches",
+    "niente server né patch",
+    "Fargate"
+   ]
+  ],
+  "attr": [
+   "**Down for hours**: niente ridondanza."
+  ],
+  "verbs": "\"Which combination\": calcolo + bilanciamento.",
+  "impl": [
+   [
+    "Servizio ECS",
+    "Mantiene i task"
+   ],
+   [
+    "ALB",
+    "Solo task sani"
+   ]
+  ],
+  "steps": [
+   "Servizio Fargate.",
+   "Due AZ.",
+   "ALB.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Resiste a task/AZ",
+    "Senza server"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì (con il servizio)",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un Dedicated Host resta un singolo punto di guasto.",
+   "3": "{3} Copiare le immagini in un'altra regione non tiene l'API in funzione.",
+   "4": "{4} Un'istanza più grande resta un singolo punto di guasto."
+  },
+  "deep": {
+   "2": "SPOF. **Il punto da ricordare:** HA → servizio multi-AZ.",
+   "3": "Non è HA. **Il punto da ricordare:** task in più AZ.",
+   "4": "SPOF. **Il punto da ricordare:** ridondanza."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**API container altamente disponibile senza server** → servizio ECS Fargate multi-AZ + ALB."
+ ],
+ "tree": "HA dei container?\n├── Calcolo → servizio in più AZ\n└── Traffico → ALB con health check",
+ "traps": [
+  "**Restart policy** non basta.",
+  "**Replica ECR** non è HA."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html",
+   "Servizi ECS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html",
+   "Load balancing dei servizi"
+  ]
+ ],
+ "sum": "Servizio Fargate multi-AZ\n+ ALB\nNiente SPOF"
+}

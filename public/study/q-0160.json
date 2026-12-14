@@ -1,0 +1,153 @@
+{
+ "id": "q-0160",
+ "h": "cced7cc5",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "FSx for Windows File Server Multi-AZ",
+ "topics": "SMB, Active Directory e DFS",
+ "tr": {
+  "q": "Un'azienda migra su Amazon EC2 applicazioni Windows usate da centinaia di dipendenti in uffici diversi. Le applicazioni hanno bisogno di un file system condiviso che supporti SMB, si integri con l'Active Directory aziendale e usi i namespace DFS. Il file system deve restare disponibile se una Availability Zone si guasta. Cosa va usato?",
+  "o": [
+   "Amazon EFS montato su ogni istanza",
+   "FSx for Windows File Server, Multi-AZ",
+   "Amazon FSx for Lustre con un client Windows",
+   "EBS Multi-Attach su un volume io2"
+  ]
+ },
+ "ok": {
+  "why": "{1} è Windows nativo (SMB, NTFS, AD, DFS) con un'opzione di deployment Multi-AZ.",
+  "req": [
+   [
+    "SMB",
+    "FSx for Windows"
+   ],
+   [
+    "Active Directory e DFS",
+    "Integrazione nativa"
+   ],
+   [
+    "Guasto di AZ",
+    "Multi-AZ"
+   ]
+  ],
+  "schema": "Istanze Windows ──SMB──▶ FSx for Windows\n   preferito (AZ-a) ── standby (AZ-b)\n   join ad AD, namespace DFS",
+  "example": "Il team crea il file system Multi-AZ unito all'AD. Gli utenti mappano le share con i loro account di dominio.",
+  "note": "EFS è NFS per Linux."
+ },
+ "an": {
+  "kw": [
+   [
+    "supports the SMB protocol",
+    "supporta SMB",
+    "FSx Windows"
+   ],
+   [
+    "integrates with the company's Active Directory and uses DFS namespaces",
+    "AD e DFS",
+    "Windows nativo"
+   ],
+   [
+    "remain available if an Availability Zone fails",
+    "disponibile se una AZ cade",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**Windows-based**: SMB."
+  ],
+  "verbs": "\"Need a shared file system\": FSx Windows.",
+  "impl": [
+   [
+    "Single-AZ",
+    "Un file server"
+   ],
+   [
+    "Multi-AZ",
+    "Standby in altra AZ"
+   ]
+  ],
+  "steps": [
+   "SMB.",
+   "AD + DFS.",
+   "Multi-AZ.",
+   "FSx for Windows."
+  ],
+  "matrix": {
+   "cols": [
+    "SMB + AD",
+    "Multi-AZ"
+   ],
+   "rows": {
+    "0": [
+     "No: NFS",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EFS è NFS per Linux.",
+   "2": "{2} FSx for Lustre non ha un client Windows.",
+   "3": "{3} EBS Multi-Attach non è un file server SMB e resta in una AZ."
+  },
+  "deep": {
+   "0": "Protocollo sbagliato. **Il punto da ricordare:** SMB → FSx Windows.",
+   "2": "Linux HPC. **Il punto da ricordare:** Lustre = Linux.",
+   "3": "Blocchi, non file. **Il punto da ricordare:** file server gestito."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Protocollo / caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS, Linux, multi-AZ, elastico"
+    ],
+    [
+     "FSx for Windows",
+     "SMB, AD, DFS"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB + iSCSI, funzioni ONTAP"
+    ],
+    [
+     "FSx for OpenZFS",
+     "NFS, snapshot e cloni ZFS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File share Windows con SMB, AD e DFS, resistente alle AZ** → FSx for Windows Multi-AZ."
+ ],
+ "tree": "File system Windows?\n└── FSx for Windows (Multi-AZ per HA)",
+ "traps": [
+  "**EFS** non è SMB.",
+  "**Lustre** non ha client Windows."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
+   "FSx for Windows File Server"
+  ]
+ ],
+ "sum": "SMB + AD → FSx Windows\nMulti-AZ per HA\nEFS = NFS"
+}

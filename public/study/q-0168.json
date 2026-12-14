@@ -1,0 +1,149 @@
+{
+ "id": "q-0168",
+ "h": "da38d5bd",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Instance metadata (IMDSv2)",
+ "topics": "ID e AZ dell'istanza a runtime",
+ "tr": {
+  "q": "Un'applicazione su Amazon EC2 deve scoprire a runtime il proprio ID istanza e la Availability Zone per taggare i log e scegliere l'endpoint di cache più vicino. Il team non vuole scrivere questi valori nei file di configurazione né chiamare servizi esterni. Da dove deve prendere queste informazioni l'applicazione?",
+  "o": [
+   "Dallo user data passato all'avvio",
+   "Dall'instance metadata (IMDSv2)",
+   "Dalla cronologia eventi di CloudTrail",
+   "Dal file manifest dell'AMI"
+  ]
+ },
+ "ok": {
+  "why": "{1}: il servizio di metadati (169.254.169.254, preferibilmente IMDSv2) espone ID istanza, AZ, credenziali del ruolo IAM e altro.",
+  "req": [
+   [
+    "ID e AZ a runtime",
+    "Metadati"
+   ],
+   [
+    "Niente configurazione fissa",
+    "Servizio locale"
+   ],
+   [
+    "Niente servizi esterni",
+    "IMDS"
+   ]
+  ],
+  "schema": "PUT /latest/api/token → token (IMDSv2)\nGET /latest/meta-data/instance-id\nGET /latest/meta-data/placement/availability-zone",
+  "example": "All'avvio l'app legge ID e AZ dai metadati e sceglie l'endpoint di cache della sua AZ.",
+  "note": "Lo user data è lo script o i dati passati al lancio."
+ },
+ "an": {
+  "kw": [
+   [
+    "discover its own instance ID and Availability Zone at runtime",
+    "ID e AZ a runtime",
+    "Metadati"
+   ],
+   [
+    "does not want to hard-code these values",
+    "niente valori fissi",
+    "IMDS"
+   ],
+   [
+    "call external services",
+    "chiamare servizi esterni",
+    "Locale"
+   ]
+  ],
+  "attr": [
+   "**At runtime**: interrogazione locale."
+  ],
+  "verbs": "\"Discover its own\": metadati dell'istanza.",
+  "impl": [
+   [
+    "Metadata",
+    "Informazioni sull'istanza"
+   ],
+   [
+    "User data",
+    "Script al lancio"
+   ]
+  ],
+  "steps": [
+   "ID e AZ.",
+   "Runtime.",
+   "Locale.",
+   "IMDSv2."
+  ],
+  "matrix": {
+   "cols": [
+    "Dà ID e AZ",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Solo ciò che passi"
+    ],
+    "1": [
+     "Sì",
+     "Metadati"
+    ],
+    "2": [
+     "No",
+     "Audit delle API"
+    ],
+    "3": [
+     "No",
+     "Non esiste"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lo user data contiene solo ciò che si passa al lancio.",
+   "2": "{2} CloudTrail registra le chiamate API, è un servizio esterno.",
+   "3": "{3} Non c'è un manifest dell'AMI leggibile per questo."
+  },
+  "deep": {
+   "0": "Statico. **Il punto da ricordare:** dati dell'istanza → metadata.",
+   "2": "Audit. **Il punto da ricordare:** IMDS.",
+   "3": "Inventato. **Il punto da ricordare:** 169.254.169.254."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "User data",
+     "Script al primo avvio"
+    ],
+    [
+     "Instance metadata (IMDSv2)",
+     "ID, AZ, credenziali del ruolo"
+    ],
+    [
+     "AMI personalizzata",
+     "Software già installato"
+    ],
+    [
+     "Warm pool",
+     "Istanze già inizializzate"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Informazioni sull'istanza a runtime** → instance metadata (IMDSv2)."
+ ],
+ "tree": "Dati all'avvio?\n├── Configurare → user data\n└── Scoprire se stessa → metadata",
+ "traps": [
+  "**User data** ≠ metadata.",
+  "**IMDSv1** meno sicuro."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html",
+   "Instance metadata"
+  ]
+ ],
+ "sum": "Chi sono? → IMDSv2\n169.254.169.254\nUser data = script"
+}

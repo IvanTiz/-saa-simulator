@@ -1,0 +1,157 @@
+{
+ "id": "q-0409",
+ "h": "fce827ee",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "VPC Block Public Access",
+ "topics": "Blocco autorevole del traffico verso gli IGW",
+ "tr": {
+  "q": "Una società finanziaria ha molte VPC in una regione. Il team di sicurezza deve impedire in modo autorevole qualsiasi traffico Internet da e verso queste VPC tramite internet gateway, anche se uno sviluppatore in seguito collega un internet gateway o aggiunge una rotta 0.0.0.0/0. Una VPC che ospita un sito pubblico va esclusa dal controllo. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Una SCP che nega l'azione ec2:AttachInternetGateway negli account",
+   "Regole di AWS Config che segnalano ogni VPC con un internet gateway",
+   "VPC Block Public Access in modalità bidirezionale, con la VPC web esclusa",
+   "Network ACL in ogni subnet che negano tutto il traffico verso 0.0.0.0/0"
+  ]
+ },
+ "ok": {
+  "why": "{2}: un controllo centralizzato che blocca in modo autorevole il traffico da e verso gli internet gateway nella regione; in modalità bidirezionale tutto quel traffico è bloccato, e un'esclusione esenta una singola VPC o subnet.",
+  "req": [
+   [
+    "Blocco autorevole",
+    "BPA"
+   ],
+   [
+    "Anche dopo cambi",
+    "Prevale su rotte e IGW"
+   ],
+   [
+    "Una VPC esclusa",
+    "Esclusione"
+   ]
+  ],
+  "schema": "VPC BPA (regione): bidirezionale\n  VPC 1..N → nessun traffico via IGW\n  esclusione: VPC web → traffico permesso",
+  "example": "Uno sviluppatore collega un IGW e una rotta in una VPC: il traffico resta bloccato. Il sito pubblico funziona grazie all'esclusione.",
+  "note": "Esiste anche la modalità solo in ingresso."
+ },
+ "an": {
+  "kw": [
+   [
+    "authoritatively prevent any internet traffic",
+    "impedire in modo autorevole",
+    "BPA"
+   ],
+   [
+    "even if a developer later attaches an internet gateway",
+    "anche se si collega un IGW dopo",
+    "Prevale"
+   ],
+   [
+    "must be excluded from the control",
+    "esclusa dal controllo",
+    "Esclusione"
+   ]
+  ],
+  "attr": [
+   "**Authoritatively**: non basta rilevare."
+  ],
+  "verbs": "\"Prevent ... even if\": controllo centrale.",
+  "impl": [
+   [
+    "BPA",
+    "Blocca il traffico IGW"
+   ],
+   [
+    "SCP",
+    "Blocca un'azione API"
+   ]
+  ],
+  "steps": [
+   "Blocco.",
+   "Autorevole.",
+   "Esclusione.",
+   "VPC BPA."
+  ],
+  "matrix": {
+   "cols": [
+    "Blocca anche IGW esistenti",
+    "Esclusione per una VPC"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Complicata"
+    ],
+    "1": [
+     "No: solo rileva",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Modificabili",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una SCP che nega l'attach non blocca i gateway già esistenti.",
+   "1": "{1} Le regole di Config rilevano soltanto.",
+   "3": "{3} Le network ACL sono per subnet, gli sviluppatori possono cambiarle, e bloccherebbero anche traffico lecito."
+  },
+  "deep": {
+   "0": "Parziale. **Il punto da ricordare:** blocco autorevole → VPC BPA.",
+   "1": "Detective. **Il punto da ricordare:** prevenire.",
+   "3": "Fragile. **Il punto da ricordare:** controllo centrale."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto VPC",
+    "Regola"
+   ],
+   "rows": [
+    [
+     "VPC",
+     "Regionale, su tutte le AZ"
+    ],
+    [
+     "Subnet",
+     "Una sola AZ"
+    ],
+    [
+     "IP riservati",
+     "5 per subnet"
+    ],
+    [
+     "CIDR secondario",
+     "Aggiunge indirizzi senza toccare le risorse"
+    ],
+    [
+     "VPC sharing (RAM)",
+     "Subnet condivise con altri account"
+    ],
+    [
+     "VPC Block Public Access",
+     "Blocca IGW in modo autorevole"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bloccare in modo autorevole il traffico Internet delle VPC** → VPC Block Public Access (con esclusioni)."
+ ],
+ "tree": "Niente Internet nelle VPC?\n├── Autorevole → VPC BPA\n└── Rilevare → Config",
+ "traps": [
+  "**SCP** non blocca IGW esistenti.",
+  "**NACL** si modificano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa.html",
+   "VPC Block Public Access"
+  ]
+ ],
+ "sum": "Blocco autorevole → VPC BPA\nBidirezionale o solo ingresso\nEsclusioni per VPC/subnet"
+}

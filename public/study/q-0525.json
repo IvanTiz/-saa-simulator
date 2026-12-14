@@ -1,0 +1,149 @@
+{
+ "id": "q-0525",
+ "h": "f415d8fc",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Volume Gateway cached",
+ "topics": "Blocchi iSCSI con dati in S3 e cache locale",
+ "tr": {
+  "q": "Le applicazioni on premises di un'azienda usano storage a blocchi iSCSI quasi pieno. Solo il 10% circa dei dati si usa spesso, il resto si legge di rado. L'azienda vuole smettere di comprare nuovi array di storage on premises, mantenendo un accesso a bassa latenza ai dati usati spesso. Quale soluzione soddisfa i requisiti nel modo PIÙ conveniente?",
+  "o": [
+   "AWS Storage Gateway Volume Gateway con volumi cached",
+   "AWS Storage Gateway Volume Gateway con volumi stored",
+   "Una regola di Lifecycle verso S3 Glacier Deep Archive per i dati vecchi",
+   "AWS DataSync che sposta tutti i dati su Amazon EFS"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} i dati stanno in Amazon S3 e solo una copia di quelli usati spesso resta in locale: grandi risparmi sullo storage primario e niente nuovi array.",
+  "req": [
+   [
+    "iSCSI",
+    "Volume Gateway"
+   ],
+   [
+    "10% caldo",
+    "Cache locale"
+   ],
+   [
+    "Niente nuovi array",
+    "Dati in S3"
+   ]
+  ],
+  "schema": "App ──iSCSI──▶ Volume Gateway (cache 10%)\n   └─ volume completo ──▶ S3\nlettura calda → cache; fredda → da AWS",
+  "example": "Il gateway ha una cache locale di qualche TB. Le applicazioni vedono volumi grandi come prima, ma l'azienda non compra più dischi.",
+  "note": "Con i volumi stored tutti i dati restano in locale."
+ },
+ "an": {
+  "kw": [
+   [
+    "iSCSI block storage that is almost full",
+    "storage iSCSI quasi pieno",
+    "Volume Gateway"
+   ],
+   [
+    "Only about 10% of the data is accessed frequently",
+    "solo il 10% usato spesso",
+    "Cached"
+   ],
+   [
+    "stop buying new on-premises storage arrays",
+    "niente nuovi array",
+    "Dati in S3"
+   ]
+  ],
+  "attr": [
+   "**Almost full**: lo storage primario deve andare in AWS."
+  ],
+  "verbs": "\"Keep low-latency access\": cache locale.",
+  "impl": [
+   [
+    "Cached",
+    "Dati in S3, cache locale"
+   ],
+   [
+    "Stored",
+    "Dati in locale, backup in S3"
+   ]
+  ],
+  "steps": [
+   "iSCSI.",
+   "Poco caldo.",
+   "Primario in S3.",
+   "Cached."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente nuovi array",
+    "Blocchi iSCSI"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: tutto in locale",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No"
+    ],
+    "3": [
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I volumi stored tengono tutto il dataset in locale.",
+   "2": "{2} Deep Archive non offre volumi a blocchi iSCSI alle applicazioni.",
+   "3": "{3} EFS non offre volumi a blocchi iSCSI."
+  },
+  "deep": {
+   "1": "Serve ancora spazio locale. **Il punto da ricordare:** pochi dati caldi → cached.",
+   "2": "Non è un volume. **Il punto da ricordare:** iSCSI → Volume Gateway.",
+   "3": "File, non blocchi. **Il punto da ricordare:** protocollo iSCSI."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "DataSync",
+     "Copie verificate, limite di banda, metadati NTFS"
+    ],
+    [
+     "S3 File Gateway",
+     "Share con cache, dati in S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache locale"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI con tutto in locale, backup in AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**iSCSI quasi pieno, pochi dati caldi** → Volume Gateway cached."
+ ],
+ "tree": "Volume Gateway?\n├── Primario in AWS + cache → cached\n└── Primario in locale + backup → stored",
+ "traps": [
+  "**Stored** tiene tutto in locale.",
+  "**EFS** non è iSCSI."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+   "Volume Gateway"
+  ]
+ ],
+ "sum": "Pochi dati caldi → cached\nPrimario in S3\nStored = tutto locale"
+}

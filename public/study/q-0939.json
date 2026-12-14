@@ -1,0 +1,157 @@
+{
+ "id": "q-0939",
+ "h": "9a3297fe",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS al posto di un server NFS su EC2",
+ "topics": "Pagare solo i dati salvati",
+ "tr": {
+  "q": "Dodici istanze EC2 Linux in due Availability Zone condividono una cartella di file di progetto via NFS. Oggi un server NFS autogestito su EC2 usa un volume EBS da 10 TiB, ma solo 3 TiB sono occupati e la quantità cambia ogni settimana. L'azienda vuole smettere di gestire il server e pagare solo i dati che conserva. Quale servizio di storage è il PIÙ conveniente?",
+  "o": [
+   "Amazon EFS, che cresce e si riduce in automatico al cambiare dei file",
+   "Un volume EBS più grande con Multi-Attach condiviso da tutte e dodici le istanze",
+   "Amazon S3 montato su ogni istanza tramite un file system FUSE personalizzato",
+   "Un volume instance store su ogni istanza, sincronizzato ogni ora"
+  ]
+ },
+ "ok": {
+  "why": "{0}: EFS è un file system NFS gestito che cresce e si riduce con i file, si monta da istanze in più AZ e si paga per lo storage usato.",
+  "req": [
+   [
+    "NFS condiviso",
+    "EFS"
+   ],
+   [
+    "Due AZ",
+    "Multi-AZ"
+   ],
+   [
+    "Pagare l'usato",
+    "Elastico"
+   ],
+   [
+    "Niente server",
+    "Gestito"
+   ]
+  ],
+  "schema": "Prima: EC2 NFS + EBS 10 TiB (3 TiB usati)\nDopo:  EFS (paghi ~3 TiB, cresce e scende)\n12 istanze in 2 AZ montano EFS",
+  "example": "Il team copia i dati su EFS con DataSync e spegne il server NFS. La bolletta segue i TiB davvero usati.",
+  "note": "Multi-Attach resta storage allocato e in una AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "share a folder of design files over NFS",
+    "cartella condivisa via NFS",
+    "EFS"
+   ],
+   [
+    "only 3 TiB is in use and the amount changes every week",
+    "3 TiB usati, variabili",
+    "Elastico"
+   ],
+   [
+    "stop managing the server and pay only for the data it stores",
+    "niente server, paghi i dati",
+    "EFS"
+   ]
+  ],
+  "attr": [
+   "**10 TiB allocated, 3 used**: spreco."
+  ],
+  "verbs": "\"Stop managing\": servizio gestito.",
+  "impl": [
+   [
+    "Server NFS + EBS",
+    "Allocato e gestito"
+   ],
+   [
+    "EFS",
+    "Elastico e gestito"
+   ]
+  ],
+  "steps": [
+   "NFS.",
+   "Spazio variabile.",
+   "Gestito.",
+   "EFS."
+  ],
+  "matrix": {
+   "cols": [
+    "Paghi l'usato",
+    "Due AZ"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì, ma non supportato"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Multi-Attach vale solo per io1/io2 in una AZ, richiede un file system cluster ed è storage allocato.",
+   "2": "{2} Un FUSE personalizzato su S3 non è un file system NFS supportato e aggiunge lavoro.",
+   "3": "{3} L'instance store si perde quando l'istanza si ferma e richiede sincronizzazioni a mano."
+  },
+  "deep": {
+   "1": "Allocato e in una AZ. **Il punto da ricordare:** NFS elastico → EFS.",
+   "2": "Fai da te. **Il punto da ricordare:** gestito.",
+   "3": "Effimero. **Il punto da ricordare:** niente sync."
+  },
+  "cmp": {
+   "cols": [
+    "File system",
+    "Caso"
+   ],
+   "rows": [
+    [
+     "EFS Regional",
+     "NFS multi-AZ, elastico"
+    ],
+    [
+     "EFS One Zone",
+     "Una AZ, ricreabile"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB sugli stessi volumi, SnapMirror"
+    ],
+    [
+     "EBS Multi-Attach",
+     "Una AZ, max 16 istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Server NFS su EC2 sovradimensionato** → EFS (elastico, paghi l'usato)."
+ ],
+ "tree": "NFS condiviso?\n└── EFS (gestito, elastico, multi-AZ)",
+ "traps": [
+  "**Multi-Attach** = allocato, una AZ.",
+  "**Instance store** è effimero."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "Amazon EFS"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "EBS Multi-Attach"
+  ]
+ ],
+ "sum": "Server NFS → EFS\nPaghi l'usato\nMulti-AZ"
+}

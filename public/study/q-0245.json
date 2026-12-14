@@ -1,0 +1,161 @@
+{
+ "id": "q-0245",
+ "h": "dd815c70",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Sito statico su S3 + CloudFront con OAC",
+ "topics": "Veloce, economico e senza server",
+ "tr": {
+  "q": "Un team marketing ha bisogno di un sito statico (HTML, CSS, immagini) per una campagna globale di tre mesi. Il sito deve caricarsi in fretta in tutto il mondo, costare il meno possibile e non richiedere server da gestire o aggiornare. Il bucket S3 con i file non deve essere accessibile pubblicamente. Qual è il design migliore?",
+  "o": [
+   "Istanze EC2 in ogni regione dietro Route 53",
+   "Un bucket S3 dietro CloudFront con OAC",
+   "Un ALB con task Fargate in due regioni",
+   "Un ambiente Elastic Beanstalk con Auto Scaling"
+  ]
+ },
+ "ok": {
+  "why": "{1}: S3 e CloudFront consegnano siti statici senza server; la cache di CloudFront riduce richieste e costi di trasferimento, e OAC tiene il bucket privato.",
+  "req": [
+   [
+    "Statico",
+    "S3"
+   ],
+   [
+    "Veloce ovunque",
+    "CloudFront"
+   ],
+   [
+    "Niente server",
+    "Serverless"
+   ],
+   [
+    "Bucket privato",
+    "OAC"
+   ]
+  ],
+  "schema": "Utenti ──▶ CloudFront (cache)\n   ──OAC──▶ S3 privato (HTML, CSS, immagini)",
+  "example": "Il team carica i file, crea la distribuzione con OAC e a fine campagna cancella tutto. Il costo è di pochi dollari.",
+  "note": "Niente da aggiornare né da scalare."
+ },
+ "an": {
+  "kw": [
+   [
+    "static website",
+    "sito statico",
+    "S3"
+   ],
+   [
+    "load quickly for users worldwide",
+    "veloce in tutto il mondo",
+    "CloudFront"
+   ],
+   [
+    "must not be publicly accessible",
+    "non pubblico",
+    "OAC"
+   ]
+  ],
+  "attr": [
+   "**Three-month campaign**: niente infrastruttura."
+  ],
+  "verbs": "\"Best design\": il più semplice che soddisfa tutto.",
+  "impl": [
+   [
+    "S3 + CloudFront",
+    "Serverless"
+   ],
+   [
+    "EC2 / Fargate / Beanstalk",
+    "Calcolo da pagare"
+   ]
+  ],
+  "steps": [
+   "Statico.",
+   "Globale.",
+   "Privato.",
+   "S3 + CloudFront + OAC."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente server",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì, ma calcolo",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Istanze EC2 in ogni regione sono server da gestire.",
+   "2": "{2} Fargate dietro un ALB paga calcolo inutile per file statici.",
+   "3": "{3} Elastic Beanstalk gestisce istanze."
+  },
+  "deep": {
+   "0": "Server. **Il punto da ricordare:** statico → S3 + CloudFront.",
+   "2": "Spreco. **Il punto da ricordare:** niente calcolo.",
+   "3": "Server. **Il punto da ricordare:** serverless."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Sito statico globale, economico e con bucket privato** → S3 + CloudFront + OAC."
+ ],
+ "tree": "Sito?\n├── Statico → S3 + CloudFront\n└── Dinamico → calcolo dietro CloudFront",
+ "traps": [
+  "**EC2** per file statici.",
+  "**Bucket pubblico** non serve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html",
+   "Limitare l'accesso a S3"
+  ]
+ ],
+ "sum": "Statico → S3 + CloudFront\nOAC per il bucket\nNiente server"
+}

@@ -93,6 +93,15 @@ Il materiale didattico sta in `public/learn.json`; formato e limiti in `specs/02
 - **Copertura:** `validate.py` stampa le domande per task e avvisa se un task scende sotto 15 domande, se un concetto di `guide.json` ha meno domande del suo minimo o se un servizio in scope attivo non è mai risposta giusta. Un nuovo blocco di domande parte da questi avvisi; un servizio che non va consigliato (dismesso, chiuso ai nuovi clienti, non più venduto da AWS) diventa `status: "exception"` con il motivo in `why`.
 - Quando AWS aggiorna la guida: rileggi le pagine inglesi, aggiorna `guide.json` (`read` con la nuova data) e lascia che `validate.py` mostri cosa manca.
 
+## Spiegazione di studio e pattern (spec 027)
+- **Obbligatoria per ogni domanda:** `public/study/q-NNNN.json`, scritta a mano in **italiano** (keyword originali in inglese). Una domanda nuova senza spiegazione fa fallire `validate.py`; dopo aver aggiunto un file: `python3 tools/study_check.py --index`.
+- **Sezioni:** `main` (servizio o concetto principale), `topics`, `diff` (base, intermedia, avanzata), `tr` (traduzione tecnica di domanda e opzioni, stesso numero di opzioni; nelle multi-answer "(Scegline due.)" o "(Scegline tre.)"), `ok` (`why`, `req` requisito → soluzione, `schema`, `example`, `note`), `an` (`kw` [originale, traduzione, indicazione], `attr`, `verbs`, `impl`, `steps`, `matrix` con una riga per opzione, `no` e `deep` con una voce per ogni opzione sbagliata, `cmp` con almeno 3 righe), `rules`, `tree`, `traps`, `refs` (solo docs.aws.amazon.com o aws.amazon.com), `sum`.
+- **Segnaposto:** le opzioni si citano solo con `{i}`, l'indice originale in `options`; mai "A.", "B." (l'app mescola l'ordine e `study_check.py` avvisa se trova una lettera isolata).
+- **Lunghezze e forma:** righe di `schema` al massimo 60 caratteri (telefono); ogni keyword originale di `kw` deve essere un pezzo esatto del testo della domanda.
+- **Regola dei 3 mesi e fonti:** come per le domande; le novità recenti vanno solo in `note`.
+- **Modifiche:** se cambi una domanda che ha una spiegazione, rileggila e poi `python3 tools/study_stamp.py q-NNNN` (aggiorna l'impronta `h`).
+- **`pat`:** 1–2 id di pattern (`p-NNN` in `learn.json`) per domanda, proposti con `python3 tools/patterns.py --propose` e rivisti a mano. Un pattern nuovo ha bisogno della sua voce in `tools/pattern_diagrams.py` e del PNG rigenerato.
+
 ## Contenuti open con licenza MIT (spec 025)
 - Dal repository open SAA-C03 (MIT) si prende solo il **concetto** che manca: la domanda si riscrive in stile d'esame, con scenario, opzioni bilanciate e fatti riverificati sulla doc AWS; se il repository e la doc non concordano, vale la doc.
 - La domanda derivata porta `"origin": "mit-saa-c03"`: sotto le fonti compare "Adattata da: repository open SAA-C03 (MIT)" con link a `credits.txt`.

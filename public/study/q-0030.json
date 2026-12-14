@@ -1,0 +1,167 @@
+{
+ "id": "q-0030",
+ "h": "cf19194f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora Global Database",
+ "topics": "DR regionale con RPO di circa 1 secondo e RTO sotto il minuto",
+ "tr": {
+  "q": "Un'azienda di prenotazioni viaggi esegue il sistema di prenotazione su un cluster Amazon Aurora MySQL in us-east-1. Il consiglio chiede un piano di DR per un guasto regionale completo: il database deve essere recuperabile in un'altra regione con un RPO di circa 1 secondo e un RTO inferiore a 1 minuto. Il team vuole una soluzione gestita con pochi strumenti personalizzati. Cosa va usato?",
+  "o": [
+   "Aurora Replicas nella stessa regione",
+   "Copie orarie degli snapshot in un'altra regione",
+   "Aurora Global Database con una regione secondaria",
+   "Replica AWS DMS verso RDS for MySQL in un'altra regione"
+  ]
+ },
+ "ok": {
+  "why": "{2} replica a livello di storage con un ritardo tipico sotto il secondo e supporta il failover tra regioni in circa un minuto. È gestito, senza strumenti propri.",
+  "req": [
+   [
+    "Guasto regionale",
+    "Cluster secondario in un'altra regione"
+   ],
+   [
+    "RPO ~1 s",
+    "Replica dello storage"
+   ],
+   [
+    "RTO < 1 min",
+    "Failover gestito"
+   ],
+   [
+    "Gestito",
+    "Funzione di Aurora"
+   ]
+  ],
+  "schema": "us-east-1: cluster primario (scritture)\n     │ replica dello storage (< 1 s)\n     ▼\nus-west-2: cluster secondario (letture)\n     disastro → failover (~1 min)",
+  "example": "Il team aggiunge us-west-2 come regione secondaria. Durante il test di failover il cluster secondario diventa primario in circa un minuto, con meno di un secondo di dati persi.",
+  "note": "Il cluster secondario serve anche letture locali con bassa latenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "full Regional outage",
+    "guasto regionale completo",
+    "Altra regione"
+   ],
+   [
+    "RPO of about 1 second",
+    "RPO di circa 1 secondo",
+    "Replica dello storage"
+   ],
+   [
+    "RTO of less than 1 minute",
+    "RTO sotto 1 minuto",
+    "Global Database"
+   ],
+   [
+    "minimal custom tooling",
+    "pochi strumenti personalizzati",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**About 1 second**: il valore tipico di Global Database."
+  ],
+  "verbs": "\"Must be recoverable in another Region\": DR regionale.",
+  "impl": [
+   [
+    "Aurora Replicas",
+    "Stessa regione, stesso volume"
+   ],
+   [
+    "Aurora Global Database",
+    "Regioni secondarie, replica dello storage"
+   ]
+  ],
+  "steps": [
+   "Altra regione.",
+   "RPO ~1 s, RTO < 1 min.",
+   "Aurora già in uso.",
+   "Global Database."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre la regione",
+    "RPO ~1 s / RTO < 1 min"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "No: un'ora"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No: più lento, strumenti propri"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le Aurora Replicas stanno nella stessa regione.",
+   "1": "{1} Copie orarie danno un RPO di un'ora.",
+   "3": "{3} DMS verso un altro motore richiede gestione e non garantisce quei tempi."
+  },
+  "deep": {
+   "0": "Proteggono dall'AZ, non dalla regione. **Il punto da ricordare:** regione → Global Database.",
+   "1": "Troppo lente. **Il punto da ricordare:** RPO secondi → replica continua.",
+   "3": "Fai da te. **Il punto da ricordare:** Aurora → funzione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ, stesso endpoint",
+     "No: lo standby non serve letture"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili",
+     "Sì"
+    ],
+    [
+     "Read replica",
+     "Scalare le letture, asincrona",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s",
+     "Sì, nelle regioni secondarie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Aurora con RPO ~1 s e RTO < 1 min tra regioni** → Aurora Global Database."
+ ],
+ "tree": "DR di Aurora?\n├── AZ → Aurora Replicas\n└── Regione → Global Database",
+ "traps": [
+  "**Aurora Replicas** sono nella stessa regione.",
+  "**Snapshot orari** = RPO di un'ora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html",
+   "Aurora Global Database"
+  ],
+  [
+   "https://aws.amazon.com/rds/aurora/global-database/",
+   "Global Database"
+  ]
+ ],
+ "sum": "Aurora tra regioni → Global Database\nRPO ~1 s, RTO ~1 min\nReplicas = stessa regione"
+}

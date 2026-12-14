@@ -1,0 +1,167 @@
+{
+ "id": "q-0285",
+ "h": "e82a128f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Read replica tra regioni di RDS, promossa nel disastro",
+ "topics": "Resilienza regionale per RDS for MySQL senza Aurora",
+ "tr": {
+  "q": "Un'azienda esegue Amazon RDS for MySQL in una regione. Il suo piano di DR chiede una copia del database in un'altra regione con un RPO di minuti e la possibilità di prendere le scritture dopo un guasto regionale. L'azienda non vuole migrare ad Aurora. Cosa va usato per rendere il database resistente a un guasto regionale?",
+  "o": [
+   "Un deployment Multi-AZ solo nella regione primaria",
+   "Una read replica tra regioni, promossa durante un disastro",
+   "Backup automatici con una retention di 35 giorni",
+   "Snapshot manuali giornalieri tenuti nella regione primaria"
+  ]
+ },
+ "ok": {
+  "why": "{1} riceve la replica asincrona, quindi si perdono solo le modifiche più recenti, e si può promuovere a istanza autonoma scrivibile se la regione primaria cade.",
+  "req": [
+   [
+    "Altra regione",
+    "Read replica cross-Region"
+   ],
+   [
+    "RPO di minuti",
+    "Replica asincrona continua"
+   ],
+   [
+    "Scritture dopo il guasto",
+    "Promozione"
+   ],
+   [
+    "Niente Aurora",
+    "RDS for MySQL"
+   ]
+  ],
+  "schema": "Regione A: RDS MySQL primario\n      │ replica asincrona\n      ▼\nRegione B: read replica\n      disastro → promote → scrivibile",
+  "example": "Il team crea una read replica in eu-central-1. Durante un test di DR la promuove: diventa un'istanza autonoma e l'applicazione punta al nuovo endpoint.",
+  "note": "La promozione è definitiva: per tornare indietro si crea una nuova replica."
+ },
+ "an": {
+  "kw": [
+   [
+    "copy of the database in another Region",
+    "copia in un'altra regione",
+    "Cross-Region"
+   ],
+   [
+    "RPO of minutes",
+    "RPO di minuti",
+    "Replica asincrona"
+   ],
+   [
+    "take over writes after a Regional outage",
+    "prendere le scritture",
+    "Promozione"
+   ],
+   [
+    "does not want to migrate to Aurora",
+    "niente Aurora",
+    "RDS read replica"
+   ]
+  ],
+  "attr": [
+   "**Regional outage**: Multi-AZ non basta."
+  ],
+  "verbs": "\"Take over writes\": la copia deve diventare primaria.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "Standby nella stessa regione"
+   ],
+   [
+    "Cross-Region read replica",
+    "Copia asincrona promuovibile"
+   ]
+  ],
+  "steps": [
+   "Guasto regionale.",
+   "Copia in un'altra regione.",
+   "RPO minuti.",
+   "Read replica cross-Region."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre la regione",
+    "RPO minuti"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: stessa regione",
+     "Fino a 5 min, ma locale"
+    ],
+    "3": [
+     "No",
+     "No: giornaliero"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Multi-AZ protegge solo dal guasto di una AZ nella stessa regione.",
+   "2": "{2} I backup automatici restano nella regione primaria (salvo replica dei backup) e servono al ripristino, non al failover.",
+   "3": "{3} Snapshot giornalieri nella stessa regione danno un RPO di un giorno e non resistono al guasto regionale."
+  },
+  "deep": {
+   "0": "HA, non DR. **Il punto da ricordare:** Multi-AZ = AZ; replica cross-Region = regione.",
+   "2": "Locali e lenti. **Il punto da ricordare:** DR regionale → copia nell'altra regione.",
+   "3": "Troppo vecchi e nel posto sbagliato. **Il punto da ricordare:** RPO minuti → replica."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS",
+    "Protegge da",
+    "RPO"
+   ],
+   "rows": [
+    [
+     "Multi-AZ",
+     "Guasto di AZ",
+     "~0"
+    ],
+    [
+     "Cross-Region read replica",
+     "Guasto regionale",
+     "Secondi-minuti"
+    ],
+    [
+     "Replica dei backup automatici",
+     "Guasto regionale",
+     "Minuti (PITR)"
+    ],
+    [
+     "Aurora Global Database",
+     "Guasto regionale",
+     "~1 s"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RDS (non Aurora) resistente a un guasto regionale** → read replica tra regioni, promossa nel disastro."
+ ],
+ "tree": "Guasto da coprire?\n├── AZ → Multi-AZ\n└── Regione → read replica cross-Region / backup replicati",
+ "traps": [
+  "**Multi-AZ** non copre la regione.",
+  "**Snapshot locali** non servono al DR regionale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html",
+   "Read replica tra regioni"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html",
+   "Promuovere una read replica"
+  ]
+ ],
+ "sum": "DR regionale RDS → replica cross-Region\nPromote nel disastro\nMulti-AZ = solo AZ"
+}

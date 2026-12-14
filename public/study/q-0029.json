@@ -1,0 +1,159 @@
+{
+ "id": "q-0029",
+ "h": "63371a4b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Strategia di DR pilot light",
+ "topics": "Dati replicati di continuo, calcolo acceso solo nel disastro",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione critica in una regione AWS. Il suo piano di disaster recovery richiede una seconda regione con un RPO di pochi minuti e un RTO inferiore a 1 ora, al costo PIÙ basso possibile. I database si possono replicare di continuo, ma i server applicativi non devono girare nella regione di DR finché non c'è un disastro. Quale strategia di DR è adatta?",
+  "o": [
+   "Backup and restore",
+   "Pilot light",
+   "Warm standby",
+   "Multi-site active/active"
+  ]
+ },
+ "ok": {
+  "why": "{1} tiene i dati replicati di continuo nella regione di DR, mentre il calcolo viene avviato solo al failover. Dà un RPO di minuti e un RTO sotto l'ora al costo più basso tra le strategie che lo permettono.",
+  "req": [
+   [
+    "RPO di pochi minuti",
+    "Replica continua dei database"
+   ],
+   [
+    "RTO < 1 ora",
+    "Calcolo avviato da modelli pronti"
+   ],
+   [
+    "Costo più basso",
+    "Niente server accesi in DR"
+   ]
+  ],
+  "schema": "Regione primaria: app + DB ──replica continua──▶\nRegione DR: DB replica (sempre attiva)\n            app server: spenti (AMI/IaC pronti)\n            disastro → avvia, scala, sposta DNS",
+  "example": "Il database Aurora ha un cluster secondario in un'altra regione. In caso di disastro il team promuove il secondario, avvia l'Auto Scaling group dall'IaC e cambia il record Route 53.",
+  "note": "Il nome viene dalla fiammella sempre accesa di una caldaia: poco acceso, pronto a ripartire."
+ },
+ "an": {
+  "kw": [
+   [
+    "RPO of a few minutes",
+    "RPO di pochi minuti",
+    "Replica continua"
+   ],
+   [
+    "RTO of less than 1 hour",
+    "RTO sotto 1 ora",
+    "Non backup and restore"
+   ],
+   [
+    "LOWEST possible cost",
+    "costo più basso",
+    "Pilot light"
+   ],
+   [
+    "application servers do not need to run",
+    "i server non devono girare",
+    "Calcolo spento"
+   ]
+  ],
+  "attr": [
+   "**Do not need to run**: la differenza tra pilot light e warm standby."
+  ],
+  "verbs": "\"Which DR strategy fits\": confronta RTO, RPO e costo.",
+  "impl": [
+   [
+    "Pilot light",
+    "Dati attivi, calcolo spento"
+   ],
+   [
+    "Warm standby",
+    "Tutto attivo ma ridotto"
+   ]
+  ],
+  "steps": [
+   "RPO di minuti → replica continua.",
+   "RTO < 1 ora.",
+   "Server spenti, costo minimo.",
+   "Pilot light."
+  ],
+  "matrix": {
+   "cols": [
+    "RPO minuti, RTO < 1 h",
+    "Costo"
+   ],
+   "rows": {
+    "0": [
+     "No: ore",
+     "Minimo"
+    ],
+    "1": [
+     "Sì",
+     "Basso"
+    ],
+    "2": [
+     "Sì",
+     "Medio"
+    ],
+    "3": [
+     "Sì",
+     "Massimo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Backup and restore di solito richiede ore e perde i dati dall'ultimo backup.",
+   "2": "{2} Warm standby tiene accesa una copia ridotta: funziona ma costa di più.",
+   "3": "{3} Active/active è la strategia più costosa."
+  },
+  "deep": {
+   "0": "Troppo lenta. **Il punto da ricordare:** RTO in ore → backup and restore.",
+   "2": "Più del necessario. **Il punto da ricordare:** server spenti → pilot light.",
+   "3": "Eccessiva. **Il punto da ricordare:** costo minimo con RTO < 1 h → pilot light."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia DR",
+    "RTO / RPO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup and restore",
+     "Ore",
+     "Minimo"
+    ],
+    [
+     "Pilot light",
+     "Decine di minuti / minuti (dati replicati, calcolo spento)",
+     "Basso"
+    ],
+    [
+     "Warm standby",
+     "Minuti (copia ridotta sempre accesa)",
+     "Medio"
+    ],
+    [
+     "Multi-site active/active",
+     "Quasi zero",
+     "Massimo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RPO minuti, RTO < 1 ora, costo minimo, server spenti** → pilot light."
+ ],
+ "tree": "RTO richiesto?\n├── Ore → backup and restore\n├── < 1 ora, server spenti → pilot light\n├── Minuti → warm standby\n└── ~0 → active/active",
+ "traps": [
+  "**Warm standby** tiene server accesi.",
+  "**Backup and restore** ha RTO in ore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "Dati replicati, calcolo spento → pilot light\nCopia ridotta accesa → warm standby\nOre → backup and restore"
+}

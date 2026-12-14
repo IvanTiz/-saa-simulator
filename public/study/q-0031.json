@@ -1,0 +1,159 @@
+{
+ "id": "q-0031",
+ "h": "0c498d62",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "RDS Multi-AZ",
+ "topics": "Failover automatico tra AZ sullo stesso endpoint",
+ "tr": {
+  "q": "Un'azienda esegue il database ordini di produzione su una singola istanza Amazon RDS for PostgreSQL. Il mese scorso un problema di Availability Zone ha reso il database indisponibile per ore. Il management ora chiede che il database faccia failover in automatico se una AZ si guasta, con recupero in minuti, e le applicazioni devono continuare a usare lo stesso endpoint. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Creare una read replica in un'altra AZ e promuoverla con uno script quando il primario si guasta",
+   "Convertire l'istanza in un deployment Multi-AZ con uno standby in un'altra AZ",
+   "Attivare i backup automatici e ripristinare su una nuova istanza in un'altra AZ dopo un guasto",
+   "Creare una read replica tra regioni e cambiare la stringa di connessione durante un guasto"
+  ]
+ },
+ "ok": {
+  "why": "{1} tiene uno standby sincrono in un'altra AZ e fa failover in automatico dietro lo stesso nome DNS. Nessuno script e nessun cambio di endpoint.",
+  "req": [
+   [
+    "Failover automatico",
+    "Multi-AZ"
+   ],
+   [
+    "Recupero in minuti",
+    "Failover tipico 1-2 minuti"
+   ],
+   [
+    "Stesso endpoint",
+    "Il DNS punta al nuovo primario"
+   ]
+  ],
+  "schema": "App ──endpoint──▶ primario (AZ-a)\n                   │ sincrono\n                   ▼\n               standby (AZ-b)\nguasto AZ-a → il DNS punta allo standby",
+  "example": "Il team modifica l'istanza attivando Multi-AZ. Al successivo problema di AZ il failover dura un paio di minuti e l'app si ricollega allo stesso endpoint.",
+  "note": "Lo standby di un Multi-AZ DB instance non serve letture."
+ },
+ "an": {
+  "kw": [
+   [
+    "single Amazon RDS for PostgreSQL DB instance",
+    "singola istanza RDS",
+    "Punto unico"
+   ],
+   [
+    "fail over automatically if an AZ fails",
+    "failover automatico se cade una AZ",
+    "Multi-AZ"
+   ],
+   [
+    "same connection endpoint",
+    "stesso endpoint",
+    "DNS gestito"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Niente script"
+   ]
+  ],
+  "attr": [
+   "**Same endpoint**: esclude le read replica."
+  ],
+  "verbs": "\"Fail over automatically\": HA gestita.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "Standby sincrono, failover automatico"
+   ],
+   [
+    "Read replica",
+    "Asincrona, promozione manuale, endpoint diverso"
+   ]
+  ],
+  "steps": [
+   "Guasto di AZ.",
+   "Failover automatico.",
+   "Stesso endpoint.",
+   "Multi-AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Stesso endpoint"
+   ],
+   "rows": {
+    "0": [
+     "No: script",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le read replica sono asincrone e richiedono promozione e cambio di endpoint.",
+   "2": "{2} Ripristinare dai backup richiede molto più di qualche minuto.",
+   "3": "{3} Una replica tra regioni richiede promozione e cambio della stringa di connessione."
+  },
+  "deep": {
+   "0": "Script e endpoint nuovo. **Il punto da ricordare:** HA automatica → Multi-AZ.",
+   "2": "Troppo lento. **Il punto da ricordare:** backup = DR, non HA.",
+   "3": "Eccessivo e manuale. **Il punto da ricordare:** AZ → Multi-AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ, stesso endpoint",
+     "No: lo standby non serve letture"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili",
+     "Sì"
+    ],
+    [
+     "Read replica",
+     "Scalare le letture, asincrona",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s",
+     "Sì, nelle regioni secondarie"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RDS: failover automatico tra AZ sullo stesso endpoint** → Multi-AZ."
+ ],
+ "tree": "RDS?\n├── HA tra AZ → Multi-AZ\n├── Letture → read replica\n└── Regione → replica cross-Region",
+ "traps": [
+  "**Read replica** non fa failover automatico.",
+  "**Backup** sono lenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+   "RDS Multi-AZ"
+  ]
+ ],
+ "sum": "HA tra AZ → Multi-AZ\nStesso endpoint\nStandby non legge"
+}

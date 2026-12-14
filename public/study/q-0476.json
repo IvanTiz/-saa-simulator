@@ -1,0 +1,153 @@
+{
+ "id": "q-0476",
+ "h": "6baead97",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "aws:PrincipalOrgID nella bucket policy",
+ "topics": "Tutti gli account dell'organizzazione, anche i futuri",
+ "tr": {
+  "q": "Un'azienda con 120 account in AWS Organizations conserva dati di riferimento condivisi in un bucket S3 in un account centrale. Ogni account dell'organizzazione, compresi quelli creati in futuro, deve poter leggere i dati, e nessun principal esterno all'organizzazione può leggerli. Il team vuole una sola bucket policy che non vada mai aggiornata. Cosa deve usare la policy?",
+  "o": [
+   "Una lista Principal con gli ID di tutti gli account membri",
+   "Una condizione aws:PrincipalOrgID con l'ID dell'organizzazione",
+   "Una condizione aws:SourceVpce con l'endpoint di ogni account",
+   "Un Principal * insieme a S3 Block Public Access"
+  ]
+ },
+ "ok": {
+  "why": "{1} confronta l'organizzazione del principal con l'ID nella policy: un solo statement permette tutti gli account attuali e futuri e nessun altro.",
+  "req": [
+   [
+    "Tutti gli account",
+    "Condizione di organizzazione"
+   ],
+   [
+    "Anche i futuri",
+    "Niente liste"
+   ],
+   [
+    "Nessun esterno",
+    "PrincipalOrgID"
+   ],
+   [
+    "Mai aggiornata",
+    "ID fisso"
+   ]
+  ],
+  "schema": "Allow s3:GetObject\n  Principal: *\n  Condition: aws:PrincipalOrgID = o-abc123\n→ ogni account di o-abc123, oggi e domani",
+  "example": "Un nuovo account creato domani legge subito i dati, senza modificare la policy.",
+  "note": "Con aws:PrincipalOrgPaths si limita a certe OU."
+ },
+ "an": {
+  "kw": [
+   [
+    "including accounts created in the future",
+    "compresi quelli futuri",
+    "PrincipalOrgID"
+   ],
+   [
+    "no principal outside the organization may read it",
+    "nessun esterno",
+    "Condizione"
+   ],
+   [
+    "single bucket policy that never needs updating",
+    "policy mai aggiornata",
+    "ID dell'organizzazione"
+   ]
+  ],
+  "attr": [
+   "**Never needs updating**: niente liste di account."
+  ],
+  "verbs": "\"Must be able to read ... and no principal outside\": confine di organizzazione.",
+  "impl": [
+   [
+    "Lista di account",
+    "Da aggiornare"
+   ],
+   [
+    "PrincipalOrgID",
+    "Automatico"
+   ]
+  ],
+  "steps": [
+   "Tutta l'org.",
+   "Anche futuri.",
+   "Niente esterni.",
+   "PrincipalOrgID."
+  ],
+  "matrix": {
+   "cols": [
+    "Include i futuri",
+    "Esclude gli esterni"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "—: blocca tutto",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una lista di account va aggiornata a ogni nuovo account.",
+   "2": "{2} Le condizioni sugli endpoint richiederebbero ogni ID di endpoint.",
+   "3": "{3} Principal * con Block Public Access blocca la concessione invece di limitarla."
+  },
+  "deep": {
+   "0": "Manutenzione. **Il punto da ricordare:** organizzazione → PrincipalOrgID.",
+   "2": "Lista infinita. **Il punto da ricordare:** identità di org.",
+   "3": "Non funziona. **Il punto da ricordare:** condizione di org."
+  },
+  "cmp": {
+   "cols": [
+    "Controllo di accesso S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "aws:PrincipalOrgID",
+     "Tutti gli account dell'organizzazione"
+    ],
+    [
+     "Access point con origine VPC",
+     "Solo dalla VPC"
+    ],
+    [
+     "aws:SourceVpce",
+     "Solo da un endpoint"
+    ],
+    [
+     "Block Public Access",
+     "Niente accesso pubblico"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso a tutta l'organizzazione, anche futura** → aws:PrincipalOrgID."
+ ],
+ "tree": "Condividere con l'organizzazione?\n├── Tutta → PrincipalOrgID\n└── Alcune OU → PrincipalOrgPaths",
+ "traps": [
+  "**Liste di account** invecchiano.",
+  "**Principal \\* + BPA** blocca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+   "Condition key globali"
+  ]
+ ],
+ "sum": "Tutta l'org → PrincipalOrgID\nAnche account futuri\nOU → PrincipalOrgPaths"
+}

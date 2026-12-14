@@ -1,0 +1,149 @@
+{
+ "id": "q-0504",
+ "h": "5eb4fd56",
+ "updated": "2026-12-13",
+ "diff": "avanzata",
+ "main": "Global tables con consistenza forte multi-Region (MRSC)",
+ "topics": "RPO zero e letture sempre aggiornate tra regioni",
+ "tr": {
+  "q": "Un'azienda di pagamenti usa Amazon DynamoDB. Deve eseguire l'applicazione in tre regioni AWS e richiede che nessuna scrittura confermata vada persa se una regione cade, cioè un RPO di zero. Ogni lettura strongly consistent in qualsiasi regione deve restituire l'ultima versione di un elemento, anche se è stato scritto per ultimo in un'altra regione. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Una global table configurata per la consistenza forte multi-Region",
+   "Una global table con consistenza eventuale multi-Region e tentativi ripetuti",
+   "Point-in-time recovery con export giornalieri della tabella nelle altre regioni",
+   "DynamoDB Streams con una funzione AWS Lambda che copia ogni elemento"
+  ]
+ },
+ "ok": {
+  "why": "{0} (MRSC) supporta un RPO di zero, e le letture strongly consistent su qualsiasi replica restituiscono sempre l'ultima versione. Una global table MRSC si distribuisce in esattamente tre regioni.",
+  "req": [
+   [
+    "RPO zero",
+    "Scrittura confermata in più regioni"
+   ],
+   [
+    "Strong read ovunque",
+    "MRSC"
+   ],
+   [
+    "Tre regioni",
+    "Tre repliche o due + witness"
+   ]
+  ],
+  "schema": "Regione A ─┐\nRegione B ─┼─ MRSC: scrittura confermata in più regioni\nRegione C ─┘ (replica o witness)\nstrong read ovunque → ultima versione",
+  "example": "Un pagamento scritto in Europa si legge subito con strong read negli Stati Uniti. Se una regione cade, nessuna scrittura confermata va persa.",
+  "note": "Le scritture MRSC hanno più latenza delle MREC."
+ },
+ "an": {
+  "kw": [
+   [
+    "no committed write is lost if a Region fails",
+    "nessuna scrittura persa",
+    "RPO zero"
+   ],
+   [
+    "recovery point objective (RPO) of zero",
+    "RPO zero",
+    "MRSC"
+   ],
+   [
+    "even when the item was last written in another Region",
+    "scritto in un'altra regione",
+    "Strong multi-Region"
+   ]
+  ],
+  "attr": [
+   "**RPO of zero**: la replica asincrona non basta."
+  ],
+  "verbs": "\"Must return the latest version\": consistenza forte globale.",
+  "impl": [
+   [
+    "MREC (default)",
+    "RPO = ritardo di replica"
+   ],
+   [
+    "MRSC",
+    "RPO zero, strong ovunque"
+   ]
+  ],
+  "steps": [
+   "RPO zero.",
+   "Strong ovunque.",
+   "Tre regioni.",
+   "MRSC."
+  ],
+  "matrix": {
+   "cols": [
+    "RPO zero",
+    "Strong read ovunque"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le global tables eventual hanno un RPO pari al ritardo di replica.",
+   "2": "{2} Gli export sono asincroni e perdono le scritture recenti.",
+   "3": "{3} Una copia con Streams è asincrona e può perdere scritture recenti."
+  },
+  "deep": {
+   "1": "Tentativi ≠ consistenza. **Il punto da ricordare:** RPO 0 → MRSC.",
+   "2": "DR giornaliero. **Il punto da ricordare:** export ≠ replica sincrona.",
+   "3": "Asincrona. **Il punto da ricordare:** usa MRSC."
+  },
+  "cmp": {
+   "cols": [
+    "Global table",
+    "RPO",
+    "Strong read tra regioni"
+   ],
+   "rows": [
+    [
+     "MREC (default)",
+     "Ritardo di replica",
+     "No"
+    ],
+    [
+     "MRSC",
+     "Zero",
+     "Sì"
+    ],
+    [
+     "Regioni",
+     "Qualsiasi numero",
+     "Esattamente tre"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DynamoDB multi-Region con RPO zero e strong read ovunque** → global table MRSC."
+ ],
+ "tree": "Global table?\n├── Latenza minima → MREC\n└── RPO zero, strong → MRSC (3 regioni)",
+ "traps": [
+  "**MREC** perde le scritture in volo.",
+  "**Export** non è replica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/multi-region-strong-consistency-gt.html",
+   "Global tables MRSC"
+  ]
+ ],
+ "sum": "RPO zero → MRSC\nTre regioni\nMREC = eventual"
+}

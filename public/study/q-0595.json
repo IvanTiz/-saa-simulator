@@ -1,0 +1,158 @@
+{
+ "id": "q-0595",
+ "h": "9cee26dc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cifrare un RDS esistente: copia cifrata dello snapshot e restore",
+ "topics": "I due passi per aggiungere la cifratura",
+ "tr": {
+  "q": "Un'azienda esegue un'istanza Amazon RDS for PostgreSQL creata senza cifratura. Una nuova regola di compliance chiede la cifratura at rest con una chiave AWS KMS per tutti i database. Il database contiene 400 GB, ed è ammessa una breve finestra di manutenzione di due ore. Quale combinazione di passi cifra il database? (Scegline due.)",
+  "o": [
+   "Modificare l'istanza e selezionare l'opzione di cifratura con una chiave KMS",
+   "Creare una read replica cifrata dell'istanza e promuoverla",
+   "Fare uno snapshot e copiarlo con la cifratura attiva usando una chiave KMS",
+   "Ripristinare una nuova istanza dallo snapshot cifrato e spostare l'app",
+   "Attivare la cifratura sui volumi EBS usati direttamente dall'istanza RDS"
+  ]
+ },
+ "ok": {
+  "why": "La cifratura si sceglie solo alla creazione. {2} produce uno snapshot cifrato con la chiave KMS, e {3} crea la nuova istanza cifrata su cui spostare l'applicazione.",
+  "req": [
+   [
+    "Istanza non cifrata",
+    "Non si cifra sul posto"
+   ],
+   [
+    "Chiave KMS",
+    "Copia cifrata dello snapshot"
+   ],
+   [
+    "Finestra di 2 ore",
+    "Restore + cambio di endpoint"
+   ]
+  ],
+  "schema": "RDS (non cifrato) → snapshot\nsnapshot → copy (KMS) → snapshot cifrato\nsnapshot cifrato → restore → RDS cifrato\napp → nuovo endpoint",
+  "example": "Il team copia lo snapshot con la chiave db-key, ripristina la nuova istanza e nella finestra di manutenzione cambia l'endpoint dell'applicazione.",
+  "note": "Per ridurre il tempo di fermo si può usare DMS per allineare le modifiche fatte dopo lo snapshot."
+ },
+ "an": {
+  "kw": [
+   [
+    "created without encryption",
+    "creata senza cifratura",
+    "Non si cambia sul posto"
+   ],
+   [
+    "encryption at rest with an AWS KMS key",
+    "cifratura at rest con KMS",
+    "Copia cifrata"
+   ],
+   [
+    "short maintenance window of two hours",
+    "finestra di due ore",
+    "Restore + switch"
+   ]
+  ],
+  "attr": [
+   "**Existing instance**: la cifratura non si attiva dopo."
+  ],
+  "verbs": "\"Which combination of steps\": copia + restore.",
+  "impl": [
+   [
+    "Copy snapshot",
+    "Può aggiungere la cifratura"
+   ],
+   [
+    "Restore",
+    "Nuova istanza dallo snapshot"
+   ]
+  ],
+  "steps": [
+   "Snapshot.",
+   "Copia cifrata.",
+   "Restore.",
+   "Cambio di endpoint."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Cifra"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ],
+    "4": [
+     "No: volumi non gestibili",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un'istanza esistente non si può modificare per aggiungere la cifratura.",
+   "1": "{1} Una read replica cifrata di un'istanza non cifrata non è supportata.",
+   "4": "{4} I volumi di storage di RDS non si gestiscono direttamente."
+  },
+  "deep": {
+   "0": "Impostazione inesistente. **Il punto da ricordare:** cifrare RDS → copia cifrata.",
+   "1": "Limite noto. **Il punto da ricordare:** replica = stessa cifratura.",
+   "4": "RDS è gestito. **Il punto da ricordare:** niente accesso ai volumi."
+  },
+  "cmp": {
+   "cols": [
+    "Operazione",
+    "Cambia la cifratura"
+   ],
+   "rows": [
+    [
+     "Modify instance",
+     "No"
+    ],
+    [
+     "Read replica",
+     "No"
+    ],
+    [
+     "Copy snapshot con KMS",
+     "Sì"
+    ],
+    [
+     "Restore da snapshot cifrato",
+     "Sì (nuova istanza)"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Cifrare un RDS esistente** → copia cifrata dello snapshot + restore su nuova istanza."
+ ],
+ "tree": "RDS non cifrato?\n└── snapshot → copy (KMS) → restore → switch",
+ "traps": [
+  "**Modify** non cifra.",
+  "**Replica cifrata** non si può."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html",
+   "Cifratura di RDS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CopySnapshot.html",
+   "Copiare uno snapshot"
+  ]
+ ],
+ "sum": "Copia cifrata dello snapshot\nRestore nuova istanza\nCambio endpoint"
+}

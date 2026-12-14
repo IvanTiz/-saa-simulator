@@ -1,0 +1,153 @@
+{
+ "id": "q-0656",
+ "h": "cea1c110",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Valutazione M su N degli allarmi",
+ "topics": "3 datapoint su 5 oltre la soglia",
+ "tr": {
+  "q": "Un allarme CloudWatch su CPUUtilization usa un periodo di 60 secondi, 5 evaluation periods e 3 datapoints to alarm, con soglia all'80 percento. Negli ultimi cinque minuti i valori sono stati 85, 70, 90, 60 e 88 percento, dal più vecchio. I dati mancanti sono trattati come missing. Qual è lo stato dell'allarme dopo il quinto minuto?",
+  "o": [
+   "ALARM, perché 3 degli ultimi 5 datapoint sono sopra la soglia",
+   "OK, perché gli ultimi due datapoint non sono entrambi sopra l'80 percento",
+   "INSUFFICIENT_DATA, perché servono 5 datapoint consecutivi oltre la soglia",
+   "OK, perché la media dei cinque datapoint è sotto la soglia"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con la valutazione M su N l'allarme va in ALARM quando almeno M (3) degli ultimi N (5) datapoint superano la soglia, anche non consecutivi. Qui 85, 90 e 88 la superano.",
+  "req": [
+   [
+    "3 su 5",
+    "M su N"
+   ],
+   [
+    "Soglia 80",
+    "85, 90, 88 oltre"
+   ],
+   [
+    "Non consecutivi",
+    "Basta il conteggio"
+   ]
+  ],
+  "schema": "valori: 85 70 90 60 88\noltre 80: ✓  ✗  ✓  ✗  ✓ → 3 su 5\n→ ALARM",
+  "example": "Il team usa 3 su 5 per evitare allarmi su un singolo picco ma reagire a picchi ripetuti.",
+  "note": "L'allarme non fa la media tra i periodi."
+ },
+ "an": {
+  "kw": [
+   [
+    "5 evaluation periods and 3 datapoints to alarm",
+    "5 periodi e 3 datapoint",
+    "M su N"
+   ],
+   [
+    "threshold of 80 percent",
+    "soglia 80",
+    "Confronto"
+   ],
+   [
+    "85, 70, 90, 60 and 88 percent",
+    "85, 70, 90, 60, 88",
+    "Tre oltre"
+   ]
+  ],
+  "attr": [
+   "**Datapoints to alarm**: non devono essere consecutivi."
+  ],
+  "verbs": "\"What is the state\": calcolo.",
+  "impl": [
+   [
+    "M su N",
+    "Conteggio"
+   ],
+   [
+    "Media",
+    "Non usata tra periodi"
+   ]
+  ],
+  "steps": [
+   "Conta oltre 80.",
+   "Tre.",
+   "3 ≥ 3.",
+   "ALARM."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "3 su 5"
+    ],
+    "1": [
+     "No",
+     "Non serve consecutivo"
+    ],
+    "2": [
+     "No",
+     "Dati completi"
+    ],
+    "3": [
+     "No",
+     "Niente media"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I datapoint non devono essere consecutivi né gli ultimi.",
+   "2": "{2} I dati sono completi, e non servono 5 consecutivi.",
+   "3": "{3} L'allarme non fa la media dei datapoint tra i periodi."
+  },
+  "deep": {
+   "1": "Regola sbagliata. **Il punto da ricordare:** M su N = conteggio.",
+   "2": "Falso. **Il punto da ricordare:** INSUFFICIENT = dati mancanti.",
+   "3": "Falso. **Il punto da ricordare:** niente media."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Condivisione dashboard via email",
+     "Fino a 5 persone senza account AWS"
+    ],
+    [
+     "Allarme M su N",
+     "M datapoint su N oltre soglia"
+    ],
+    [
+     "Session Manager logging",
+     "Comandi delle sessioni in S3/CloudWatch"
+    ],
+    [
+     "Managed Prometheus",
+     "PromQL senza server"
+    ],
+    [
+     "Event pattern EventBridge",
+     "Tutti i campi devono corrispondere"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Allarme M su N** → ALARM se almeno M degli ultimi N datapoint superano la soglia."
+ ],
+ "tree": "Allarme M su N?\n└── conta i datapoint oltre soglia negli ultimi N",
+ "traps": [
+  "**Non consecutivi**.",
+  "**Niente media**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html",
+   "Valutazione degli allarmi"
+  ]
+ ],
+ "sum": "M su N = conteggio\nNon consecutivi\nNiente media"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0207",
+ "h": "2dd950bf",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Record alias di Route 53 all'apex",
+ "topics": "example.com verso un ALB senza CNAME",
+ "tr": {
+  "q": "Un'azienda ospita il sito su istanze Amazon EC2 dietro un Application Load Balancer e gestisce il DNS in Amazon Route 53. Gli utenti devono raggiungere il sito sul dominio apex example.com, non solo su www.example.com. Le regole del DNS non permettono un record CNAME all'apex della zona. Cosa va usato?",
+  "o": [
+   "Un record CNAME all'apex della zona",
+   "Un record alias di Route 53 verso l'ALB",
+   "Un record MX che punta all'ALB",
+   "Un record TXT con il nome DNS dell'ALB"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i record alias puntano nomi, apex compreso, a risorse AWS come ALB, CloudFront, siti S3 e API Gateway, e le query alias verso risorse AWS sono gratuite.",
+  "req": [
+   [
+    "Apex example.com",
+    "Niente CNAME"
+   ],
+   [
+    "Verso un ALB",
+    "Alias"
+   ],
+   [
+    "Route 53",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "example.com      A (alias) → ALB\nwww.example.com  A (alias) → ALB (o CNAME)",
+  "example": "Il team crea un record A alias per example.com verso l'ALB. Gli utenti raggiungono il sito senza www.",
+  "note": "Un alias segue i cambi di IP dell'ALB."
+ },
+ "an": {
+  "kw": [
+   [
+    "at the apex domain example.com",
+    "dominio apex",
+    "Alias"
+   ],
+   [
+    "do not allow a CNAME record at the zone apex",
+    "niente CNAME all'apex",
+    "Alias"
+   ],
+   [
+    "Application Load Balancer",
+    "ALB",
+    "Risorsa AWS"
+   ]
+  ],
+  "attr": [
+   "**Apex**: CNAME vietato."
+  ],
+  "verbs": "\"Must be able to reach\": record DNS all'apex.",
+  "impl": [
+   [
+    "CNAME",
+    "Non all'apex"
+   ],
+   [
+    "Alias",
+    "Anche all'apex, gratuito"
+   ]
+  ],
+  "steps": [
+   "Apex.",
+   "Niente CNAME.",
+   "Risorsa AWS.",
+   "Alias."
+  ],
+  "matrix": {
+   "cols": [
+    "Valido all'apex",
+    "Punta all'ALB"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: posta"
+    ],
+    "3": [
+     "Sì",
+     "No: testo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un CNAME non è ammesso all'apex della zona.",
+   "2": "{2} I record MX servono per la posta.",
+   "3": "{3} I record TXT contengono testo, non instradano."
+  },
+  "deep": {
+   "0": "Vietato. **Il punto da ricordare:** apex → alias.",
+   "2": "Posta. **Il punto da ricordare:** web → A alias.",
+   "3": "Testo. **Il punto da ricordare:** alias."
+  },
+  "cmp": {
+   "cols": [
+    "Record",
+    "All'apex",
+    "Verso risorse AWS"
+   ],
+   "rows": [
+    [
+     "CNAME",
+     "No",
+     "Sì (non apex)"
+    ],
+    [
+     "Alias",
+     "Sì",
+     "Sì, query gratuite"
+    ],
+    [
+     "A con IP",
+     "Sì",
+     "IP fissi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Apex del dominio verso ALB, CloudFront o S3** → record alias di Route 53."
+ ],
+ "tree": "Nome verso risorsa AWS?\n├── Apex → alias\n└── Sottodominio → alias o CNAME",
+ "traps": [
+  "**CNAME** vietato all'apex.",
+  "**MX/TXT** non instradano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
+   "Alias o non alias"
+  ]
+ ],
+ "sum": "Apex → alias\nQuery alias gratuite\nCNAME non all'apex"
+}

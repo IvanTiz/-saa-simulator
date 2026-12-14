@@ -1,0 +1,153 @@
+{
+ "id": "q-0499",
+ "h": "7d589956",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon VPC IP Address Manager (IPAM)",
+ "topics": "Pianificare e allocare CIDR senza sovrapposizioni",
+ "tr": {
+  "q": "Un'azienda con oltre 100 account in AWS Organizations crea nuove VPC ogni settimana. I team scelgono i CIDR a mano da un foglio di calcolo, e intervalli sovrapposti hanno già bloccato diverse connessioni di peering e di transit gateway. Il team di rete vuole pianificare, tracciare e monitorare l'uso degli indirizzi IP in tutta l'organizzazione e allocare in automatico i CIDR alle nuove VPC secondo regole di business. Cosa va usato?",
+  "o": [
+   "Amazon VPC IP Address Manager (IPAM) per l'organizzazione",
+   "Regole di AWS Config che segnalano il CIDR di ogni VPC creata",
+   "Una prefix list condivisa con tutti i CIDR allocati",
+   "VPC Flow Logs analizzati con Athena per trovare gli IP usati"
+  ]
+ },
+ "ok": {
+  "why": "{0} semplifica pianificazione, tracciamento e monitoraggio degli IP; si attiva per tutta l'organizzazione, controlla lo spazio di indirizzi secondo regole e alloca in automatico i CIDR alle VPC.",
+  "req": [
+   [
+    "Organizzazione",
+    "IPAM per l'org"
+   ],
+   [
+    "Niente sovrapposizioni",
+    "Allocazione automatica"
+   ],
+   [
+    "Monitorare",
+    "Uso degli IP"
+   ]
+  ],
+  "schema": "IPAM (org)\n  pool 10.0.0.0/8 → pool per regione → pool per ambiente\n  nuova VPC → CIDR allocato in automatico",
+  "example": "Una nuova VPC riceve in automatico un /20 libero dal pool di produzione. Niente più sovrapposizioni.",
+  "note": "Config segnala solo ciò che è già stato creato."
+ },
+ "an": {
+  "kw": [
+   [
+    "overlapping ranges have already blocked several peering and transit gateway connections",
+    "sovrapposizioni hanno bloccato connessioni",
+    "IPAM"
+   ],
+   [
+    "plan, track and monitor IP address usage across the organization",
+    "pianificare, tracciare e monitorare gli IP",
+    "IPAM"
+   ],
+   [
+    "allocate CIDRs to new VPCs automatically",
+    "allocare CIDR in automatico",
+    "Pool"
+   ]
+  ],
+  "attr": [
+   "**Spreadsheet**: da sostituire."
+  ],
+  "verbs": "\"Plan, track ... allocate\": gestione degli indirizzi.",
+  "impl": [
+   [
+    "IPAM",
+    "Pool e allocazione"
+   ],
+   [
+    "Prefix list",
+    "Gruppo di CIDR per rotte e SG"
+   ]
+  ],
+  "steps": [
+   "Sovrapposizioni.",
+   "Pianificare.",
+   "Allocare.",
+   "IPAM."
+  ],
+  "matrix": {
+   "cols": [
+    "Alloca in automatico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Pool IPAM"
+    ],
+    "1": [
+     "No",
+     "Solo segnala"
+    ],
+    "2": [
+     "No",
+     "Raggruppa CIDR"
+    ],
+    "3": [
+     "No",
+     "Traffico"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} AWS Config segnala solo ciò che è già stato creato.",
+   "2": "{2} Una prefix list raggruppa CIDR per rotte e security group, non li alloca.",
+   "3": "{3} I flow log mostrano traffico, non pianificano indirizzi."
+  },
+  "deep": {
+   "1": "Dopo. **Il punto da ricordare:** allocare → IPAM.",
+   "2": "Altro scopo. **Il punto da ricordare:** pool IPAM.",
+   "3": "Traffico. **Il punto da ricordare:** pianificazione."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Reachability Analyzer",
+     "Un percorso: cosa lo blocca"
+    ],
+    [
+     "Network Access Analyzer",
+     "Accessi non voluti in generale"
+    ],
+    [
+     "IPAM",
+     "Pianificare e allocare CIDR"
+    ],
+    [
+     "VPC Lattice",
+     "Servizi tra VPC e account, anche CIDR sovrapposti"
+    ],
+    [
+     "Flow Logs",
+     "Traffico avvenuto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**CIDR senza sovrapposizioni in tutta l'organizzazione** → Amazon VPC IPAM."
+ ],
+ "tree": "Indirizzi IP?\n├── Pianificare e allocare → IPAM\n└── Raggruppare per rotte/SG → prefix list",
+ "traps": [
+  "**Config** solo dopo.",
+  "**Prefix list** non alloca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html",
+   "Amazon VPC IPAM"
+  ]
+ ],
+ "sum": "Allocare CIDR → IPAM\nNiente sovrapposizioni\nPool per l'org"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0356",
+ "h": "7d81e07d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Application Migration Service (MGN)",
+ "topics": "Rehost di centinaia di server con cutover di minuti",
+ "tr": {
+  "q": "Un'azienda deve spostare 300 server fisici e virtuali dal suo data center ad Amazon EC2 entro sei mesi, perché il contratto del data center scade. Le applicazioni non devono essere riscritte, e ognuna accetta solo una finestra di cutover di minuti. Il team vuole replica continua e conversione automatica dei server. Cosa va usato?",
+  "o": [
+   "AWS Application Migration Service (MGN)",
+   "Task AWS DataSync per ogni disco dei server",
+   "AWS Database Migration Service con CDC",
+   "AMI create a mano e copiate con Amazon S3"
+  ]
+ },
+ "ok": {
+  "why": "{0} automatizza il lift-and-shift di server fisici, virtuali e cloud: replica continua a livello di blocchi e converte i server per l'avvio su AWS, con cutover di solito di minuti.",
+  "req": [
+   [
+    "300 server",
+    "Automazione"
+   ],
+   [
+    "Niente riscrittura",
+    "Rehost"
+   ],
+   [
+    "Cutover di minuti",
+    "Replica continua"
+   ],
+   [
+    "Conversione automatica",
+    "MGN"
+   ]
+  ],
+  "schema": "Server on prem (agente MGN)\n  ──replica a blocchi──▶ staging AWS\ntest → cutover (minuti) → istanze EC2",
+  "example": "Il team installa l'agente sui server, prova le istanze di test e fa il cutover a gruppi nei fine settimana.",
+  "note": "DMS è per i database, DataSync per i file."
+ },
+ "an": {
+  "kw": [
+   [
+    "300 physical and virtual servers",
+    "300 server fisici e virtuali",
+    "Rehost"
+   ],
+   [
+    "must not be rewritten",
+    "senza riscrittura",
+    "Lift-and-shift"
+   ],
+   [
+    "continuous replication and automated conversion",
+    "replica continua e conversione",
+    "MGN"
+   ]
+  ],
+  "attr": [
+   "**Cutover window of minutes**: replica continua."
+  ],
+  "verbs": "\"Move ... servers\": rehost.",
+  "impl": [
+   [
+    "MGN",
+    "Server interi"
+   ],
+   [
+    "DMS",
+    "Database"
+   ]
+  ],
+  "steps": [
+   "Server.",
+   "Senza riscrittura.",
+   "Replica continua.",
+   "MGN."
+  ],
+  "matrix": {
+   "cols": [
+    "Server interi",
+    "Cutover di minuti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: file",
+     "No"
+    ],
+    "2": [
+     "No: database",
+     "—"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} DataSync sposta file, non server avviabili.",
+   "2": "{2} DMS migra database.",
+   "3": "{3} AMI create a mano non danno replica continua né cutover di minuti."
+  },
+  "deep": {
+   "1": "Livello sbagliato. **Il punto da ricordare:** server → MGN.",
+   "2": "Livello sbagliato. **Il punto da ricordare:** DB → DMS.",
+   "3": "Manuale. **Il punto da ricordare:** 300 server → automazione."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio ibrido",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 File Gateway",
+     "NFS/SMB on prem → oggetti S3 con cache"
+    ],
+    [
+     "Tape Gateway",
+     "Nastri virtuali per il software di backup"
+    ],
+    [
+     "DataSync",
+     "Trasferimenti online pianificati e verificati"
+    ],
+    [
+     "Transfer Family",
+     "SFTP/FTPS/AS2 gestiti verso S3 o EFS"
+    ],
+    [
+     "Application Migration Service",
+     "Rehost di server"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rehost di molti server con cutover di minuti** → Application Migration Service."
+ ],
+ "tree": "Cosa migri?\n├── Server → MGN\n├── Database → DMS\n└── File → DataSync",
+ "traps": [
+  "**DMS** solo database.",
+  "**DataSync** solo file."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html",
+   "Application Migration Service"
+  ]
+ ],
+ "sum": "Server → MGN\nReplica a blocchi\nCutover di minuti"
+}

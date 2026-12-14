@@ -1,0 +1,166 @@
+{
+ "id": "q-0611",
+ "h": "89a9ebeb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Cluster placement group + EFA",
+ "topics": "Latenza minima per una simulazione MPI",
+ "tr": {
+  "q": "Un team di ricerca esegue una simulazione di fluidodinamica fortemente accoppiata su 32 istanze EC2. I nodi si scambiano di continuo messaggi MPI, e il tempo di esecuzione dipende dalla latenza di rete tra i nodi. Tutti i dati stanno in una Availability Zone, e il team accetta che un guasto della zona fermi il job. Quale combinazione di azioni dà la latenza più bassa tra i nodi? (Scegline due.)",
+  "o": [
+   "Lanciare le istanze in un cluster placement group in una zona",
+   "Lanciare le istanze in un partition placement group con 7 partizioni",
+   "Collegare un Elastic Fabric Adapter a ogni istanza per il traffico MPI",
+   "Distribuire le istanze su tre zone dietro un Network Load Balancer",
+   "Lanciare le istanze in uno spread placement group tra le zone"
+  ]
+ },
+ "ok": {
+  "why": "{0} mette le istanze vicine in una AZ per latenza bassa e throughput alto. {2} aggira lo stack di rete del sistema operativo per il traffico MPI e abbassa ancora la latenza.",
+  "req": [
+   [
+    "MPI fortemente accoppiato",
+    "Rete veloce"
+   ],
+   [
+    "Una AZ accettata",
+    "Cluster"
+   ],
+   [
+    "Latenza minima",
+    "EFA"
+   ]
+  ],
+  "schema": "AZ-a: cluster placement group\n  32 istanze con EFA\n  MPI → OS-bypass → latenza minima",
+  "example": "Il team lancia le 32 istanze con EFA nel cluster placement group. Il tempo di simulazione scende in modo netto.",
+  "note": "Spread e partition separano le istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "exchange messages with MPI all the time",
+    "messaggi MPI continui",
+    "EFA"
+   ],
+   [
+    "run time depends on network latency between nodes",
+    "dipende dalla latenza",
+    "Cluster"
+   ],
+   [
+    "accepts that a zone failure stops the job",
+    "accetta il guasto di zona",
+    "Una AZ"
+   ]
+  ],
+  "attr": [
+   "**Tightly coupled**: posizione + interfaccia."
+  ],
+  "verbs": "\"Which combination\": dove e come.",
+  "impl": [
+   [
+    "Cluster PG",
+    "Posizione"
+   ],
+   [
+    "EFA",
+    "Interfaccia"
+   ]
+  ],
+  "steps": [
+   "Una AZ → cluster.",
+   "MPI → EFA.",
+   "Niente separazioni.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce la latenza",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Vicini"
+    ],
+    "1": [
+     "No",
+     "Separa"
+    ],
+    "2": [
+     "Sì",
+     "OS-bypass"
+    ],
+    "3": [
+     "No",
+     "Più latenza"
+    ],
+    "4": [
+     "No",
+     "Separa"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I partition placement group separano le istanze per la tolleranza ai guasti.",
+   "3": "{3} Più zone e un load balancer aggiungono latenza.",
+   "4": "{4} Gli spread placement group separano le istanze."
+  },
+  "deep": {
+   "1": "Isolamento. **Il punto da ricordare:** HPC → cluster + EFA.",
+   "3": "Più latenza. **Il punto da ricordare:** una AZ.",
+   "4": "Isolamento. **Il punto da ricordare:** cluster."
+  },
+  "cmp": {
+   "cols": [
+    "Leva EC2",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Istanze T (burstable)",
+     "Base bassa + burst, costo basso"
+    ],
+    [
+     "Graviton",
+     "Miglior prezzo-prestazioni"
+    ],
+    [
+     "Compute Optimizer",
+     "Rightsizing"
+    ],
+    [
+     "ENA (enhanced networking)",
+     "Più banda e PPS"
+    ],
+    [
+     "Cluster PG + EFA",
+     "Latenza minima tra nodi"
+    ],
+    [
+     "Spread PG",
+     "Max 7 istanze per AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**MPI a latenza minima** → cluster placement group + EFA."
+ ],
+ "tree": "HPC?\n├── Dove → cluster placement group\n└── Come → EFA",
+ "traps": [
+  "**Spread/partition** separano.",
+  "**NLB** aggiunge latenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
+   "Placement group"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html",
+   "EFA"
+  ]
+ ],
+ "sum": "HPC → cluster + EFA\nUna AZ\nSpread/partition separano"
+}

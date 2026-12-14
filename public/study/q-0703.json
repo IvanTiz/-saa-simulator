@@ -1,0 +1,154 @@
+{
+ "id": "q-0703",
+ "h": "752d99b8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Integrity validation + Object Lock compliance",
+ "topics": "Prova di non modifica e impossibilità di cancellare",
+ "tr": {
+  "q": "I revisori chiedono la prova che i file di log di CloudTrail nel bucket centrale non siano stati modificati o cancellati dopo la consegna, nemmeno dagli amministratori dell'account di logging. Quale combinazione di misure soddisfa il requisito? (Scegline due.)",
+  "o": [
+   "Attivare la validazione dell'integrità dei file di log di CloudTrail",
+   "Usare S3 Object Lock in compliance mode sul bucket",
+   "Attivare gli Insights events di CloudTrail su tutti i trail",
+   "Cifrare i file di log con SSE-S3 invece che con KMS",
+   "Mandare il trail a CloudWatch Logs per gli allarmi"
+  ]
+ },
+ "ok": {
+  "why": "{0} crea file digest firmati per dimostrare se i log consegnati sono stati modificati o cancellati. {1} impedisce a chiunque, root compreso, di cancellare o sovrascrivere gli oggetti nel periodo di conservazione.",
+  "req": [
+   [
+    "Prova di non modifica",
+    "Integrity validation"
+   ],
+   [
+    "Nemmeno gli admin",
+    "Compliance mode"
+   ],
+   [
+    "Dopo la consegna",
+    "Bucket protetto"
+   ]
+  ],
+  "schema": "CloudTrail → bucket (Object Lock compliance)\n   + digest firmati (integrity validation)\nadmin: delete → negato\nrevisore: validate-logs → valido",
+  "example": "Il revisore valida i log con la CLI e verifica che il bucket abbia Object Lock in compliance mode.",
+  "note": "Insights rileva attività insolite, non protegge i file."
+ },
+ "an": {
+  "kw": [
+   [
+    "have not been modified or deleted after delivery",
+    "non modificati né cancellati",
+    "Integrità"
+   ],
+   [
+    "even by administrators of the logging account",
+    "nemmeno dagli admin",
+    "Compliance mode"
+   ],
+   [
+    "proof",
+    "prova",
+    "Digest"
+   ]
+  ],
+  "attr": [
+   "**Administrators**: serve la compliance mode."
+  ],
+  "verbs": "\"Which combination\": provare + impedire.",
+  "impl": [
+   [
+    "Integrity validation",
+    "Prova"
+   ],
+   [
+    "Object Lock",
+    "Impedisce"
+   ]
+  ],
+  "steps": [
+   "Prova → digest.",
+   "Impedire → compliance.",
+   "Insieme.",
+   "Due misure."
+  ],
+  "matrix": {
+   "cols": [
+    "Prova o protegge",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Prova",
+     "Digest firmati"
+    ],
+    "1": [
+     "Protegge",
+     "WORM"
+    ],
+    "2": [
+     "No",
+     "Rilevamento di anomalie"
+    ],
+    "3": [
+     "No",
+     "Cifratura"
+    ],
+    "4": [
+     "No",
+     "Copia per allarmi"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Gli Insights events rilevano attività insolite, non proteggono i file.",
+   "3": "{3} Il tipo di cifratura non impedisce la cancellazione.",
+   "4": "{4} Gli allarmi di CloudWatch Logs non proteggono i file in S3."
+  },
+  "deep": {
+   "2": "Rilevamento. **Il punto da ricordare:** prova + WORM.",
+   "3": "Fuori tema. **Il punto da ricordare:** cifrare ≠ proteggere.",
+   "4": "Fuori tema. **Il punto da ricordare:** Object Lock."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione dei log",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Integrity validation",
+     "Prova di non modifica"
+    ],
+    [
+     "Object Lock compliance",
+     "Nessuno cancella"
+    ],
+    [
+     "Insights",
+     "Rileva attività insolite, non protegge"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Log non modificabili e provabili** → integrity validation + Object Lock compliance."
+ ],
+ "tree": "Log di audit?\n├── Provare → integrity validation\n└── Impedire → Object Lock compliance",
+ "traps": [
+  "**Insights** non protegge.",
+  "**SSE-S3** non impedisce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
+   "Integrità dei log"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
+  ]
+ ],
+ "sum": "Prova → integrity validation\nImpedire → compliance mode\nInsights ≠ protezione"
+}

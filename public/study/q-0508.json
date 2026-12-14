@@ -1,0 +1,153 @@
+{
+ "id": "q-0508",
+ "h": "5206c52f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "VPC Reachability Analyzer",
+ "topics": "Trovare il componente che blocca un percorso",
+ "tr": {
+  "q": "Dopo una modifica di rete, un'applicazione su un'istanza EC2 in una subnet privata non riesce più a collegarsi a un database Amazon RDS in un'altra subnet della stessa VPC. Durante la modifica sono stati cambiati diversi security group, network ACL e route table. Un solutions architect vuole trovare quale componente blocca il percorso, senza inviare traffico di test né rivedere ogni regola a mano. Cosa va usato?",
+  "o": [
+   "VPC Reachability Analyzer tra l'istanza e il database",
+   "VPC Flow Logs filtrati sull'interfaccia di rete del database",
+   "Eventi AWS CloudTrail che elencano le modifiche recenti",
+   "Metriche Amazon CloudWatch del numero di connessioni al database"
+  ]
+ },
+ "ok": {
+  "why": "{0} verifica la connettività tra origine e destinazione analizzando la configurazione; se la destinazione non è raggiungibile, indica il componente che blocca, come un security group, una network ACL o una route table.",
+  "req": [
+   [
+    "Un percorso",
+    "Origine e destinazione"
+   ],
+   [
+    "Quale componente",
+    "Diagnosi"
+   ],
+   [
+    "Senza traffico",
+    "Analisi"
+   ]
+  ],
+  "schema": "Reachability Analyzer: EC2 → RDS:5432\n   risultato: non raggiungibile\n   blocco: NACL subnet-db, regola 100 deny",
+  "example": "L'analisi indica una NACL modificata per errore. Il team la corregge e l'applicazione si ricollega.",
+  "note": "I flow log mostrano il traffico respinto ma non quale regola."
+ },
+ "an": {
+  "kw": [
+   [
+    "find which component blocks the path",
+    "quale componente blocca",
+    "Reachability Analyzer"
+   ],
+   [
+    "without sending test traffic or reviewing every rule by hand",
+    "senza traffico né revisione manuale",
+    "Analisi"
+   ],
+   [
+    "can no longer connect",
+    "non si collega più",
+    "Percorso"
+   ]
+  ],
+  "attr": [
+   "**Several changes**: serve una diagnosi automatica."
+  ],
+  "verbs": "\"Find which component\": analisi di un percorso.",
+  "impl": [
+   [
+    "Reachability Analyzer",
+    "Un percorso, il blocco"
+   ],
+   [
+    "Flow Logs",
+    "Traffico, non la causa"
+   ]
+  ],
+  "steps": [
+   "Percorso rotto.",
+   "Analisi.",
+   "Blocco trovato.",
+   "Reachability Analyzer."
+  ],
+  "matrix": {
+   "cols": [
+    "Indica il blocco",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Analisi del percorso"
+    ],
+    "1": [
+     "No",
+     "Mostra il rifiuto, non la regola"
+    ],
+    "2": [
+     "No",
+     "Elenca cambi"
+    ],
+    "3": [
+     "No",
+     "Mostra il sintomo"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I flow log mostrano traffico accettato o respinto, ma non quale regola lo ha causato.",
+   "2": "{2} CloudTrail elenca le modifiche senza verificare il percorso.",
+   "3": "{3} Le metriche di connessione mostrano che fallisce, non perché."
+  },
+  "deep": {
+   "1": "Sintomo. **Il punto da ricordare:** causa del blocco → Reachability Analyzer.",
+   "2": "Storico. **Il punto da ricordare:** verifica del percorso.",
+   "3": "Sintomo. **Il punto da ricordare:** analisi."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Reachability Analyzer",
+     "Un percorso: cosa lo blocca"
+    ],
+    [
+     "Network Access Analyzer",
+     "Accessi non voluti in generale"
+    ],
+    [
+     "IPAM",
+     "Pianificare e allocare CIDR"
+    ],
+    [
+     "VPC Lattice",
+     "Servizi tra VPC e account, anche CIDR sovrapposti"
+    ],
+    [
+     "Flow Logs",
+     "Traffico avvenuto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Capire cosa blocca un percorso di rete** → VPC Reachability Analyzer."
+ ],
+ "tree": "Connettività rotta?\n├── Cosa blocca → Reachability Analyzer\n└── Traffico avvenuto → Flow Logs",
+ "traps": [
+  "**Flow log** non dicono la regola.",
+  "**CloudTrail** non verifica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html",
+   "Reachability Analyzer"
+  ]
+ ],
+ "sum": "Cosa blocca → Reachability Analyzer\nAnalisi della configurazione\nFlow log = sintomo"
+}

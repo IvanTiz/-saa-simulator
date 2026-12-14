@@ -1,0 +1,153 @@
+{
+ "id": "q-0286",
+ "h": "695bd07c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EBS encryption by default per regione",
+ "topics": "Cifrare ogni nuovo volume in tre regioni",
+ "tr": {
+  "q": "Un'azienda tratta dati finanziari sensibili su EC2. Un audit ha trovato diversi volumi EBS non cifrati creati da sviluppatori che hanno dimenticato di scegliere la cifratura. L'azienda ora vuole che ogni nuovo volume EBS sia cifrato in automatico, anche se chi lo crea non sceglie la cifratura. L'azienda lavora in tre regioni AWS. Cosa va fatto?",
+  "o": [
+   "Attivare la cifratura EBS di default una volta per l'account",
+   "Attivare la cifratura EBS di default in ogni regione AWS",
+   "Collegare una policy IAM che richiede SSE-S3 su tutti i volumi",
+   "Attivare la cifratura di default sul bucket S3 degli snapshot"
+  ]
+ },
+ "ok": {
+  "why": "{1}: la cifratura di default è un'impostazione per regione; attivata in una regione, i nuovi volumi EBS e le copie di snapshot lì sono cifrati. Va attivata in ogni regione usata.",
+  "req": [
+   [
+    "Ogni nuovo volume",
+    "Encryption by default"
+   ],
+   [
+    "Anche se non scelto",
+    "Automatico"
+   ],
+   [
+    "Tre regioni",
+    "Per regione"
+   ]
+  ],
+  "schema": "eu-west-1: encryption by default = ON\nus-east-1: encryption by default = ON\nap-south-1: encryption by default = ON\n→ ogni nuovo volume cifrato",
+  "example": "Il team attiva l'impostazione nelle tre regioni. Un volume creato senza scegliere la cifratura risulta cifrato.",
+  "note": "I volumi esistenti non si cifrano da soli."
+ },
+ "an": {
+  "kw": [
+   [
+    "every new EBS volume to be encrypted automatically",
+    "ogni nuovo volume cifrato",
+    "Encryption by default"
+   ],
+   [
+    "even if the person creating it does not choose encryption",
+    "anche se non scelta",
+    "Default"
+   ],
+   [
+    "works in three AWS Regions",
+    "tre regioni",
+    "Per regione"
+   ]
+  ],
+  "attr": [
+   "**Three Regions**: l'impostazione è regionale."
+  ],
+  "verbs": "\"Encrypted automatically\": default.",
+  "impl": [
+   [
+    "Per regione",
+    "Corretto"
+   ],
+   [
+    "Per account",
+    "Non esiste"
+   ]
+  ],
+  "steps": [
+   "Cifratura di default.",
+   "Regionale.",
+   "Tre regioni.",
+   "Attiva in ognuna."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre tutte le regioni",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "È per regione"
+    ],
+    "1": [
+     "Sì",
+     "In ogni regione"
+    ],
+    "2": [
+     "No",
+     "SSE-S3 è S3"
+    ],
+    "3": [
+     "No",
+     "S3, non EBS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'impostazione è per regione, non per account.",
+   "2": "{2} SSE-S3 è un'impostazione di S3, non di EBS.",
+   "3": "{3} La cifratura di un bucket S3 non riguarda i volumi EBS."
+  },
+  "deep": {
+   "0": "Regionale. **Il punto da ricordare:** ogni regione.",
+   "2": "Servizio sbagliato. **Il punto da ricordare:** EBS → KMS.",
+   "3": "Servizio sbagliato. **Il punto da ricordare:** encryption by default."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Snapshot",
+     "Backup incrementali, regionali"
+    ],
+    [
+     "Fast Snapshot Restore",
+     "Volumi pronti subito"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Creazione e retention automatiche"
+    ],
+    [
+     "Snapshots Archive",
+     "Lungo periodo a costo ridotto"
+    ],
+    [
+     "Encryption by default",
+     "Per regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ogni nuovo volume EBS cifrato** → encryption by default in ogni regione usata."
+ ],
+ "tree": "Cifratura EBS?\n├── Nuovi volumi → encryption by default (per regione)\n└── Esistenti → snapshot → copia cifrata",
+ "traps": [
+  "**Per account** non esiste.",
+  "**Esistenti** non cambiano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html",
+   "Encryption by default"
+  ]
+ ],
+ "sum": "EBS cifrato di default\nPer regione\nEsistenti: copia cifrata"
+}

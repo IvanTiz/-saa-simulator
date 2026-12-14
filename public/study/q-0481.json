@@ -1,0 +1,149 @@
+{
+ "id": "q-0481",
+ "h": "d1c6776b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Delete marker e replica",
+ "topics": "Per default la destinazione è protetta dalle cancellazioni",
+ "tr": {
+  "q": "Un'azienda replica un bucket S3 in us-east-1 verso uno in us-west-2 con S3 Replication, con le impostazioni predefinite, per il disaster recovery. Un utente cancella diversi oggetti nel bucket di origine senza indicare un ID di versione. Il team operativo vuole sapere cosa succede nel bucket di destinazione. Qual è il risultato?",
+  "o": [
+   "Gli oggetti vengono cancellati per sempre in entrambi i bucket",
+   "Il delete marker viene aggiunto solo nel bucket di origine",
+   "Gli oggetti vengono spostati in S3 Glacier nella destinazione",
+   "La replica si ferma finché gli oggetti cancellati non sono ripristinati"
+  ]
+ },
+ "ok": {
+  "why": "{1}: per default, una cancellazione nel bucket di origine aggiunge un delete marker solo lì, proteggendo la destinazione da cancellazioni accidentali o malevole.",
+  "req": [
+   [
+    "Impostazioni predefinite",
+    "Niente replica dei delete marker"
+   ],
+   [
+    "DELETE senza versione",
+    "Delete marker"
+   ],
+   [
+    "DR",
+    "Destinazione intatta"
+   ]
+  ],
+  "schema": "Origine: DELETE → delete marker\nDestinazione (default): oggetto ancora visibile\n(con delete marker replication: marker anche lì)",
+  "example": "Dopo la cancellazione, il team trova gli oggetti intatti in us-west-2 e li ricopia nell'origine.",
+  "note": "Le DELETE con ID di versione non si replicano mai."
+ },
+ "an": {
+  "kw": [
+   [
+    "using the default settings",
+    "impostazioni predefinite",
+    "Niente replica dei marker"
+   ],
+   [
+    "without specifying a version ID",
+    "senza ID di versione",
+    "Delete marker"
+   ],
+   [
+    "what happens in the destination bucket",
+    "cosa succede nella destinazione",
+    "Intatta"
+   ]
+  ],
+  "attr": [
+   "**Default settings**: la replica dei marker è opzionale."
+  ],
+  "verbs": "\"What is the result\": comportamento predefinito.",
+  "impl": [
+   [
+    "Default",
+    "Marker solo nell'origine"
+   ],
+   [
+    "Delete marker replication",
+    "Marker anche nella destinazione"
+   ]
+  ],
+  "steps": [
+   "DELETE.",
+   "Delete marker.",
+   "Non replicato.",
+   "Destinazione intatta."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Niente cancellazione permanente"
+    ],
+    "1": [
+     "Sì",
+     "Default"
+    ],
+    "2": [
+     "No",
+     "Inventato"
+    ],
+    "3": [
+     "No",
+     "Inventato"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Niente viene cancellato per sempre: c'è solo un delete marker.",
+   "2": "{2} La replica non sposta oggetti in Glacier.",
+   "3": "{3} La replica non si ferma."
+  },
+  "deep": {
+   "0": "Falso. **Il punto da ricordare:** marker, non cancellazione.",
+   "2": "Inventato. **Il punto da ricordare:** replica = copia.",
+   "3": "Inventato. **Il punto da ricordare:** continua."
+  },
+  "cmp": {
+   "cols": [
+    "Operazione nell'origine",
+    "Effetto nella destinazione (default)"
+   ],
+   "rows": [
+    [
+     "PUT nuovo oggetto",
+     "Replicato"
+    ],
+    [
+     "DELETE senza versione",
+     "Nessuno"
+    ],
+    [
+     "DELETE con versione",
+     "Mai replicato"
+    ],
+    [
+     "Con delete marker replication",
+     "Marker replicato"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Replica S3 di default** → i delete marker non si replicano: la destinazione resta protetta."
+ ],
+ "tree": "Cancellazione nell'origine?\n├── Default → destinazione intatta\n└── Delete marker replication → marker anche lì",
+ "traps": [
+  "**Versioni cancellate** non si replicano mai.",
+  "**Marker** opzionale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html",
+   "Replica dei delete marker"
+  ]
+ ],
+ "sum": "Default → marker solo all'origine\nDestinazione protetta\nReplica dei marker opzionale"
+}

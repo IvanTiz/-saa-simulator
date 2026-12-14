@@ -1,0 +1,157 @@
+{
+ "id": "q-0251",
+ "h": "4e874ac0",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Data Lifecycle Manager + Snapshots Archive",
+ "topics": "Snapshot automatici, pulizia e lungo periodo economico",
+ "tr": {
+  "q": "Un'azienda fa snapshot EBS giornalieri di centinaia di volumi con script personalizzati, e gli snapshot vecchi non si cancellano mai, quindi i costi crescono. L'azienda vuole tenere in automatico i backup recenti, cancellare i più vecchi secondo una pianificazione e conservare alcune copie a lungo termine al costo più basso. Cosa va usato?",
+  "o": [
+   "Policy di Data Lifecycle Manager più EBS Snapshots Archive",
+   "Una funzione Lambda che cancella ogni snapshot più vecchio di un giorno",
+   "Convertire gli snapshot vecchi in AMI per fermare i costi",
+   "Spostare gli snapshot in Amazon EFS Infrequent Access"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Data Lifecycle Manager (o AWS Backup) automatizza creazione e conservazione degli snapshot; Snapshots Archive riduce fino al 75% il costo degli snapshot tenuti 90 giorni o più e ripristinati di rado.",
+  "req": [
+   [
+    "Backup recenti automatici",
+    "DLM"
+   ],
+   [
+    "Cancellare i vecchi",
+    "Retention"
+   ],
+   [
+    "Lungo termine economico",
+    "Snapshots Archive"
+   ]
+  ],
+  "schema": "DLM: snapshot giornaliero, tieni 14\n   + copia mensile → archive tier (fino a -75%)\nsnapshot oltre la retention → cancellati",
+  "example": "La policy tiene 14 snapshot giornalieri e archivia quelli mensili. Gli script spariscono e i costi scendono.",
+  "note": "Le AMI si basano su snapshot e quindi costano."
+ },
+ "an": {
+  "kw": [
+   [
+    "old snapshots are never deleted",
+    "snapshot vecchi mai cancellati",
+    "Retention"
+   ],
+   [
+    "keep recent backups automatically, delete older ones on a schedule",
+    "tenere i recenti, cancellare i vecchi",
+    "DLM"
+   ],
+   [
+    "keep a few long-term copies as cheaply as possible",
+    "copie a lungo termine economiche",
+    "Archive"
+   ]
+  ],
+  "attr": [
+   "**Custom scripts**: da sostituire."
+  ],
+  "verbs": "\"Keep ... delete ... keep long-term\": ciclo di vita.",
+  "impl": [
+   [
+    "DLM",
+    "Policy di snapshot"
+   ],
+   [
+    "Archive tier",
+    "Lungo periodo economico"
+   ]
+  ],
+  "steps": [
+   "Automatizzare.",
+   "Retention.",
+   "Archiviare.",
+   "DLM + Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Retention automatica",
+    "Lungo periodo economico"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Troppo aggressiva",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No: costano"
+    ],
+    "3": [
+     "—: non esiste",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Cancellare tutto dopo un giorno elimina anche i backup recenti e a lungo termine.",
+   "2": "{2} Le AMI si basano su snapshot, quindi costano comunque.",
+   "3": "{3} Gli snapshot non si spostano in EFS."
+  },
+  "deep": {
+   "1": "Distruttivo. **Il punto da ricordare:** retention → DLM.",
+   "2": "Stesso costo. **Il punto da ricordare:** archivio → archive tier.",
+   "3": "Inventato. **Il punto da ricordare:** Snapshots Archive."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Snapshot",
+     "Backup incrementali, regionali"
+    ],
+    [
+     "Fast Snapshot Restore",
+     "Volumi pronti subito"
+    ],
+    [
+     "Data Lifecycle Manager",
+     "Creazione e retention automatiche"
+    ],
+    [
+     "Snapshots Archive",
+     "Lungo periodo a costo ridotto"
+    ],
+    [
+     "Encryption by default",
+     "Per regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Snapshot EBS automatici con retention e lungo termine economico** → DLM + Snapshots Archive."
+ ],
+ "tree": "Snapshot EBS?\n├── Automazione → DLM / AWS Backup\n└── Lungo periodo → archive tier",
+ "traps": [
+  "**AMI** costano comunque.",
+  "**Archive** minimo 90 giorni."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
+   "Data Lifecycle Manager"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html",
+   "EBS Snapshots Archive"
+  ]
+ ],
+ "sum": "Automazione → DLM\nLungo periodo → Archive (-75%)\nAMI costano"
+}

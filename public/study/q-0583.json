@@ -1,0 +1,149 @@
+{
+ "id": "q-0583",
+ "h": "bed93ba8",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Report lunghi resi asincroni con SQS, Lambda e S3",
+ "topics": "Liberare il web tier dal lavoro lento",
+ "tr": {
+  "q": "Un'applicazione web gira su istanze Amazon EC2 dietro un Application Load Balancer. Gli utenti possono chiedere report personalizzati sui dati storici delle vendite, e ogni report richiede fino a 5 minuti. Mentre i report vengono costruiti, le richieste aperte occupano le connessioni dei web server, e gli altri utenti vedono pagine lente e timeout. Quale modifica rende l'applicazione PIÙ reattiva?",
+  "o": [
+   "Mandare le richieste di report a una coda SQS elaborata da Lambda e salvare i report in S3",
+   "Aumentare l'idle timeout dell'ALB a 10 minuti perché le richieste lunghe finiscano",
+   "Aumentare a 10 minuti il timeout delle richieste nel codice del browser",
+   "Spostare i web server su istanze più grandi e attivare le sticky session"
+  ]
+ },
+ "ok": {
+  "why": "Con {0} il web server mette solo un messaggio in coda e risponde subito. Una Lambda costruisce il report (5 minuti rientrano nel suo timeout) e lo salva in S3, da dove l'utente lo scarica.",
+  "req": [
+   [
+    "Web tier reattivo",
+    "Risposta immediata"
+   ],
+   [
+    "Report da 5 minuti",
+    "Lavoro asincrono su Lambda"
+   ],
+   [
+    "Consegna del risultato",
+    "Report in S3"
+   ]
+  ],
+  "schema": "Utente ──▶ ALB ──▶ web: SendMessage → \"in corso\"\n                    SQS ──▶ Lambda (5 min)\n                              │\n                              ▼\n                     S3 report ──▶ link all'utente",
+  "example": "Il web server risponde \"report in preparazione\" in 100 ms. Dopo pochi minuti l'utente riceve un link prefirmato al report in S3, e le pagine degli altri restano veloci.",
+  "note": "Il client può controllare lo stato o ricevere una notifica quando il report è pronto."
+ },
+ "an": {
+  "kw": [
+   [
+    "takes up to 5 minutes to build",
+    "fino a 5 minuti",
+    "Lavoro lungo"
+   ],
+   [
+    "tie up the web servers' connections",
+    "occupano le connessioni",
+    "Togliere dal web tier"
+   ],
+   [
+    "MOST responsive",
+    "PIÙ reattiva",
+    "Asincrono"
+   ]
+  ],
+  "attr": [
+   "**Open requests**: il problema è tenere connessioni aperte."
+  ],
+  "verbs": "\"Makes the application most responsive\": disaccoppiare il lavoro lento.",
+  "impl": [
+   [
+    "Pattern asincrono",
+    "Accetta, accoda, elabora, notifica"
+   ],
+   [
+    "Timeout più lunghi",
+    "Mantengono le connessioni occupate"
+   ]
+  ],
+  "steps": [
+   "Il lavoro lento blocca il web tier.",
+   "Va spostato fuori.",
+   "SQS + Lambda + S3.",
+   "Il web risponde subito."
+  ],
+  "matrix": {
+   "cols": [
+    "Libera il web tier",
+    "Report completati"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un idle timeout più lungo lascia finire le richieste, ma continuano a occupare le connessioni.",
+   "2": "{2} Un timeout più lungo nel browser non libera i web server.",
+   "3": "{3} Istanze più grandi rimandano solo il problema, e le sticky session non accorciano nulla."
+  },
+  "deep": {
+   "1": "Cura il sintomo. **Il punto da ricordare:** lavoro lungo → asincrono.",
+   "2": "Stesso problema lato client. **Il punto da ricordare:** non tenere connessioni aperte.",
+   "3": "Più capacità, stesso pattern. **Il punto da ricordare:** disaccoppia."
+  },
+  "cmp": {
+   "cols": [
+    "Approccio",
+    "Effetto sul web tier"
+   ],
+   "rows": [
+    [
+     "Asincrono (SQS + worker)",
+     "Risposte immediate"
+    ],
+    [
+     "Timeout più lunghi",
+     "Connessioni occupate più a lungo"
+    ],
+    [
+     "Istanze più grandi",
+     "Più connessioni, stesso problema"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Richieste lunghe che bloccano il web tier** → accoda (SQS), elabora altrove (Lambda), consegna da S3."
+ ],
+ "tree": "Lavoro che dura minuti?\n├── Sincrono → blocca il web\n└── Asincrono → SQS + worker + S3",
+ "traps": [
+  "**Timeout più lunghi** tengono le connessioni occupate.",
+  "**Sticky session** non accorciano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html",
+   "Lambda con SQS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+   "Amazon SQS"
+  ]
+ ],
+ "sum": "Lavoro lungo → asincrono\nSQS + Lambda + S3\nIl web risponde subito"
+}

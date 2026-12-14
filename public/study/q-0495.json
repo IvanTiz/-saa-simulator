@@ -1,0 +1,157 @@
+{
+ "id": "q-0495",
+ "h": "8493bb7c",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "CloudFront field-level encryption",
+ "topics": "Un campo leggibile solo dal servizio pagamenti",
+ "tr": {
+  "q": "Un'azienda di e-commerce usa Amazon CloudFront davanti a un'applicazione web. I clienti inviano via HTTPS un modulo con il numero di carta di credito. Molti servizi interni dietro l'origine gestiscono la richiesta, ma solo il servizio pagamenti deve poter leggere il numero della carta in chiaro. Un solutions architect deve proteggere questo campo durante tutta l'elaborazione nel backend. Cosa deve fare?",
+  "o": [
+   "Configurare la field-level encryption di CloudFront per il campo del numero di carta",
+   "Richiedere HTTPS tra CloudFront e l'origine per tutte le richieste",
+   "Attivare la cifratura lato server con chiavi AWS KMS sullo storage dell'origine",
+   "Collegare una web ACL di AWS WAF che blocca le richieste con numeri di carta"
+  ]
+ },
+ "ok": {
+  "why": "{0}: CloudFront cifra i campi delle richieste POST indicati con una chiave pubblica fornita da te; il dato resta protetto in tutta l'elaborazione e solo le applicazioni con la chiave privata lo leggono.",
+  "req": [
+   [
+    "Un campo",
+    "Field-level"
+   ],
+   [
+    "Tutto il backend",
+    "Cifrato fino alla fine"
+   ],
+   [
+    "Solo il servizio pagamenti",
+    "Chiave privata"
+   ]
+  ],
+  "schema": "Cliente ──HTTPS──▶ CloudFront\n   cifra card_number (chiave pubblica)\n   ──▶ servizi interni (vedono testo cifrato)\n   ──▶ servizio pagamenti (chiave privata)",
+  "example": "I log dei servizi intermedi mostrano solo testo cifrato. Solo il servizio pagamenti decifra il numero.",
+  "note": "HTTPS protegge solo il transito: l'origine riceve il dato in chiaro."
+ },
+ "an": {
+  "kw": [
+   [
+    "only the payment service should ever be able to read the card number",
+    "solo il servizio pagamenti",
+    "Chiave privata"
+   ],
+   [
+    "protect this one field during all backend processing",
+    "proteggere un campo nel backend",
+    "Field-level"
+   ],
+   [
+    "Many internal services behind the origin",
+    "molti servizi interni",
+    "Esposizione"
+   ]
+  ],
+  "attr": [
+   "**One field**: non tutta la richiesta."
+  ],
+  "verbs": "\"Protect this one field\": cifratura del campo.",
+  "impl": [
+   [
+    "HTTPS",
+    "Solo in transito"
+   ],
+   [
+    "Field-level encryption",
+    "Fino al destinatario"
+   ]
+  ],
+  "steps": [
+   "Un campo.",
+   "Tutto il backend.",
+   "Chiave pubblica/privata.",
+   "Field-level encryption."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge nel backend",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Cifrato fino al destinatario"
+    ],
+    "1": [
+     "No",
+     "Solo transito"
+    ],
+    "2": [
+     "No",
+     "Solo at rest"
+    ],
+    "3": [
+     "No",
+     "Blocca, non cifra"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} HTTPS verso l'origine protegge solo il transito; l'origine riceve il dato in chiaro.",
+   "2": "{2} La cifratura at rest non protegge il campo mentre i servizi lo gestiscono.",
+   "3": "{3} AWS WAF blocca richieste, non cifra campi."
+  },
+  "deep": {
+   "1": "Solo il tubo. **Il punto da ricordare:** campo sensibile → field-level.",
+   "2": "Solo su disco. **Il punto da ricordare:** in elaborazione.",
+   "3": "Blocca il servizio. **Il punto da ricordare:** cifrare ≠ bloccare."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Viewer protocol policy",
+     "HTTP → HTTPS verso i viewer"
+    ],
+    [
+     "Certificato ACM in us-east-1",
+     "Dominio personalizzato"
+    ],
+    [
+     "Cache key minima",
+     "Più hit"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ],
+    [
+     "VPC origin",
+     "Origine privata senza IP pubblico"
+    ],
+    [
+     "Field-level encryption",
+     "Un campo cifrato fino al servizio giusto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Un campo leggibile solo da un servizio** → CloudFront field-level encryption."
+ ],
+ "tree": "Proteggere dati sensibili?\n├── Transito → HTTPS\n├── At rest → KMS\n└── Un campo fino al destinatario → field-level",
+ "traps": [
+  "**HTTPS** protegge solo il transito.",
+  "**WAF** non cifra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html",
+   "Field-level encryption"
+  ]
+ ],
+ "sum": "Un campo → field-level encryption\nChiave pubblica all'edge\nHTTPS = solo transito"
+}

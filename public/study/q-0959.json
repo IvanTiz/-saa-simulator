@@ -1,0 +1,149 @@
+{
+ "id": "q-0959",
+ "h": "67f52c39",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Più memoria = più CPU per una Lambda CPU-bound",
+ "topics": "Accelerare una funzione che usa poca RAM ma molta CPU",
+ "tr": {
+  "q": "Una funzione AWS Lambda con 256 MB di memoria comprime le immagini caricate. Impiega circa 9 secondi per immagine, e i log mostrano che usa solo 120 MB. La profilazione mostra che il codice è CPU-bound mentre codifica ogni immagine. Gli utenti vogliono le immagini elaborate più in fretta, e il team non vuole cambiare il codice. Quale modifica migliora DI PIÙ il tempo di elaborazione?",
+  "o": [
+   "Aumentare l'impostazione di memoria, che assegna anche più CPU in proporzione",
+   "Attivare la provisioned concurrency perché la funzione eviti i cold start",
+   "Aumentare il timeout della funzione da 15 secondi al massimo di 15 minuti",
+   "Aumentare lo storage effimero in /tmp da 512 MB a 10.240 MB"
+  ]
+ },
+ "ok": {
+  "why": "Lambda assegna la CPU in proporzione alla memoria configurata. Con {0} il codice CPU-bound gira più veloce anche se non usa la RAM in più; la durata più breve può compensare il prezzo per ms più alto.",
+  "req": [
+   [
+    "CPU-bound",
+    "Più CPU"
+   ],
+   [
+    "Usa solo 120 MB",
+    "La RAM non è il problema"
+   ],
+   [
+    "Niente codice",
+    "Configurazione"
+   ]
+  ],
+  "schema": "256 MB  → CPU bassa  → 9 s\n1769 MB → ~1 vCPU    → ~1,5 s\nmemoria usata: 120 MB (non conta)",
+  "example": "Il team porta la memoria a 1.769 MB: la funzione riceve circa una vCPU intera e scende da 9 a circa 1,5 secondi per immagine.",
+  "note": "Lo strumento AWS Lambda Power Tuning trova la combinazione costo/tempo migliore."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses only 120 MB",
+    "usa solo 120 MB",
+    "La RAM non serve"
+   ],
+   [
+    "CPU-bound",
+    "CPU-bound",
+    "Più memoria"
+   ],
+   [
+    "does not want to change the code",
+    "niente modifiche al codice",
+    "Configurazione"
+   ]
+  ],
+  "attr": [
+   "**Only 120 MB**: la trappola, sembra che la memoria non serva."
+  ],
+  "verbs": "\"MOST improve the processing time\": più CPU.",
+  "impl": [
+   [
+    "Memoria",
+    "Regola anche la CPU"
+   ],
+   [
+    "Provisioned concurrency",
+    "Toglie solo l'inizializzazione"
+   ]
+  ],
+  "steps": [
+   "CPU-bound.",
+   "La CPU segue la memoria.",
+   "Aumenta la memoria.",
+   "Anche se la RAM non serve."
+  ],
+  "matrix": {
+   "cols": [
+    "Accorcia i 9 secondi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Più CPU"
+    ],
+    "1": [
+     "No",
+     "Solo l'avvio"
+    ],
+    "2": [
+     "No",
+     "Solo il limite"
+    ],
+    "3": [
+     "No",
+     "Disco, non CPU"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La provisioned concurrency toglie solo l'inizializzazione, non i 9 secondi di codifica.",
+   "2": "{2} Un timeout più lungo non rende il codice più veloce.",
+   "3": "{3} Più storage in /tmp aiuta con file temporanei grandi, non con il lavoro della CPU."
+  },
+  "deep": {
+   "1": "Altro problema. **Il punto da ricordare:** cold start ≠ durata.",
+   "2": "Limite, non velocità. **Il punto da ricordare:** timeout ≠ prestazioni.",
+   "3": "Risorsa sbagliata. **Il punto da ricordare:** CPU ↔ memoria."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Memoria",
+     "Più RAM e più CPU"
+    ],
+    [
+     "Provisioned concurrency",
+     "Niente cold start"
+    ],
+    [
+     "Ephemeral storage",
+     "Più spazio in /tmp"
+    ],
+    [
+     "Timeout",
+     "Durata massima"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda CPU-bound lenta, poca RAM usata** → aumenta comunque la memoria (più CPU)."
+ ],
+ "tree": "Lambda lenta?\n├── CPU-bound → più memoria\n├── Cold start → provisioned / SnapStart\n└── File grandi → ephemeral storage",
+ "traps": [
+  "**Usa poca RAM** non vuol dire che la memoria non serva.",
+  "**/tmp** non è CPU."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html",
+   "Memoria di Lambda"
+  ]
+ ],
+ "sum": "CPU-bound → più memoria\nCPU ∝ memoria\nRAM usata non conta"
+}

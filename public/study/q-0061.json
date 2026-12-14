@@ -1,0 +1,145 @@
+{
+ "id": "q-0061",
+ "h": "78ed8efe",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon RDS Proxy",
+ "topics": "Pooling delle connessioni per Lambda e RDS",
+ "tr": {
+  "q": "Un'API ordini serverless usa funzioni AWS Lambda che si collegano a un database Amazon RDS for MySQL. Durante le promozioni migliaia di invocazioni Lambda simultanee aprono ognuna una nuova connessione, il database raggiunge il limite di connessioni e le richieste falliscono. Il team vuole risolvere senza passare a un altro motore di database. Cosa va usato?",
+  "o": [
+   "Un'istanza DB più grande",
+   "Amazon RDS Proxy",
+   "DynamoDB Accelerator",
+   "Una coda SQS tra Lambda e RDS per ogni query"
+  ]
+ },
+ "ok": {
+  "why": "{1} raccoglie e condivide le connessioni: le migliaia di Lambda parlano con il proxy, che tiene poche connessioni al database. Protegge dalle tempeste di connessioni e accelera i failover.",
+  "req": [
+   [
+    "Troppe connessioni",
+    "Pool condiviso"
+   ],
+   [
+    "Lambda",
+    "Integrazione con RDS Proxy"
+   ],
+   [
+    "Stesso motore",
+    "RDS Proxy per MySQL"
+   ]
+  ],
+  "schema": "Lambda × 3.000 ──▶ RDS Proxy (pool)\n                       │ 100 connessioni\n                       ▼\n                  RDS for MySQL",
+  "example": "Il team crea un proxy con le credenziali in Secrets Manager e fa puntare le funzioni all'endpoint del proxy. Durante la promozione il database resta sotto il limite.",
+  "note": "RDS Proxy usa Secrets Manager o IAM per l'autenticazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "thousands of concurrent Lambda invocations",
+    "migliaia di Lambda simultanee",
+    "Connessioni"
+   ],
+   [
+    "reaches its connection limit",
+    "raggiunge il limite di connessioni",
+    "Pool"
+   ],
+   [
+    "without moving to a different database engine",
+    "senza cambiare motore",
+    "RDS Proxy"
+   ]
+  ],
+  "attr": [
+   "**Each open a new connection**: serve condividere."
+  ],
+  "verbs": "\"Fix this\": pooling.",
+  "impl": [
+   [
+    "RDS Proxy",
+    "Pool gestito di connessioni"
+   ],
+   [
+    "Istanza più grande",
+    "Limite più alto, stesso problema"
+   ]
+  ],
+  "steps": [
+   "Connessioni esaurite.",
+   "Lambda apre troppe connessioni.",
+   "Serve un pool.",
+   "RDS Proxy."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce le connessioni",
+    "Stesso motore"
+   ],
+   "rows": {
+    "0": [
+     "No: alza il limite",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "—",
+     "No: è per DynamoDB"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma cambia il modello sincrono"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un'istanza più grande alza solo il limite, che il prossimo picco supera di nuovo.",
+   "2": "{2} DAX è una cache per DynamoDB, non per RDS.",
+   "3": "{3} Una coda per ogni query rende asincrone letture che devono rispondere subito."
+  },
+  "deep": {
+   "0": "Sposta il problema. **Il punto da ricordare:** Lambda + RDS → RDS Proxy.",
+   "2": "Servizio sbagliato. **Il punto da ricordare:** DAX = DynamoDB.",
+   "3": "Cambia l'architettura. **Il punto da ricordare:** risposte sincrone → proxy."
+  },
+  "cmp": {
+   "cols": [
+    "Soluzione",
+    "Effetto sulle connessioni"
+   ],
+   "rows": [
+    [
+     "RDS Proxy",
+     "Pool condiviso"
+    ],
+    [
+     "Istanza più grande",
+     "Limite più alto"
+    ],
+    [
+     "SQS + writer limitati",
+     "Scritture asincrone a ritmo costante"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lambda che esauriscono le connessioni di RDS** → RDS Proxy."
+ ],
+ "tree": "Troppe connessioni al DB?\n├── Risposte sincrone → RDS Proxy\n└── Scritture differibili → SQS + concorrenza limitata",
+ "traps": [
+  "**DAX** è per DynamoDB.",
+  "**Istanza più grande** non risolve."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
+   "Amazon RDS Proxy"
+  ]
+ ],
+ "sum": "Lambda + RDS → RDS Proxy\nPool di connessioni\nDAX = DynamoDB"
+}

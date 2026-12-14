@@ -1,0 +1,154 @@
+{
+ "id": "q-0295",
+ "h": "0b3fbb8e",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "RDS Multi-AZ DB cluster con standby leggibili",
+ "topics": "HA automatica e letture dagli standby senza Aurora",
+ "tr": {
+  "q": "Un'azienda esegue Amazon RDS for PostgreSQL e ha bisogno di alta disponibilità tra AZ con failover automatico. Vuole anche che le istanze standby servano traffico di lettura per dashboard di report, invece di restare inattive mentre le paga. L'azienda non vuole migrare ad Aurora. Quale opzione di deployment soddisfa i requisiti?",
+  "o": [
+   "Un deployment Multi-AZ DB instance",
+   "Un deployment Multi-AZ DB cluster",
+   "Una singola istanza DB con read replica",
+   "Una copia dei backup automatici in un'altra regione"
+  ]
+ },
+ "ok": {
+  "why": "{1} ha un writer e due reader leggibili in tre AZ, con replica semisincrona e failover automatico. Gli standby servono le letture dei report.",
+  "req": [
+   [
+    "HA con failover automatico",
+    "Multi-AZ"
+   ],
+   [
+    "Standby che leggono",
+    "DB cluster"
+   ],
+   [
+    "Niente Aurora",
+    "RDS for PostgreSQL"
+   ]
+  ],
+  "schema": "Multi-AZ DB cluster\n  writer (AZ-a)\n  reader (AZ-b) ◀── dashboard\n  reader (AZ-c) ◀── dashboard\n  guasto → un reader diventa writer",
+  "example": "Il team passa al Multi-AZ DB cluster e punta le dashboard al reader endpoint. Gli standby lavorano, e un guasto del writer fa failover in automatico.",
+  "note": "Nel Multi-AZ DB instance lo standby non serve letture."
+ },
+ "an": {
+  "kw": [
+   [
+    "automatic failover",
+    "failover automatico",
+    "Multi-AZ"
+   ],
+   [
+    "standby instances to serve read traffic",
+    "standby che servono letture",
+    "DB cluster"
+   ],
+   [
+    "does not want to migrate to Aurora",
+    "niente Aurora",
+    "RDS"
+   ]
+  ],
+  "attr": [
+   "**Instead of sitting idle**: lo standby deve lavorare."
+  ],
+  "verbs": "\"High availability ... also ... serve read\": due ruoli insieme.",
+  "impl": [
+   [
+    "Multi-AZ DB instance",
+    "Uno standby, non legge"
+   ],
+   [
+    "Multi-AZ DB cluster",
+    "Due standby leggibili"
+   ]
+  ],
+  "steps": [
+   "HA automatica.",
+   "Standby leggibili.",
+   "RDS, non Aurora.",
+   "Multi-AZ DB cluster."
+  ],
+  "matrix": {
+   "cols": [
+    "Failover automatico",
+    "Standby leggibili"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Nel Multi-AZ DB instance lo standby non può servire letture.",
+   "2": "{2} Le read replica da sole non danno failover automatico.",
+   "3": "{3} Una copia dei backup è DR, non HA né letture."
+  },
+  "deep": {
+   "0": "Quasi giusto. **Il punto da ricordare:** standby leggibili → DB cluster.",
+   "2": "Letture sì, HA no. **Il punto da ricordare:** replica ≠ failover automatico.",
+   "3": "Fuori tema. **Il punto da ricordare:** backup = DR."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo",
+    "Legge?"
+   ],
+   "rows": [
+    [
+     "Multi-AZ (DB instance)",
+     "Failover automatico tra AZ",
+     "No"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "Failover + due standby leggibili su 3 AZ",
+     "Sì"
+    ],
+    [
+     "Read replica / Aurora Replica",
+     "Scalare le letture, target di failover in Aurora",
+     "Sì"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RDS con failover automatico e standby leggibili** → Multi-AZ DB cluster."
+ ],
+ "tree": "RDS Multi-AZ?\n├── Solo HA → DB instance\n└── HA + letture dagli standby → DB cluster",
+ "traps": [
+  "**DB instance** ha lo standby non leggibile.",
+  "**Read replica** non fa failover."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html",
+   "Multi-AZ DB cluster"
+  ]
+ ],
+ "sum": "HA + letture → DB cluster\nDue reader in 3 AZ\nDB instance = standby muto"
+}

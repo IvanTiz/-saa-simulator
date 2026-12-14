@@ -1,0 +1,149 @@
+{
+ "id": "q-0430",
+ "h": "c943ef6e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lifecycle di AWS Backup verso cold storage",
+ "topics": "Ridurre il costo dei backup conservati a lungo",
+ "tr": {
+  "q": "Un'azienda usa AWS Backup per conservare per 7 anni i backup giornalieri dei suoi file system Amazon EFS, per compliance. I backup non vengono quasi mai ripristinati dopo il primo mese. L'azienda vuole ridurre il costo di storage dei backup a lungo termine restando in AWS Backup e rispettando la retention. Cosa deve fare un solutions architect?",
+  "o": [
+   "Aggiungere una regola di lifecycle che sposta i backup in cold storage",
+   "Accorciare a 90 giorni la retention nel backup plan",
+   "Copiare i backup in un secondo vault nella stessa regione",
+   "Cambiare la frequenza dei backup da giornaliera a settimanale"
+  ]
+ },
+ "ok": {
+  "why": "Le regole di lifecycle di AWS Backup spostano i backup delle risorse supportate, come EFS, dal warm storage al cold storage più economico. In cold storage un backup deve restare almeno 90 giorni, cosa compatibile con 7 anni. Quindi {0}.",
+  "req": [
+   [
+    "7 anni di retention",
+    "Retention invariata"
+   ],
+   [
+    "Raramente ripristinati",
+    "Cold storage"
+   ],
+   [
+    "Restare in AWS Backup",
+    "Lifecycle del piano"
+   ]
+  ],
+  "schema": "Backup EFS\n  giorno 0-30: warm storage\n  dopo 30 gg: cold storage (più economico)\n  fine: 7 anni\n  (cold: almeno 90 giorni)",
+  "example": "Il team imposta nel piano \"move to cold storage after 30 days\" e retention 7 anni. Il costo dei backup vecchi scende molto senza toccare la compliance.",
+  "note": "Non tutte le risorse supportano il cold storage: EFS sì."
+ },
+ "an": {
+  "kw": [
+   [
+    "for 7 years for compliance",
+    "per 7 anni per compliance",
+    "Retention fissa"
+   ],
+   [
+    "almost never restored after the first month",
+    "quasi mai ripristinati dopo un mese",
+    "Cold storage"
+   ],
+   [
+    "keeping them in AWS Backup",
+    "restando in AWS Backup",
+    "Lifecycle"
+   ]
+  ],
+  "attr": [
+   "**Almost never restored**: dati freddi."
+  ],
+  "verbs": "\"Reduce storage costs\": tier più economico.",
+  "impl": [
+   [
+    "Warm storage",
+    "Ripristino rapido, più caro"
+   ],
+   [
+    "Cold storage",
+    "Più economico, minimo 90 giorni"
+   ]
+  ],
+  "steps": [
+   "Retention di 7 anni da rispettare.",
+   "Dati freddi.",
+   "Cold storage.",
+   "Regola di lifecycle."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce i costi",
+    "Rispetta la compliance"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: raddoppia",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Rischio"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Accorciare la retention viola la compliance.",
+   "2": "{2} Un secondo vault nella stessa regione raddoppia lo storage invece di ridurlo.",
+   "3": "{3} Backup settimanali riducono i recovery point che la compliance può richiedere."
+  },
+  "deep": {
+   "1": "Viola il requisito. **Il punto da ricordare:** retention fissa → cambia il tier.",
+   "2": "Costa di più. **Il punto da ricordare:** copie = più storage.",
+   "3": "Cambia il servizio, non il costo dello storage. **Il punto da ricordare:** lifecycle."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di AWS Backup",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Backup plan + regola",
+     "Frequenza, retention, selezione per tag"
+    ],
+    [
+     "Copy action",
+     "Copia in un vault di un'altra regione o account"
+    ],
+    [
+     "Lifecycle a cold storage",
+     "Costo più basso per retention lunghe"
+    ],
+    [
+     "Vault Lock",
+     "Backup immutabili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup conservati a lungo e mai ripristinati** → lifecycle di AWS Backup verso cold storage."
+ ],
+ "tree": "Backup costosi?\n├── Vecchi e freddi → cold storage\n└── Retention eccessiva → rivedi la policy",
+ "traps": [
+  "**Retention più corta** viola la compliance.",
+  "**Secondo vault** raddoppia i costi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/aws-backup/latest/devguide/plan-options-and-configuration.html",
+   "Opzioni dei backup plan"
+  ]
+ ],
+ "sum": "Backup freddi → cold storage\nMinimo 90 giorni in cold\nRetention invariata"
+}

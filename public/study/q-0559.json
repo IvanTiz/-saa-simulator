@@ -1,0 +1,161 @@
+{
+ "id": "q-0559",
+ "h": "f99a468d",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "DataSync su Direct Connect con VPC endpoint",
+ "topics": "Usare il collegamento libero invece di Internet",
+ "tr": {
+  "q": "Un'emittente conserva un archivio di 120 TB di filmati su un file server NFS on premises, e l'archivio non cambia più. Il collegamento Internet da 100 Mbps è già saturo per le operazioni quotidiane, ma il data center ha una connessione AWS Direct Connect da 10 Gbps quasi inutilizzata. L'archivio deve arrivare in Amazon S3 in fretta, con controlli di integrità e senza toccare il collegamento Internet. Quale opzione va usata?",
+  "o": [
+   "AWS DataSync con un VPC service endpoint, inviando i dati su Direct Connect",
+   "S3 Transfer Acceleration con upload multipart sul collegamento Internet",
+   "Upload multipart S3 con la AWS CLI sul collegamento Internet, di notte",
+   "Dispositivi AWS Snowball Edge spediti dal data center a una regione AWS"
+  ]
+ },
+ "ok": {
+  "why": "{0}: DataSync verifica sempre l'integrità durante il trasferimento; con un VPC service endpoint i dati non passano da Internet e viaggiano sul Direct Connect, dove 120 TB a 10 Gbps richiedono circa un giorno.",
+  "req": [
+   [
+    "Linea Internet satura",
+    "Usare Direct Connect"
+   ],
+   [
+    "In fretta",
+    "10 Gbps"
+   ],
+   [
+    "Integrità",
+    "DataSync"
+   ],
+   [
+    "Niente Internet",
+    "VPC endpoint"
+   ]
+  ],
+  "schema": "NFS ── agente DataSync ──Direct Connect──▶ VPC endpoint\n   └─▶ S3 (120 TB ≈ 1 giorno a 10 Gbps)",
+  "example": "Il team configura l'agente con un VPC endpoint. Il trasferimento finisce in poco più di un giorno, senza toccare Internet.",
+  "note": "Snowball Edge non è più disponibile per i nuovi clienti."
+ },
+ "an": {
+  "kw": [
+   [
+    "100 Mbps internet link is already saturated",
+    "Internet già saturo",
+    "Evitare Internet"
+   ],
+   [
+    "10 Gbps AWS Direct Connect connection with plenty of unused capacity",
+    "Direct Connect libero",
+    "Usarlo"
+   ],
+   [
+    "with integrity checks",
+    "controlli di integrità",
+    "DataSync"
+   ]
+  ],
+  "attr": [
+   "**Without affecting the internet link**: endpoint privato."
+  ],
+  "verbs": "\"Must reach Amazon S3 quickly\": il percorso più largo.",
+  "impl": [
+   [
+    "Endpoint pubblico",
+    "Via Internet"
+   ],
+   [
+    "VPC service endpoint",
+    "Via Direct Connect"
+   ]
+  ],
+  "steps": [
+   "Internet saturo.",
+   "Direct Connect libero.",
+   "VPC endpoint.",
+   "DataSync."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa Direct Connect",
+    "Veloce"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì: ~1 giorno"
+    ],
+    "1": [
+     "No",
+     "No: > 100 giorni"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: giorni e non disponibile"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Transfer Acceleration usa il collegamento Internet saturo da 100 Mbps.",
+   "2": "{2} La CLI usa la stessa linea satura: oltre 100 giorni.",
+   "3": "{3} Snowball Edge non è più disponibile per i nuovi clienti; AWS suggerisce DataSync per i trasferimenti online."
+  },
+  "deep": {
+   "1": "Linea sbagliata. **Il punto da ricordare:** Direct Connect libero → DataSync privato.",
+   "2": "Troppo lento. **Il punto da ricordare:** 100 Mbps per 120 TB = mesi.",
+   "3": "Non disponibile. **Il punto da ricordare:** rete buona → online."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "DataSync",
+     "Copie verificate, limite di banda, metadati NTFS"
+    ],
+    [
+     "S3 File Gateway",
+     "Share con cache, dati in S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache locale"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI con tutto in locale, backup in AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Grande trasferimento con Direct Connect libero e Internet saturo** → DataSync con VPC service endpoint."
+ ],
+ "tree": "Percorso di DataSync?\n├── Internet → endpoint pubblico\n└── Direct Connect / VPN → VPC endpoint",
+ "traps": [
+  "**Acceleration** usa Internet.",
+  "**Snowball Edge** non per i nuovi clienti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/choose-service-endpoint.html",
+   "Endpoint di DataSync"
+  ],
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/how-datasync-transfer-works.html",
+   "Come lavora DataSync"
+  ],
+  [
+   "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html",
+   "Snowball Edge"
+  ]
+ ],
+ "sum": "Direct Connect libero → DataSync VPC endpoint\nIntegrità inclusa\nInternet saturo = evitarlo"
+}

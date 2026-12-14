@@ -1,0 +1,157 @@
+{
+ "id": "q-0550",
+ "h": "4aa91bee",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Row-level security in QuickSight",
+ "topics": "Una dashboard, righe diverse per utente",
+ "tr": {
+  "q": "Un'azienda pubblica in Amazon QuickSight una dashboard di vendita basata su un dataset con le vendite di tutte le regioni. La dashboard va condivisa con 40 manager regionali, e ognuno deve vedere solo le righe della propria regione, mentre il direttore vendite vede tutte le righe. L'azienda vuole tenere un solo dataset e una sola dashboard. Cosa deve fare un solutions architect?",
+  "o": [
+   "Condividere la dashboard con utenti e gruppi dei manager e del direttore, e aggiungere la row-level security al dataset.",
+   "Creare un dataset e una dashboard separati per ogni regione, e condividere ogni dashboard solo con il manager di quella regione.",
+   "Condividere la dashboard con un ruolo IAM per ogni regione, e aggiungere una condizione IAM che filtra le righe di ogni regione.",
+   "Esportare il dataset in un bucket S3 con un prefisso per regione, e dare a ogni manager una presigned URL per il suo prefisso."
+  ]
+ },
+ "ok": {
+  "why": "{0}: dopo la pubblicazione si condivide la dashboard con utenti o gruppi, e la row-level security sul dataset decide quali righe vede ogni utente o gruppo.",
+  "req": [
+   [
+    "Un dataset, una dashboard",
+    "Condivisione"
+   ],
+   [
+    "Righe per regione",
+    "Row-level security"
+   ],
+   [
+    "Direttore vede tutto",
+    "Regola senza filtro"
+   ]
+  ],
+  "schema": "Dataset vendite + regole RLS\n  manager nord → regione = nord\n  direttore → tutte le righe\nuna dashboard condivisa con tutti",
+  "example": "Il team carica una tabella di regole utente → regione. Ogni manager apre la stessa dashboard e vede solo la sua regione.",
+  "note": "Oggi QuickSight continua come AWS Quick Sight, parte di AWS Quick."
+ },
+ "an": {
+  "kw": [
+   [
+    "see only the rows of their own region",
+    "solo le righe della propria regione",
+    "Row-level security"
+   ],
+   [
+    "keep one dataset and one dashboard",
+    "un dataset e una dashboard",
+    "Condivisione"
+   ],
+   [
+    "40 regional managers",
+    "40 manager regionali",
+    "Utenti e gruppi"
+   ]
+  ],
+  "attr": [
+   "**Rows**: filtro sui dati, non sull'accesso alla dashboard."
+  ],
+  "verbs": "\"Must see only\": sicurezza a livello di riga.",
+  "impl": [
+   [
+    "Condivisione",
+    "Chi apre la dashboard"
+   ],
+   [
+    "RLS",
+    "Quali righe vede"
+   ]
+  ],
+  "steps": [
+   "Una dashboard.",
+   "Righe per utente.",
+   "RLS.",
+   "Condividi."
+  ],
+  "matrix": {
+   "cols": [
+    "Una sola dashboard",
+    "Filtra le righe"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: 40 copie",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: IAM non filtra righe"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un dataset e una dashboard per regione moltiplicano la manutenzione.",
+   "2": "{2} Le policy IAM non filtrano le righe di un dataset.",
+   "3": "{3} Le presigned URL danno download di file, non una dashboard."
+  },
+  "deep": {
+   "1": "Manutenzione. **Il punto da ricordare:** righe per utente → RLS.",
+   "2": "Non funziona. **Il punto da ricordare:** RLS nel dataset.",
+   "3": "Niente dashboard. **Il punto da ricordare:** BI condivisa."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di analisi",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Athena",
+     "SQL serverless su S3"
+    ],
+    [
+     "Redshift Serverless",
+     "Warehouse intermittente"
+    ],
+    [
+     "QuickSight (AWS Quick)",
+     "Dashboard, row-level security"
+    ],
+    [
+     "Data Exchange",
+     "Dati di terzi in abbonamento"
+    ],
+    [
+     "Glue job bookmarks",
+     "Solo i dati nuovi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Una dashboard QuickSight, righe diverse per utente** → row-level security sul dataset."
+ ],
+ "tree": "Accesso in QuickSight?\n├── Chi vede la dashboard → condivisione\n└── Quali righe → row-level security",
+ "traps": [
+  "**IAM** non filtra righe.",
+  "**Una dashboard per regione** = manutenzione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/quicksight/latest/user/sharing-a-dashboard.html",
+   "Condividere una dashboard"
+  ],
+  [
+   "https://docs.aws.amazon.com/quicksight/latest/user/restrict-access-to-a-data-set-using-row-level-security.html",
+   "Row-level security"
+  ]
+ ],
+ "sum": "Righe per utente → RLS\nUna dashboard\nIAM non filtra righe"
+}

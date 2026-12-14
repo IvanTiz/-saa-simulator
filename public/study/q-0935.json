@@ -1,0 +1,157 @@
+{
+ "id": "q-0935",
+ "h": "5def81c3",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Quote di servizio della regione di DR",
+ "topics": "Perché il warm standby non riesce a scalare",
+ "tr": {
+  "q": "Un'azienda tiene un warm standby della sua applicazione in us-west-2, con un Auto Scaling group di 4 istanze. La produzione in us-east-1 esegue 120 istanze grandi. Durante un test di failover il gruppo di standby non è riuscito a superare 30 istanze, e la cronologia delle attività mostra errori di avvio per il superamento del limite di vCPU. Cosa deve fare un solutions architect prima del prossimo test?",
+  "o": [
+   "Chiedere un aumento della quota di vCPU EC2 in us-west-2 per coprire la dimensione di produzione",
+   "Alzare a 120 la capacità massima dell'Auto Scaling group in us-west-2",
+   "Copiare di nuovo l'ultima AMI in us-west-2 e aggiornare il launch template",
+   "Passare il gruppo di standby a istanze Spot così che il limite di vCPU non si applichi"
+  ]
+ },
+ "ok": {
+  "why": "Le quote di servizio sono per regione, e una regione di recupero ha spesso limiti più bassi della produzione. Gli errori citano il limite di vCPU: con {0} il gruppo potrà scalare alla dimensione piena durante il failover.",
+  "req": [
+   [
+    "Errore di limite vCPU",
+    "Quota di Service Quotas"
+   ],
+   [
+    "Regione di DR",
+    "Quote separate per regione"
+   ],
+   [
+    "Prima del prossimo test",
+    "Richiesta in anticipo"
+   ]
+  ],
+  "schema": "us-east-1: quota vCPU alta → 120 istanze\nus-west-2: quota vCPU bassa → max ~30 istanze ✗\nFix: Service Quotas → aumento in us-west-2",
+  "example": "Il team chiede in Service Quotas un aumento delle vCPU On-Demand standard in us-west-2. Al test successivo il gruppo arriva a 120 istanze.",
+  "note": "Il piano di DR dovrebbe includere la verifica periodica delle quote in entrambe le regioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "could not grow past 30 instances",
+    "non è riuscito a superare 30 istanze",
+    "Limite"
+   ],
+   [
+    "launch failures for exceeding the vCPU limit",
+    "errori per il limite di vCPU",
+    "Service Quotas"
+   ],
+   [
+    "before the next test",
+    "prima del prossimo test",
+    "In anticipo"
+   ]
+  ],
+  "attr": [
+   "**vCPU limit**: il messaggio d'errore indica la causa."
+  ],
+  "verbs": "\"What should ... do\": rimuovere il limite giusto.",
+  "impl": [
+   [
+    "Service Quotas",
+    "Limiti per account e regione"
+   ],
+   [
+    "Max capacity dell'ASG",
+    "Limite del gruppo, non dell'account"
+   ]
+  ],
+  "steps": [
+   "L'errore cita la quota di vCPU.",
+   "Le quote sono per regione.",
+   "Aumento in us-west-2.",
+   "Prima del test."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve la causa",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Alza il limite della regione"
+    ],
+    "1": [
+     "No",
+     "La quota resta"
+    ],
+    "2": [
+     "No",
+     "L'AMI non c'entra"
+    ],
+    "3": [
+     "No",
+     "Anche Spot ha quote vCPU"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una capacità massima più alta incontra comunque la quota.",
+   "2": "{2} L'AMI non è la causa degli errori.",
+   "3": "{3} Le istanze Spot hanno le loro quote vCPU e possono essere interrotte."
+  },
+  "deep": {
+   "1": "Limite sbagliato. **Il punto da ricordare:** quota di account ≠ max del gruppo.",
+   "2": "Leggi l'errore. **Il punto da ricordare:** vCPU limit → Service Quotas.",
+   "3": "Non elimina il limite. **Il punto da ricordare:** DR critico ≠ Spot."
+  },
+  "cmp": {
+   "cols": [
+    "Preparazione della regione di DR",
+    "Perché"
+   ],
+   "rows": [
+    [
+     "Quote di servizio",
+     "Sono per regione"
+    ],
+    [
+     "AMI e snapshot",
+     "Sono regionali"
+    ],
+    [
+     "Segreti e chiavi",
+     "Repliche o chiavi multi-Region"
+    ],
+    [
+     "Test periodici",
+     "Scoprire i limiti prima del disastro"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**La regione di DR non scala per un limite di vCPU** → aumenta la quota in quella regione in anticipo."
+ ],
+ "tree": "Il failover non scala?\n├── Errore di quota → Service Quotas nella regione di DR\n└── Errore di AMI/template → copie aggiornate",
+ "traps": [
+  "**Max capacity** non è la quota.",
+  "**Spot** ha le sue quote."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html",
+   "Service Quotas"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html",
+   "Quote di EC2"
+  ],
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "Quote = per regione\nAumentale in DR prima\nMax ASG ≠ quota"
+}

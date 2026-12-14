@@ -1,0 +1,157 @@
+{
+ "id": "q-0503",
+ "h": "724dc537",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "ECS blue/green con bake time",
+ "topics": "Test prima del traffico e rollback rapido",
+ "tr": {
+  "q": "Un'azienda esegue un'API per i clienti su Amazon ECS con AWS Fargate dietro un load balancer. I deploy rolling sostituiscono i task gradualmente, e una release difettosa ha colpito gli utenti per 20 minuti prima del rollback. L'azienda vuole che ogni nuova release sia validata con traffico di test prima di ricevere traffico di produzione, e un rollback rapido alla versione precedente per un periodo dopo il passaggio. Cosa va usato?",
+  "o": [
+   "I deploy blue/green di Amazon ECS con un bake time",
+   "Rolling update con un minimum healthy percent più basso",
+   "Più task registrati nel load balancer",
+   "Service Auto Scaling con una policy target tracking sulla CPU"
+  ]
+ },
+ "ok": {
+  "why": "{0}: si valida la nuova revisione con traffico di test prima di spostare il traffico di produzione, e la revisione blue resta attiva fino alla fine del bake time, così il rollback è immediato.",
+  "req": [
+   [
+    "Test prima della produzione",
+    "Traffico di test"
+   ],
+   [
+    "Rollback rapido",
+    "Blue ancora attivo"
+   ],
+   [
+    "Un periodo dopo",
+    "Bake time"
+   ]
+  ],
+  "schema": "blue (v1) ← produzione\ngreen (v2) ← traffico di test → validato\nswitch → green in produzione\nbake time: blue pronto per il rollback",
+  "example": "La v2 viene provata sul listener di test, poi riceve la produzione; un errore durante il bake time riporta tutto sulla v1 in secondi.",
+  "note": "Il minimum healthy percent cambia solo come si sostituiscono i task."
+ },
+ "an": {
+  "kw": [
+   [
+    "validated with test traffic before it receives production traffic",
+    "validata con traffico di test",
+    "Blue/green"
+   ],
+   [
+    "quick rollback to the old version for a period after the switch",
+    "rollback rapido dopo il passaggio",
+    "Bake time"
+   ],
+   [
+    "Rolling deployments replace tasks gradually",
+    "rolling graduali",
+    "Da cambiare"
+   ]
+  ],
+  "attr": [
+   "**For a period**: bake time."
+  ],
+  "verbs": "\"Validated ... and quick rollback\": blue/green.",
+  "impl": [
+   [
+    "Rolling",
+    "Sostituzione graduale"
+   ],
+   [
+    "Blue/green",
+    "Due ambienti, switch"
+   ]
+  ],
+  "steps": [
+   "Test.",
+   "Switch.",
+   "Bake time.",
+   "Blue/green."
+  ],
+  "matrix": {
+   "cols": [
+    "Test prima della produzione",
+    "Rollback rapido"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Cambiare il minimum healthy percent cambia solo come il rolling sostituisce i task.",
+   "2": "{2} Più task aggiungono capacità ma non proteggono da una release difettosa.",
+   "3": "{3} L'auto scaling aggiunge capacità, non valida le release."
+  },
+  "deep": {
+   "1": "Stesso rischio. **Il punto da ricordare:** test + rollback → blue/green.",
+   "2": "Capacità. **Il punto da ricordare:** validazione.",
+   "3": "Capacità. **Il punto da ricordare:** blue/green."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Service auto scaling",
+     "Numero di task"
+    ],
+    [
+     "Capacity provider managed scaling",
+     "Istanze dell'ASG"
+    ],
+    [
+     "Strategia base/weight",
+     "Mix Fargate / Fargate Spot"
+    ],
+    [
+     "Blue/green con bake time",
+     "Test e rollback rapido"
+    ],
+    [
+     "ECR replication",
+     "Immagini in altre regioni"
+    ],
+    [
+     "EKS Pod Identity / IRSA",
+     "Ruolo IAM per pod"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Validare le release prima della produzione con rollback rapido** → ECS blue/green con bake time."
+ ],
+ "tree": "Deploy ECS?\n├── Semplice → rolling + circuit breaker\n└── Validazione + rollback istantaneo → blue/green",
+ "traps": [
+  "**Rolling** non ha traffico di test.",
+  "**Più task** non validano."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html",
+   "Deploy blue/green di ECS"
+  ]
+ ],
+ "sum": "Test + rollback → blue/green\nBake time\nRolling = graduale"
+}

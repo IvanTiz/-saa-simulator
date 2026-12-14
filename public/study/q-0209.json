@@ -1,0 +1,161 @@
+{
+ "id": "q-0209",
+ "h": "6f7773e1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Route 53 weighted routing per blue/green",
+ "topics": "Spostare il traffico a percentuali",
+ "tr": {
+  "q": "Un'azienda usa deployment blue/green per la sua applicazione web. Prima di passare del tutto al nuovo ambiente (green), vuole mandare il 10% degli utenti a green e il 90% all'ambiente blue esistente tramite DNS, e poi aumentare gradualmente la quota. Quale policy di routing di Amazon Route 53 va usata?",
+  "o": [
+   "Failover",
+   "Weighted",
+   "Geolocation",
+   "Multivalue answer"
+  ]
+ },
+ "ok": {
+  "why": "{1} distribuisce le query in proporzione ai pesi assegnati: ideale per rilasci canary e blue/green.",
+  "req": [
+   [
+    "10% / 90%",
+    "Pesi"
+   ],
+   [
+    "Aumento graduale",
+    "Cambio dei pesi"
+   ],
+   [
+    "Tramite DNS",
+    "Route 53"
+   ]
+  ],
+  "schema": "app.example.com\n  blue  weight 90\n  green weight 10\n→ poi 50/50 → 0/100",
+  "example": "Il team parte con 90/10, controlla gli errori e porta green a 100 in una settimana.",
+  "note": "Il TTL del DNS ritarda l'effetto dei cambi di peso."
+ },
+ "an": {
+  "kw": [
+   [
+    "send 10% of users to green and 90%",
+    "10% a green e 90% a blue",
+    "Weighted"
+   ],
+   [
+    "increase the share gradually",
+    "aumentare gradualmente",
+    "Pesi"
+   ],
+   [
+    "blue/green deployments",
+    "blue/green",
+    "Rilascio"
+   ]
+  ],
+  "attr": [
+   "**Percentages**: pesi."
+  ],
+  "verbs": "\"Send 10% ... then increase\": routing ponderato.",
+  "impl": [
+   [
+    "Weighted",
+    "Percentuali"
+   ],
+   [
+    "Failover",
+    "Attivo-passivo"
+   ]
+  ],
+  "steps": [
+   "Percentuali.",
+   "Graduale.",
+   "Pesi.",
+   "Weighted."
+  ],
+  "matrix": {
+   "cols": [
+    "Percentuali",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Attivo-passivo"
+    ],
+    "1": [
+     "Sì",
+     "Pesi"
+    ],
+    "2": [
+     "No",
+     "Per paese"
+    ],
+    "3": [
+     "No",
+     "A caso"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Failover manda tutto al primario finché è sano.",
+   "2": "{2} Geolocation sceglie per paese.",
+   "3": "{3} Multivalue restituisce IP sani a caso, senza percentuali."
+  },
+  "deep": {
+   "0": "Tutto o niente. **Il punto da ricordare:** percentuali → weighted.",
+   "2": "Criterio sbagliato. **Il punto da ricordare:** canary = pesi.",
+   "3": "Casuale. **Il punto da ricordare:** pesi."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Simple",
+     "Un record, niente health check"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo con health check"
+    ],
+    [
+     "Weighted",
+     "Percentuali (canary, blue/green)"
+    ],
+    [
+     "Latency",
+     "La regione più veloce per l'utente"
+    ],
+    [
+     "Geolocation",
+     "Per paese o continente"
+    ],
+    [
+     "Geoproximity",
+     "Per distanza, con bias"
+    ],
+    [
+     "Multivalue",
+     "Fino a 8 IP sani a caso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Canary o blue/green a percentuali via DNS** → weighted routing."
+ ],
+ "tree": "Dividere il traffico?\n├── A percentuali → weighted\n└── Attivo-passivo → failover",
+ "traps": [
+  "**Failover** è tutto o niente.",
+  "**TTL** ritarda i cambi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html",
+   "Weighted routing"
+  ]
+ ],
+ "sum": "Percentuali → weighted\nCanary e blue/green\nTTL ritarda"
+}

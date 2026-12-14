@@ -1,0 +1,153 @@
+{
+ "id": "q-0064",
+ "h": "d9d79887",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "FSx for Lustre collegato a S3",
+ "topics": "File system parallelo per HPC con dati in S3",
+ "tr": {
+  "q": "Un laboratorio di ricerca esegue simulazioni HPC su centinaia di istanze EC2. Le simulazioni hanno bisogno di un file system parallelo condiviso ad alte prestazioni con latenza sotto il millisecondo. I dataset di input stanno in un bucket Amazon S3, e i risultati vanno riscritti in S3 alla fine dei job. Cosa va usato?",
+  "o": [
+   "Amazon EFS in modalità Max I/O",
+   "FSx for Lustre collegato al bucket S3",
+   "Amazon FSx for Windows File Server con SSD",
+   "Volumi EBS io2 in un array RAID 0"
+  ]
+ },
+ "ok": {
+  "why": "{1} è pensato per l'HPC e si integra con S3: carica gli oggetti al primo accesso ed esporta i risultati nel bucket.",
+  "req": [
+   [
+    "HPC su centinaia di istanze",
+    "File system parallelo"
+   ],
+   [
+    "Sotto il millisecondo",
+    "Lustre"
+   ],
+   [
+    "Input e output in S3",
+    "Data repository S3"
+   ]
+  ],
+  "schema": "S3 (input) ──lazy load──▶ FSx for Lustre\nFSx for Lustre ◀── centinaia di EC2\nFSx for Lustre ──export──▶ S3 (risultati)",
+  "example": "Il team crea un file system collegato al bucket. I nodi leggono i dati come file, e a fine job i risultati tornano in S3.",
+  "note": "EFS non è un file system parallelo per HPC."
+ },
+ "an": {
+  "kw": [
+   [
+    "high performance computing (HPC)",
+    "HPC",
+    "Lustre"
+   ],
+   [
+    "shared, high-performance parallel file system",
+    "file system parallelo",
+    "Lustre"
+   ],
+   [
+    "input datasets live in an Amazon S3 bucket",
+    "input in S3",
+    "Data repository"
+   ]
+  ],
+  "attr": [
+   "**Written back to S3**: integrazione bidirezionale."
+  ],
+  "verbs": "\"Need a shared ... parallel file system\": Lustre.",
+  "impl": [
+   [
+    "FSx for Lustre",
+    "Parallelo, collegato a S3"
+   ],
+   [
+    "EFS",
+    "NFS generico"
+   ]
+  ],
+  "steps": [
+   "HPC.",
+   "Parallelo.",
+   "S3.",
+   "FSx for Lustre."
+  ],
+  "matrix": {
+   "cols": [
+    "Parallelo HPC",
+    "Integrato con S3"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: non condiviso",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EFS non è un file system parallelo per HPC e non si collega a S3.",
+   "2": "{2} FSx for Windows è per carichi Windows SMB.",
+   "3": "{3} Un RAID di EBS non è condiviso tra centinaia di istanze."
+  },
+  "deep": {
+   "0": "Generico. **Il punto da ricordare:** HPC + S3 → Lustre.",
+   "2": "Altro caso. **Il punto da ricordare:** SMB → Windows.",
+   "3": "Non condiviso. **Il punto da ricordare:** EBS = un'istanza."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Protocollo / caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS, Linux, multi-AZ, elastico"
+    ],
+    [
+     "FSx for Windows",
+     "SMB, AD, DFS"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB + iSCSI, funzioni ONTAP"
+    ],
+    [
+     "FSx for OpenZFS",
+     "NFS, snapshot e cloni ZFS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HPC con file system parallelo e dati in S3** → FSx for Lustre collegato al bucket."
+ ],
+ "tree": "File system per HPC?\n└── FSx for Lustre (+ data repository S3)",
+ "traps": [
+  "**EFS** non è per HPC parallelo.",
+  "**RAID EBS** non è condiviso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html",
+   "FSx for Lustre"
+  ]
+ ],
+ "sum": "HPC → FSx for Lustre\nCollegato a S3\nLazy load + export"
+}

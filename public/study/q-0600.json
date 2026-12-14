@@ -1,0 +1,158 @@
+{
+ "id": "q-0600",
+ "h": "aaaead64",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Aurora Replica in un'altra AZ + Global Database",
+ "topics": "Failover rapido nella regione e copia in un'altra regione",
+ "tr": {
+  "q": "Un'azienda esegue il database ordini su Amazon Aurora MySQL in us-east-1. Oggi il cluster ha una sola istanza writer. L'azienda ha bisogno di failover automatico nella regione in meno di un minuto, e di una copia in eu-west-1 con un RPO di secondi, promuovibile se l'intera regione cade. Quale combinazione di azioni soddisfa i requisiti? (Scegline due.)",
+  "o": [
+   "Replicare le tabelle in DynamoDB global tables nelle due regioni",
+   "Copiare ogni ora gli snapshot automatici in eu-west-1 con AWS Backup",
+   "Convertire il cluster in un Aurora global database con una regione secondaria",
+   "Aggiungere una Aurora Replica in un'altra Availability Zone del cluster",
+   "Attivare Multi-AZ sull'istanza writer come per un'istanza RDS"
+  ]
+ },
+ "ok": {
+  "why": "{3}: Aurora promuove una replica a writer quando il writer si guasta, di solito ben sotto il minuto. {2}: il global database replica in un'altra regione con ritardo tipico sotto il secondo, e la secondaria si promuove in caso di guasto regionale.",
+  "req": [
+   [
+    "Failover nella regione < 1 min",
+    "Aurora Replica in un'altra AZ"
+   ],
+   [
+    "Copia in eu-west-1, RPO secondi",
+    "Global Database"
+   ],
+   [
+    "Promuovibile",
+    "Failover/switchover della secondaria"
+   ]
+  ],
+  "schema": "us-east-1: writer (AZ-a) + replica (AZ-b)  ← failover locale\n      │ global database (< 1 s)\n      ▼\neu-west-1: cluster secondario  ← promozione regionale",
+  "example": "Il team aggiunge una replica in AZ-b e una regione secondaria in eu-west-1. Un guasto del writer si risolve in 30 secondi; un guasto regionale con la promozione della secondaria.",
+  "note": "Aurora non usa l'opzione Multi-AZ delle istanze RDS: la ridondanza viene dalle repliche."
+ },
+ "an": {
+  "kw": [
+   [
+    "single writer instance",
+    "una sola istanza writer",
+    "Serve una replica"
+   ],
+   [
+    "automatic failover within the Region in less than a minute",
+    "failover nella regione sotto il minuto",
+    "Aurora Replica"
+   ],
+   [
+    "copy in eu-west-1 with a recovery point objective of seconds",
+    "copia in eu-west-1 con RPO di secondi",
+    "Global Database"
+   ]
+  ],
+  "attr": [
+   "**Whole Region fails**: serve una seconda regione."
+  ],
+  "verbs": "\"Which combination\": HA locale + DR regionale.",
+  "impl": [
+   [
+    "Aurora Replica",
+    "Target di failover locale"
+   ],
+   [
+    "Global Database",
+    "Copia tra regioni"
+   ]
+  ],
+  "steps": [
+   "Failover locale → replica.",
+   "DR regionale → global database.",
+   "Niente snapshot orari.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Failover locale",
+    "Copia regionale RPO secondi"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Cambia motore"
+    ],
+    "1": [
+     "No",
+     "No: RPO di un'ora"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ],
+    "4": [
+     "No: non esiste per Aurora",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} DynamoDB è un motore diverso.",
+   "1": "{1} Copie orarie di snapshot danno un RPO fino a un'ora.",
+   "4": "{4} I cluster Aurora non usano l'opzione Multi-AZ delle istanze RDS."
+  },
+  "deep": {
+   "0": "Cambio di motore. **Il punto da ricordare:** Aurora → Global Database.",
+   "1": "Troppo lento. **Il punto da ricordare:** RPO secondi → replica continua.",
+   "4": "Confonde RDS e Aurora. **Il punto da ricordare:** Aurora HA = repliche."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione RDS/Aurora",
+    "Scopo"
+   ],
+   "rows": [
+    [
+     "Multi-AZ DB instance",
+     "Failover tra AZ, standby non leggibile"
+    ],
+    [
+     "Aurora Replica",
+     "Letture + target di failover"
+    ],
+    [
+     "Aurora Global Database",
+     "DR tra regioni, RPO ~1 s"
+    ],
+    [
+     "RDS Proxy",
+     "Pool di connessioni, failover più rapido"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Aurora: HA locale + DR regionale** → Aurora Replica in un'altra AZ + Global Database."
+ ],
+ "tree": "Aurora?\n├── Guasto di AZ → replica in altra AZ\n└── Guasto regionale → Global Database",
+ "traps": [
+  "**Multi-AZ RDS** non si applica ad Aurora.",
+  "**Snapshot orari** = RPO un'ora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html",
+   "Alta disponibilità di Aurora"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html",
+   "Aurora Global Database"
+  ]
+ ],
+ "sum": "AZ → Aurora Replica\nRegione → Global Database\nAurora HA = repliche"
+}

@@ -1,0 +1,162 @@
+{
+ "id": "q-0034",
+ "h": "f1dbe801",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon EFS come file system condiviso multi-AZ",
+ "topics": "POSIX, accesso concorrente e capacità elastica",
+ "tr": {
+  "q": "Un sistema di content management gira su istanze EC2 Linux in un Auto Scaling group su tre Availability Zone. Tutte le istanze hanno bisogno di accesso concorrente in lettura e scrittura agli stessi file tramite un file system conforme a POSIX. La quantità di dati cambia nel tempo, e il team non vuole allocare né ridimensionare la capacità. Cosa va usato?",
+  "o": [
+   "Amazon EBS Multi-Attach",
+   "Amazon EFS",
+   "Amazon FSx for Windows File Server",
+   "Amazon S3 montato da uno script"
+  ]
+ },
+ "ok": {
+  "why": "{1} è un file system NFS gestito ed elastico, raggiungibile da più AZ contemporaneamente.",
+  "req": [
+   [
+    "Tre AZ",
+    "File system regionale"
+   ],
+   [
+    "POSIX lettura/scrittura",
+    "NFS"
+   ],
+   [
+    "Niente capacità da gestire",
+    "Elastico"
+   ]
+  ],
+  "schema": "ASG (AZ-a, AZ-b, AZ-c)\n  └─ mount target per AZ ──▶ EFS (NFS, elastico)",
+  "example": "Il team crea un file system EFS con un mount target per AZ. Tutte le istanze montano lo stesso percorso e lo spazio cresce da solo.",
+  "note": "EBS Multi-Attach funziona solo nella stessa AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "spans three Availability Zones",
+    "su tre AZ",
+    "Regionale"
+   ],
+   [
+    "POSIX-compliant file system",
+    "conforme a POSIX",
+    "NFS"
+   ],
+   [
+    "does not want to provision or resize storage capacity",
+    "niente capacità da gestire",
+    "Elastico"
+   ]
+  ],
+  "attr": [
+   "**Linux**: NFS, non SMB."
+  ],
+  "verbs": "\"Concurrent read and write\": file system condiviso.",
+  "impl": [
+   [
+    "EFS",
+    "NFS multi-AZ elastico"
+   ],
+   [
+    "EBS Multi-Attach",
+    "Una AZ, io1/io2"
+   ]
+  ],
+  "steps": [
+   "Più AZ.",
+   "Linux POSIX.",
+   "Elastico.",
+   "EFS."
+  ],
+  "matrix": {
+   "cols": [
+    "Multi-AZ",
+    "POSIX Linux",
+    "Elastico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Serve un FS cluster",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: SMB",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EBS Multi-Attach funziona in una sola AZ.",
+   "2": "{2} FSx for Windows usa SMB.",
+   "3": "{3} S3 non è un file system POSIX completo."
+  },
+  "deep": {
+   "0": "Limite di AZ. **Il punto da ricordare:** multi-AZ Linux → EFS.",
+   "2": "Protocollo sbagliato. **Il punto da ricordare:** Windows → FSx Windows.",
+   "3": "Oggetti. **Il punto da ricordare:** POSIX → EFS."
+  },
+  "cmp": {
+   "cols": [
+    "File system AWS",
+    "Protocollo / caso tipico"
+   ],
+   "rows": [
+    [
+     "EFS",
+     "NFS, Linux, multi-AZ, elastico"
+    ],
+    [
+     "FSx for Windows",
+     "SMB, AD, DFS"
+    ],
+    [
+     "FSx for Lustre",
+     "HPC, collegato a S3"
+    ],
+    [
+     "FSx for NetApp ONTAP",
+     "NFS + SMB + iSCSI, funzioni ONTAP"
+    ],
+    [
+     "FSx for OpenZFS",
+     "NFS, snapshot e cloni ZFS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File condivisi POSIX tra istanze Linux in più AZ** → Amazon EFS."
+ ],
+ "tree": "File system condiviso?\n├── Linux NFS → EFS\n├── Windows SMB → FSx Windows\n└── HPC → FSx Lustre",
+ "traps": [
+  "**Multi-Attach** è in una AZ.",
+  "**FSx Windows** è SMB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+   "Amazon EFS"
+  ],
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
+   "EBS Multi-Attach"
+  ]
+ ],
+ "sum": "Linux multi-AZ → EFS\nElastico\nMulti-Attach = una AZ"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0176",
+ "h": "a647d373",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Event Notifications verso Lambda",
+ "topics": "Elaborare ogni upload appena arriva, senza server",
+ "tr": {
+  "q": "Un sito immobiliare permette agli agenti di caricare foto degli immobili in un bucket Amazon S3. Ogni foto ha bisogno di una miniatura appena caricata, e il volume va da poche foto l'ora a migliaia nei picchi. L'azienda vuole il design più semplice e scalabile, senza server da gestire. Quale soluzione soddisfa i requisiti?",
+  "o": [
+   "Eseguire un cron job su un'istanza EC2 che elenca il bucket ogni minuto",
+   "Configurare S3 Event Notifications per invocare una funzione Lambda all'upload",
+   "Elaborare gli eventi di dati di CloudTrail del bucket con un job batch giornaliero",
+   "Elaborare ogni giorno i report di S3 Inventory con una funzione Lambda"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le notifiche inviano gli eventi ObjectCreated a Lambda, SQS, SNS o EventBridge e avviano l'elaborazione appena l'oggetto arriva.",
+  "req": [
+   [
+    "Appena caricata",
+    "Evento ObjectCreated"
+   ],
+   [
+    "Picchi",
+    "Lambda scala"
+   ],
+   [
+    "Nessun server",
+    "Serverless"
+   ]
+  ],
+  "schema": "Upload foto ──▶ S3 (ObjectCreated)\n   └─ notifica ──▶ Lambda ──▶ miniatura in S3",
+  "example": "Ogni foto caricata invoca la Lambda, che crea la miniatura in un altro prefisso. Nei picchi partono migliaia di esecuzioni in parallelo.",
+  "note": "Scrivi le miniature in un altro prefisso o bucket per evitare cicli."
+ },
+ "an": {
+  "kw": [
+   [
+    "as soon as it is uploaded",
+    "appena caricata",
+    "Evento"
+   ],
+   [
+    "from a few photos per hour to thousands during peaks",
+    "da poche a migliaia",
+    "Scala"
+   ],
+   [
+    "no servers to manage",
+    "nessun server",
+    "Lambda"
+   ]
+  ],
+  "attr": [
+   "**As soon as**: niente polling."
+  ],
+  "verbs": "\"Simplest, most scalable\": evento + serverless.",
+  "impl": [
+   [
+    "Event Notifications",
+    "Push a ogni upload"
+   ],
+   [
+    "Cron / Inventory",
+    "Polling o batch"
+   ]
+  ],
+  "steps": [
+   "Ogni upload.",
+   "Subito.",
+   "Serverless.",
+   "Notifica → Lambda."
+  ],
+  "matrix": {
+   "cols": [
+    "Per ogni upload subito",
+    "Senza server"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un cron su EC2 è polling e un server da gestire.",
+   "2": "{2} Un batch giornaliero non è per ogni upload.",
+   "3": "{3} I report di Inventory sono giornalieri o settimanali."
+  },
+  "deep": {
+   "0": "Polling. **Il punto da ricordare:** upload → evento.",
+   "2": "Troppo tardi. **Il punto da ricordare:** subito → notifica.",
+   "3": "Report, non eventi. **Il punto da ricordare:** Inventory = elenco periodico."
+  },
+  "cmp": {
+   "cols": [
+    "Destinazione della notifica",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Lambda",
+     "Elaborazione diretta"
+    ],
+    [
+     "SQS",
+     "Coda con buffer"
+    ],
+    [
+     "SNS",
+     "Fan-out"
+    ],
+    [
+     "EventBridge",
+     "Regole e più destinazioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elaborare ogni oggetto appena caricato** → S3 Event Notifications → Lambda."
+ ],
+ "tree": "Reagire agli upload?\n├── Semplice → notifica → Lambda\n└── Più destinazioni, filtri → EventBridge",
+ "traps": [
+  "**Inventory** non è un evento.",
+  "**Cron** = server e polling."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+   "S3 Event Notifications"
+  ]
+ ],
+ "sum": "Upload → notifica → Lambda\nNiente polling\nAltro prefisso per l'output"
+}

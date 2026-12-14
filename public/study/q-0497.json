@@ -1,0 +1,153 @@
+{
+ "id": "q-0497",
+ "h": "98885b3e",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Auth policy di VPC Lattice",
+ "topics": "Autorizzare per identità IAM tra servizi",
+ "tr": {
+  "q": "Un'azienda esegue microservizi in più VPC di account AWS diversi. I servizi comunicano già tramite una service network di Amazon VPC Lattice. Il team di sicurezza chiede ora che il servizio di fatturazione accetti solo richieste dal ruolo IAM usato dal servizio ordini, e che ogni richiesta al servizio di fatturazione sia autenticata. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Una auth policy di VPC Lattice sul servizio di fatturazione che permette quel ruolo",
+   "Una regola di security group che permette il CIDR del servizio ordini",
+   "Una network ACL che nega tutte le altre subnet della service network",
+   "Una policy IAM identity-based collegata al ruolo del servizio di fatturazione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: le auth policy di VPC Lattice sono policy di autorizzazione su un servizio o una service network; con richieste autenticate ogni chiamata è firmata con SigV4, e la policy può permettere principal IAM specifici.",
+  "req": [
+   [
+    "Solo il ruolo del servizio ordini",
+    "Principal IAM"
+   ],
+   [
+    "Richieste autenticate",
+    "SigV4"
+   ],
+   [
+    "Su VPC Lattice",
+    "Auth policy"
+   ]
+  ],
+  "schema": "orders (ruolo OrdersRole) ──SigV4──▶ Lattice\n   auth policy di billing: Allow OrdersRole\n   altri chiamanti → 403",
+  "example": "Un altro servizio prova a chiamare billing e riceve 403; il servizio ordini, firmato con il suo ruolo, passa.",
+  "note": "Security group e NACL filtrano indirizzi, non identità."
+ },
+ "an": {
+  "kw": [
+   [
+    "accepts only requests that come from the IAM role used by the orders service",
+    "solo dal ruolo del servizio ordini",
+    "Auth policy"
+   ],
+   [
+    "every request to the billing service is authenticated",
+    "ogni richiesta autenticata",
+    "SigV4"
+   ],
+   [
+    "Amazon VPC Lattice service network",
+    "service network di VPC Lattice",
+    "Lattice"
+   ]
+  ],
+  "attr": [
+   "**IAM role**: autorizzazione per identità."
+  ],
+  "verbs": "\"Accepts only requests from\": policy sulla risorsa.",
+  "impl": [
+   [
+    "Auth policy",
+    "Chi può chiamare il servizio"
+   ],
+   [
+    "Identity policy",
+    "Cosa può fare il servizio"
+   ]
+  ],
+  "steps": [
+   "Identità.",
+   "Autenticazione.",
+   "Policy sul servizio.",
+   "Auth policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Per identità IAM",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Principal + SigV4"
+    ],
+    "1": [
+     "No",
+     "Indirizzi"
+    ],
+    "2": [
+     "No",
+     "Indirizzi"
+    ],
+    "3": [
+     "No",
+     "Cosa fa billing, non chi lo chiama"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un security group filtra per indirizzo, non per identità del chiamante.",
+   "2": "{2} Una network ACL filtra per indirizzo.",
+   "3": "{3} Una policy sul ruolo di billing controlla cosa può fare billing, non chi può chiamarlo."
+  },
+  "deep": {
+   "1": "Rete. **Il punto da ricordare:** identità → auth policy.",
+   "2": "Rete. **Il punto da ricordare:** Lattice auth.",
+   "3": "Direzione sbagliata. **Il punto da ricordare:** policy sulla risorsa."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Reachability Analyzer",
+     "Un percorso: cosa lo blocca"
+    ],
+    [
+     "Network Access Analyzer",
+     "Accessi non voluti in generale"
+    ],
+    [
+     "IPAM",
+     "Pianificare e allocare CIDR"
+    ],
+    [
+     "VPC Lattice",
+     "Servizi tra VPC e account, anche CIDR sovrapposti"
+    ],
+    [
+     "Flow Logs",
+     "Traffico avvenuto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Servizio Lattice che accetta solo certi ruoli IAM** → auth policy con richieste autenticate (SigV4)."
+ ],
+ "tree": "Controllo in VPC Lattice?\n├── Rete → security group\n└── Identità → auth policy",
+ "traps": [
+  "**SG** non vede le identità.",
+  "**Identity policy** è l'altra direzione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc-lattice/latest/ug/auth-policies.html",
+   "Auth policy di VPC Lattice"
+  ]
+ ],
+ "sum": "Chi chiama → auth policy\nSigV4 obbligatorio\nSG = indirizzi"
+}

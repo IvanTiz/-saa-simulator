@@ -1,0 +1,157 @@
+{
+ "id": "q-0010",
+ "h": "e8a4110a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Origin access control (OAC)",
+ "topics": "Bucket S3 privato raggiungibile solo tramite CloudFront",
+ "tr": {
+  "q": "Un'azienda ospita gli asset statici del sito (immagini, CSS e JavaScript) in un bucket Amazon S3 e li distribuisce con una distribuzione Amazon CloudFront. Una revisione di sicurezza ha scoperto che gli utenti possono scaricare gli oggetti anche direttamente dall'URL del bucket, aggirando CloudFront e la sua cache. Il bucket deve restare privato e raggiungibile solo tramite la distribuzione. Qual è l'approccio consigliato?",
+  "o": [
+   "Rendere pubblico il bucket e richiedere signed URL di CloudFront",
+   "Origin access control (OAC) sulla distribuzione",
+   "Usare l'endpoint website di S3 con un controllo segreto sull'header Referer",
+   "Attivare S3 Transfer Acceleration sul bucket"
+  ]
+ },
+ "ok": {
+  "why": "{1}: CloudFront firma le richieste a S3, e la bucket policy permette solo quella distribuzione, quindi le richieste dirette a S3 vengono negate. OAC sostituisce il vecchio OAI e supporta SSE-KMS.",
+  "req": [
+   [
+    "Bucket privato",
+    "Niente accesso pubblico"
+   ],
+   [
+    "Solo tramite CloudFront",
+    "OAC + bucket policy"
+   ],
+   [
+    "Niente aggiramenti",
+    "Firma delle richieste"
+   ]
+  ],
+  "schema": "Utente ──▶ CloudFront ──(firmato, OAC)──▶ S3 privato ✓\nUtente ──────────────▶ S3 diretto ✗\nbucket policy: solo la distribuzione",
+  "example": "Il team crea l'OAC, la collega all'origine e aggiorna la bucket policy. Un download diretto dal bucket restituisce AccessDenied.",
+  "note": "OAI è il meccanismo legacy."
+ },
+ "an": {
+  "kw": [
+   [
+    "download the objects directly from the S3 bucket URL",
+    "scaricare direttamente dal bucket",
+    "Aggiramento"
+   ],
+   [
+    "remain private and reachable only through the distribution",
+    "privato e solo tramite la distribuzione",
+    "OAC"
+   ],
+   [
+    "recommended approach",
+    "approccio consigliato",
+    "OAC"
+   ]
+  ],
+  "attr": [
+   "**Bypassing CloudFront**: l'origine è esposta."
+  ],
+  "verbs": "\"Reachable only through\": proteggere l'origine.",
+  "impl": [
+   [
+    "OAC",
+    "Protegge l'origine"
+   ],
+   [
+    "Signed URL",
+    "Protegge il viewer"
+   ]
+  ],
+  "steps": [
+   "Bucket esposto.",
+   "Solo CloudFront.",
+   "OAC.",
+   "Bucket policy."
+  ],
+  "matrix": {
+   "cols": [
+    "Bucket privato",
+    "Solo tramite CloudFront"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Aggirabile"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un bucket pubblico è raggiungibile direttamente.",
+   "2": "{2} Un controllo sul Referer si aggira facilmente.",
+   "3": "{3} Transfer Acceleration non limita l'accesso."
+  },
+  "deep": {
+   "0": "Il contrario. **Il punto da ricordare:** origine S3 privata → OAC.",
+   "2": "Debole. **Il punto da ricordare:** firma delle richieste.",
+   "3": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ accesso."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "OAC",
+     "Bucket privato raggiungibile solo dalla distribuzione"
+    ],
+    [
+     "Signed URL",
+     "Un file per utente"
+    ],
+    [
+     "Signed cookies",
+     "Molti file senza cambiare URL"
+    ],
+    [
+     "Geo restriction",
+     "Bloccare paesi all'edge"
+    ],
+    [
+     "Origin group",
+     "Failover tra origini"
+    ],
+    [
+     "CloudFront Functions",
+     "Logica leggera per ogni richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Bucket S3 accessibile solo da CloudFront** → origin access control (OAC)."
+ ],
+ "tree": "Proteggere cosa?\n├── L'origine S3 → OAC\n└── Il contenuto per utente → signed URL/cookies",
+ "traps": [
+  "**OAI** è legacy.",
+  "**Referer** si falsifica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html",
+   "Limitare l'accesso a S3"
+  ]
+ ],
+ "sum": "Origine S3 privata → OAC\nBucket policy sulla distribuzione\nOAI = legacy"
+}

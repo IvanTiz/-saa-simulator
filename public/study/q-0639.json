@@ -1,0 +1,158 @@
+{
+ "id": "q-0639",
+ "h": "196c741b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 al posto di HDFS + cluster EMR transitori",
+ "topics": "Separare storage e calcolo per pagare solo i job",
+ "tr": {
+  "q": "Un'azienda esegue un cluster Hadoop on premises di 50 nodi per job Spark notturni. Il cluster conserva 300 TB in HDFS ed è inattivo per gran parte del giorno, ma l'hardware va dimensionato per il picco. L'azienda vuole spostare questi job su AWS e pagare solo mentre girano. Quale soluzione è la PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Conservare i dati in Amazon S3 invece che in HDFS così lo storage è indipendente dal calcolo",
+   "Eseguire i job Spark su cluster Amazon EMR transitori che terminano dopo ogni job",
+   "Eseguire un cluster EMR permanente con 50 core node che tengono i dati in HDFS su EBS",
+   "Copiare HDFS su volumi EBS collegati a istanze EC2 che restano attive tra un'esecuzione e l'altra",
+   "Spostare i dati in Amazon Redshift e riscrivere i job Spark come stored procedure SQL"
+  ]
+ },
+ "ok": {
+  "why": "{0} separa storage e calcolo, così {1}: i cluster si avviano per i job notturni e si terminano dopo, pagando il calcolo solo mentre i job girano.",
+  "req": [
+   [
+    "Pagare solo durante i job",
+    "Cluster transitori"
+   ],
+   [
+    "300 TB da conservare",
+    "S3 (EMRFS)"
+   ],
+   [
+    "Spark invariato",
+    "EMR"
+   ]
+  ],
+  "schema": "S3 (300 TB, sempre) ◀──▶ EMR transitorio (solo di notte)\n   avvio → job Spark → terminazione",
+  "example": "Ogni notte un cluster parte, legge da S3, scrive i risultati in S3 e si spegne.",
+  "note": "Un cluster permanente paga la capacità inattiva."
+ },
+ "an": {
+  "kw": [
+   [
+    "sits idle for most of the day",
+    "inattivo per gran parte del giorno",
+    "Transitorio"
+   ],
+   [
+    "stores 300 TB in HDFS",
+    "300 TB in HDFS",
+    "Spostare in S3"
+   ],
+   [
+    "pay only while they run",
+    "pagare solo mentre girano",
+    "Cluster transitori"
+   ]
+  ],
+  "attr": [
+   "**Sized for the peak**: on premises non si scala."
+  ],
+  "verbs": "\"Pay only while they run\": calcolo a tempo.",
+  "impl": [
+   [
+    "HDFS",
+    "Dati legati al cluster"
+   ],
+   [
+    "S3 / EMRFS",
+    "Dati indipendenti"
+   ]
+  ],
+  "steps": [
+   "Dati in S3.",
+   "Cluster per job.",
+   "Terminazione.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Paghi solo durante i job",
+    "Spark invariato"
+   ],
+   "rows": {
+    "0": [
+     "Abilita",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ],
+    "4": [
+     "—",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Un cluster permanente con HDFS su EBS paga sempre la capacità inattiva.",
+   "3": "{3} Istanze sempre attive pagano tra un'esecuzione e l'altra.",
+   "4": "{4} Riscrivere per Redshift è un grande cambio e un altro tipo di carico."
+  },
+  "deep": {
+   "2": "Sempre acceso. **Il punto da ricordare:** dati in S3 → cluster transitori.",
+   "3": "Sempre acceso. **Il punto da ricordare:** separa storage e calcolo.",
+   "4": "Riscrittura. **Il punto da ricordare:** Spark → EMR."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EMR",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "EMR Serverless",
+     "Job intermittenti, niente cluster"
+    ],
+    [
+     "Cluster transitori + S3",
+     "Paghi solo durante i job"
+    ],
+    [
+     "Primary e core On-Demand",
+     "Stato e HDFS protetti"
+    ],
+    [
+     "Task node Spot",
+     "Solo calcolo, interrompibili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Job Hadoop/Spark notturni** → dati in S3 + cluster EMR transitori."
+ ],
+ "tree": "Big data su AWS?\n├── Storage → S3\n└── Calcolo → cluster EMR transitori",
+ "traps": [
+  "**HDFS su EBS** lega i dati al cluster.",
+  "**Redshift** = riscrittura."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+   "Amazon EMR"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+   "Amazon S3"
+  ]
+ ],
+ "sum": "Dati in S3\nCluster EMR transitori\nPaghi solo i job"
+}

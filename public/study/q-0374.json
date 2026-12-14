@@ -1,0 +1,149 @@
+{
+ "id": "q-0374",
+ "h": "0e7ed6cb",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Object Lock governance mode con bypass",
+ "topics": "Protezione con eccezione per un piccolo gruppo",
+ "tr": {
+  "q": "Un'azienda conserva report finanziari in un bucket Amazon S3. Ogni report va protetto da cancellazione o sovrascrittura per 3 anni. Un piccolo gruppo di amministratori di compliance deve però poter cancellare un report in anticipo quando una revisione legale lo richiede, mentre gli altri utenti, compresi gli sviluppatori che gestiscono il bucket, devono essere bloccati. Quale configurazione soddisfa i requisiti?",
+  "o": [
+   "Object Lock in compliance mode, con un'eccezione per gli admin",
+   "Una regola di Lifecycle che blocca ogni cancellazione nei primi 3 anni",
+   "Object Lock in governance mode, con diritti di bypass solo per gli admin",
+   "S3 Versioning con MFA delete richiesto sui dispositivi degli admin"
+  ]
+ },
+ "ok": {
+  "why": "{2}: in governance mode nessuno cancella o sovrascrive una versione bloccata, a meno che abbia s3:BypassGovernanceRetention e invii l'header di bypass. Solo gli admin di compliance hanno il permesso.",
+  "req": [
+   [
+    "3 anni di protezione",
+    "Retention"
+   ],
+   [
+    "Eccezione per pochi",
+    "Governance + bypass"
+   ],
+   [
+    "Sviluppatori bloccati",
+    "Niente permesso di bypass"
+   ]
+  ],
+  "schema": "Object Lock governance, 3 anni\nsviluppatore: DELETE → negato\nadmin compliance (BypassGovernanceRetention + header) → ok",
+  "example": "Solo il ruolo ComplianceAdmin ha il permesso di bypass. Una revisione legale cancella un report in anticipo; gli altri ricevono AccessDenied.",
+  "note": "In compliance mode non esiste alcuna eccezione, nemmeno per il root user."
+ },
+ "an": {
+  "kw": [
+   [
+    "protected from deletion or overwrite for 3 years",
+    "protetto per 3 anni",
+    "Retention"
+   ],
+   [
+    "small group of compliance administrators must be able to delete a report early",
+    "un gruppo può cancellare in anticipo",
+    "Governance"
+   ],
+   [
+    "including the developers who manage the bucket, must be blocked",
+    "sviluppatori bloccati",
+    "Bypass solo agli admin"
+   ]
+  ],
+  "attr": [
+   "**Delete early**: serve un bypass."
+  ],
+  "verbs": "\"Must be able to ... while ... blocked\": eccezione controllata.",
+  "impl": [
+   [
+    "Governance",
+    "Bypass con permesso"
+   ],
+   [
+    "Compliance",
+    "Nessuna eccezione"
+   ]
+  ],
+  "steps": [
+   "Protezione.",
+   "Eccezione.",
+   "Governance.",
+   "Bypass solo agli admin."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge 3 anni",
+    "Eccezione per gli admin"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: impossibile"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: nessuna retention",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} In compliance mode nessuno, nemmeno il root user, può cancellare: nessuna eccezione è possibile.",
+   "1": "{1} Le regole di Lifecycle spostano o fanno scadere oggetti, non bloccano cancellazioni.",
+   "3": "{3} MFA delete protegge le cancellazioni ma non imposta una retention."
+  },
+  "deep": {
+   "0": "Troppo rigido. **Il punto da ricordare:** eccezione → governance.",
+   "1": "Inventato. **Il punto da ricordare:** Lifecycle ≠ blocco.",
+   "3": "Niente periodo. **Il punto da ricordare:** retention → Object Lock."
+  },
+  "cmp": {
+   "cols": [
+    "Protezione Object Lock",
+    "Scadenza",
+    "Chi la toglie"
+   ],
+   "rows": [
+    [
+     "Compliance",
+     "Data fissa",
+     "Nessuno"
+    ],
+    [
+     "Governance",
+     "Data fissa",
+     "Chi ha s3:BypassGovernanceRetention"
+    ],
+    [
+     "Legal hold",
+     "Nessuna",
+     "Chi ha s3:PutObjectLegalHold"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Protezione con eccezione per pochi** → Object Lock governance + s3:BypassGovernanceRetention."
+ ],
+ "tree": "Eccezioni ammesse?\n├── Sì, per pochi → governance\n└── Nessuna → compliance",
+ "traps": [
+  "**Compliance** non ha eccezioni.",
+  "**Lifecycle** non blocca."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
+  ]
+ ],
+ "sum": "Eccezione → governance\nNessuna eccezione → compliance\nBypass = permesso + header"
+}

@@ -1,0 +1,154 @@
+{
+ "id": "q-0616",
+ "h": "89aa9d7c",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Cache di API Gateway + usage plan per partner",
+ "topics": "Ridurre il carico sul backend e limitare un partner aggressivo",
+ "tr": {
+  "q": "Un'azienda espone una REST API pubblica con Amazon API Gateway, AWS Lambda e Amazon DynamoDB. La maggior parte delle chiamate sono GET per un catalogo prodotti che cambia una volta all'ora. Un partner manda molte più richieste di tutti gli altri e causa throttling di DynamoDB per ogni cliente. Ogni partner chiama l'API con la sua API key. Quale combinazione di azioni deve scegliere l'architetto? (Scegline due.)",
+  "o": [
+   "Configurare la provisioned concurrency per la funzione Lambda dietro l'API",
+   "Attivare la cache di API Gateway sullo stage con un TTL fino a un'ora",
+   "Cambiare il tipo di endpoint dell'API da regionale a edge-optimized",
+   "Creare usage plan con limiti di throttling per l'API key di ogni partner",
+   "Alzare al massimo la reserved concurrency della funzione Lambda"
+  ]
+ },
+ "ok": {
+  "why": "{1} restituisce risposte dalla cache per le GET fino alla scadenza del TTL (massimo 3.600 s): il backend riceve molte meno chiamate. {3} fissa rate e burst per API key, così un partner non può sovraccaricare il backend.",
+  "req": [
+   [
+    "Catalogo che cambia ogni ora",
+    "Cache con TTL ≤ 1 ora"
+   ],
+   [
+    "Un partner aggressivo",
+    "Usage plan con throttling per chiave"
+   ],
+   [
+    "Throttling di DynamoDB",
+    "Meno chiamate al backend"
+   ]
+  ],
+  "schema": "Partner (API key) ──▶ API GW\n   usage plan: 50 rps per chiave\n   cache GET (TTL 3600 s)\n        │ miss\n        ▼\n   Lambda ──▶ DynamoDB",
+  "example": "Il team attiva la cache con TTL di 3.600 secondi e assegna al partner un usage plan da 50 richieste al secondo. Il throttling di DynamoDB sparisce per tutti.",
+  "note": "Il TTL della cache di API Gateway va da 0 a 3.600 secondi."
+ },
+ "an": {
+  "kw": [
+   [
+    "changes once an hour",
+    "cambia una volta all'ora",
+    "Cache"
+   ],
+   [
+    "far more requests than all the others",
+    "molte più richieste degli altri",
+    "Usage plan"
+   ],
+   [
+    "its own API key",
+    "la sua API key",
+    "Throttling per chiave"
+   ]
+  ],
+  "attr": [
+   "**Mostly GET**: il caching è efficace."
+  ],
+  "verbs": "\"Which combination\": ridurre il carico e limitare un cliente.",
+  "impl": [
+   [
+    "Cache di stage",
+    "TTL 0–3.600 s"
+   ],
+   [
+    "Usage plan",
+    "Rate, burst e quota per API key"
+   ]
+  ],
+  "steps": [
+   "Letture ripetute → cache.",
+   "Un partner aggressivo → usage plan.",
+   "Concorrenza in più peggiora.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Meno carico su DynamoDB",
+    "Limita il partner"
+   ],
+   "rows": {
+    "0": [
+     "No: più carico",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ],
+    "4": [
+     "No: più carico",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La provisioned concurrency manderebbe ancora più traffico a DynamoDB.",
+   "2": "{2} Un endpoint edge-optimized passa dagli edge di CloudFront ma non mette in cache le risposte.",
+   "4": "{4} Più reserved concurrency aumenta il carico su DynamoDB."
+  },
+  "deep": {
+   "0": "Peggiora. **Il punto da ricordare:** proteggi il backend, non accelerarlo.",
+   "2": "Errore frequente. **Il punto da ricordare:** edge-optimized ≠ cache.",
+   "4": "Peggiora. **Il punto da ricordare:** limita all'ingresso."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di API Gateway",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "Cache di stage",
+     "Risposte ripetute senza backend"
+    ],
+    [
+     "Usage plan + API key",
+     "Limiti per cliente"
+    ],
+    [
+     "Throttling di stage",
+     "Protezione globale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**GET ripetute + un cliente aggressivo** → cache di stage + usage plan per API key."
+ ],
+ "tree": "Backend sovraccarico dall'API?\n├── Letture ripetute → cache\n└── Un cliente esagera → usage plan",
+ "traps": [
+  "**Edge-optimized** non mette in cache le risposte.",
+  "**Più concorrenza** peggiora."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html",
+   "Cache di API Gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html",
+   "Usage plan"
+  ]
+ ],
+ "sum": "GET ripetute → cache (TTL ≤ 3600 s)\nCliente aggressivo → usage plan\nEdge ≠ cache"
+}

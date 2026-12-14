@@ -1,0 +1,149 @@
+{
+ "id": "q-0314",
+ "h": "44e1dccc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Aurora Serverless v2 con minimo 0 ACU e pausa automatica",
+ "topics": "Non pagare il calcolo quando nessuno usa il database",
+ "tr": {
+  "q": "Un team di sviluppo usa un database Amazon Aurora PostgreSQL solo poche ore a settimana, in momenti imprevedibili, soprattutto per provare nuove funzioni. Il team vuole smettere di pagare il calcolo del database quando nessuno lo usa, ma nessuno deve avviarlo o fermarlo a mano. Cosa va usato?",
+  "o": [
+   "Un'istanza Aurora provisioned della classe più piccola",
+   "Aurora Serverless v2 con capacità minima di 0 ACU",
+   "Una Aurora Replica promossa quando serve",
+   "RDS Reserved Instances per il cluster"
+  ]
+ },
+ "ok": {
+  "why": "{1} può scendere a 0 ACU e mettersi in pausa da solo dopo un periodo di inattività, riprendendo quando arriva una connessione. In pausa si paga lo storage ma non il calcolo.",
+  "req": [
+   [
+    "Uso raro e imprevedibile",
+    "Scala a zero"
+   ],
+   [
+    "Niente calcolo pagato a vuoto",
+    "Pausa automatica"
+   ],
+   [
+    "Niente start/stop manuali",
+    "Ripresa alla connessione"
+   ]
+  ],
+  "schema": "inattivo → 0 ACU (pausa): paghi solo storage\nconnessione → ripresa → ACU secondo il carico\nnessun intervento manuale",
+  "example": "Il team imposta il minimo a 0 ACU e la pausa dopo 30 minuti. Il database si sveglia alla prima connessione del mattino con qualche secondo di attesa.",
+  "note": "La ripresa dalla pausa aggiunge qualche secondo alla prima connessione."
+ },
+ "an": {
+  "kw": [
+   [
+    "only a few hours per week, at unpredictable times",
+    "poche ore a settimana in momenti imprevedibili",
+    "Serverless"
+   ],
+   [
+    "stop paying for database compute when nobody is using it",
+    "non pagare il calcolo inattivo",
+    "0 ACU"
+   ],
+   [
+    "nobody should have to start or stop the database manually",
+    "nessuno start/stop manuale",
+    "Pausa automatica"
+   ]
+  ],
+  "attr": [
+   "**Unpredictable times**: una pianificazione non basta."
+  ],
+  "verbs": "\"Stop paying ... automatically\": scala a zero.",
+  "impl": [
+   [
+    "Minimo 0 ACU",
+    "Pausa automatica dopo l'inattività"
+   ],
+   [
+    "Provisioned",
+    "Si paga sempre l'istanza"
+   ]
+  ],
+  "steps": [
+   "Uso raro e imprevedibile.",
+   "Niente manualità.",
+   "Scala a zero.",
+   "Serverless v2 a 0 ACU."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente calcolo da inattivo",
+    "Automatico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Anche la classe più piccola costa ogni ora in cui è accesa.",
+   "2": "{2} Una replica promossa a mano è un'operazione manuale e costa comunque.",
+   "3": "{3} Le Reserved Instances sono per uso costante."
+  },
+  "deep": {
+   "0": "Costa sempre. **Il punto da ricordare:** inattivo → 0 ACU.",
+   "2": "Manuale. **Il punto da ricordare:** pausa automatica.",
+   "3": "Uso costante. **Il punto da ricordare:** RI = 24/7."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo DB",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Stop programmato (max 7 giorni)",
+     "Uso solo in orario"
+    ],
+    [
+     "Reserved Instances / Database Savings Plans",
+     "Uso costante 24/7"
+    ],
+    [
+     "Aurora Serverless v2 (fino a 0 ACU)",
+     "Uso imprevedibile o raro"
+    ],
+    [
+     "Aurora I/O-Optimized",
+     "I/O oltre ~25% della bolletta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**DB usato di rado in momenti imprevedibili** → Aurora Serverless v2 con minimo 0 ACU."
+ ],
+ "tree": "Uso raro?\n├── Orari noti → stop programmato\n└── Imprevedibile → Serverless v2 a 0 ACU",
+ "traps": [
+  "**Istanza piccola** costa sempre.",
+  "**RI** è per il 24/7."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html",
+   "Pausa automatica di Serverless v2"
+  ]
+ ],
+ "sum": "Raro e imprevedibile → 0 ACU\nPausa automatica\nPaghi solo storage"
+}

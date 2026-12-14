@@ -1,0 +1,161 @@
+{
+ "id": "q-0564",
+ "h": "a997aca4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Architettura serverless per picchi brevi",
+ "topics": "S3 + CloudFront + API Gateway + Lambda + DynamoDB",
+ "tr": {
+  "q": "Un marchio vende sneaker in edizione limitata tramite un sito che lancia un prodotto ogni settimana. Ogni lancio porta picchi enormi e brevi da clienti di tutto il mondo, e le pagine devono caricarsi con bassa latenza. Tra un lancio e l'altro il traffico è molto basso. Il team è piccolo, vuole pagare poco quando il sito è inattivo e non vuole aggiornare né scalare server. Quale architettura è la più adatta?",
+  "o": [
+   "EC2 Auto Scaling dietro un Application Load Balancer, con Amazon Aurora MySQL",
+   "Un cluster Amazon EKS con managed node group e Amazon RDS for MySQL",
+   "Un sito statico su S3 con CloudFront, più API Gateway, Lambda e DynamoDB",
+   "Una grande istanza EC2 con un Elastic IP e un database MySQL locale"
+  ]
+ },
+ "ok": {
+  "why": "{2}: un design completamente serverless scala da solo con i picchi e costa poco da inattivo. CloudFront serve le pagine statiche vicino ai clienti, mentre API Gateway, Lambda e DynamoDB on-demand gestiscono API e dati senza server.",
+  "req": [
+   [
+    "Picchi enormi e brevi",
+    "Scala automatica"
+   ],
+   [
+    "Bassa latenza globale",
+    "CloudFront"
+   ],
+   [
+    "Pagare poco da inattivo",
+    "Serverless"
+   ],
+   [
+    "Niente server",
+    "Gestito"
+   ]
+  ],
+  "schema": "CloudFront ──▶ S3 (pagine statiche)\n           ──▶ API Gateway ──▶ Lambda ──▶ DynamoDB\n(tutto scala a picchi e quasi a zero)",
+  "example": "Al lancio il traffico sale di 1.000 volte per un'ora; il resto della settimana la bolletta è minima.",
+  "note": "DynamoDB on-demand segue i picchi senza pianificazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "huge, short traffic spikes",
+    "picchi enormi e brevi",
+    "Serverless"
+   ],
+   [
+    "pay little while the site is idle",
+    "pagare poco da inattivo",
+    "A consumo"
+   ],
+   [
+    "does not want to patch or scale servers",
+    "niente server",
+    "Serverless"
+   ]
+  ],
+  "attr": [
+   "**Small team**: niente operazioni."
+  ],
+  "verbs": "\"Fits best\": serverless end-to-end.",
+  "impl": [
+   [
+    "Serverless",
+    "Scala e paghi l'uso"
+   ],
+   [
+    "EC2 / EKS",
+    "Nodi da gestire"
+   ]
+  ],
+  "steps": [
+   "Picchi.",
+   "Inattivo spesso.",
+   "Niente server.",
+   "Serverless."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza server",
+    "Economico da inattivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} EC2 Auto Scaling con Aurora funziona, ma richiede di gestire istanze e si paga tra i lanci.",
+   "1": "{1} EKS con RDS richiede di gestire nodi e si paga tra i lanci.",
+   "3": "{3} Una sola istanza non regge i picchi ed è un singolo punto di guasto."
+  },
+  "deep": {
+   "0": "Gestione. **Il punto da ricordare:** picchi + inattività → serverless.",
+   "1": "Gestione. **Il punto da ricordare:** team piccolo.",
+   "3": "Fragile. **Il punto da ricordare:** HA e scala."
+  },
+  "cmp": {
+   "cols": [
+    "Architettura",
+    "Picchi",
+    "Costo da inattivo",
+    "Server"
+   ],
+   "rows": [
+    [
+     "Serverless (S3, CloudFront, Lambda, DynamoDB)",
+     "Automatici",
+     "Minimo",
+     "No"
+    ],
+    [
+     "EC2 Auto Scaling + Aurora",
+     "Sì, con ritardo",
+     "Istanze minime",
+     "Sì"
+    ],
+    [
+     "EC2 singola",
+     "No",
+     "Fisso",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picchi brevi, inattività lunga, niente server** → S3 + CloudFront + API Gateway + Lambda + DynamoDB."
+ ],
+ "tree": "Traffico?\n├── Picchi e inattività → serverless\n└── Costante → istanze/container",
+ "traps": [
+  "**Auto Scaling** paga il minimo.",
+  "**Istanza singola** non regge."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+   "Amazon CloudFront"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+   "AWS Lambda"
+  ]
+ ],
+ "sum": "Picchi + inattività → serverless\nCloudFront per la latenza\nDynamoDB on-demand"
+}

@@ -1,0 +1,164 @@
+{
+ "id": "q-0070",
+ "h": "e013f8ad",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Intelligent-Tiering",
+ "topics": "Risparmio automatico con accessi imprevedibili",
+ "tr": {
+  "q": "Un'azienda costruisce un data lake in Amazon S3. Centinaia di team interrogheranno i dati, nessuno sa quali dataset saranno popolari, e gli accessi cambiano nel tempo. L'azienda vuole ridurre i costi di storage in automatico, senza costi di recupero e senza che qualcuno debba analizzare gli accessi o mantenere regole di Lifecycle. Quale classe di storage va usata?",
+  "o": [
+   "S3 Standard per tutti gli oggetti, rivisto ogni trimestre",
+   "S3 Intelligent-Tiering per tutti gli oggetti",
+   "S3 Standard-IA per tutti gli oggetti dopo 30 giorni",
+   "S3 Glacier Flexible Retrieval per gli oggetti più vecchi di 90 giorni"
+  ]
+ },
+ "ok": {
+  "why": "{1} sposta gli oggetti tra livelli di accesso in automatico secondo l'uso, senza costi di recupero (con una piccola tariffa di monitoraggio per oggetto).",
+  "req": [
+   [
+    "Accessi imprevedibili",
+    "Tiering automatico"
+   ],
+   [
+    "Niente costi di recupero",
+    "Intelligent-Tiering"
+   ],
+   [
+    "Niente regole",
+    "Gestione automatica"
+   ]
+  ],
+  "schema": "oggetto letto → Frequent Access\n30 giorni senza accessi → Infrequent Access\n90 giorni → Archive Instant Access\nletto di nuovo → torna Frequent",
+  "example": "Un dataset dimenticato scende di livello da solo. Quando un team lo riprende, torna al livello frequente senza costi di recupero.",
+  "note": "Gli oggetti sotto 128 KB non vengono spostati di livello."
+ },
+ "an": {
+  "kw": [
+   [
+    "nobody can predict which datasets will be popular",
+    "nessuno sa quali saranno popolari",
+    "Intelligent-Tiering"
+   ],
+   [
+    "without retrieval fees",
+    "senza costi di recupero",
+    "Intelligent-Tiering"
+   ],
+   [
+    "maintain Lifecycle rules",
+    "mantenere regole di Lifecycle",
+    "Automatico"
+   ]
+  ],
+  "attr": [
+   "**Access patterns change**: niente regole fisse."
+  ],
+  "verbs": "\"Reduce storage costs automatically\": tiering gestito.",
+  "impl": [
+   [
+    "Intelligent-Tiering",
+    "Livelli automatici"
+   ],
+   [
+    "Lifecycle",
+    "Regole fisse per età"
+   ]
+  ],
+  "steps": [
+   "Accessi ignoti.",
+   "Niente recupero a pagamento.",
+   "Automatico.",
+   "Intelligent-Tiering."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Senza costi di recupero"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: regola fissa",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Standard non riduce i costi e la revisione trimestrale è lavoro manuale.",
+   "2": "{2} Standard-IA ha costi di recupero e una regola fissa.",
+   "3": "{3} Glacier Flexible Retrieval ha costi di recupero e accesso non immediato."
+  },
+  "deep": {
+   "0": "Manuale. **Il punto da ricordare:** accessi ignoti → Intelligent-Tiering.",
+   "2": "Costi di recupero. **Il punto da ricordare:** IA = accessi noti e rari.",
+   "3": "Archivio. **Il punto da ricordare:** data lake attivo."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms, frequente",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms, automatico",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms, raro",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms, raro, ricreabile",
+     "1"
+    ],
+    [
+     "Glacier Instant Retrieval",
+     "ms, molto raro",
+     "≥ 3"
+    ],
+    [
+     "Glacier Deep Archive",
+     "Fino a 12-48 h",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accessi imprevedibili, niente costi di recupero né regole** → Intelligent-Tiering."
+ ],
+ "tree": "Accessi S3?\n├── Ignoti → Intelligent-Tiering\n└── Noti → Lifecycle verso IA/Glacier",
+ "traps": [
+  "**Standard-IA** ha costi di recupero.",
+  "**Lifecycle** è una regola fissa."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html",
+   "Intelligent-Tiering"
+  ]
+ ],
+ "sum": "Accessi ignoti → Intelligent-Tiering\nNiente recupero a pagamento\nMonitoraggio per oggetto"
+}

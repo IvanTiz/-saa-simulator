@@ -1,0 +1,157 @@
+{
+ "id": "q-0929",
+ "h": "f9c86ea4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "X-Ray trace map per i microservizi",
+ "topics": "Quale chiamata a valle fallisce per prima",
+ "tr": {
+  "q": "Un checkout di e-commerce gira come otto microservizi su Amazon ECS dietro un Application Load Balancer. Circa il 2% delle richieste di checkout fallisce con errori HTTP 500, ma ogni servizio riporta solo pochi errori propri. Il team deve trovare quale chiamata a valle fallisce per prima e vedere come i servizi dipendono l'uno dall'altro. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Strumentare i servizi per mandare trace ad AWS X-Ray e usare la trace map",
+   "Attivare CloudWatch Container Insights e confrontare la CPU di ogni servizio",
+   "Attivare i VPC Flow Logs sulle subnet dei task e cercare traffico respinto",
+   "Creare data events di CloudTrail e cercare chiamate API fallite nell'account"
+  ]
+ },
+ "ok": {
+  "why": "{0}: X-Ray segue ogni richiesta tra i servizi e mostra una trace map in cui ogni nodo riporta errori e fault, così il team vede quale chiamata fallisce per prima e le dipendenze.",
+  "req": [
+   [
+    "Chiamata che fallisce per prima",
+    "Trace"
+   ],
+   [
+    "Dipendenze",
+    "Trace map"
+   ],
+   [
+    "Otto microservizi",
+    "Tracing distribuito"
+   ]
+  ],
+  "schema": "ALB → checkout → carrello → prezzi ✗ (500)\n                    └─ magazzino\ntrace map: il nodo prezzi è rosso",
+  "example": "La trace map mostra che gli errori nascono nel servizio prezzi, che poi si propagano al checkout.",
+  "note": "Container Insights dà metriche delle risorse, non il percorso delle richieste."
+ },
+ "an": {
+  "kw": [
+   [
+    "which downstream call fails first",
+    "quale chiamata a valle fallisce prima",
+    "X-Ray"
+   ],
+   [
+    "how the services depend on each other",
+    "dipendenze tra servizi",
+    "Trace map"
+   ],
+   [
+    "every service reports only a few errors of its own",
+    "pochi errori per servizio",
+    "Serve il percorso"
+   ]
+  ],
+  "attr": [
+   "**Microservices**: tracing distribuito."
+  ],
+  "verbs": "\"Find which call\": trace.",
+  "impl": [
+   [
+    "X-Ray",
+    "Percorso ed errori"
+   ],
+   [
+    "Container Insights",
+    "Risorse"
+   ]
+  ],
+  "steps": [
+   "Errori sparsi.",
+   "Percorso.",
+   "Trace map.",
+   "X-Ray."
+  ],
+  "matrix": {
+   "cols": [
+    "Percorso e dipendenze",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Trace map"
+    ],
+    "1": [
+     "No",
+     "CPU"
+    ],
+    "2": [
+     "No",
+     "Traffico IP"
+    ],
+    "3": [
+     "No",
+     "API AWS"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Container Insights dà metriche per container, non il percorso delle richieste.",
+   "2": "{2} I flow log mostrano traffico IP, non errori HTTP tra servizi.",
+   "3": "{3} CloudTrail registra chiamate alle API AWS, non tra i microservizi del team."
+  },
+  "deep": {
+   "1": "Risorse. **Il punto da ricordare:** errori tra servizi → X-Ray.",
+   "2": "Rete. **Il punto da ricordare:** HTTP.",
+   "3": "API AWS. **Il punto da ricordare:** servizi propri."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "X-Ray",
+     "Percorso e tempi di una richiesta"
+    ],
+    [
+     "CloudTrail Insights",
+     "API insolite rispetto alla norma"
+    ],
+    [
+     "Subscription filter",
+     "Log in quasi tempo reale verso altri servizi"
+    ],
+    [
+     "AWS Health + EventBridge",
+     "Eventi programmati di AWS sulle tue risorse"
+    ],
+    [
+     "Managed Grafana",
+     "Dashboard su più fonti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errori che attraversano microservizi** → X-Ray trace map."
+ ],
+ "tree": "Microservizi?\n├── Percorso ed errori → X-Ray\n└── Risorse → Container Insights",
+ "traps": [
+  "**Insights** = risorse.",
+  "**CloudTrail** = API AWS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+   "AWS X-Ray"
+  ],
+  [
+   "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html",
+   "Concetti di X-Ray"
+  ]
+ ],
+ "sum": "Errori tra servizi → X-Ray\nTrace map\nInsights = risorse"
+}

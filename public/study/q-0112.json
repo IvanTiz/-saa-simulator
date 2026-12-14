@@ -1,0 +1,157 @@
+{
+ "id": "q-0112",
+ "h": "945c2c75",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudFront signed cookies",
+ "topics": "Molti file protetti senza cambiare gli URL",
+ "tr": {
+  "q": "Una società di streaming video distribuisce contenuti con Amazon CloudFront. Solo gli abbonati paganti possono guardare i video della sezione premium, che contiene migliaia di file per titolo (segmenti video, sottotitoli e immagini). L'azienda non vuole cambiare gli URL di questi file per ogni abbonato. Cosa va usato per limitare l'accesso?",
+  "o": [
+   "Signed URL",
+   "Signed cookies",
+   "Solo origin access control",
+   "Geo restriction"
+  ]
+ },
+ "ok": {
+  "why": "{1} danno accesso a più file riservati senza cambiare i loro URL.",
+  "req": [
+   [
+    "Solo abbonati",
+    "Contenuto privato"
+   ],
+   [
+    "Migliaia di file",
+    "Un solo cookie"
+   ],
+   [
+    "URL invariati",
+    "Signed cookies"
+   ]
+  ],
+  "schema": "Login abbonato → l'app imposta i cookie firmati\nbrowser → CloudFront (segmenti, sottotitoli, immagini)\n   cookie valido → accesso a tutti i file",
+  "example": "Dopo il login l'app imposta i cookie firmati per /premium/*. Il player chiede migliaia di segmenti con gli URL normali.",
+  "note": "Le signed URL sono adatte a singoli file o a client senza cookie."
+ },
+ "an": {
+  "kw": [
+   [
+    "Only paying subscribers",
+    "solo abbonati paganti",
+    "Contenuto privato"
+   ],
+   [
+    "thousands of files per title",
+    "migliaia di file per titolo",
+    "Signed cookies"
+   ],
+   [
+    "does not want to change the URLs",
+    "non cambiare gli URL",
+    "Cookie"
+   ]
+  ],
+  "attr": [
+   "**Many files**: una firma per tutti."
+  ],
+  "verbs": "\"Restrict access\": contenuto privato per viewer.",
+  "impl": [
+   [
+    "Signed URL",
+    "Un file, URL firmato"
+   ],
+   [
+    "Signed cookies",
+    "Molti file, URL invariati"
+   ]
+  ],
+  "steps": [
+   "Contenuto privato.",
+   "Molti file.",
+   "URL invariati.",
+   "Signed cookies."
+  ],
+  "matrix": {
+   "cols": [
+    "Limita agli abbonati",
+    "URL invariati"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: protegge l'origine",
+     "Sì"
+    ],
+    "3": [
+     "No: per paese",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le signed URL cambiano ogni URL: adatte a singoli file.",
+   "2": "{2} OAC protegge l'origine, non il viewer.",
+   "3": "{3} La geo restriction filtra per paese, non per abbonamento."
+  },
+  "deep": {
+   "0": "Un URL per file. **Il punto da ricordare:** molti file → cookies.",
+   "2": "Livello sbagliato. **Il punto da ricordare:** OAC = origine.",
+   "3": "Criterio sbagliato. **Il punto da ricordare:** abbonati → firma."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFront",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "OAC",
+     "Bucket privato raggiungibile solo dalla distribuzione"
+    ],
+    [
+     "Signed URL",
+     "Un file per utente"
+    ],
+    [
+     "Signed cookies",
+     "Molti file senza cambiare URL"
+    ],
+    [
+     "Geo restriction",
+     "Bloccare paesi all'edge"
+    ],
+    [
+     "Origin group",
+     "Failover tra origini"
+    ],
+    [
+     "CloudFront Functions",
+     "Logica leggera per ogni richiesta"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molti file privati senza cambiare URL** → CloudFront signed cookies."
+ ],
+ "tree": "Contenuto privato?\n├── Un file → signed URL\n└── Molti file → signed cookies",
+ "traps": [
+  "**OAC** non riguarda il viewer.",
+  "**Signed URL** cambiano gli URL."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html",
+   "Signed URL o cookies"
+  ]
+ ],
+ "sum": "Molti file → signed cookies\nUn file → signed URL\nOAC = origine"
+}

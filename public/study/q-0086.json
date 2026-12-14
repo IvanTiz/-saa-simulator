@@ -1,0 +1,157 @@
+{
+ "id": "q-0086",
+ "h": "9345c10d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS DataSync per spostare file in S3",
+ "topics": "Trasferimenti pianificati, verificati e cifrati",
+ "tr": {
+  "q": "Un'azienda sposta 200 TB di file da una share NFS on premises ad Amazon S3 sul suo collegamento AWS Direct Connect da 10 Gbps. Il team di migrazione vuole trasferimenti pianificati, controlli di integrità automatici, cifratura in transito e il minimo di script, e la share di origine resta in uso durante la migrazione. Cosa va usato?",
+  "o": [
+   "AWS DataSync",
+   "Uno script rsync personalizzato su EC2",
+   "AWS Storage Gateway Tape Gateway",
+   "S3 Transfer Acceleration"
+  ]
+ },
+ "ok": {
+  "why": "{0} automatizza e accelera i trasferimenti online da NFS/SMB verso S3, EFS o FSx, con pianificazione, cifratura e verifica dei dati.",
+  "req": [
+   [
+    "Da NFS a S3",
+    "DataSync"
+   ],
+   [
+    "Pianificato",
+    "Task con schedule"
+   ],
+   [
+    "Integrità e cifratura",
+    "Incluse"
+   ],
+   [
+    "Minimo di script",
+    "Gestito"
+   ]
+  ],
+  "schema": "NFS on prem ── agente DataSync ──Direct Connect──▶ S3\n   task pianificati, verifica, TLS\n   copie incrementali mentre la share è in uso",
+  "example": "Il team installa l'agente e pianifica task notturni. L'ultima esecuzione incrementale prima del cutover copia solo le modifiche.",
+  "note": "DataSync copia solo i file cambiati nelle esecuzioni successive."
+ },
+ "an": {
+  "kw": [
+   [
+    "on-premises NFS share to Amazon S3",
+    "da NFS a S3",
+    "DataSync"
+   ],
+   [
+    "scheduled transfers, automatic integrity checks, encryption in transit",
+    "pianificati, verificati, cifrati",
+    "DataSync"
+   ],
+   [
+    "minimal scripting",
+    "minimo di script",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Stays in use**: copie incrementali."
+  ],
+  "verbs": "\"Moving ... files\": trasferimento online.",
+  "impl": [
+   [
+    "DataSync",
+    "Trasferimento gestito"
+   ],
+   [
+    "rsync",
+    "Script da mantenere"
+   ]
+  ],
+  "steps": [
+   "File da spostare.",
+   "Online.",
+   "Pianificato e verificato.",
+   "DataSync."
+  ],
+  "matrix": {
+   "cols": [
+    "Pianificato e verificato",
+    "Minimo di script"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Da costruire",
+     "No"
+    ],
+    "2": [
+     "No: nastri",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Uno script rsync va costruito e mantenuto, senza verifica integrata.",
+   "2": "{2} Tape Gateway è per software di backup su nastro.",
+   "3": "{3} Transfer Acceleration accelera gli upload, ma non pianifica né verifica."
+  },
+  "deep": {
+   "1": "Fatto a mano. **Il punto da ricordare:** migrazione file → DataSync.",
+   "2": "Caso diverso. **Il punto da ricordare:** nastri → Tape Gateway.",
+   "3": "Solo velocità. **Il punto da ricordare:** gestione → DataSync."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio ibrido",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 File Gateway",
+     "NFS/SMB on prem → oggetti S3 con cache"
+    ],
+    [
+     "Tape Gateway",
+     "Nastri virtuali per il software di backup"
+    ],
+    [
+     "DataSync",
+     "Trasferimenti online pianificati e verificati"
+    ],
+    [
+     "Transfer Family",
+     "SFTP/FTPS/AS2 gestiti verso S3 o EFS"
+    ],
+    [
+     "Application Migration Service",
+     "Rehost di server"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Spostare file da NFS/SMB verso AWS con pianificazione e verifica** → DataSync."
+ ],
+ "tree": "Spostare file?\n├── Una tantum o periodico → DataSync\n└── Accesso continuo on prem → Storage Gateway",
+ "traps": [
+  "**Tape Gateway** è per nastri.",
+  "**Acceleration** non pianifica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "AWS DataSync"
+  ]
+ ],
+ "sum": "Migrazione file → DataSync\nPianificato e verificato\nIncrementale"
+}

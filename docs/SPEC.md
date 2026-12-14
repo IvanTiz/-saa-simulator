@@ -46,6 +46,11 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 
 **Task della guida d'esame** (spec 026): ogni domanda ha il task statement della guida ufficiale (1.1–4.4); filtro "Task della guida" in Pratica mirata (il dominio segue il task); sezione "Task della guida d'esame" in home con percentuale e domande viste per task e "Pratica su questo task" sul più debole (≥ 10 risposte, sotto il 70%); nel piano del giorno la pratica mirata sul task più debole. Tutto calcolato da `saa_q`, nessun dato utente nuovo.
 
+**Spiegazione di studio, classificazione e pattern** (spec 027)
+- Dopo "Verifica" e nella revisione: riga di classificazione (dominio, pilastro ricavato dal dominio, task) e chip "Pattern: …" che aprono il pattern d'esame con il suo diagramma (149 pattern, PNG con icone AWS in `public/diagrams/`).
+- Pulsante **📖 Spiegazione di studio** (tutte le 764 domande): intestazione, confronto con la risposta data, traduzione tecnica in italiano, perché la giusta (requisiti → soluzione, schema, esempio), analisi guidata (keyword, attributi, verbi, concetti impliciti, passi, tabella opzioni × requisiti, ogni distrattore e approfondimento, tabella comparativa), rule of thumb con albero, trappole, fonti AWS, sintesi. Niente flashcard. Il file si carica solo al primo tocco; offline funziona dopo una prima apertura.
+- Fuori scope: nessuna domanda ha come risposta un servizio dell'elenco fuori scope della guida inglese (`guide.json` → `outscope`).
+
 **Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
 
 **Ripasso**
@@ -89,6 +94,9 @@ Catalogo della guida d'esame **inglese**: `source`, `inscope`, `read` (data di l
 ### learn.json (spec 023)
 File opzionale `{format: 1, topics, compare, questions, glossary, faq}`: lezioni per argomento, confronti (`k-NNN`), mini-lezioni per id di domanda (con l'impronta `h` della domanda), schede del glossario (chiave slug), FAQ (`f-NNN`). Id e chiavi non si cambiano e non si riusano. Formato e regole: `specs/023-feynman-lessons/data-model.md` e `contracts/learn-json.md`; controlli in `tools/learn_check.py` (chiamato da `validate.py`). Nessun dato utente nuovo.
 
+### study/q-NNNN.json (spec 027)
+Una spiegazione di studio per domanda (obbligatoria per tutte), più `study/index.json` con l'elenco degli id (`python3 tools/study_check.py --index`). Campi: `id`, `h` (impronta della domanda), `updated`, `diff`, `main`, `topics`, `tr` (traduzione di domanda e opzioni), `ok`, `an`, `rules`, `tree`, `traps`, `refs`, `sum`. Le opzioni si citano con `{i}` (indice originale), perché l'app mescola l'ordine. Controlli in `tools/study_check.py`; regole di scrittura in `docs/QUESTION-GUIDE.md`. Nel bank.json il campo opzionale `pat` (1–2 id `p-NNN`) collega i pattern d'esame di `learn.json`.
+
 ### localStorage
 | Chiave | Contenuto |
 |---|---|
@@ -130,6 +138,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
 - [x] Integrazione del repository open SAA-C03 (MIT): metodo di studio, 19 domande, 9 laboratori, 6 schemi, 49 pattern, crediti. → `docs/specs/025-mit-repo-import.md`
 - [x] Copertura della exam guide ufficiale (versione inglese): task statement su ogni domanda, report di copertura, 40 domande sui concetti e servizi scoperti, pratica e prontezza per task, 20 schede e 20 flashcard (764 domande). → `specs/026-exam-guide-coverage/`
+- [x] Spiegazione di studio completa per tutte le 764 domande, classificazione (dominio, pilastro, task), 149 pattern con diagrammi AWS e pulizia dei servizi fuori scope. → `specs/027-study-explanations/`
 - [x] Tipi di domanda, qualificatori, Choose three e 79 domande sulle lacune emerse dall'analisi dei set di pratica (705 domande). → `docs/specs/024-question-types-gaps.md`
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`

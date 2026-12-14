@@ -1,0 +1,154 @@
+{
+ "id": "q-0693",
+ "h": "db9367ce",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Weighted routing con peso 0",
+ "topics": "Quote proporzionali e record di riserva",
+ "tr": {
+  "q": "Una hosted zone di Route 53 ha tre record weighted per api.example.com che puntano a tre regioni: us-east-1 con peso 70, eu-west-1 con peso 30 e ap-south-1 con peso 0. Tutti i record hanno health check e tutti gli endpoint sono sani. Quali affermazioni descrivono come risponde Route 53? (Scegline due.)",
+  "o": [
+   "Circa il 70% delle risposte restituisce us-east-1 e circa il 30% eu-west-1",
+   "ap-south-1 non riceve traffico finché gli altri record non sono non sani o con peso 0",
+   "Ogni regione riceve un terzo delle query perché tutti gli endpoint sono sani",
+   "ap-south-1 riceve tutto il traffico, perché il peso 0 indica un record primario",
+   "Route 53 manda ogni utente alla regione con la latenza più bassa per lui"
+  ]
+ },
+ "ok": {
+  "why": "{0}: ogni record riceve la quota peso/somma dei pesi (70/100 e 30/100). {1}: un record con peso 0 non riceve traffico finché tutti i record hanno peso 0 o quelli con peso diverso da zero non sono sani.",
+  "req": [
+   [
+    "Pesi 70/30/0",
+    "Quote proporzionali"
+   ],
+   [
+    "Peso 0",
+    "Riserva"
+   ],
+   [
+    "Tutti sani",
+    "Peso 0 escluso"
+   ]
+  ],
+  "schema": "us-east-1 70 → ~70%\neu-west-1 30 → ~30%\nap-south-1 0 → 0% (riserva se gli altri cadono)",
+  "example": "Quando us-east-1 ed eu-west-1 diventano non sani, Route 53 inizia a rispondere con ap-south-1.",
+  "note": "Weighted non considera la latenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "us-east-1 with weight 70, eu-west-1 with weight 30, and ap-south-1 with weight 0",
+    "pesi 70, 30 e 0",
+    "Quote"
+   ],
+   [
+    "all endpoints are healthy",
+    "tutti sani",
+    "Peso 0 escluso"
+   ],
+   [
+    "How Route 53 answers queries",
+    "come risponde Route 53",
+    "Regola"
+   ]
+  ],
+  "attr": [
+   "**Weight 0**: riserva."
+  ],
+  "verbs": "\"Which statements describe\": regole del weighted.",
+  "impl": [
+   [
+    "Peso > 0",
+    "Quota proporzionale"
+   ],
+   [
+    "Peso 0",
+    "Solo se gli altri non possono"
+   ]
+  ],
+  "steps": [
+   "Somma 100.",
+   "70% e 30%.",
+   "Peso 0 = riserva.",
+   "Due affermazioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Peso/somma"
+    ],
+    "1": [
+     "Sì",
+     "Regola del peso 0"
+    ],
+    "2": [
+     "No",
+     "Non è uniforme"
+    ],
+    "3": [
+     "No",
+     "Il contrario"
+    ],
+    "4": [
+     "No",
+     "Non è latency"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Weighted non divide in parti uguali: segue i pesi.",
+   "3": "{3} Il peso 0 non indica un primario: è una riserva.",
+   "4": "{4} Weighted non instrada per latenza."
+  },
+  "deep": {
+   "2": "Falso. **Il punto da ricordare:** quota = peso/somma.",
+   "3": "Invertito. **Il punto da ricordare:** peso 0 = riserva.",
+   "4": "Altra policy. **Il punto da ricordare:** weighted ≠ latency."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "Geolocation + default",
+     "Senza default: nessuna risposta"
+    ],
+    [
+     "Latency + health check",
+     "Evita le regioni non sane"
+    ],
+    [
+     "Weighted",
+     "Peso / somma dei pesi; peso 0 = riserva"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Weighted** → quota = peso/somma; peso 0 solo se gli altri sono non sani o tutti a 0."
+ ],
+ "tree": "Record weighted?\n├── Peso > 0 → quota proporzionale\n└── Peso 0 → riserva",
+ "traps": [
+  "**Peso 0** non è primario.",
+  "**Weighted** ≠ latenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html",
+   "Weighted routing"
+  ]
+ ],
+ "sum": "Quota = peso/somma\nPeso 0 = riserva\nNiente latenza"
+}

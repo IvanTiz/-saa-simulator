@@ -1,0 +1,157 @@
+{
+ "id": "q-0555",
+ "h": "f062d7bc",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Athena per audit SQL occasionali",
+ "topics": "Nessuna infrastruttura e paghi le query",
+ "tr": {
+  "q": "Un'azienda di logistica conserva eventi di tracking delle spedizioni come file CSV in Amazon S3, organizzati per prefisso di data. Poche volte al mese i revisori eseguono semplici query SQL ad hoc su questi file per controllare spedizioni specifiche. L'azienda non vuole server o cluster da gestire, nessun passo di caricamento in un altro sistema, e vuole pagare solo quando i revisori eseguono davvero le query. Quale servizio è il più adatto?",
+  "o": [
+   "Amazon Athena con una tabella definita sul prefisso S3",
+   "Amazon RDS for PostgreSQL con i file caricati ogni notte",
+   "Un cluster Amazon EMR persistente che esegue query Apache Hive",
+   "Amazon OpenSearch Service con i file importati come documenti"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Athena interroga i dati direttamente in S3 con SQL standard, è serverless e si paga solo per le query eseguite.",
+  "req": [
+   [
+    "Poche volte al mese",
+    "Niente infrastruttura accesa"
+   ],
+   [
+    "SQL ad hoc",
+    "Athena"
+   ],
+   [
+    "Niente caricamento",
+    "Sul posto"
+   ],
+   [
+    "Paghi le query",
+    "Per dati letti"
+   ]
+  ],
+  "schema": "S3 (CSV per data) ◀── Athena: tabella sul prefisso\nrevisore: SELECT ... WHERE shipment_id = ...\npaghi solo quella query",
+  "example": "I revisori aprono la console di Athena e interrogano la tabella. Nel resto del mese non c'è alcun costo di calcolo.",
+  "note": "Il prefisso per data si può usare come partizione."
+ },
+ "an": {
+  "kw": [
+   [
+    "A few times a month",
+    "poche volte al mese",
+    "Intermittente"
+   ],
+   [
+    "no servers or clusters to manage",
+    "nessun server o cluster",
+    "Serverless"
+   ],
+   [
+    "pay only when the auditors actually run queries",
+    "pagare solo le query",
+    "Athena"
+   ]
+  ],
+  "attr": [
+   "**No step that loads the data**: sul posto."
+  ],
+  "verbs": "\"Run simple ad hoc SQL\": Athena.",
+  "impl": [
+   [
+    "Athena",
+    "Serverless su S3"
+   ],
+   [
+    "RDS / EMR / OpenSearch",
+    "Sistemi sempre accesi"
+   ]
+  ],
+  "steps": [
+   "SQL ad hoc.",
+   "Su S3.",
+   "Serverless.",
+   "Athena."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente caricamento",
+    "Paghi solo le query"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} RDS richiede un caricamento notturno e un database sempre acceso.",
+   "2": "{2} Un cluster EMR persistente costa anche tra un audit e l'altro.",
+   "3": "{3} OpenSearch richiede un'importazione e un dominio sempre attivo."
+  },
+  "deep": {
+   "1": "Caricamento. **Il punto da ricordare:** SQL su S3 → Athena.",
+   "2": "Sempre acceso. **Il punto da ricordare:** ad hoc → serverless.",
+   "3": "Importazione. **Il punto da ricordare:** Athena."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di analisi",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Athena",
+     "SQL serverless su S3"
+    ],
+    [
+     "Redshift Serverless",
+     "Warehouse intermittente"
+    ],
+    [
+     "QuickSight (AWS Quick)",
+     "Dashboard, row-level security"
+    ],
+    [
+     "Data Exchange",
+     "Dati di terzi in abbonamento"
+    ],
+    [
+     "Glue job bookmarks",
+     "Solo i dati nuovi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SQL ad hoc raro su file in S3** → Athena."
+ ],
+ "tree": "Query su S3?\n├── Rare, ad hoc → Athena\n└── Continue e pesanti → Redshift",
+ "traps": [
+  "**EMR persistente** costa sempre.",
+  "**RDS** richiede caricamento."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/what-is.html",
+   "Amazon Athena"
+  ]
+ ],
+ "sum": "SQL raro su S3 → Athena\nNiente caricamento\nPaghi le query"
+}

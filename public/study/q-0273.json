@@ -1,0 +1,149 @@
+{
+ "id": "q-0273",
+ "h": "6456fcef",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Drift detection di CloudFormation",
+ "topics": "Trovare le risorse modificate fuori dal template",
+ "tr": {
+  "q": "Un'azienda gestisce tutta la sua infrastruttura come codice. Durante un incidente, alcuni engineer hanno cambiato regole di security group direttamente dalla console AWS su risorse gestite da AWS CloudFormation. Una settimana dopo il team deve trovare quali risorse non corrispondono più alle definizioni del template prima del prossimo deployment. Cosa va usato?",
+  "o": [
+   "Change set di CloudFormation",
+   "Cronologia eventi di AWS CloudTrail",
+   "Drift detection di CloudFormation",
+   "Stack policy di CloudFormation"
+  ]
+ },
+ "ok": {
+  "why": "{2} confronta la configurazione reale delle risorse dello stack con il template e segnala quelle modificate o cancellate fuori da CloudFormation.",
+  "req": [
+   [
+    "Modifiche dalla console",
+    "Fuori da CloudFormation"
+   ],
+   [
+    "Cosa non corrisponde più",
+    "Drift detection"
+   ],
+   [
+    "Prima del prossimo deploy",
+    "Verifica ora"
+   ]
+  ],
+  "schema": "Template: SG porta 443\nReale:    SG porte 443 + 22 (console)\nDrift detection → MODIFIED: sg-web (+22)",
+  "example": "La drift detection segnala due security group MODIFIED con la porta 22 aggiunta. Il team decide se riportarli al template o aggiornare il template.",
+  "note": "CloudTrail dice chi ha fatto la chiamata, non la differenza dal template."
+ },
+ "an": {
+  "kw": [
+   [
+    "changed security group rules directly in the AWS console",
+    "modifiche dalla console",
+    "Drift"
+   ],
+   [
+    "managed by AWS CloudFormation",
+    "gestite da CloudFormation",
+    "Stack"
+   ],
+   [
+    "no longer match their template definitions",
+    "non corrispondono più al template",
+    "Drift detection"
+   ]
+  ],
+  "attr": [
+   "**Directly in the console**: è il drift."
+  ],
+  "verbs": "\"Find which resources no longer match\": confronto realtà/template.",
+  "impl": [
+   [
+    "Drift detection",
+    "Realtà vs template"
+   ],
+   [
+    "Change set",
+    "Template nuovo vs stack"
+   ]
+  ],
+  "steps": [
+   "Modifiche fuori da CloudFormation.",
+   "Confrontare con il template.",
+   "Drift detection.",
+   "Correggere."
+  ],
+  "matrix": {
+   "cols": [
+    "Trova le differenze dal template",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Anteprima di un update"
+    ],
+    "1": [
+     "No",
+     "Chi ha chiamato cosa"
+    ],
+    "2": [
+     "Sì",
+     "Confronto"
+    ],
+    "3": [
+     "No",
+     "Blocca update"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un change set mostra l'anteprima di un update del template, non le modifiche manuali.",
+   "1": "{1} CloudTrail mostra chi ha fatto una chiamata, non la differenza dal template.",
+   "3": "{3} Una stack policy impedisce update su risorse scelte."
+  },
+  "deep": {
+   "0": "Direzione sbagliata. **Il punto da ricordare:** modifiche manuali → drift.",
+   "1": "Utile per sapere chi, non cosa differisce. **Il punto da ricordare:** CloudTrail = audit.",
+   "3": "Protezione. **Il punto da ricordare:** stack policy = blocco."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudFormation",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Change set",
+     "Vedere cosa cambierà prima dell'update"
+    ],
+    [
+     "Drift detection",
+     "Trovare modifiche fatte fuori da CloudFormation"
+    ],
+    [
+     "DeletionPolicy (Retain/Snapshot)",
+     "Proteggere i dati alla cancellazione"
+    ],
+    [
+     "StackSets",
+     "Stessa infrastruttura in molti account e regioni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Risorse cambiate fuori da CloudFormation** → drift detection."
+ ],
+ "tree": "Differenze?\n├── Tra template nuovo e stack → change set\n└── Tra stack e realtà → drift detection",
+ "traps": [
+  "**Change set** non vede le modifiche manuali.",
+  "**CloudTrail** non confronta."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html",
+   "Drift detection"
+  ]
+ ],
+ "sum": "Modifiche manuali → drift\nAnteprima → change set\nChi → CloudTrail"
+}

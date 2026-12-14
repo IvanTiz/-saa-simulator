@@ -1,0 +1,153 @@
+{
+ "id": "q-0360",
+ "h": "817842f7",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "RAID 0 di volumi EBS",
+ "topics": "Sommare IOPS e throughput",
+ "tr": {
+  "q": "Un database autogestito su Amazon EC2 ha bisogno, per il suo file system dati, di più prestazioni di I/O di quante ne dia un solo volume EBS. Il database ha una sua replica per la durabilità, quindi il team guarda soprattutto agli IOPS e al throughput complessivi dello storage. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Mettere più volumi EBS in striping in un array RAID 0",
+   "Fare il mirroring di due volumi EBS in un array RAID 1",
+   "Attivare EBS Multi-Attach su un volume più grande",
+   "Spostare il file system dati su un file system EFS"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il RAID 0 distribuisce l'I/O sui volumi, così aggiungere volumi somma throughput e IOPS. Non dà ridondanza, che qui copre la replica del database.",
+  "req": [
+   [
+    "Più di un volume",
+    "Striping"
+   ],
+   [
+    "IOPS e throughput",
+    "RAID 0"
+   ],
+   [
+    "Durabilità altrove",
+    "Replica del DB"
+   ]
+  ],
+  "schema": "RAID 0: vol1 + vol2 + vol3 + vol4\n   IOPS e throughput sommati\n   un volume perso → array perso (replica del DB copre)",
+  "example": "Il team mette quattro volumi in RAID 0 e ottiene circa quattro volte le prestazioni di uno.",
+  "note": "RAID 1 duplica i dati per ridondanza, non per prestazioni."
+ },
+ "an": {
+  "kw": [
+   [
+    "more I/O performance for its data file system than a single EBS volume can provide",
+    "più I/O di un volume",
+    "Striping"
+   ],
+   [
+    "has its own replication for durability",
+    "replica propria",
+    "Niente ridondanza necessaria"
+   ],
+   [
+    "combined IOPS and throughput",
+    "IOPS e throughput complessivi",
+    "RAID 0"
+   ]
+  ],
+  "attr": [
+   "**Own replication**: la ridondanza non serve nello storage."
+  ],
+  "verbs": "\"What should be recommended\": sommare volumi.",
+  "impl": [
+   [
+    "RAID 0",
+    "Prestazioni"
+   ],
+   [
+    "RAID 1",
+    "Ridondanza"
+   ]
+  ],
+  "steps": [
+   "Oltre un volume.",
+   "Prestazioni.",
+   "Durabilità altrove.",
+   "RAID 0."
+  ],
+  "matrix": {
+   "cols": [
+    "Somma le prestazioni",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Striping"
+    ],
+    "1": [
+     "No",
+     "Mirroring"
+    ],
+    "2": [
+     "No",
+     "Condivisione"
+    ],
+    "3": [
+     "No",
+     "File system di rete"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} RAID 1 duplica i dati per ridondanza, non per prestazioni.",
+   "2": "{2} Multi-Attach condivide un volume, non somma prestazioni.",
+   "3": "{3} EFS non è pensato per i file dati di un database ad alte prestazioni."
+  },
+  "deep": {
+   "1": "Ridondanza. **Il punto da ricordare:** prestazioni → RAID 0.",
+   "2": "Condivisione. **Il punto da ricordare:** somma = striping.",
+   "3": "Rete. **Il punto da ricordare:** blocchi."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EBS",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Elastic Volumes",
+     "Cambiare dimensione, tipo, IOPS senza fermo"
+    ],
+    [
+     "RAID 0",
+     "Sommare prestazioni, niente ridondanza"
+    ],
+    [
+     "Multi-Attach (io1/io2)",
+     "Fino a 16 Nitro nella stessa AZ"
+    ],
+    [
+     "Snapshots Archive",
+     "Snapshot rari, -75%"
+    ],
+    [
+     "Replica nella AZ",
+     "Protegge da guasti di componenti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più prestazioni di un volume EBS, durabilità gestita altrove** → RAID 0."
+ ],
+ "tree": "RAID su EBS?\n├── Prestazioni → RAID 0\n└── Ridondanza → RAID 1 (raro su EBS)",
+ "traps": [
+  "**RAID 1** non accelera.",
+  "**RAID 0** non è ridondante."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/ebs/latest/userguide/raid-config.html",
+   "RAID su EBS"
+  ]
+ ],
+ "sum": "Prestazioni → RAID 0\nRidondanza → RAID 1\nRAID 0 = nessuna tolleranza"
+}

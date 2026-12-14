@@ -1,0 +1,145 @@
+{
+ "id": "q-0482",
+ "h": "d45af76d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Message deduplication ID nelle code SQS FIFO",
+ "topics": "Scartare gli invii doppi dopo un retry del producer",
+ "tr": {
+  "q": "Un servizio di pagamento manda richieste di addebito a una coda Amazon SQS FIFO. Quando c'è un timeout di rete, il producer ritenta la chiamata SendMessage, e a volte lo stesso addebito viene eseguito due volte. Ogni richiesta ha un ID di pagamento univoco. L'azienda vuole che sia la coda a scartare questi invii doppi, che arrivano entro un minuto dall'originale. Cosa deve fare un solutions architect?",
+  "o": [
+   "Usare l'ID di pagamento come message deduplication ID",
+   "Usare l'ID di pagamento come message group ID",
+   "Aumentare il visibility timeout della coda FIFO",
+   "Attivare il long polling con un'attesa di 20 secondi per i consumer"
+  ]
+ },
+ "ok": {
+  "why": "Le code FIFO non aggiungono una seconda copia se una SendMessage con lo stesso deduplication ID arriva entro l'intervallo di deduplicazione di 5 minuti. Con {0} il retry entro un minuto viene scartato.",
+  "req": [
+   [
+    "Retry del producer",
+    "Stesso deduplication ID"
+   ],
+   [
+    "Entro un minuto",
+    "Finestra di 5 minuti"
+   ],
+   [
+    "La coda scarta",
+    "Deduplicazione FIFO"
+   ]
+  ],
+  "schema": "SendMessage(dedupId=PAY-123) → accettato\n  timeout di rete, retry\nSendMessage(dedupId=PAY-123) → ignorato\n  (entro 5 minuti)",
+  "example": "Il producer imposta MessageDeduplicationId uguale all'ID di pagamento. Dopo un timeout ritenta, ma la coda restituisce successo senza aggiungere un secondo addebito.",
+  "note": "In alternativa si può attivare la deduplicazione basata sul contenuto (hash del corpo)."
+ },
+ "an": {
+  "kw": [
+   [
+    "the producer retries the SendMessage call",
+    "il producer ritenta SendMessage",
+    "Duplicati in invio"
+   ],
+   [
+    "unique payment ID",
+    "ID di pagamento univoco",
+    "Deduplication ID"
+   ],
+   [
+    "the queue itself to discard these duplicate sends",
+    "la coda scarta i doppioni",
+    "Deduplicazione FIFO"
+   ]
+  ],
+  "attr": [
+   "**Within a minute**: dentro la finestra di 5 minuti."
+  ],
+  "verbs": "\"Discard duplicate sends\": deduplicazione all'ingresso.",
+  "impl": [
+   [
+    "Message deduplication ID",
+    "Identifica un messaggio per 5 minuti"
+   ],
+   [
+    "Message group ID",
+    "Ordine dei messaggi"
+   ]
+  ],
+  "steps": [
+   "Doppioni dal producer.",
+   "C'è un ID univoco.",
+   "Deduplication ID.",
+   "Finestra di 5 minuti."
+  ],
+  "matrix": {
+   "cols": [
+    "Scarta i doppioni",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Deduplicazione"
+    ],
+    "1": [
+     "No",
+     "Controlla l'ordine"
+    ],
+    "2": [
+     "No",
+     "Riguarda i consumer"
+    ],
+    "3": [
+     "No",
+     "Riguarda i consumer"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il message group ID controlla l'ordine, non la deduplicazione.",
+   "2": "{2} Il visibility timeout riguarda i consumer, non gli invii doppi.",
+   "3": "{3} Il long polling riguarda come i consumer aspettano i messaggi."
+  },
+  "deep": {
+   "1": "I due ID si confondono spesso. **Il punto da ricordare:** dedup ID = doppioni; group ID = ordine.",
+   "2": "Lato sbagliato. **Il punto da ricordare:** doppioni in invio → dedup ID.",
+   "3": "Fuori tema. **Il punto da ricordare:** long polling = costo."
+  },
+  "cmp": {
+   "cols": [
+    "Campo FIFO",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "MessageGroupId",
+     "Ordine stretto per gruppo"
+    ],
+    [
+     "MessageDeduplicationId",
+     "Scartare i doppioni per 5 minuti"
+    ],
+    [
+     "Content-based deduplication",
+     "Dedup con hash del corpo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Doppioni da retry del producer in FIFO** → MessageDeduplicationId (finestra di 5 minuti)."
+ ],
+ "tree": "Duplicati?\n├── In invio, FIFO → dedup ID\n└── In consegna, standard → consumer idempotente",
+ "traps": [
+  "**Group ID** non deduplica.",
+  "**Visibility timeout** riguarda i consumer."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html",
+   "Exactly-once processing nelle FIFO"
+  ]
+ ],
+ "sum": "Doppioni in invio → dedup ID\nFinestra 5 minuti\nGroup ID = ordine"
+}

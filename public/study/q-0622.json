@@ -1,0 +1,158 @@
+{
+ "id": "q-0622",
+ "h": "36dc751f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Provisioned per il traffico stabile + Standard-IA per l'archivio",
+ "topics": "Due tabelle, due leve di costo",
+ "tr": {
+  "q": "Un'azienda ha due tabelle Amazon DynamoDB in modalità on-demand. La tabella ordini ha traffico stabile e prevedibile tutto il giorno. La tabella archivio conserva 40 TB di ordini vecchi letti poche volte al mese, e lo storage è la maggior parte del suo costo. L'azienda vuole ridurre la bolletta DynamoDB senza cambiare l'applicazione. Quale combinazione di azioni è la PIÙ conveniente? (Scegline due.)",
+  "o": [
+   "Passare la tabella ordini a capacità provisioned con auto scaling",
+   "Aggiungere un cluster DAX davanti alla tabella ordini per ridurre i costi di lettura",
+   "Convertire la tabella archivio in una global table in una regione più economica",
+   "Cambiare la tabella archivio alla classe DynamoDB Standard-IA",
+   "Passare tutte le letture della tabella ordini a strongly consistent"
+  ]
+ },
+ "ok": {
+  "why": "{0}: per traffico stabile, provisioned con auto scaling costa meno di on-demand. {3}: la classe Standard-IA abbassa il costo dello storage per tabelle lette di rado in cui lo storage domina.",
+  "req": [
+   [
+    "Ordini stabili",
+    "Provisioned"
+   ],
+   [
+    "Archivio con storage dominante",
+    "Standard-IA"
+   ],
+   [
+    "Senza modifiche",
+    "Impostazioni di tabella"
+   ]
+  ],
+  "schema": "Orders:  on-demand → provisioned + auto scaling\nArchive: Standard → Standard-IA (40 TB)\nnessuna modifica all'app",
+  "example": "Il team cambia la modalità della tabella ordini e la classe dell'archivio. La bolletta scende su entrambe le voci.",
+  "note": "Standard-IA ha richieste più care, ma l'archivio si legge di rado."
+ },
+ "an": {
+  "kw": [
+   [
+    "steady and predictable traffic all day",
+    "traffico stabile e prevedibile",
+    "Provisioned"
+   ],
+   [
+    "storage is most of its cost",
+    "lo storage è il costo principale",
+    "Standard-IA"
+   ],
+   [
+    "without changing the application",
+    "senza cambiare l'app",
+    "Impostazioni"
+   ]
+  ],
+  "attr": [
+   "**Two tables**: due problemi diversi."
+  ],
+  "verbs": "\"Which combination\": una leva per tabella.",
+  "impl": [
+   [
+    "Provisioned",
+    "Throughput più economico se stabile"
+   ],
+   [
+    "Standard-IA",
+    "Storage più economico"
+   ]
+  ],
+  "steps": [
+   "Ordini → provisioned.",
+   "Archivio → IA.",
+   "Niente DAX.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Traffico stabile"
+    ],
+    "1": [
+     "No",
+     "Costo del cluster"
+    ],
+    "2": [
+     "No",
+     "Aggiunge una replica"
+    ],
+    "3": [
+     "Sì",
+     "Storage dominante"
+    ],
+    "4": [
+     "No",
+     "2× RCU"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} DAX aggiunge il costo di un cluster.",
+   "2": "{2} Una global table aggiunge una replica e altri costi.",
+   "4": "{4} Le letture strongly consistent usano il doppio della capacità."
+  },
+  "deep": {
+   "1": "Costo extra. **Il punto da ricordare:** DAX = latenza.",
+   "2": "Più costi. **Il punto da ricordare:** global = multi-Region.",
+   "4": "Il contrario. **Il punto da ricordare:** strong = 2×."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ],
+    [
+     "Export su S3",
+     "Copie per analisi senza RCU"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Tabella stabile** → provisioned; **tabella dominata dallo storage** → Standard-IA."
+ ],
+ "tree": "Costo della tabella?\n├── Throughput stabile → provisioned\n└── Storage dominante → Standard-IA",
+ "traps": [
+  "**DAX** costa di più.",
+  "**Strong read** costa il doppio."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html",
+   "Classi di tabella"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html",
+   "Modalità provisioned"
+  ]
+ ],
+ "sum": "Stabile → provisioned\nStorage → Standard-IA\nDAX ≠ risparmio"
+}

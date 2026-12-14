@@ -1,0 +1,154 @@
+{
+ "id": "q-0704",
+ "h": "8a6f8e3d",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "FIFO: group ID per cliente + high throughput mode",
+ "topics": "Aumentare il throughput FIFO mantenendo l'ordine per cliente",
+ "tr": {
+  "q": "Un servizio ordini deve elaborare i messaggi in ordine per cliente con elaborazione exactly-once, ma una sola coda SQS FIFO ora limita il throughput durante i saldi. La maggior parte degli ordini arriva da molti clienti diversi. Quale combinazione di modifiche aumenta il throughput mantenendo l'ordine per cliente? (Scegline due.)",
+  "o": [
+   "Usare l'ID cliente come message group ID",
+   "Attivare la high throughput mode per la coda FIFO",
+   "Passare a una coda SQS standard con retry",
+   "Usare un solo message group ID per tutti gli ordini per tenerli in ordine",
+   "Aumentare il visibility timeout della coda a 12 ore"
+  ]
+ },
+ "ok": {
+  "why": "L'ordine FIFO vale dentro un message group: con {0} l'ordine per cliente resta e i clienti vanno in parallelo. {1} alza i limiti di throughput FIFO quando i messaggi sono distribuiti su molti gruppi.",
+  "req": [
+   [
+    "Ordine per cliente",
+    "Group ID = cliente"
+   ],
+   [
+    "Exactly-once",
+    "Restare FIFO"
+   ],
+   [
+    "Più throughput",
+    "Molti gruppi + high throughput mode"
+   ]
+  ],
+  "schema": "FIFO (high throughput)\n  group cliente-1: o1 → o2\n  group cliente-2: o1\n  group cliente-3: o1 → o2 → o3\n  gruppi diversi in parallelo",
+  "example": "Il team usa l'ID cliente come group ID e attiva la high throughput mode. Durante i saldi la coda regge molte più transazioni al secondo.",
+  "note": "La high throughput mode imposta la deduplicazione e il limite di throughput per message group."
+ },
+ "an": {
+  "kw": [
+   [
+    "in order per customer with exactly-once processing",
+    "in ordine per cliente, exactly-once",
+    "FIFO"
+   ],
+   [
+    "limits throughput",
+    "limita il throughput",
+    "High throughput mode"
+   ],
+   [
+    "many different customers",
+    "molti clienti diversi",
+    "Molti gruppi"
+   ]
+  ],
+  "attr": [
+   "**Many different customers**: tanti gruppi = parallelismo."
+  ],
+  "verbs": "\"Increases throughput while keeping\": restare FIFO.",
+  "impl": [
+   [
+    "Message group ID",
+    "Unità di ordine e parallelismo"
+   ],
+   [
+    "High throughput mode",
+    "Limiti più alti per le FIFO"
+   ]
+  ],
+  "steps": [
+   "Restare FIFO.",
+   "Più gruppi.",
+   "High throughput mode.",
+   "Due modifiche."
+  ],
+  "matrix": {
+   "cols": [
+    "Più throughput",
+    "Mantiene ordine ed exactly-once"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ],
+    "4": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} Una coda standard perde ordine ed exactly-once.",
+   "3": "{3} Un solo gruppo serializza tutto: il throughput cala.",
+   "4": "{4} Il visibility timeout non aumenta il throughput."
+  },
+  "deep": {
+   "2": "Viola il requisito. **Il punto da ricordare:** ordine → FIFO.",
+   "3": "Il contrario. **Il punto da ricordare:** un gruppo = un messaggio alla volta.",
+   "4": "Fuori tema. **Il punto da ricordare:** throughput → gruppi."
+  },
+  "cmp": {
+   "cols": [
+    "Leva FIFO",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Più message group",
+     "Parallelismo"
+    ],
+    [
+     "High throughput mode",
+     "Limiti più alti"
+    ],
+    [
+     "Batch",
+     "Più messaggi per chiamata"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**FIFO lenta con molte entità** → group ID per entità + high throughput mode."
+ ],
+ "tree": "FIFO al limite?\n├── Un solo gruppo → dividi per entità\n└── Molti gruppi → high throughput mode",
+ "traps": [
+  "**Un solo gruppo** serializza.",
+  "**Standard** perde l'ordine."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
+   "Code FIFO"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html",
+   "Exactly-once nelle FIFO"
+  ]
+ ],
+ "sum": "Group ID = cliente\nHigh throughput mode\nUn gruppo = seriale"
+}

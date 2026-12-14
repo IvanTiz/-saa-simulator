@@ -1,0 +1,153 @@
+{
+ "id": "q-0120",
+ "h": "9e8ac97f",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "CloudTrail event history",
+ "topics": "Chi ha cancellato una risorsa, quando e da dove",
+ "tr": {
+  "q": "Un'azienda esegue i carichi di produzione in un solo account AWS. Durante una revisione post-incidente, un auditor chiede chi ha cancellato un security group di produzione martedì scorso, a che ora e da quale indirizzo IP è partita la richiesta. L'azienda non ha cambiato alcuna impostazione di logging da quando ha creato l'account. Dove può trovare queste informazioni il team?",
+  "o": [
+   "VPC Flow Logs",
+   "AWS CloudTrail",
+   "Metriche CloudWatch",
+   "AWS Trusted Advisor"
+  ]
+ },
+ "ok": {
+  "why": "{1} registra le chiamate API con identità, ora, IP di origine e parametri. L'event history mostra 90 giorni di management events senza configurazioni.",
+  "req": [
+   [
+    "Chi, quando, da dove",
+    "Chiamata API"
+   ],
+   [
+    "Niente configurazioni",
+    "Event history"
+   ],
+   [
+    "Martedì scorso",
+    "Entro 90 giorni"
+   ]
+  ],
+  "schema": "CloudTrail event history (90 giorni)\n  DeleteSecurityGroup\n  userIdentity, eventTime, sourceIPAddress",
+  "example": "Il team filtra l'event history per DeleteSecurityGroup e trova utente, ora e IP.",
+  "note": "Per conservazioni lunghe si crea un trail verso S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "who deleted a production security group",
+    "chi ha cancellato",
+    "CloudTrail"
+   ],
+   [
+    "from which IP address the request came",
+    "da quale IP",
+    "sourceIPAddress"
+   ],
+   [
+    "has not changed any logging settings",
+    "nessuna impostazione cambiata",
+    "Event history"
+   ]
+  ],
+  "attr": [
+   "**Last Tuesday**: dentro i 90 giorni."
+  ],
+  "verbs": "\"Who ... when ... from where\": audit API.",
+  "impl": [
+   [
+    "Event history",
+    "90 giorni, automatico"
+   ],
+   [
+    "Trail",
+    "Conservazione lunga"
+   ]
+  ],
+  "steps": [
+   "Chi.",
+   "API.",
+   "90 giorni.",
+   "CloudTrail."
+  ],
+  "matrix": {
+   "cols": [
+    "Chi e da dove",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Traffico IP"
+    ],
+    "1": [
+     "Sì",
+     "Chiamate API"
+    ],
+    "2": [
+     "No",
+     "Metriche"
+    ],
+    "3": [
+     "No",
+     "Consigli"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I flow log registrano traffico IP, non chiamate API.",
+   "2": "{2} Le metriche CloudWatch non registrano chi ha fatto cosa.",
+   "3": "{3} Trusted Advisor dà consigli, non registra azioni."
+  },
+  "deep": {
+   "0": "Traffico. **Il punto da ricordare:** chi ha fatto cosa → CloudTrail.",
+   "2": "Numeri. **Il punto da ricordare:** API.",
+   "3": "Consigli. **Il punto da ricordare:** audit."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudTrail",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Event history",
+     "90 giorni di management events, senza configurare"
+    ],
+    [
+     "Trail su S3",
+     "Conservazione lunga"
+    ],
+    [
+     "Organization trail",
+     "Tutti gli account, non modificabile dai membri"
+    ],
+    [
+     "Data events",
+     "Operazioni sugli oggetti (GetObject...)"
+    ],
+    [
+     "Log file integrity validation",
+     "Prova che i log non sono cambiati"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Chi ha fatto un'azione su AWS, quando e da dove** → CloudTrail (event history 90 giorni)."
+ ],
+ "tree": "Domanda di audit?\n├── Chi ha chiamato l'API → CloudTrail\n└── Com'era la risorsa → AWS Config",
+ "traps": [
+  "**Flow log** = traffico.",
+  "**90 giorni** senza trail."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html",
+   "Event history"
+  ]
+ ],
+ "sum": "Chi, quando, da dove → CloudTrail\nEvent history 90 giorni\nTrail per di più"
+}

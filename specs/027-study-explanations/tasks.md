@@ -285,20 +285,20 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 - [X] T039 [US3] Spiegazioni di `iam` (47), in `public/study/`.
 - [X] T040 [US3] Spiegazioni di `sgnacl` (16) e `conn` (33), in `public/study/`.
 - [X] T041 [US3] Spiegazioni di `msg`, prima metà (36), in `public/study/`.
-- [ ] T042 [US3] Spiegazioni di `msg`, seconda metà (36), in `public/study/`.
-- [ ] T043 [US3] Spiegazioni di `dr` (25), `infra` (11) e `iac` (16), in `public/study/`.
-- [ ] T044 [US3] Spiegazioni di `db` (47), in `public/study/`.
-- [ ] T045 [US3] Spiegazioni di `ddb` (36), in `public/study/`.
-- [ ] T046 [US3] Spiegazioni di `s3`, prima metà (33), in `public/study/`.
-- [ ] T047 [US3] Spiegazioni di `s3`, seconda metà (32), in `public/study/`.
-- [ ] T048 [US3] Spiegazioni di `files` (41), in `public/study/`.
-- [ ] T049 [US3] Spiegazioni di `data` (43), in `public/study/`.
-- [ ] T050 [US3] Spiegazioni di `edge` (40), in `public/study/`.
-- [ ] T051 [US3] Spiegazioni di `ec2` (39), in `public/study/`.
-- [ ] T052 [US3] Spiegazioni di `cont` (23) ed `ebs` (19), in `public/study/`.
-- [ ] T053 [US3] Spiegazioni di `vpc` (28), in `public/study/`.
-- [ ] T054 [US3] Spiegazioni di `mon` (36), in `public/study/`.
-- [ ] T055 [US3] Spiegazioni di `cost` (27) e `wa` (14), in `public/study/`.
+- [X] T042 [US3] Spiegazioni di `msg`, seconda metà (36), in `public/study/`.
+- [X] T043 [US3] Spiegazioni di `dr` (25), `infra` (11) e `iac` (16), in `public/study/`.
+- [X] T044 [US3] Spiegazioni di `db` (47), in `public/study/`.
+- [X] T045 [US3] Spiegazioni di `ddb` (36), in `public/study/`.
+- [X] T046 [US3] Spiegazioni di `s3`, prima metà (33), in `public/study/`.
+- [X] T047 [US3] Spiegazioni di `s3`, seconda metà (32), in `public/study/`.
+- [X] T048 [US3] Spiegazioni di `files` (41), in `public/study/`.
+- [X] T049 [US3] Spiegazioni di `data` (43), in `public/study/`.
+- [X] T050 [US3] Spiegazioni di `edge` (40), in `public/study/`.
+- [X] T051 [US3] Spiegazioni di `ec2` (39), in `public/study/`.
+- [X] T052 [US3] Spiegazioni di `cont` (23) ed `ebs` (19), in `public/study/`.
+- [X] T053 [US3] Spiegazioni di `vpc` (28), in `public/study/`.
+- [X] T054 [US3] Spiegazioni di `mon` (36), in `public/study/`.
+- [X] T055 [US3] Spiegazioni di `cost` (27) e `wa` (14), in `public/study/`.
 
 **Checkpoint**: `validate.py` stampa `study: total/total`.
 
@@ -306,15 +306,15 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T056 Rendere obbligatoria la spiegazione per tutte le domande in `tools/study_check.py` (ERROR se manca), a contenuti completi.
-- [ ] T057 [P] Aggiornare `CLAUDE.md`:
+- [X] T056 Rendere obbligatoria la spiegazione per tutte le domande in `tools/study_check.py` (ERROR se manca), a contenuti completi.
+- [X] T057 [P] Aggiornare `CLAUDE.md`:
   - struttura: `study/`, `study.js` e i 3 strumenti nuovi;
   - comandi: `study_check`, `study_stamp`, `patterns`, `study_expl_test`;
   - deroga alla regola sulla lingua (traduzione solo nella spiegazione);
   - regola sul fuori scope (`outscope` in `guide.json`; AWS CDK fuori scope);
   - campo `pat`.
-- [ ] T058 [P] Aggiornare `docs/SPEC.md` (spiegazione di studio, classificazione, pattern) e `docs/QUESTION-GUIDE.md` (come si scrive una spiegazione di studio: sezioni, segnaposto, lunghezze, `pat`).
-- [ ] T059 Eseguire la suite completa di CLAUDE.md più `tests/study_expl_test.py`, poi `study_stamp.py`, `lesson_stamp.py` e `check_refs.py`. Fare la prova a mano: esame completo e ripasso di un argomento. Commit, poi chiedere all'utente se fare merge e push.
+- [X] T058 [P] Aggiornare `docs/SPEC.md` (spiegazione di studio, classificazione, pattern) e `docs/QUESTION-GUIDE.md` (come si scrive una spiegazione di studio: sezioni, segnaposto, lunghezze, `pat`).
+- [x] T059 Eseguire la suite completa di CLAUDE.md più `tests/study_expl_test.py`, poi `study_stamp.py`, `lesson_stamp.py` e `check_refs.py`. Fare la prova a mano: esame completo e ripasso di un argomento. Commit, poi chiedere all'utente se fare merge e push.
 
 ---
 

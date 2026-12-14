@@ -1,0 +1,157 @@
+{
+ "id": "q-0904",
+ "h": "4be161ec",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon ECS Anywhere",
+ "topics": "Container on premises gestiti con ECS",
+ "tr": {
+  "q": "Un produttore esegue applicazioni containerizzate di controllo qualità su server dentro le sue fabbriche, perché i dati vanno elaborati sul posto. Usa già Amazon ECS in AWS e vuole gestire i container delle fabbriche con la stessa console, le stesse API e task definition di ECS, senza gestire un proprio orchestratore. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Amazon ECS Anywhere con i server delle fabbriche registrati come istanze esterne",
+   "Amazon ECS su AWS Fargate con i task nella regione più vicina a ogni fabbrica",
+   "Kubernetes autogestito sui server delle fabbriche, collegato con una Site-to-Site VPN",
+   "Funzioni AWS Lambda invocate dalle macchine della fabbrica su un collegamento Direct Connect"
+  ]
+ },
+ "ok": {
+  "why": "{0} registra server on premises (con SSM Agent e agente ECS) come istanze esterne di un cluster ECS: i task girano sul posto ma si gestiscono con la stessa console, API e task definition.",
+  "req": [
+   [
+    "Dati sul posto",
+    "Esecuzione on prem"
+   ],
+   [
+    "Stessa console ECS",
+    "ECS Anywhere"
+   ],
+   [
+    "Niente orchestratore proprio",
+    "Gestito da ECS"
+   ]
+  ],
+  "schema": "Cluster ECS (regione)\n  ├─ task su Fargate (cloud)\n  └─ istanze esterne (server di fabbrica)\n     SSM Agent + agente ECS",
+  "example": "Il team registra i server della fabbrica nel cluster e distribuisce la stessa task definition sul posto.",
+  "note": "Fargate e Lambda girano nella regione AWS."
+ },
+ "an": {
+  "kw": [
+   [
+    "data must be processed on site",
+    "dati elaborati sul posto",
+    "On prem"
+   ],
+   [
+    "same ECS console, APIs and task definitions",
+    "stessa console, API e task definition",
+    "ECS Anywhere"
+   ],
+   [
+    "without running its own container orchestrator",
+    "senza orchestratore proprio",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Already uses Amazon ECS**: estendere ECS."
+  ],
+  "verbs": "\"Manage the factory containers\": ECS on prem.",
+  "impl": [
+   [
+    "ECS Anywhere",
+    "ECS su server propri"
+   ],
+   [
+    "EKS Anywhere",
+    "Kubernetes on prem"
+   ]
+  ],
+  "steps": [
+   "On prem.",
+   "ECS.",
+   "Stessa gestione.",
+   "ECS Anywhere."
+  ],
+  "matrix": {
+   "cols": [
+    "Sul posto",
+    "Gestione ECS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Fargate gira nella regione AWS, quindi i dati lasciano la fabbrica.",
+   "2": "{2} Kubernetes autogestito aggiunge un orchestratore da gestire.",
+   "3": "{3} Lambda gira nella regione AWS."
+  },
+  "deep": {
+   "1": "Fuori sede. **Il punto da ricordare:** ECS on prem → ECS Anywhere.",
+   "2": "Onere. **Il punto da ricordare:** stesso ECS.",
+   "3": "Fuori sede. **Il punto da ricordare:** dati sul posto."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione container",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ECS su Fargate",
+     "Niente server"
+    ],
+    [
+     "EKS + Fargate profile",
+     "Kubernetes senza nodi"
+    ],
+    [
+     "Karpenter",
+     "Nodi EKS della taglia giusta"
+    ],
+    [
+     "ECS Anywhere",
+     "ECS su server propri"
+    ],
+    [
+     "EKS Anywhere",
+     "Kubernetes EKS on prem con gestione AWS"
+    ],
+    [
+     "EKS Distro",
+     "Solo la distribuzione, strumenti propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Container on premises gestiti con ECS** → ECS Anywhere."
+ ],
+ "tree": "Container on prem?\n├── Con ECS → ECS Anywhere\n└── Con Kubernetes EKS → EKS Anywhere",
+ "traps": [
+  "**Fargate** è nella regione.",
+  "**Kubernetes proprio** = onere."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html",
+   "ECS Anywhere"
+  ]
+ ],
+ "sum": "ECS on prem → ECS Anywhere\nIstanze esterne\nStessa console"
+}

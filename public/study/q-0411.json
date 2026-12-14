@@ -1,0 +1,149 @@
+{
+ "id": "q-0411",
+ "h": "e5aec474",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Replica multi-Region dei segreti di Secrets Manager",
+ "topics": "Avere i segreti anche nella regione di DR",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione in us-east-1 con una copia warm standby in us-west-2. L'applicazione legge le credenziali del database da AWS Secrets Manager, con rotazione automatica in us-east-1. Durante un test di DR l'applicazione in us-west-2 non è partita perché il segreto esisteva solo in us-east-1. Come deve risolvere un solutions architect con il MINOR onere operativo?",
+  "o": [
+   "Esportare il segreto in un bucket S3 che si replica in us-west-2",
+   "Replicare il segreto in us-west-2 come replica di Secrets Manager",
+   "Salvare una seconda copia del segreto in Parameter Store in us-west-2",
+   "Creare il segreto in us-west-2 dall'output della funzione di rotazione"
+  ]
+ },
+ "ok": {
+  "why": "Secrets Manager replica un segreto in altre regioni: copia dati cifrati e metadati, gli aggiornamenti del primario arrivano alla replica, e la replica si può promuovere a segreto autonomo. Con {1} la regione di DR ha sempre il valore corrente.",
+  "req": [
+   [
+    "Segreto in us-west-2",
+    "Replica regionale"
+   ],
+   [
+    "Rotazione in us-east-1",
+    "La replica si aggiorna da sola"
+   ],
+   [
+    "Minimo onere",
+    "Funzione nativa"
+   ]
+  ],
+  "schema": "us-east-1: segreto primario (rotazione)\n     │ replica automatica\n     ▼\nus-west-2: replica (stesso nome, sempre aggiornata)\n     disastro → promote se serve",
+  "example": "Il team aggiunge us-west-2 come regione di replica del segreto prod/db. Nel test successivo l'app di DR legge lo stesso nome di segreto nella sua regione e parte.",
+  "note": "La replica usa una chiave KMS della regione di destinazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "warm standby copy in us-west-2",
+    "warm standby in us-west-2",
+    "Regione di DR"
+   ],
+   [
+    "the secret existed only in us-east-1",
+    "il segreto c'era solo in us-east-1",
+    "Replica"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Funzione nativa"
+   ]
+  ],
+  "attr": [
+   "**Automatic rotation**: una copia manuale andrebbe fuori sincronia."
+  ],
+  "verbs": "\"Fix this\": rendere il segreto disponibile e aggiornato.",
+  "impl": [
+   [
+    "Replica di Secrets Manager",
+    "Copia sincronizzata in altre regioni"
+   ],
+   [
+    "Promote",
+    "La replica diventa autonoma"
+   ]
+  ],
+  "steps": [
+   "Segreto mancante in DR.",
+   "Deve seguire la rotazione.",
+   "Replica nativa.",
+   "Nessuna copia manuale."
+  ],
+  "matrix": {
+   "cols": [
+    "Sempre aggiornato",
+    "Sicuro e semplice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No: segreti su S3"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: codice tuo"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Esportare segreti su S3 indebolisce la sicurezza.",
+   "2": "{2} Una copia separata in Parameter Store va tenuta allineata a ogni rotazione.",
+   "3": "{3} Creare il segreto a mano dalla rotazione è codice da mantenere."
+  },
+  "deep": {
+   "0": "Rischio inutile. **Il punto da ricordare:** segreti multi-Region → replica di Secrets Manager.",
+   "2": "Fuori sincronia. **Il punto da ricordare:** una fonte, repliche automatiche.",
+   "3": "Fai da te. **Il punto da ricordare:** funzione nativa."
+  },
+  "cmp": {
+   "cols": [
+    "Risorsa multi-Region",
+    "Come"
+   ],
+   "rows": [
+    [
+     "Segreti",
+     "Replica di Secrets Manager"
+    ],
+    [
+     "Chiavi KMS",
+     "Multi-Region keys"
+    ],
+    [
+     "AMI e snapshot",
+     "Copia tra regioni"
+    ],
+    [
+     "Quote di servizio",
+     "Richiesta per regione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Segreti disponibili nella regione di DR** → replica multi-Region di Secrets Manager."
+ ],
+ "tree": "Cosa serve nella regione di DR?\n├── Segreti → replica Secrets Manager\n├── Chiavi → KMS multi-Region\n└── Immagini e dati → copie",
+ "traps": [
+  "**Copie manuali** vanno fuori sincronia.",
+  "**S3** non è un posto per i segreti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html",
+   "Segreti multi-Region"
+  ]
+ ],
+ "sum": "Segreto in DR → replica\nSi aggiorna con la rotazione\nPromote se serve"
+}

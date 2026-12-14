@@ -1,0 +1,154 @@
+{
+ "id": "q-0624",
+ "h": "eb4b861e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda più economiche: arm64 + memoria da Compute Optimizer",
+ "topics": "Ridurre la bolletta di Lambda senza perdere prestazioni",
+ "tr": {
+  "q": "Un'azienda esegue 150 funzioni AWS Lambda scritte in Python sull'architettura x86_64. Le funzioni non hanno dipendenze native x86. Quasi tutte sono state configurate anni fa con 3.008 MB di memoria, e i costi di durata crescono ogni mese. L'azienda vuole abbassare la bolletta di Lambda con poco sforzo e senza perdere prestazioni. Quale combinazione di azioni va fatta? (Scegline due.)",
+  "o": [
+   "Configurare la provisioned concurrency per ogni funzione per evitare i cold start",
+   "Impostare la memoria di ogni funzione in base alle raccomandazioni di Compute Optimizer",
+   "Spostare tutte le funzioni su un'istanza EC2 che le esegue come cron job",
+   "Alzare a 15 minuti il timeout di ogni funzione per evitare retry falliti",
+   "Cambiare l'architettura delle funzioni in arm64 (AWS Graviton)"
+  ]
+ },
+ "ok": {
+  "why": "{4} abbassa il prezzo per GB-secondo, e il Python puro gira senza modifiche. {1} dimensiona la memoria sull'uso reale, e la durata si paga in proporzione alla memoria configurata.",
+  "req": [
+   [
+    "Meno costo",
+    "Prezzo arm64 + memoria giusta"
+   ],
+   [
+    "Poco sforzo",
+    "Configurazione"
+   ],
+   [
+    "Nessuna perdita di prestazioni",
+    "Raccomandazioni basate sull'uso"
+   ]
+  ],
+  "schema": "Costo ≈ memoria × durata × prezzo\n  memoria: 3.008 MB → raccomandata\n  prezzo: x86_64 → arm64 (più basso)",
+  "example": "Il team passa tutte le funzioni ad arm64 e applica le raccomandazioni di Compute Optimizer: molte scendono a 512 o 1.024 MB con la stessa durata.",
+  "note": "Va verificata la durata dopo il cambio: troppa poca memoria può rallentare le funzioni CPU-bound."
+ },
+ "an": {
+  "kw": [
+   [
+    "no native x86 dependencies",
+    "nessuna dipendenza nativa x86",
+    "arm64 sicuro"
+   ],
+   [
+    "3,008 MB of memory years ago",
+    "3.008 MB anni fa",
+    "Sovradimensionate"
+   ],
+   [
+    "lower the Lambda bill with little effort",
+    "abbassare la bolletta con poco sforzo",
+    "Configurazione"
+   ]
+  ],
+  "attr": [
+   "**No loss of performance**: la memoria va scelta con i dati."
+  ],
+  "verbs": "\"Which combination\": prezzo unitario e dimensione.",
+  "impl": [
+   [
+    "arm64",
+    "Prezzo per GB-s più basso"
+   ],
+   [
+    "Compute Optimizer",
+    "Memoria raccomandata dall'uso"
+   ]
+  ],
+  "steps": [
+   "Prezzo unitario → arm64.",
+   "Dimensione → Compute Optimizer.",
+   "Le altre opzioni costano di più.",
+   "Due azioni."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce il costo",
+    "Senza perdere prestazioni"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "—"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No: punto unico"
+    ],
+    "3": [
+     "No",
+     "—"
+    ],
+    "4": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La provisioned concurrency è un costo in più.",
+   "2": "{2} Un'istanza EC2 sempre accesa costa e diventa un punto unico di guasto.",
+   "3": "{3} Un timeout più lungo non riduce i costi."
+  },
+  "deep": {
+   "0": "Aumenta i costi. **Il punto da ricordare:** provisioned = costo fisso.",
+   "2": "Passo indietro. **Il punto da ricordare:** sporadico → Lambda.",
+   "3": "Fuori tema. **Il punto da ricordare:** timeout ≠ costo."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di costo Lambda",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "arm64 (Graviton)",
+     "Prezzo per GB-s più basso"
+    ],
+    [
+     "Memoria giusta",
+     "Paghi solo quella che serve"
+    ],
+    [
+     "Provisioned concurrency",
+     "Costo in più"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Ridurre il costo di Lambda** → arm64 + memoria dalle raccomandazioni di Compute Optimizer."
+ ],
+ "tree": "Bolletta Lambda alta?\n├── Prezzo unitario → arm64\n└── Memoria → Compute Optimizer",
+ "traps": [
+  "**Provisioned** costa.",
+  "**EC2 con cron** è un punto unico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html",
+   "Architetture di Lambda"
+  ],
+  [
+   "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-lambda-recommendations.html",
+   "Raccomandazioni Lambda"
+  ]
+ ],
+ "sum": "arm64 = prezzo più basso\nMemoria → Compute Optimizer\nCosto ∝ memoria × durata"
+}

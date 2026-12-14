@@ -1,0 +1,157 @@
+{
+ "id": "q-0942",
+ "h": "a8eba835",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Consolidated billing per riusare RI inutilizzate",
+ "topics": "Sconti condivisi tra account",
+ "tr": {
+  "q": "Un'azienda ha 15 account AWS, ognuno con una fattura separata. L'account A ha comprato Reserved Instances per istanze m6i, ma il suo carico si è ridotto e le prenotazioni sono usate solo al 40%. Gli account B e C eseguono lo stesso tipo di istanza nella stessa regione a prezzo On-Demand. L'azienda vuole usare lo sconto inutilizzato con il minimo di modifiche. Quale soluzione è la PIÙ conveniente?",
+  "o": [
+   "Unire tutti gli account in AWS Organizations con consolidated billing",
+   "Vendere le Reserved Instances nel RI Marketplace e comprarne di nuove in B e C",
+   "Spostare i carichi degli account B e C nell'account A con nuovi deployment",
+   "Comprare Compute Savings Plans negli account B e C per l'uso On-Demand"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con il consolidated billing gli sconti di RI e Savings Plans si condividono per default tra gli account dell'organizzazione, quindi le RI inutilizzate di A si applicano all'uso corrispondente degli altri due account.",
+  "req": [
+   [
+    "RI inutilizzate in A",
+    "Condivisione"
+   ],
+   [
+    "Stesso tipo in B e C",
+    "Applicabile"
+   ],
+   [
+    "Minime modifiche",
+    "Organizations"
+   ]
+  ],
+  "schema": "Organizations (consolidated billing)\n  account A: RI m6i (40% usate)\n  account B, C: m6i On-Demand\n  → le RI di A coprono l'uso di B e C",
+  "example": "Il mese dopo l'ingresso nell'organizzazione, le RI di A sono usate al 100% e B e C pagano meno.",
+  "note": "La condivisione degli sconti si può disattivare per account."
+ },
+ "an": {
+  "kw": [
+   [
+    "each billed separately",
+    "fatture separate",
+    "Niente condivisione"
+   ],
+   [
+    "reservations are only 40% used",
+    "RI usate al 40%",
+    "Sconto inutilizzato"
+   ],
+   [
+    "same instance type in the same Region at On-Demand prices",
+    "stesso tipo e regione On-Demand",
+    "Applicabile"
+   ]
+  ],
+  "attr": [
+   "**Fewest changes**: niente migrazioni."
+  ],
+  "verbs": "\"Use the unused discount\": condividere.",
+  "impl": [
+   [
+    "Account separati",
+    "Sconti isolati"
+   ],
+   [
+    "Organizations",
+    "Sconti condivisi"
+   ]
+  ],
+  "steps": [
+   "RI inutilizzate.",
+   "Altri account usano lo stesso tipo.",
+   "Condividere.",
+   "Consolidated billing."
+  ],
+  "matrix": {
+   "cols": [
+    "Usa lo sconto inutilizzato",
+    "Minime modifiche"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "In parte",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No: migrazione"
+    ],
+    "3": [
+     "No: aggiunge impegni",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Vendere e ricomprare RI è più lento e fa perdere valore.",
+   "2": "{2} Spostare i carichi tra account è una migrazione.",
+   "3": "{3} Nuovi Savings Plans aggiungono impegni mentre le vecchie RI restano inutilizzate."
+  },
+  "deep": {
+   "1": "Perde valore. **Il punto da ricordare:** condividere → Organizations.",
+   "2": "Troppo lavoro. **Il punto da ricordare:** minime modifiche.",
+   "3": "Spreco doppio. **Il punto da ricordare:** usa prima le RI."
+  },
+  "cmp": {
+   "cols": [
+    "Leva",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Compute Savings Plans",
+     "Base stabile, anche Fargate/Lambda"
+    ],
+    [
+     "Spot",
+     "Job interrompibili"
+    ],
+    [
+     "Instance Scheduler",
+     "Spegnere fuori orario"
+    ],
+    [
+     "gp2 → gp3",
+     "Storage più economico"
+    ],
+    [
+     "Consolidated billing",
+     "Sconti condivisi tra account"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RI inutilizzate in un account, stesso uso in altri** → consolidated billing (sconti condivisi)."
+ ],
+ "tree": "Sconti inutilizzati?\n├── Altri account possono usarli → Organizations\n└── Nessuno li usa → vendi (Standard RI)",
+ "traps": [
+  "**Nuovi SP** sprecano.",
+  "**Migrare** è lavoro."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
+   "Consolidated billing"
+  ],
+  [
+   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html",
+   "Condivisione degli sconti"
+  ]
+ ],
+ "sum": "RI inutilizzate → Organizations\nSconti condivisi\nNessuna migrazione"
+}

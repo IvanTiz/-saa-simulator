@@ -1,0 +1,149 @@
+{
+ "id": "q-0582",
+ "h": "cda3aa92",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Priorità con due code SQS",
+ "topics": "SQS non ha priorità: una coda per livello",
+ "tr": {
+  "q": "Un servizio di fotoritocco esegue worker su Amazon EC2. Gli utenti caricano foto su Amazon S3, e poi un messaggio di job viene mandato ad Amazon SQS. Il servizio ha due piani. I job dei clienti paganti devono sempre essere elaborati prima di quelli degli utenti gratuiti. I job gratuiti devono comunque girare quando non ci sono job paganti in attesa. Quale design soddisfa i requisiti?",
+  "o": [
+   "Usare due code standard e far leggere ai worker prima la coda dei paganti",
+   "Usare una coda FIFO con un message group ID separato per i job paganti",
+   "Usare una coda standard con un ritardo di 60 secondi sui messaggi degli utenti gratuiti",
+   "Usare due code FIFO con il long polling attivo solo sulla coda dei paganti"
+  ]
+ },
+ "ok": {
+  "why": "SQS non ha priorità dei messaggi. Il pattern è una coda per priorità: con {0} i worker leggono prima la coda dei paganti e passano a quella gratuita solo quando la prima è vuota.",
+  "req": [
+   [
+    "Paganti sempre prima",
+    "Coda dei paganti letta per prima"
+   ],
+   [
+    "Gratuiti quando c'è spazio",
+    "Lettura della seconda coda se la prima è vuota"
+   ],
+   [
+    "SQS senza priorità",
+    "Due code"
+   ]
+  ],
+  "schema": "Worker loop:\n  msg = receive(coda paganti)\n  se vuota → msg = receive(coda gratuiti)\n  elabora msg",
+  "example": "Il worker chiama ReceiveMessage sulla coda paid; se non riceve nulla, legge la coda free. Nei picchi di paganti i job gratuiti aspettano; di notte vengono smaltiti.",
+  "note": "Si possono anche avere due flotte di worker con scaling diverso."
+ },
+ "an": {
+  "kw": [
+   [
+    "must always be processed before jobs from free users",
+    "sempre prima dei gratuiti",
+    "Priorità"
+   ],
+   [
+    "whenever no paid jobs are waiting",
+    "quando non ci sono paganti in attesa",
+    "Seconda coda"
+   ],
+   [
+    "two plans",
+    "due piani",
+    "Due code"
+   ]
+  ],
+  "attr": [
+   "**Always**: servono due code separate."
+  ],
+  "verbs": "\"Processed before\": priorità rigida.",
+  "impl": [
+   [
+    "Coda per priorità",
+    "Il consumer sceglie l'ordine di lettura"
+   ],
+   [
+    "Message group",
+    "Ordine dentro un gruppo, non priorità"
+   ]
+  ],
+  "steps": [
+   "SQS non ha priorità.",
+   "Una coda per piano.",
+   "I worker leggono prima i paganti.",
+   "Poi i gratuiti."
+  ],
+  "matrix": {
+   "cols": [
+    "Paganti sempre prima",
+    "Gratuiti quando possibile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I gruppi FIFO mantengono l'ordine dentro il gruppo, ma i consumer ricevono da tutti i gruppi: i paganti non passano per primi.",
+   "2": "{2} Un ritardo di 60 secondi rinvia i gratuiti, ma con molti paganti competono comunque.",
+   "3": "{3} Il polling cambia come si aspetta, non quale coda viene servita prima."
+  },
+  "deep": {
+   "1": "Ordine ≠ priorità. **Il punto da ricordare:** priorità → code separate.",
+   "2": "Ritardo ≠ priorità. **Il punto da ricordare:** delay = rinvio fisso.",
+   "3": "Fuori tema. **Il punto da ricordare:** long polling = costo."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione SQS",
+    "Fa priorità?"
+   ],
+   "rows": [
+    [
+     "Due code lette in ordine",
+     "Sì"
+    ],
+    [
+     "Message group FIFO",
+     "No: solo ordine"
+    ],
+    [
+     "Delay queue",
+     "No: solo ritardo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Priorità tra messaggi in SQS** → una coda per priorità, il consumer legge prima l'alta."
+ ],
+ "tree": "Priorità in SQS?\n└── Più code + ordine di lettura nel consumer",
+ "traps": [
+  "**FIFO** non è priorità.",
+  "**Delay** non è priorità."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/sqs/faqs/",
+   "FAQ di SQS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html",
+   "Short e long polling"
+  ]
+ ],
+ "sum": "SQS senza priorità\nUna coda per livello\nLeggi prima l'alta"
+}

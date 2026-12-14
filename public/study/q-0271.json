@@ -1,0 +1,157 @@
+{
+ "id": "q-0271",
+ "h": "fdb1636e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "VPC sharing con AWS RAM",
+ "topics": "Rete centrale, risorse nei conti applicativi",
+ "tr": {
+  "q": "Un'azienda vuole un design di rete e una sicurezza coerenti in tutti i suoi account. Usa AWS Organizations con decine di account. Un team di rete centrale deve possedere e gestire VPC, subnet e routing, mentre i team applicativi in altri account avviano istanze EC2 e database direttamente in quelle subnet senza creare VPC proprie. Cosa va usato?",
+  "o": [
+   "Condividere le subnet con AWS RAM (VPC sharing)",
+   "VPC peering da ogni account applicativo",
+   "Un attachment Transit Gateway per ogni account",
+   "Ruoli IAM cross-account per ogni team applicativo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: l'account proprietario condivide le subnet tramite AWS RAM con gli account partecipanti dell'organizzazione, che creano le loro risorse nelle subnet condivise, mentre il proprietario controlla VPC, rotte e gateway.",
+  "req": [
+   [
+    "Rete centrale",
+    "Account proprietario"
+   ],
+   [
+    "Risorse negli account applicativi",
+    "Partecipanti"
+   ],
+   [
+    "Niente VPC proprie",
+    "Subnet condivise"
+   ]
+  ],
+  "schema": "Account rete: VPC, subnet, rotte, gateway\n   └─ RAM → subnet condivise\nAccount app A: EC2, RDS nella subnet condivisa\nAccount app B: idem",
+  "example": "I team applicativi lanciano istanze nelle subnet condivise; solo il team di rete cambia rotte e gateway.",
+  "note": "Peering e Transit Gateway collegano VPC separate."
+ },
+ "an": {
+  "kw": [
+   [
+    "central network team must own and manage the VPCs, subnets and routing",
+    "rete gestita centralmente",
+    "Proprietario"
+   ],
+   [
+    "launch EC2 instances and databases directly into those subnets",
+    "lanciare nelle subnet",
+    "Partecipanti"
+   ],
+   [
+    "without creating their own VPCs",
+    "senza VPC proprie",
+    "VPC sharing"
+   ]
+  ],
+  "attr": [
+   "**Directly into those subnets**: condivisione, non connessione."
+  ],
+  "verbs": "\"What should be used\": condivisione di subnet.",
+  "impl": [
+   [
+    "VPC sharing",
+    "Una VPC, più account"
+   ],
+   [
+    "Peering / TGW",
+    "Più VPC collegate"
+   ]
+  ],
+  "steps": [
+   "Rete centrale.",
+   "Subnet condivise.",
+   "RAM.",
+   "VPC sharing."
+  ],
+  "matrix": {
+   "cols": [
+    "Una VPC centrale",
+    "Risorse di altri account dentro"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No: stesso account"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il peering collega VPC separate: ogni account avrebbe la sua VPC.",
+   "2": "{2} Transit Gateway collega VPC separate.",
+   "3": "{3} I ruoli cross-account farebbero lavorare i team nell'account di rete."
+  },
+  "deep": {
+   "1": "VPC separate. **Il punto da ricordare:** subnet condivise → RAM.",
+   "2": "VPC separate. **Il punto da ricordare:** VPC sharing.",
+   "3": "Altro modello. **Il punto da ricordare:** risorse nei loro account."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto VPC",
+    "Regola"
+   ],
+   "rows": [
+    [
+     "VPC",
+     "Regionale, su tutte le AZ"
+    ],
+    [
+     "Subnet",
+     "Una sola AZ"
+    ],
+    [
+     "IP riservati",
+     "5 per subnet"
+    ],
+    [
+     "CIDR secondario",
+     "Aggiunge indirizzi senza toccare le risorse"
+    ],
+    [
+     "VPC sharing (RAM)",
+     "Subnet condivise con altri account"
+    ],
+    [
+     "VPC Block Public Access",
+     "Blocca IGW in modo autorevole"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Rete centrale con risorse di altri account nelle stesse subnet** → VPC sharing con AWS RAM."
+ ],
+ "tree": "Più account, rete?\n├── Stessa VPC → VPC sharing\n└── VPC separate → peering / Transit Gateway",
+ "traps": [
+  "**Peering** = VPC separate.",
+  "**Ruoli** non condividono subnet."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+   "VPC sharing"
+  ]
+ ],
+ "sum": "Rete centrale → VPC sharing\nAWS RAM\nPartecipanti creano risorse"
+}

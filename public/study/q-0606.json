@@ -1,0 +1,158 @@
+{
+ "id": "q-0606",
+ "h": "dcd62c5c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Caratteristiche delle Availability Zone",
+ "topics": "Isolamento, rete e nomi delle AZ",
+ "tr": {
+  "q": "Un nuovo team scrive linee guida interne per design altamente disponibili su AWS. Una pagina spiega le Availability Zone, e il revisore, un solutions architect, deve controllare ogni affermazione prima della pubblicazione. La bozza contiene affermazioni su isolamento, rete e nomi delle zone tra account. Quali affermazioni sulle Availability Zone sono corrette? (Scegline due.)",
+  "o": [
+   "Un nome di zona come us-east-1a corrisponde alla stessa posizione in ogni account",
+   "Ogni zona è uno o più data center con alimentazione e rete ridondanti",
+   "Una singola Availability Zone può estendersi su due regioni per migliorare la disponibilità",
+   "Le zone di una regione sono collegate da una rete a bassa latenza e alta banda",
+   "Un volume Amazon EBS viene replicato automaticamente in tutte le zone di una regione"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una AZ è uno o più data center separati con alimentazione, rete e connettività ridondanti. {3}: le AZ di una regione sono collegate da una rete a bassa latenza.",
+  "req": [
+   [
+    "Isolamento",
+    "Data center separati e ridondanti"
+   ],
+   [
+    "Rete",
+    "Collegamenti a bassa latenza"
+   ],
+   [
+    "Nomi",
+    "Mappati per account"
+   ]
+  ],
+  "schema": "Regione\n ├── AZ-a: 1+ data center (energia, rete ridondanti)\n ├── AZ-b ◀── rete a bassa latenza ──▶ AZ-c\n └── ogni AZ appartiene a una sola regione",
+  "example": "Il revisore corregge la pagina: i nomi delle zone cambiano tra account (servono gli AZ ID), EBS è replicato solo dentro una AZ, e una AZ appartiene a una sola regione.",
+  "note": "Le AZ sono distanti tra loro per limitare i guasti comuni, ma abbastanza vicine per una latenza bassa."
+ },
+ "an": {
+  "kw": [
+   [
+    "statements about Availability Zones",
+    "affermazioni sulle AZ",
+    "Fatti"
+   ],
+   [
+    "isolation, networking and naming of zones across accounts",
+    "isolamento, rete e nomi tra account",
+    "Tre temi"
+   ],
+   [
+    "highly available designs",
+    "design altamente disponibili",
+    "Multi-AZ"
+   ]
+  ],
+  "attr": [
+   "**Across accounts**: i nomi sono mappati per account."
+  ],
+  "verbs": "\"Which statements are correct\": verifica dei fatti.",
+  "impl": [
+   [
+    "AZ",
+    "Data center isolati in una regione"
+   ],
+   [
+    "AZ ID",
+    "Identificatore fisico comune"
+   ]
+  ],
+  "steps": [
+   "Isolamento ridondante: vero.",
+   "Rete a bassa latenza: vero.",
+   "Nomi uguali, AZ su due regioni, EBS su tutte le AZ: falsi.",
+   "Due risposte."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Mappati per account"
+    ],
+    "1": [
+     "Sì",
+     "Definizione di AZ"
+    ],
+    "2": [
+     "No",
+     "Una AZ = una regione"
+    ],
+    "3": [
+     "Sì",
+     "Rete tra AZ"
+    ],
+    "4": [
+     "No",
+     "EBS = una AZ"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I nomi delle zone sono mappati in modo indipendente per ogni account; per questo esistono gli AZ ID.",
+   "2": "{2} Ogni zona appartiene a una sola regione.",
+   "4": "{4} I volumi EBS sono replicati solo dentro una AZ."
+  },
+  "deep": {
+   "0": "Trappola classica. **Il punto da ricordare:** AZ ID per la posizione fisica.",
+   "2": "Impossibile. **Il punto da ricordare:** regione ⊃ AZ.",
+   "4": "EBS è zonale. **Il punto da ricordare:** per proteggere EBS → snapshot."
+  },
+  "cmp": {
+   "cols": [
+    "Ambito",
+    "Esempi"
+   ],
+   "rows": [
+    [
+     "Globale",
+     "IAM, Route 53, CloudFront, Organizations"
+    ],
+    [
+     "Regionale",
+     "S3, DynamoDB, VPC, AMI, KMS (salvo multi-Region)"
+    ],
+    [
+     "Zonale (AZ)",
+     "EC2, EBS, subnet, EFS One Zone"
+    ],
+    [
+     "Edge",
+     "CloudFront, Route 53, Global Accelerator"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AZ** → uno o più data center isolati e ridondanti, collegati a bassa latenza, in una sola regione."
+ ],
+ "tree": "Affermazione sulle AZ?\n├── Isolamento e rete → vere\n├── Nomi uguali tra account → falsa\n└── EBS su più AZ → falsa",
+ "traps": [
+  "**us-east-1a** cambia tra account.",
+  "**EBS** non è multi-AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html",
+   "Availability Zone"
+  ],
+  [
+   "https://docs.aws.amazon.com/ram/latest/userguide/working-with-az-ids.html",
+   "AZ ID"
+  ]
+ ],
+ "sum": "AZ = data center isolati\nRete a bassa latenza\nEBS = una AZ"
+}

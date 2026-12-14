@@ -1,0 +1,171 @@
+{
+ "id": "q-0664",
+ "h": "16f492da",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Protezione dal ransomware: versioning, Object Lock e copia in un altro account",
+ "topics": "Recuperare anche se un amministratore è compromesso",
+ "tr": {
+  "q": "Un'azienda conserva record finanziari in un bucket Amazon S3. Dopo un incidente ransomware presso un partner, il team di sicurezza vuole essere certo che i record si possano sempre recuperare se vengono sovrascritti, cancellati per errore o cancellati da un attaccante che ha preso un account amministratore nell'account AWS di produzione. Quale combinazione di misure soddisfa i requisiti? (Scegline tre.)",
+  "o": [
+   "Attivare S3 Versioning sul bucket",
+   "Usare S3 Object Lock in compliance mode con un periodo di conservazione",
+   "Replicare gli oggetti in un bucket di un account di backup separato",
+   "Cifrare gli oggetti con SSE-KMS e una customer managed key",
+   "Attivare S3 Transfer Acceleration sul bucket",
+   "Spostare gli oggetti in S3 Intelligent-Tiering dopo 30 giorni"
+  ]
+ },
+ "ok": {
+  "why": "{0} conserva le versioni precedenti. {1} impedisce a chiunque, anche al root user, di cancellare le versioni bloccate prima della scadenza. {2} tiene una copia fuori dalla portata dell'account di produzione compromesso.",
+  "req": [
+   [
+    "Sovrascritture ed errori",
+    "Versioning"
+   ],
+   [
+    "Admin compromesso",
+    "Compliance mode"
+   ],
+   [
+    "Account di produzione preso",
+    "Copia in un altro account"
+   ]
+  ],
+  "schema": "Produzione: versioning + Object Lock (compliance)\n   └─ replica ──▶ account di backup (accesso separato)",
+  "example": "Un attaccante con permessi di admin prova a cancellare tutto: le versioni bloccate resistono, e la copia nell'account di backup è intatta.",
+  "note": "Il bucket di backup può avere a sua volta Object Lock."
+ },
+ "an": {
+  "kw": [
+   [
+    "overwritten, deleted by mistake",
+    "sovrascritti o cancellati per errore",
+    "Versioning"
+   ],
+   [
+    "taken over an administrator account",
+    "account amministratore compromesso",
+    "Compliance mode"
+   ],
+   [
+    "in the production AWS account",
+    "nell'account di produzione",
+    "Altro account"
+   ]
+  ],
+  "attr": [
+   "**Administrator ... taken over**: servono controlli che un admin non può aggirare."
+  ],
+  "verbs": "\"Can always be recovered\": difesa a strati.",
+  "impl": [
+   [
+    "Versioning",
+    "Versioni"
+   ],
+   [
+    "Compliance mode",
+    "Immutabilità"
+   ],
+   [
+    "Account separato",
+    "Isolamento"
+   ]
+  ],
+  "steps": [
+   "Versioni.",
+   "Immutabilità.",
+   "Isolamento.",
+   "Tre misure."
+  ],
+  "matrix": {
+   "cols": [
+    "Protegge da cancellazione",
+    "Resiste a un admin"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No da solo"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ],
+    "5": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "3": "{3} La cifratura non impedisce la cancellazione.",
+   "4": "{4} Transfer Acceleration non protegge i dati.",
+   "5": "{5} Una classe di storage non protegge i dati."
+  },
+  "deep": {
+   "3": "Riservatezza ≠ disponibilità. **Il punto da ricordare:** ransomware → immutabilità.",
+   "4": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ protezione.",
+   "5": "Costo. **Il punto da ricordare:** classe ≠ protezione."
+  },
+  "cmp": {
+   "cols": [
+    "Misura",
+    "Protegge da"
+   ],
+   "rows": [
+    [
+     "Versioning",
+     "Sovrascritture ed errori"
+    ],
+    [
+     "Object Lock compliance",
+     "Cancellazioni anche da admin e root"
+    ],
+    [
+     "Copia in altro account",
+     "Compromissione dell'account"
+    ],
+    [
+     "Cifratura",
+     "Lettura non autorizzata"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dati S3 recuperabili anche con un admin compromesso** → Versioning + Object Lock compliance + copia in un altro account."
+ ],
+ "tree": "Minaccia?\n├── Errori → versioning\n├── Admin malevolo → compliance mode\n└── Account compromesso → copia isolata",
+ "traps": [
+  "**Cifratura** non impedisce la cancellazione.",
+  "**Classe** non protegge."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+   "S3 Versioning"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+   "Replica S3"
+  ]
+ ],
+ "sum": "Errori → versioning\nAdmin → compliance mode\nAccount → copia isolata"
+}

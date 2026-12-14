@@ -1,0 +1,159 @@
+{
+ "id": "q-0301",
+ "h": "6c93e079",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Instance store allo stop",
+ "topics": "Dati persi quando l'istanza si ferma",
+ "tr": {
+  "q": "Per risparmiare, un'azienda ferma ogni notte un'istanza EC2 con storage NVMe locale e la riavvia ogni mattina. Una piccola applicazione di elaborazione sull'istanza tiene la coda di lavoro in file su un volume instance store, e lo sviluppatore si aspetta di ritrovare i file la mattina dopo. Cosa succede ai file?",
+  "o": [
+   "Restano, perché stop non è terminate",
+   "Si perdono quando l'istanza viene fermata",
+   "Restano solo sulle istanze basate su Nitro",
+   "Vengono copiati in uno snapshot EBS allo stop"
+  ]
+ },
+ "ok": {
+  "why": "{1}: i dati dell'instance store sopravvivono ai reboot ma non a stop, ibernazione o terminazione; i blocchi vengono cancellati in modo crittografico.",
+  "req": [
+   [
+    "Stop notturno",
+    "Dati persi"
+   ],
+   [
+    "Coda di lavoro",
+    "Va tenuta"
+   ],
+   [
+    "Instance store",
+    "Effimero"
+   ]
+  ],
+  "schema": "reboot → instance store conservato\nstop / hibernate / terminate → dati cancellati\ncoda da conservare → EBS, EFS o S3",
+  "example": "Il team sposta la coda su un volume EBS. La mattina il lavoro riprende da dove era rimasto.",
+  "note": "Per dati da conservare servono EBS, EFS o S3."
+ },
+ "an": {
+  "kw": [
+   [
+    "stops an EC2 instance with local NVMe storage every night",
+    "ferma ogni notte un'istanza con NVMe locale",
+    "Stop"
+   ],
+   [
+    "keeps its work queue in files on an instance store volume",
+    "coda su instance store",
+    "Effimero"
+   ],
+   [
+    "expects the files to be there the next morning",
+    "si aspetta i file la mattina",
+    "Errore"
+   ]
+  ],
+  "attr": [
+   "**Stop**: diverso dal reboot."
+  ],
+  "verbs": "\"What happens\": ciclo di vita dell'instance store.",
+  "impl": [
+   [
+    "Reboot",
+    "Dati restano"
+   ],
+   [
+    "Stop",
+    "Dati persi"
+   ]
+  ],
+  "steps": [
+   "Instance store.",
+   "Stop.",
+   "Dati persi.",
+   "Usa EBS."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Stop cancella"
+    ],
+    "1": [
+     "Sì",
+     "Effimero"
+    ],
+    "2": [
+     "No",
+     "Vale ovunque"
+    ],
+    "3": [
+     "No",
+     "Nessuna copia automatica"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Lo stop cancella l'instance store, anche se non è una terminazione.",
+   "2": "{2} Il comportamento vale per tutte le istanze.",
+   "3": "{3} Non c'è alcuna copia automatica in uno snapshot."
+  },
+  "deep": {
+   "0": "Trappola. **Il punto da ricordare:** stop = instance store perso.",
+   "2": "Inventato. **Il punto da ricordare:** effimero sempre.",
+   "3": "Inventato. **Il punto da ricordare:** snapshot = EBS."
+  },
+  "cmp": {
+   "cols": [
+    "Volume",
+    "Caso",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "gp3",
+     "Fino a 80.000 IOPS e 2.000 MiB/s",
+     "Il più conveniente per SSD"
+    ],
+    [
+     "io2",
+     "Sub-ms, 99,999%, Multi-Attach",
+     "Più caro"
+    ],
+    [
+     "st1",
+     "Sequenziale frequente",
+     "HDD"
+    ],
+    [
+     "sc1",
+     "Sequenziale raro, ≤ 250 MiB/s",
+     "Il più economico"
+    ],
+    [
+     "Instance store",
+     "Scratch",
+     "Si perde allo stop"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Instance store** → sopravvive al reboot, si perde con stop, ibernazione e terminazione."
+ ],
+ "tree": "Dati da conservare?\n├── Sì → EBS / EFS / S3\n└── No (scratch) → instance store",
+ "traps": [
+  "**Stop** cancella.",
+  "**Nessuno** snapshot automatico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-store-lifetime.html",
+   "Durata dei dati dell'instance store"
+  ]
+ ],
+ "sum": "Reboot → conservato\nStop → perso\nDa conservare → EBS"
+}

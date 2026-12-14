@@ -1,0 +1,153 @@
+{
+ "id": "q-0210",
+ "h": "4fbd280b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Route 53 private hosted zone",
+ "topics": "Nomi DNS privati per più VPC",
+ "tr": {
+  "q": "Un'azienda esegue applicazioni interne in due VPC nella stessa regione. Le applicazioni devono risolvere nomi DNS privati come db.internal.example in indirizzi IP privati, e questi nomi non devono essere risolvibili da Internet. L'azienda vuole una soluzione DNS gestita senza gestire server DNS. Cosa va usato?",
+  "o": [
+   "Una public hosted zone con record per gli IP privati",
+   "Una private hosted zone associata a entrambe le VPC",
+   "Un file hosts mantenuto su ogni istanza",
+   "Una distribuzione CloudFront con un'origine privata"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le private hosted zone di Route 53 rispondono solo alle VPC associate.",
+  "req": [
+   [
+    "Nomi privati",
+    "Private hosted zone"
+   ],
+   [
+    "Due VPC",
+    "Associazione a entrambe"
+   ],
+   [
+    "Non da Internet",
+    "Solo VPC associate"
+   ],
+   [
+    "Gestito",
+    "Route 53"
+   ]
+  ],
+  "schema": "Private hosted zone internal.example\n  associata a VPC-A e VPC-B\n  db.internal.example → 10.0.2.15\n  da Internet → nessuna risposta",
+  "example": "Il team crea la zona privata e la associa alle due VPC. Le app risolvono db.internal.example; da fuori il nome non esiste.",
+  "note": "I Resolver endpoint estendono la risoluzione verso e da on premises."
+ },
+ "an": {
+  "kw": [
+   [
+    "resolve private DNS names",
+    "risolvere nomi DNS privati",
+    "Private hosted zone"
+   ],
+   [
+    "must not be resolvable from the internet",
+    "non risolvibili da Internet",
+    "Privata"
+   ],
+   [
+    "without running DNS servers",
+    "senza server DNS",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Two VPCs**: una zona, più associazioni."
+  ],
+  "verbs": "\"Must resolve\": DNS interno.",
+  "impl": [
+   [
+    "Public hosted zone",
+    "Internet"
+   ],
+   [
+    "Private hosted zone",
+    "Solo VPC associate"
+   ]
+  ],
+  "steps": [
+   "Nomi privati.",
+   "Più VPC.",
+   "Gestito.",
+   "Private hosted zone."
+  ],
+  "matrix": {
+   "cols": [
+    "Privato",
+    "Gestito"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una public hosted zone espone i nomi su Internet.",
+   "2": "{2} Un file hosts su ogni istanza va mantenuto a mano.",
+   "3": "{3} CloudFront non è un servizio DNS interno."
+  },
+  "deep": {
+   "0": "Pubblico. **Il punto da ricordare:** nomi interni → private hosted zone.",
+   "2": "Manuale. **Il punto da ricordare:** gestito.",
+   "3": "Fuori tema. **Il punto da ricordare:** DNS → Route 53."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione Route 53",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Private hosted zone",
+     "Nomi privati nelle VPC associate"
+    ],
+    [
+     "Evaluate target health",
+     "L'alias eredita la salute dell'ALB"
+    ],
+    [
+     "Calculated health check",
+     "Decisione su più health check"
+    ],
+    [
+     "IP-based routing",
+     "Risposta per CIDR di origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Nomi DNS privati per una o più VPC** → private hosted zone associata."
+ ],
+ "tree": "DNS?\n├── Pubblico → public hosted zone\n├── VPC → private hosted zone\n└── Ibrido → Resolver endpoint",
+ "traps": [
+  "**Public zone** espone i nomi.",
+  "**hosts** = manuale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html",
+   "Private hosted zone"
+  ]
+ ],
+ "sum": "Nomi interni → private hosted zone\nAssociata alle VPC\nIbrido → Resolver"
+}

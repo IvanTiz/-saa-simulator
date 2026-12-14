@@ -1,0 +1,161 @@
+{
+ "id": "q-0057",
+ "h": "31140e44",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon Athena",
+ "topics": "SQL ad hoc su S3 senza server",
+ "tr": {
+  "q": "Un'azienda conserva log applicativi in Amazon S3 come file CSV e Parquet. Gli analisti devono ogni tanto eseguire query SQL ad hoc su questi log per indagare sugli incidenti. L'azienda non vuole gestire server o cluster, né caricare prima i dati in un altro database, e vuole pagare solo le query eseguite. Cosa va usato?",
+  "o": [
+   "Amazon RDS",
+   "Amazon Athena",
+   "Amazon EMR su EC2",
+   "Cluster Amazon Redshift provisioned"
+  ]
+ },
+ "ok": {
+  "why": "{1} è serverless, interroga i dati direttamente in S3 con SQL standard e si paga per i dati letti.",
+  "req": [
+   [
+    "SQL ad hoc",
+    "Athena"
+   ],
+   [
+    "Dati in S3",
+    "Nessun caricamento"
+   ],
+   [
+    "Niente server",
+    "Serverless"
+   ],
+   [
+    "Paghi le query",
+    "Per dati letti"
+   ]
+  ],
+  "schema": "S3 (CSV, Parquet) ◀── Athena (SQL)\n   Data Catalog: tabelle\n   paghi i TB letti",
+  "example": "Un analista crea una tabella sui log e lancia una SELECT durante un incidente. Paga solo i GB letti da quella query.",
+  "note": "Parquet e partizioni riducono i dati letti e il costo."
+ },
+ "an": {
+  "kw": [
+   [
+    "ad hoc SQL queries",
+    "query SQL ad hoc",
+    "Athena"
+   ],
+   [
+    "does not want to manage servers or clusters",
+    "nessun server o cluster",
+    "Serverless"
+   ],
+   [
+    "pay only for the queries that are run",
+    "pagare solo le query",
+    "Per dati letti"
+   ]
+  ],
+  "attr": [
+   "**Occasionally**: niente cluster sempre acceso."
+  ],
+  "verbs": "\"Run ad hoc SQL\": query sul posto.",
+  "impl": [
+   [
+    "Athena",
+    "SQL su S3, serverless"
+   ],
+   [
+    "Redshift provisioned",
+    "Cluster"
+   ]
+  ],
+  "steps": [
+   "SQL.",
+   "Su S3.",
+   "Serverless.",
+   "Athena."
+  ],
+  "matrix": {
+   "cols": [
+    "Dati in S3 senza caricare",
+    "Serverless"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} RDS richiede di caricare i dati in un database.",
+   "2": "{2} EMR su EC2 richiede un cluster.",
+   "3": "{3} Un cluster Redshift va gestito e i dati vanno caricati."
+  },
+  "deep": {
+   "0": "Transazionale. **Il punto da ricordare:** SQL su S3 → Athena.",
+   "2": "Cluster. **Il punto da ricordare:** ad hoc → serverless.",
+   "3": "Cluster. **Il punto da ricordare:** Redshift = warehouse."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di analisi",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Athena",
+     "SQL serverless su S3, paghi i dati letti"
+    ],
+    [
+     "Redshift",
+     "Data warehouse colonnare (OLAP)"
+    ],
+    [
+     "EMR",
+     "Spark/Hadoop con controllo del cluster"
+    ],
+    [
+     "Glue",
+     "ETL serverless + Data Catalog"
+    ],
+    [
+     "OpenSearch",
+     "Ricerca full-text e log analytics"
+    ],
+    [
+     "QuickSight (AWS Quick)",
+     "BI e dashboard serverless"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**SQL ad hoc su dati in S3 senza server** → Athena."
+ ],
+ "tree": "Analisi su S3?\n├── Ad hoc → Athena\n└── Warehouse → Redshift",
+ "traps": [
+  "**RDS** richiede caricamento.",
+  "**EMR** = cluster."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/what-is.html",
+   "Amazon Athena"
+  ]
+ ],
+ "sum": "SQL su S3 → Athena\nServerless\nPaghi i dati letti"
+}

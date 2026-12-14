@@ -1,0 +1,157 @@
+{
+ "id": "q-0631",
+ "h": "af41d201",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Transfer Family con AS2",
+ "topics": "Scambio EDI gestito verso S3",
+ "tr": {
+  "q": "Un retailer scambia ordini d'acquisto con 300 fornitori. I fornitori inviano documenti EDI con il protocollo AS2 e si aspettano ricevute firmate. Il retailer vuole che i documenti arrivino in un bucket Amazon S3 per l'elaborazione e non vuole gestire né aggiornare server di trasferimento file. Quale soluzione soddisfa i requisiti con il MINOR onere operativo?",
+  "o": [
+   "Creare un server AWS Transfer Family con il protocollo AS2 e connector per i fornitori",
+   "Eseguire un server AS2 open source su istanze Amazon EC2 in un Auto Scaling group",
+   "Dare a ogni fornitore un utente IAM e farlo caricare con la AWS CLI nel bucket",
+   "Creare un task AWS DataSync per ogni fornitore che copia i file nel bucket"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Transfer Family supporta AS2 (oltre a SFTP, FTPS e FTP) come servizio gestito che salva i file in S3, comprese le ricevute firmate (MDN).",
+  "req": [
+   [
+    "AS2",
+    "Transfer Family"
+   ],
+   [
+    "Ricevute firmate",
+    "MDN"
+   ],
+   [
+    "In S3",
+    "Storage S3"
+   ],
+   [
+    "Nessun server",
+    "Gestito"
+   ]
+  ],
+  "schema": "Fornitori ──AS2 (firmato)──▶ Transfer Family\n   └─ documenti EDI ──▶ S3\n   ◀── MDN firmata",
+  "example": "Il retailer configura partner e certificati per ogni fornitore. I documenti arrivano nel bucket e le ricevute partono da sole.",
+  "note": "AS2 è il protocollo tipico per l'EDI B2B."
+ },
+ "an": {
+  "kw": [
+   [
+    "over the AS2 protocol",
+    "protocollo AS2",
+    "Transfer Family"
+   ],
+   [
+    "expect signed receipts",
+    "ricevute firmate",
+    "MDN"
+   ],
+   [
+    "does not want to run or patch any file transfer servers",
+    "nessun server",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**300 suppliers**: niente cambi di protocollo."
+  ],
+  "verbs": "\"Land in an Amazon S3 bucket\": endpoint gestito.",
+  "impl": [
+   [
+    "Transfer Family AS2",
+    "Gestito, MDN"
+   ],
+   [
+    "Server su EC2",
+    "Patch e scaling"
+   ]
+  ],
+  "steps": [
+   "AS2.",
+   "S3.",
+   "Gestito.",
+   "Transfer Family."
+  ],
+  "matrix": {
+   "cols": [
+    "AS2",
+    "Gestito"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un server AS2 su EC2 va aggiornato e scalato.",
+   "2": "{2} Utenti IAM e CLI cambiano il protocollo dei fornitori.",
+   "3": "{3} DataSync richiede agenti e non parla AS2."
+  },
+  "deep": {
+   "1": "Onere. **Il punto da ricordare:** AS2 gestito → Transfer Family.",
+   "2": "Cambia il protocollo. **Il punto da ricordare:** i partner restano su AS2.",
+   "3": "Protocollo sbagliato. **Il punto da ricordare:** DataSync = migrazione."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Tape Gateway",
+     "Nastri virtuali verso Glacier"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache"
+    ],
+    [
+     "S3 File Gateway",
+     "Share NFS/SMB con cache, AD"
+    ],
+    [
+     "Transfer Family",
+     "SFTP, FTPS, AS2 gestiti"
+    ],
+    [
+     "Data Transfer Terminal",
+     "Upload fisico da dischi propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**EDI su AS2 verso S3 senza server** → Transfer Family con AS2."
+ ],
+ "tree": "Protocollo dei partner?\n├── SFTP / FTPS / FTP → Transfer Family\n└── AS2 → Transfer Family AS2",
+ "traps": [
+  "**DataSync** non parla AS2.",
+  "**IAM + CLI** cambia il protocollo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html",
+   "AWS Transfer Family"
+  ]
+ ],
+ "sum": "AS2 → Transfer Family\nMDN firmate\nNessun server"
+}

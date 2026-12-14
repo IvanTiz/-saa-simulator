@@ -1,0 +1,149 @@
+{
+ "id": "q-0119",
+ "h": "ba9b9b9d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM database authentication",
+ "topics": "Token temporanei al posto delle password del database",
+ "tr": {
+  "q": "Un team di sicurezza vuole che le applicazioni su Amazon EC2 si colleghino a un database Amazon RDS for MySQL senza conservare password da nessuna parte. Le applicazioni devono autenticarsi con token di breve durata legati ai ruoli IAM delle istanze, così che l'accesso si gestisca centralmente in IAM. Cosa va usato?",
+  "o": [
+   "Secrets Manager con rotazione automatica",
+   "IAM database authentication",
+   "Autenticazione Kerberos con AWS Directory Service",
+   "Regole dei security group per l'applicazione"
+  ]
+ },
+ "ok": {
+  "why": "{1} genera token di autenticazione validi 15 minuti dalle credenziali IAM, quindi nessuna password resta nell'applicazione. L'accesso si concede con il permesso rds-db:connect nel ruolo.",
+  "req": [
+   [
+    "Nessuna password",
+    "Token IAM"
+   ],
+   [
+    "Token di breve durata",
+    "Validi 15 minuti"
+   ],
+   [
+    "Legati ai ruoli",
+    "rds-db:connect nella policy"
+   ]
+  ],
+  "schema": "EC2 (ruolo) ──generate-db-auth-token──▶ token (15 min)\nEC2 ──MySQL + token (TLS)──▶ RDS\n   policy: rds-db:connect su utente db",
+  "example": "Il team crea l'utente MySQL con il plugin IAM e dà al ruolo dell'istanza rds-db:connect. L'app chiede un token all'SDK e lo usa come password.",
+  "note": "La connessione deve usare SSL/TLS."
+ },
+ "an": {
+  "kw": [
+   [
+    "without storing database passwords anywhere",
+    "senza password da nessuna parte",
+    "Token"
+   ],
+   [
+    "short-lived tokens tied to the IAM roles",
+    "token brevi legati ai ruoli IAM",
+    "IAM auth"
+   ],
+   [
+    "managed centrally in IAM",
+    "gestito centralmente in IAM",
+    "IAM"
+   ]
+  ],
+  "attr": [
+   "**Anywhere**: anche Secrets Manager conserva una password."
+  ],
+  "verbs": "\"Authenticate with short-lived tokens\": autenticazione IAM.",
+  "impl": [
+   [
+    "IAM DB authentication",
+    "Token da 15 minuti"
+   ],
+   [
+    "Secrets Manager",
+    "Password conservata e ruotata"
+   ]
+  ],
+  "steps": [
+   "Niente password.",
+   "Token legati ai ruoli.",
+   "IAM DB auth.",
+   "Permesso rds-db:connect."
+  ],
+  "matrix": {
+   "cols": [
+    "Niente password",
+    "Legato a IAM"
+   ],
+   "rows": {
+    "0": [
+     "No: conserva una password",
+     "Parziale"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "—",
+     "No: rete"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Secrets Manager conserva comunque una password, anche se la ruota.",
+   "2": "{2} Kerberos non è legato ai ruoli IAM delle istanze.",
+   "3": "{3} I security group controllano la rete, non l'autenticazione."
+  },
+  "deep": {
+   "0": "Quasi giusto. **Il punto da ricordare:** nessuna password → IAM auth.",
+   "2": "Identità diversa. **Il punto da ricordare:** ruoli IAM → IAM auth.",
+   "3": "Livello sbagliato. **Il punto da ricordare:** rete ≠ identità."
+  },
+  "cmp": {
+   "cols": [
+    "Autenticazione RDS",
+    "Credenziale"
+   ],
+   "rows": [
+    [
+     "Password",
+     "Conservata"
+    ],
+    [
+     "Secrets Manager",
+     "Password ruotata"
+    ],
+    [
+     "IAM DB authentication",
+     "Token di 15 minuti"
+    ],
+    [
+     "Kerberos",
+     "Ticket dal dominio"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso a RDS senza password, con i ruoli IAM** → IAM database authentication."
+ ],
+ "tree": "Credenziali per RDS?\n├── Niente password → IAM auth\n└── Password ruotata → Secrets Manager",
+ "traps": [
+  "**Secrets Manager** conserva una password.",
+  "**Security group** non autentica."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html",
+   "IAM database authentication"
+  ]
+ ],
+ "sum": "Niente password → IAM auth\nToken 15 minuti\nrds-db:connect"
+}

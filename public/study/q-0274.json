@@ -1,0 +1,149 @@
+{
+ "id": "q-0274",
+ "h": "dc32fde2",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Systems Manager Patch Manager",
+ "topics": "Patch automatiche in finestra di manutenzione e report di conformità",
+ "tr": {
+  "q": "Gli audit di sicurezza hanno trovato molte istanze senza patch negli account dell'azienda, che esegue centinaia di istanze Amazon EC2 con sistemi operativi diversi. Devono ricevere in automatico le patch di sicurezza del sistema operativo ogni settimana in una finestra di manutenzione approvata, e il team di sicurezza vuole un report di conformità delle patch mancanti. Cosa va usato?",
+  "o": [
+   "AWS Systems Manager Patch Manager",
+   "Amazon Inspector con remediation automatica",
+   "Un cron job aggiunto allo user data di ogni istanza",
+   "EC2 Image Builder che ricostruisce le AMI ogni settimana"
+  ]
+ },
+ "ok": {
+  "why": "{0} automatizza le patch dei nodi gestiti con patch baseline e maintenance window, e fornisce report di conformità delle patch.",
+  "req": [
+   [
+    "Sistemi operativi diversi",
+    "Patch baseline per OS"
+   ],
+   [
+    "Ogni settimana in finestra",
+    "Maintenance window"
+   ],
+   [
+    "Report delle patch mancanti",
+    "Patch compliance"
+   ]
+  ],
+  "schema": "Maintenance window (dom 02:00)\n   Patch Manager: baseline per OS\n   ├── Linux → installa\n   └── Windows → installa\n   report: compliance per istanza",
+  "example": "Il team crea baseline per Amazon Linux e Windows e una maintenance window settimanale. Il report mostra le istanze non conformi agli auditor.",
+  "note": "Inspector trova le vulnerabilità; Patch Manager le corregge."
+ },
+ "an": {
+  "kw": [
+   [
+    "different operating systems",
+    "sistemi operativi diversi",
+    "Baseline"
+   ],
+   [
+    "automatically every week during an approved maintenance window",
+    "ogni settimana in finestra approvata",
+    "Maintenance window"
+   ],
+   [
+    "compliance report of missing patches",
+    "report delle patch mancanti",
+    "Patch compliance"
+   ]
+  ],
+  "attr": [
+   "**Running instances**: vanno aggiornate le istanze esistenti."
+  ],
+  "verbs": "\"Must receive ... patches\": installazione automatica.",
+  "impl": [
+   [
+    "Patch baseline",
+    "Quali patch approvare"
+   ],
+   [
+    "Maintenance window",
+    "Quando applicarle"
+   ]
+  ],
+  "steps": [
+   "Patch automatiche.",
+   "Finestra approvata.",
+   "Report.",
+   "Patch Manager."
+  ],
+  "matrix": {
+   "cols": [
+    "Installa le patch",
+    "Report di conformità"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: trova",
+     "Vulnerabilità"
+    ],
+    "2": [
+     "Sì, fragile",
+     "No"
+    ],
+    "3": [
+     "No: istanze esistenti",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Inspector trova le vulnerabilità ma non installa patch.",
+   "2": "{2} Un cron nello user data è fragile e non dà report centralizzati.",
+   "3": "{3} Ricostruire le AMI non aggiorna le istanze già in esecuzione."
+  },
+  "deep": {
+   "1": "Diagnosi, non cura. **Il punto da ricordare:** installare patch → Patch Manager.",
+   "2": "Fai da te. **Il punto da ricordare:** report → Systems Manager.",
+   "3": "Utile per le nuove. **Il punto da ricordare:** istanze esistenti → Patch Manager."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di Systems Manager",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Session Manager",
+     "Shell senza SSH né bastion, con log"
+    ],
+    [
+     "Patch Manager",
+     "Patch pianificate e report di conformità"
+    ],
+    [
+     "Parameter Store",
+     "Configurazione e segreti in gerarchia"
+    ],
+    [
+     "Run Command",
+     "Comandi su molte istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Patch OS pianificate con report** → Systems Manager Patch Manager."
+ ],
+ "tree": "Vulnerabilità?\n├── Trovarle → Inspector\n└── Correggerle → Patch Manager",
+ "traps": [
+  "**Inspector** non installa.",
+  "**Nuove AMI** non aggiornano le istanze esistenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html",
+   "Patch Manager"
+  ]
+ ],
+ "sum": "Patch → Patch Manager\nBaseline + maintenance window\nInspector = trova"
+}

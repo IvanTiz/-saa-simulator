@@ -1,0 +1,149 @@
+{
+ "id": "q-0547",
+ "h": "198d8a46",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "aws:PrincipalOrgPaths per una OU",
+ "topics": "Accesso solo agli account di produzione, anche futuri",
+ "tr": {
+  "q": "Un'azienda usa AWS Organizations con OU separate per gli account di produzione, sviluppo e sandbox. Un bucket S3 in un account centrale contiene gli artefatti di deploy di produzione. Possono leggerlo solo i principal di account della OU di produzione o delle sue OU figlie, compresi gli account aggiunti in futuro. Cosa deve usare la bucket policy?",
+  "o": [
+   "Una condizione su aws:PrincipalOrgPaths che corrisponde al percorso della OU di produzione",
+   "Una condizione su aws:PrincipalOrgID che corrisponde all'ID di tutta l'organizzazione",
+   "Un elemento Principal con gli ID di tutti gli account di produzione attuali",
+   "Una condizione su aws:SourceVpce con gli endpoint VPC degli account di produzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: la condition key verifica che l'account del richiedente sia nella OU indicata. Con un percorso che termina nella OU vale anche per le OU figlie, e i nuovi account entrano da soli.",
+  "req": [
+   [
+    "Solo la OU di produzione",
+    "PrincipalOrgPaths"
+   ],
+   [
+    "Anche le OU figlie",
+    "Percorso con /*"
+   ],
+   [
+    "Account futuri",
+    "Niente liste"
+   ]
+  ],
+  "schema": "aws:PrincipalOrgPaths =\n  o-abc/r-root/ou-prod/*\n→ account in ou-prod e figlie ✓\n→ dev, sandbox ✗",
+  "example": "Un nuovo account spostato nella OU di produzione legge subito gli artefatti; uno di sviluppo riceve AccessDenied.",
+  "note": "PrincipalOrgID varrebbe per tutta l'organizzazione."
+ },
+ "an": {
+  "kw": [
+   [
+    "belong to the production OU, or to any of its child OUs",
+    "OU di produzione e figlie",
+    "PrincipalOrgPaths"
+   ],
+   [
+    "including accounts added to these OUs in the future",
+    "compresi account futuri",
+    "Niente liste"
+   ],
+   [
+    "Only principals",
+    "solo i principal",
+    "Confine"
+   ]
+  ],
+  "attr": [
+   "**Production OU**: non tutta l'organizzazione."
+  ],
+  "verbs": "\"Only ... may read\": restringere per OU.",
+  "impl": [
+   [
+    "PrincipalOrgID",
+    "Tutta l'org"
+   ],
+   [
+    "PrincipalOrgPaths",
+    "Una parte dell'albero"
+   ]
+  ],
+  "steps": [
+   "Una OU.",
+   "Figlie incluse.",
+   "Futuri inclusi.",
+   "PrincipalOrgPaths."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo produzione",
+    "Include i futuri"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: è rete",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} aws:PrincipalOrgID include tutti gli account, anche sviluppo e sandbox.",
+   "2": "{2} Una lista di account va aggiornata a ogni nuovo account.",
+   "3": "{3} Le condizioni sugli endpoint limitano il percorso di rete, non la OU."
+  },
+  "deep": {
+   "1": "Troppo ampio. **Il punto da ricordare:** una OU → PrincipalOrgPaths.",
+   "2": "Manutenzione. **Il punto da ricordare:** condizioni di org.",
+   "3": "Rete ≠ identità. **Il punto da ricordare:** OU = identità."
+  },
+  "cmp": {
+   "cols": [
+    "Condizione nella bucket policy",
+    "Chi passa"
+   ],
+   "rows": [
+    [
+     "aws:PrincipalOrgID",
+     "Tutta l'organizzazione"
+    ],
+    [
+     "aws:PrincipalOrgPaths",
+     "Una OU e le sue figlie"
+    ],
+    [
+     "aws:SourceVpce",
+     "Solo da un endpoint"
+    ],
+    [
+     "Lista di account",
+     "Da aggiornare a mano"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accesso a una OU e figlie, anche futuri** → aws:PrincipalOrgPaths."
+ ],
+ "tree": "Condividere con?\n├── Tutta l'org → PrincipalOrgID\n└── Una OU → PrincipalOrgPaths",
+ "traps": [
+  "**PrincipalOrgID** è troppo ampio.",
+  "**SourceVpce** è rete."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html",
+   "Condition key globali"
+  ]
+ ],
+ "sum": "Una OU → PrincipalOrgPaths\nTutta l'org → PrincipalOrgID\nFuturi inclusi"
+}

@@ -1,0 +1,149 @@
+{
+ "id": "q-0343",
+ "h": "fb236e73",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Byte-range fetch in parallelo",
+ "topics": "Scaricare un oggetto enorme con più connessioni",
+ "tr": {
+  "q": "Un job di analisi genomica gira su una grande istanza Amazon EC2 e scarica da Amazon S3 singoli oggetti di diverse centinaia di gigabyte. Il monitoraggio mostra che ogni download usa una sola connessione e non raggiunge mai la banda di rete dell'istanza. Il team vuole ridurre il tempo di download senza cambiare classe di storage né bucket. Cosa deve fare?",
+  "o": [
+   "Byte-range fetch in parallelo",
+   "Attivare S3 Versioning sul bucket",
+   "Spostare gli oggetti in S3 Standard-IA",
+   "Attivare i server access log di S3"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con l'header HTTP Range il client scarica parti diverse dello stesso oggetto su connessioni parallele, aumentando il throughput totale.",
+  "req": [
+   [
+    "Una sola connessione",
+    "Parallelizzare"
+   ],
+   [
+    "Banda non sfruttata",
+    "Più connessioni"
+   ],
+   [
+    "Stesso bucket e classe",
+    "Lato client"
+   ]
+  ],
+  "schema": "oggetto 300 GB\n  GET Range 0-8 GB  ─┐\n  GET Range 8-16 GB ─┼─ in parallelo → banda piena\n  ...                ─┘",
+  "example": "Il job scarica l'oggetto in parti da 8 GB con 32 connessioni. Il download dura una frazione del tempo.",
+  "note": "È l'equivalente in lettura del multipart upload."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses a single connection",
+    "una sola connessione",
+    "Parallelo"
+   ],
+   [
+    "never reaches the network bandwidth of the instance",
+    "non raggiunge la banda",
+    "Byte-range"
+   ],
+   [
+    "without changing the storage class or the bucket",
+    "senza cambiare classe né bucket",
+    "Lato client"
+   ]
+  ],
+  "attr": [
+   "**Several hundred gigabytes**: oggetti enormi."
+  ],
+  "verbs": "\"Reduce download time\": parallelismo.",
+  "impl": [
+   [
+    "GET unico",
+    "Una connessione"
+   ],
+   [
+    "Byte-range",
+    "Parti in parallelo"
+   ]
+  ],
+  "steps": [
+   "Oggetto enorme.",
+   "Una connessione.",
+   "Parti.",
+   "Byte-range."
+  ],
+  "matrix": {
+   "cols": [
+    "Più veloce",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Connessioni parallele"
+    ],
+    "1": [
+     "No",
+     "Versioni"
+    ],
+    "2": [
+     "No",
+     "Classe"
+    ],
+    "3": [
+     "No",
+     "Log"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il versioning non cambia la velocità di download.",
+   "2": "{2} Cambiare classe non aumenta il throughput e non è ammesso.",
+   "3": "{3} I log registrano le richieste, non accelerano."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** parallelo → byte-range.",
+   "2": "Classe = costo. **Il punto da ricordare:** prestazioni lato client.",
+   "3": "Osservazione. **Il punto da ricordare:** log ≠ prestazioni."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di prestazioni S3",
+    "Direzione"
+   ],
+   "rows": [
+    [
+     "Multipart upload",
+     "Scrittura"
+    ],
+    [
+     "Byte-range fetch",
+     "Lettura"
+    ],
+    [
+     "Più prefissi",
+     "Richieste al secondo"
+    ],
+    [
+     "Transfer Acceleration",
+     "Distanza"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Download di oggetti enormi lento con una connessione** → byte-range fetch in parallelo."
+ ],
+ "tree": "Trasferimento S3 lento?\n├── Upload → multipart\n└── Download → byte-range",
+ "traps": [
+  "**Classe** non è prestazioni.",
+  "**Versioning** non c'entra."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-guidelines.html",
+   "Linee guida di prestazioni"
+  ]
+ ],
+ "sum": "Download grande → byte-range\nPiù connessioni\nUpload → multipart"
+}

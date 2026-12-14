@@ -1,0 +1,153 @@
+{
+ "id": "q-0680",
+ "h": "c112b14b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "TTL di CloudFront e Cache-Control dell'origine",
+ "topics": "Quanto resta in cache una risposta",
+ "tr": {
+  "q": "Una distribuzione CloudFront usa una cache policy con TTL minimo di 0 secondi, TTL di default di 1 giorno e TTL massimo di 1 anno. L'origine restituisce le risposte dell'API dei prezzi con l'header Cache-Control: max-age=60. Per quanto tempo CloudFront tiene in cache queste risposte all'edge?",
+  "o": [
+   "60 secondi, perché il max-age dell'origine sta tra il TTL minimo e massimo",
+   "1 giorno, perché il TTL di default prevale sempre sull'header Cache-Control dell'origine",
+   "1 anno, perché CloudFront usa il TTL massimo quando c'è un header",
+   "0 secondi, perché le risposte API non vanno mai in cache con una cache policy"
+  ]
+ },
+ "ok": {
+  "why": "{0}: quando l'origine invia Cache-Control max-age, CloudFront tiene l'oggetto per quella durata se è tra il TTL minimo e massimo. Il TTL di default vale solo senza header di cache.",
+  "req": [
+   [
+    "max-age=60",
+    "Indicazione dell'origine"
+   ],
+   [
+    "Min 0, max 1 anno",
+    "60 è dentro i limiti"
+   ],
+   [
+    "Default 1 giorno",
+    "Solo senza header"
+   ]
+  ],
+  "schema": "TTL min 0 ≤ max-age 60 ≤ TTL max 1 anno\n→ cache per 60 secondi\n(default 1 giorno solo senza header)",
+  "example": "I prezzi restano in cache un minuto: abbastanza per ridurre il carico, senza mostrare prezzi vecchi a lungo.",
+  "note": "Se max-age fosse fuori dai limiti, CloudFront userebbe il limite più vicino."
+ },
+ "an": {
+  "kw": [
+   [
+    "minimum TTL of 0 seconds, a default TTL of 1 day and a maximum TTL of 1 year",
+    "TTL min, default e max",
+    "Limiti"
+   ],
+   [
+    "Cache-Control: max-age=60",
+    "max-age=60",
+    "Header dell'origine"
+   ],
+   [
+    "How long does CloudFront cache these responses",
+    "per quanto resta in cache",
+    "Regola"
+   ]
+  ],
+  "attr": [
+   "**Default TTL**: solo senza header."
+  ],
+  "verbs": "\"How long\": regola dei TTL.",
+  "impl": [
+   [
+    "Con header",
+    "max-age dentro i limiti"
+   ],
+   [
+    "Senza header",
+    "TTL di default"
+   ]
+  ],
+  "steps": [
+   "Header presente.",
+   "Dentro i limiti.",
+   "Vince max-age.",
+   "60 secondi."
+  ],
+  "matrix": {
+   "cols": [
+    "Corretta",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Dentro i limiti"
+    ],
+    "1": [
+     "No",
+     "Default solo senza header"
+    ],
+    "2": [
+     "No",
+     "Max è un limite"
+    ],
+    "3": [
+     "No",
+     "Le API si possono mettere in cache"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il TTL di default vale solo quando l'origine non invia header di cache.",
+   "2": "{2} Il TTL massimo è un limite superiore, non il valore usato.",
+   "3": "{3} Le risposte API si possono mettere in cache come altri contenuti."
+  },
+  "deep": {
+   "1": "Falso. **Il punto da ricordare:** header → max-age.",
+   "2": "Falso. **Il punto da ricordare:** max = tetto.",
+   "3": "Falso. **Il punto da ricordare:** cache policy."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione CloudFront",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Price class",
+     "Meno edge location, meno costo"
+    ],
+    [
+     "Cache behavior per path",
+     "Più origini in una distribuzione"
+    ],
+    [
+     "TTL min/default/max",
+     "max-age dell'origine dentro i limiti"
+    ],
+    [
+     "Origin Shield",
+     "Meno carico sull'origine"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Origine con max-age dentro i limiti** → CloudFront usa max-age; il default vale solo senza header."
+ ],
+ "tree": "TTL effettivo?\n├── Header con max-age → max-age (tra min e max)\n└── Nessun header → TTL di default",
+ "traps": [
+  "**Default** solo senza header.",
+  "**Max** è solo un tetto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html",
+   "Cache behavior"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html",
+   "Cache hit ratio"
+  ]
+ ],
+ "sum": "max-age dentro i limiti → vince\nDefault solo senza header\nMin e max = limiti"
+}

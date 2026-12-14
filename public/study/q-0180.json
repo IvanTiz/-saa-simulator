@@ -1,0 +1,153 @@
+{
+ "id": "q-0180",
+ "h": "9be8140d",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Tape Gateway",
+ "topics": "Sostituire i nastri senza cambiare il software di backup",
+ "tr": {
+  "q": "L'applicazione di backup on premises di un'azienda scrive backup notturni su librerie di nastri fisici, spediti ogni settimana fuori sede. Il volume di backup cresce di circa 10 TB al mese. L'azienda vuole sostituire i nastri con storage cloud, tenere il software e i processi di backup esistenti ed evitare di gestire hardware a nastro. Cosa va usato?",
+  "o": [
+   "Volume Gateway (stored)",
+   "Tape Gateway",
+   "S3 File Gateway",
+   "AWS Backup"
+  ]
+ },
+ "ok": {
+  "why": "{1} presenta una libreria di nastri virtuale (VTL iSCSI) al software di backup esistente e conserva i nastri virtuali in S3 e Glacier.",
+  "req": [
+   [
+    "Software di backup invariato",
+    "VTL"
+   ],
+   [
+    "Niente hardware a nastro",
+    "Nastri virtuali"
+   ],
+   [
+    "Crescita continua",
+    "S3 / Glacier"
+   ]
+  ],
+  "schema": "Software di backup ──iSCSI VTL──▶ Tape Gateway\n   nastri virtuali → S3\n   archiviati → Glacier / Deep Archive",
+  "example": "Il software vede una libreria di nastri come prima. I nastri archiviati finiscono in Deep Archive invece che in un camion.",
+  "note": "AWS Backup richiederebbe di cambiare software e processi."
+ },
+ "an": {
+  "kw": [
+   [
+    "physical tape libraries",
+    "librerie di nastri fisici",
+    "Tape Gateway"
+   ],
+   [
+    "keep its existing backup software and processes",
+    "tenere software e processi",
+    "VTL"
+   ],
+   [
+    "avoid managing tape hardware",
+    "niente hardware a nastro",
+    "Virtuale"
+   ]
+  ],
+  "attr": [
+   "**Existing software**: la libreria deve sembrare uguale."
+  ],
+  "verbs": "\"Replace the tapes\": nastri virtuali.",
+  "impl": [
+   [
+    "Tape Gateway",
+    "VTL iSCSI"
+   ],
+   [
+    "File Gateway",
+    "Share NFS/SMB"
+   ]
+  ],
+  "steps": [
+   "Nastri.",
+   "Stesso software.",
+   "VTL.",
+   "Tape Gateway."
+  ],
+  "matrix": {
+   "cols": [
+    "Compatibile con il software a nastro",
+    "Cloud"
+   ],
+   "rows": {
+    "0": [
+     "No: volumi",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: share",
+     "Sì"
+    ],
+    "3": [
+     "No: altro strumento",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Volume Gateway presenta volumi a blocchi, non una libreria di nastri.",
+   "2": "{2} File Gateway presenta share di file, non nastri.",
+   "3": "{3} AWS Backup sostituirebbe software e processi esistenti."
+  },
+  "deep": {
+   "0": "Interfaccia sbagliata. **Il punto da ricordare:** nastri → Tape Gateway.",
+   "2": "Interfaccia sbagliata. **Il punto da ricordare:** VTL.",
+   "3": "Cambia processo. **Il punto da ricordare:** software invariato."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio ibrido",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "S3 File Gateway",
+     "NFS/SMB on prem → oggetti S3 con cache"
+    ],
+    [
+     "Tape Gateway",
+     "Nastri virtuali per il software di backup"
+    ],
+    [
+     "DataSync",
+     "Trasferimenti online pianificati e verificati"
+    ],
+    [
+     "Transfer Family",
+     "SFTP/FTPS/AS2 gestiti verso S3 o EFS"
+    ],
+    [
+     "Application Migration Service",
+     "Rehost di server"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Sostituire nastri fisici con lo stesso software di backup** → Tape Gateway."
+ ],
+ "tree": "Storage Gateway?\n├── Nastri → Tape\n├── File → File Gateway\n└── Blocchi → Volume",
+ "traps": [
+  "**AWS Backup** cambia il processo.",
+  "**Volume Gateway** non è VTL."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html",
+   "Tape Gateway"
+  ]
+ ],
+ "sum": "Nastri → Tape Gateway\nVTL iSCSI\nS3 + Glacier"
+}

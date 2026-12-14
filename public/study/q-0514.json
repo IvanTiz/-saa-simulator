@@ -1,0 +1,157 @@
+{
+ "id": "q-0514",
+ "h": "a331a6ab",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Glue crawler e Data Catalog",
+ "topics": "Schemi e partizioni aggiornati in automatico",
+ "tr": {
+  "q": "Un'azienda deposita file CSV e Parquet da più fonti in un data lake Amazon S3. Nuove colonne e nuove partizioni si aggiungono di continuo. Gli analisti interrogano i dati con Amazon Athena e devono vedere sempre definizioni di tabella aggiornate, ma nessuno nel team vuole scrivere e mantenere gli schemi a mano. Cosa deve configurare un solutions architect?",
+  "o": [
+   "Un crawler AWS Glue che aggiorna l'AWS Glue Data Catalog",
+   "Una regola di S3 Lifecycle che converte tutti i file in Parquet",
+   "S3 Event Notifications che mandano ogni nuova chiave ad Amazon SNS",
+   "Job di Amazon Macie che scoprono la struttura dei file"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il crawler usa classificatori per dedurre formato e schema dei dati, e crea o aggiorna tabelle e partizioni nel Data Catalog, che Athena usa per le definizioni.",
+  "req": [
+   [
+    "Nuove colonne e partizioni",
+    "Aggiornamento automatico"
+   ],
+   [
+    "Definizioni per Athena",
+    "Data Catalog"
+   ],
+   [
+    "Niente schemi a mano",
+    "Crawler"
+   ]
+  ],
+  "schema": "S3 data lake ◀── Glue crawler (pianificato)\n   → tabelle + partizioni nel Data Catalog\n   ◀── Athena",
+  "example": "Il crawler gira ogni notte. Una nuova colonna compare nella tabella e Athena la vede la mattina dopo.",
+  "note": "Il crawler si può pianificare o avviare su eventi."
+ },
+ "an": {
+  "kw": [
+   [
+    "New columns and new partitions are added regularly",
+    "nuove colonne e partizioni",
+    "Crawler"
+   ],
+   [
+    "always see up-to-date table definitions",
+    "definizioni aggiornate",
+    "Data Catalog"
+   ],
+   [
+    "nobody on the team wants to write and maintain the table schemas by hand",
+    "niente schemi a mano",
+    "Automatico"
+   ]
+  ],
+  "attr": [
+   "**By hand**: serve una scoperta automatica."
+  ],
+  "verbs": "\"Must always see up-to-date\": catalogo aggiornato.",
+  "impl": [
+   [
+    "Crawler",
+    "Scopre gli schemi"
+   ],
+   [
+    "Data Catalog",
+    "Metastore di Athena"
+   ]
+  ],
+  "steps": [
+   "Schemi che cambiano.",
+   "Scoperta automatica.",
+   "Catalogo.",
+   "Glue crawler."
+  ],
+  "matrix": {
+   "cols": [
+    "Aggiorna gli schemi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Inferenza dello schema"
+    ],
+    "1": [
+     "No",
+     "Lifecycle non converte"
+    ],
+    "2": [
+     "No",
+     "Solo notifiche"
+    ],
+    "3": [
+     "No",
+     "Dati sensibili"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Le regole di Lifecycle spostano o fanno scadere oggetti, non convertono formati.",
+   "2": "{2} Le notifiche segnalano nuovi oggetti senza costruire uno schema.",
+   "3": "{3} Macie scopre dati sensibili."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** schemi → crawler.",
+   "2": "Solo eventi. **Il punto da ricordare:** catalogo → crawler.",
+   "3": "Sicurezza. **Il punto da ricordare:** Macie = PII."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento del data lake",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Glue crawler",
+     "Schemi e partizioni nel Data Catalog"
+    ],
+    [
+     "Glue DataBrew",
+     "Pulizia visuale senza codice"
+    ],
+    [
+     "Firehose: partizionamento dinamico",
+     "Prefissi S3 per chiave"
+    ],
+    [
+     "Firehose: conversione formato",
+     "JSON → Parquet/ORC"
+    ],
+    [
+     "Athena workgroup",
+     "Limiti di dati letti"
+    ],
+    [
+     "Athena Federated Query",
+     "Join con database esterni"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Schemi e partizioni del data lake aggiornati senza lavoro manuale** → Glue crawler + Data Catalog."
+ ],
+ "tree": "Catalogo del data lake?\n└── Glue crawler → Data Catalog → Athena",
+ "traps": [
+  "**Lifecycle** non converte.",
+  "**Macie** è sicurezza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html",
+   "Glue crawler"
+  ]
+ ],
+ "sum": "Schemi automatici → crawler\nData Catalog\nAthena lo usa"
+}

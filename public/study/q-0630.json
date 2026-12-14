@@ -1,0 +1,157 @@
+{
+ "id": "q-0630",
+ "h": "74116deb",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Volume Gateway cached con snapshot EBS",
+ "topics": "iSCSI con primario in AWS e copie point-in-time",
+ "tr": {
+  "q": "Un ospedale esegue on premises un'applicazione di imaging che richiede storage a blocchi iSCSI. L'array locale è quasi pieno, e l'ospedale vuole che la maggior parte del dataset da 60 TB sia in AWS, con in locale solo le immagini usate spesso per un accesso a bassa latenza. In AWS devono esserci copie point-in-time per il recupero. Quale soluzione deve consigliare un solutions architect?",
+  "o": [
+   "Storage Gateway Volume Gateway con volumi cached e snapshot EBS dei volumi",
+   "Storage Gateway Volume Gateway con volumi stored e un secondo array locale per tutto il dataset",
+   "S3 File Gateway con una share NFS e S3 Versioning per le copie point-in-time",
+   "Amazon FSx for NetApp ONTAP con un LUN iSCSI montato via Internet"
+  ]
+ },
+ "ok": {
+  "why": "{0}: i volumi cached tengono i dati primari in S3 e solo quelli usati spesso nella cache locale. Gli snapshot dei volumi sono conservati come snapshot EBS.",
+  "req": [
+   [
+    "iSCSI",
+    "Volume Gateway"
+   ],
+   [
+    "Primario in AWS",
+    "Cached"
+   ],
+   [
+    "Immagini frequenti in locale",
+    "Cache"
+   ],
+   [
+    "Point-in-time",
+    "Snapshot EBS"
+   ]
+  ],
+  "schema": "Imaging ──iSCSI──▶ Volume Gateway (cache)\n   └─ volumi ──▶ S3\n   snapshot → EBS snapshot (recupero)",
+  "example": "Il gateway tiene in cache le immagini recenti. Snapshot giornalieri permettono di ripristinare un volume o crearne uno EBS in AWS.",
+  "note": "I volumi stored tengono tutto in locale."
+ },
+ "an": {
+  "kw": [
+   [
+    "needs block storage over iSCSI",
+    "storage a blocchi iSCSI",
+    "Volume Gateway"
+   ],
+   [
+    "most of the 60 TB dataset stored in AWS",
+    "la maggior parte in AWS",
+    "Cached"
+   ],
+   [
+    "Point-in-time copies must be available in AWS",
+    "copie point-in-time in AWS",
+    "Snapshot EBS"
+   ]
+  ],
+  "attr": [
+   "**Almost full**: il primario va in AWS."
+  ],
+  "verbs": "\"Wants most of the dataset stored in AWS\": cached.",
+  "impl": [
+   [
+    "Cached",
+    "Primario in S3"
+   ],
+   [
+    "Stored",
+    "Primario in locale"
+   ]
+  ],
+  "steps": [
+   "iSCSI.",
+   "Array pieno.",
+   "Cached.",
+   "Snapshot."
+  ],
+  "matrix": {
+   "cols": [
+    "iSCSI",
+    "Primario in AWS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: NFS",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì, ma latenza Internet"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} I volumi stored tengono tutto il dataset in locale.",
+   "2": "{2} Un File Gateway offre NFS/SMB, non blocchi iSCSI.",
+   "3": "{3} Un LUN montato via Internet non dà accesso locale a bassa latenza."
+  },
+  "deep": {
+   "1": "Serve più spazio locale. **Il punto da ricordare:** array pieno → cached.",
+   "2": "File, non blocchi. **Il punto da ricordare:** iSCSI → Volume Gateway.",
+   "3": "Latenza. **Il punto da ricordare:** cache locale."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Tape Gateway",
+     "Nastri virtuali verso Glacier"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache"
+    ],
+    [
+     "S3 File Gateway",
+     "Share NFS/SMB con cache, AD"
+    ],
+    [
+     "Transfer Family",
+     "SFTP, FTPS, AS2 gestiti"
+    ],
+    [
+     "Data Transfer Terminal",
+     "Upload fisico da dischi propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**iSCSI con primario in AWS, cache locale e point-in-time** → Volume Gateway cached + snapshot EBS."
+ ],
+ "tree": "Volume Gateway?\n├── Array pieno → cached\n└── Tutto locale + backup → stored",
+ "traps": [
+  "**Stored** = tutto in locale.",
+  "**File Gateway** non è iSCSI."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+   "Volume Gateway"
+  ]
+ ],
+ "sum": "iSCSI + array pieno → cached\nSnapshot EBS\nStored = tutto locale"
+}

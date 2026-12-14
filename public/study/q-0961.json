@@ -1,0 +1,153 @@
+{
+ "id": "q-0961",
+ "h": "81ce0a72",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "AWS Batch array job",
+ "topics": "8.000 job uguali con un indice",
+ "tr": {
+  "q": "Un'azienda usa già AWS Batch. Ora deve elaborare 8.000 immagini satellitari con la stessa immagine container e gli stessi parametri, e ogni job deve prendere la sua immagine da un prefisso S3 in base a un numero. Oggi uno script invia 8.000 job separati, il che è lento e difficile da monitorare. Quale funzione di AWS Batch richiede il MINOR sforzo?",
+  "o": [
+   "Un array job di dimensione 8.000 che usa l'indice di ogni job figlio",
+   "Un job multi-node parallel che distribuisce un singolo job su 8.000 istanze",
+   "Una catena di dipendenze in cui ogni job aspetta il precedente",
+   "Una job queue separata per ogni immagine con il suo compute environment"
+  ]
+ },
+ "ok": {
+  "why": "{0}: un array job invia molti job figli (fino a 10.000) con la stessa job definition e gli stessi parametri in una sola richiesta; ogni figlio riceve il suo indice in AWS_BATCH_JOB_ARRAY_INDEX.",
+  "req": [
+   [
+    "8.000 job uguali",
+    "Array job"
+   ],
+   [
+    "Un numero per job",
+    "Indice dell'array"
+   ],
+   [
+    "Facile da monitorare",
+    "Un job padre"
+   ]
+  ],
+  "schema": "SubmitJob (array size 8000)\n  figlio 0 → s3://img/0000.tif\n  figlio 1 → s3://img/0001.tif\n  ... AWS_BATCH_JOB_ARRAY_INDEX",
+  "example": "Una sola chiamata crea 8.000 figli. Il team monitora un solo job padre con il conteggio dei figli.",
+  "note": "Fino a 10.000 figli per array job."
+ },
+ "an": {
+  "kw": [
+   [
+    "8,000 satellite images with the same container image and the same parameters",
+    "8.000 immagini, stessa immagine e parametri",
+    "Array job"
+   ],
+   [
+    "pick its image from an S3 prefix by number",
+    "immagine per numero",
+    "Indice"
+   ],
+   [
+    "submits 8,000 separate jobs",
+    "8.000 job separati",
+    "Da evitare"
+   ]
+  ],
+  "attr": [
+   "**By number**: indice."
+  ],
+  "verbs": "\"LEAST effort\": una richiesta.",
+  "impl": [
+   [
+    "Array job",
+    "Molti figli, un indice"
+   ],
+   [
+    "Multi-node parallel",
+    "Un job su più istanze"
+   ]
+  ],
+  "steps": [
+   "Job uguali.",
+   "Indice.",
+   "Una richiesta.",
+   "Array job."
+  ],
+  "matrix": {
+   "cols": [
+    "Una richiesta",
+    "Indice per job"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: un job accoppiato"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un job multi-node parallel esegue un solo job fortemente accoppiato su più istanze.",
+   "2": "{2} Una catena di dipendenze fa girare i job uno dopo l'altro.",
+   "3": "{3} Una coda per immagine moltiplica le risorse da gestire."
+  },
+  "deep": {
+   "1": "Altro modello. **Il punto da ricordare:** job uguali indipendenti → array.",
+   "2": "Sequenziale. **Il punto da ricordare:** in parallelo.",
+   "3": "Onere. **Il punto da ricordare:** una coda, un array."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 + hop limit 1",
+     "Difesa da SSRF"
+    ],
+    [
+     "Ruolo minimo",
+     "Limita i danni"
+    ],
+    [
+     "SSM Run Command",
+     "Comandi senza SSH, con rate control"
+    ],
+    [
+     "Hibernation",
+     "Stop con RAM conservata"
+    ],
+    [
+     "AWS Batch (array job)",
+     "Molti job uguali con un indice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molti job uguali che differiscono per un numero** → AWS Batch array job."
+ ],
+ "tree": "Tipo di job Batch?\n├── Tanti uguali → array job\n├── Uno accoppiato su più nodi → multi-node parallel\n└── Sequenza → dipendenze",
+ "traps": [
+  "**Multi-node** è un job solo.",
+  "**Dipendenze** = sequenza."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/batch/latest/userguide/array_jobs.html",
+   "Array job"
+  ]
+ ],
+ "sum": "Job uguali → array job\nAWS_BATCH_JOB_ARRAY_INDEX\nFino a 10.000"
+}

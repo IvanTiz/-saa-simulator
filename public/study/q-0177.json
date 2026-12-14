@@ -1,0 +1,149 @@
+{
+ "id": "q-0177",
+ "h": "ea841f95",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Più prefissi per scalare le richieste S3",
+ "topics": "Errori 503 Slow Down su un solo prefisso",
+ "tr": {
+  "q": "Un'applicazione di analisi media legge piccoli oggetti da un bucket Amazon S3 a migliaia di richieste al secondo. Tutti gli oggetti sono sotto un solo prefisso, e nelle ore di punta l'applicazione riceve errori HTTP 503 Slow Down e risposte più lente. L'applicazione può essere cambiata per usare nomi di chiave diversi. Quale modifica migliora DI PIÙ le prestazioni di lettura?",
+  "o": [
+   "Attivare S3 Versioning così che ogni oggetto abbia più copie",
+   "Distribuire gli oggetti su più prefissi e leggere in parallelo",
+   "Spostare gli oggetti in S3 One Zone-IA nella stessa AZ del calcolo",
+   "Attivare S3 Transfer Acceleration sul bucket"
+  ]
+ },
+ "ok": {
+  "why": "S3 scala per prefisso, con migliaia di richieste al secondo per prefisso. {1} moltiplica il throughput.",
+  "req": [
+   [
+    "503 Slow Down",
+    "Limite per prefisso"
+   ],
+   [
+    "Un solo prefisso",
+    "Collo di bottiglia"
+   ],
+   [
+    "Chiavi modificabili",
+    "Più prefissi"
+   ]
+  ],
+  "schema": "Prima: data/obj-1 ... data/obj-N → 1 prefisso\nDopo:  data/0/... data/1/... data/f/... → 16 prefissi\nletture in parallelo → throughput × 16",
+  "example": "Il team aggiunge un prefisso basato su un hash della chiave. Gli errori 503 spariscono e il throughput cresce.",
+  "note": "Il limite è di almeno 5.500 GET al secondo per prefisso."
+ },
+ "an": {
+  "kw": [
+   [
+    "All objects are stored under a single prefix",
+    "un solo prefisso",
+    "Limite"
+   ],
+   [
+    "HTTP 503 Slow Down errors",
+    "errori 503 Slow Down",
+    "Throttling"
+   ],
+   [
+    "can be changed to use different object key names",
+    "nomi di chiave diversi",
+    "Più prefissi"
+   ]
+  ],
+  "attr": [
+   "**Single prefix**: il segnale."
+  ],
+  "verbs": "\"MOST improve read performance\": scalare il limite.",
+  "impl": [
+   [
+    "Un prefisso",
+    "Limite per prefisso"
+   ],
+   [
+    "Più prefissi",
+    "Limiti sommati"
+   ]
+  ],
+  "steps": [
+   "503.",
+   "Un prefisso.",
+   "Dividere.",
+   "Parallelo."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve i 503",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Copie ≠ throughput"
+    ],
+    "1": [
+     "Sì",
+     "Più prefissi"
+    ],
+    "2": [
+     "No",
+     "Classe ≠ limite"
+    ],
+    "3": [
+     "No",
+     "Percorso di rete"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le versioni non aumentano il throughput delle letture.",
+   "2": "{2} Cambiare classe non cambia i limiti per prefisso.",
+   "3": "{3} Transfer Acceleration migliora i percorsi lunghi, non i limiti di richieste."
+  },
+  "deep": {
+   "0": "Fuori tema. **Il punto da ricordare:** 503 → prefissi.",
+   "2": "Costo, non prestazioni. **Il punto da ricordare:** classe = costo.",
+   "3": "Distanza, non volume. **Il punto da ricordare:** limite per prefisso."
+  },
+  "cmp": {
+   "cols": [
+    "Leva di prestazioni S3",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Più prefissi",
+     "Più richieste al secondo"
+    ],
+    [
+     "Multipart / byte-range",
+     "Trasferimenti in parallelo"
+    ],
+    [
+     "CloudFront",
+     "Meno letture su S3"
+    ],
+    [
+     "Transfer Acceleration",
+     "Upload da lontano"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**503 Slow Down su un prefisso** → distribuisci su più prefissi e leggi in parallelo."
+ ],
+ "tree": "Letture S3 lente?\n├── 503 → più prefissi\n├── Ripetute → CloudFront\n└── Oggetti grandi → byte-range",
+ "traps": [
+  "**Versioning** non scala.",
+  "**Acceleration** non scala le richieste."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html",
+   "Prestazioni S3"
+  ]
+ ],
+ "sum": "503 → più prefissi\nLimite per prefisso\nLetture in parallelo"
+}

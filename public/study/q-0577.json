@@ -1,0 +1,166 @@
+{
+ "id": "q-0577",
+ "h": "5cf95e03",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "DynamoDB on-demand + GSI + TTL",
+ "topics": "Il design più economico per tracking con picchi e dati che scadono",
+ "tr": {
+  "q": "Una società di consegne di cibo costruisce un servizio di tracking degli ordini. Le app dei rider inviano una posizione GPS ogni pochi secondi, e i clienti controllano i loro ordini quanto vogliono. Il traffico va da poche centinaia di ordini nei giorni tranquilli a milioni durante le feste nazionali. Gli ordini devono essere cercabili per ID ordine, ID cliente e ID rider. I dati di tracking non servono dopo 30 giorni. Quale design ha il costo totale di proprietà PIÙ BASSO?",
+  "o": [
+   "DynamoDB in on-demand con global secondary index e TTL su ogni elemento",
+   "DynamoDB in on-demand con un job Lambda notturno che cancella gli elementi vecchi",
+   "Amazon RDS for MySQL Reserved Instance con Provisioned IOPS e tre indici",
+   "Amazon RDS for MySQL On-Demand con Provisioned IOPS alzati a mano nei picchi"
+  ]
+ },
+ "ok": {
+  "why": "{0}: DynamoDB regge molte piccole scritture e letture per chiave; on-demand segue il traffico senza pianificazione; i GSI permettono le ricerche per cliente e rider; TTL cancella gli scaduti senza consumare scritture.",
+  "req": [
+   [
+    "Picchi enormi",
+    "On-demand"
+   ],
+   [
+    "Ricerca per tre ID",
+    "Tabella + 2 GSI"
+   ],
+   [
+    "30 giorni",
+    "TTL"
+   ],
+   [
+    "TCO minimo",
+    "Niente gestione"
+   ]
+  ],
+  "schema": "Tabella Orders: PK orderId\n  GSI1: PK customerId\n  GSI2: PK courierId\n  TTL: expiresAt = creazione + 30 giorni\nmodalità on-demand",
+  "example": "Nelle feste il traffico cresce di mille volte e la tabella si adatta. Dopo 30 giorni gli elementi spariscono senza job.",
+  "note": "TTL cancella in background, di solito entro pochi giorni dalla scadenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "from a few hundred orders on quiet days to millions",
+    "da centinaia a milioni",
+    "On-demand"
+   ],
+   [
+    "searchable by order ID, customer ID and courier ID",
+    "cercabili per tre ID",
+    "GSI"
+   ],
+   [
+    "useless after 30 days",
+    "inutili dopo 30 giorni",
+    "TTL"
+   ],
+   [
+    "LOWEST total cost of ownership",
+    "TCO più basso",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Total cost of ownership**: conta anche la gestione."
+  ],
+  "verbs": "\"Which design\": combinazione di funzioni.",
+  "impl": [
+   [
+    "TTL",
+    "Cancellazione gratuita"
+   ],
+   [
+    "Job Lambda",
+    "Cancellazioni a pagamento e codice"
+   ]
+  ],
+  "steps": [
+   "Picchi → on-demand.",
+   "Più chiavi → GSI.",
+   "Scadenza → TTL.",
+   "Tutto DynamoDB."
+  ],
+  "matrix": {
+   "cols": [
+    "Segue i picchi",
+    "Pulizia gratuita"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: capacità fissa",
+     "No"
+    ],
+    "3": [
+     "A mano",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un job Lambda funziona, ma ogni cancellazione consuma scritture e il codice va mantenuto.",
+   "2": "{2} Una Reserved Instance si dimensiona sul picco e resta inutilizzata nei giorni tranquilli.",
+   "3": "{3} RDS On-Demand va dimensionato o cambiato a mano nei picchi."
+  },
+  "deep": {
+   "1": "Quasi giusto. **Il punto da ricordare:** scadenza → TTL.",
+   "2": "Capacità fissa. **Il punto da ricordare:** picchi → on-demand.",
+   "3": "Lavoro manuale. **Il punto da ricordare:** TCO include l'onere."
+  },
+  "cmp": {
+   "cols": [
+    "Modalità / classe",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-demand",
+     "Traffico ignoto o a picchi"
+    ],
+    [
+     "Provisioned + auto scaling",
+     "Traffico prevedibile"
+    ],
+    [
+     "Standard-IA",
+     "Lo storage domina il costo"
+    ],
+    [
+     "Export su S3",
+     "Copie per analisi senza RCU"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Traffico a picchi, più chiavi di ricerca, dati che scadono** → DynamoDB on-demand + GSI + TTL."
+ ],
+ "tree": "Carico chiave-valore con picchi?\n├── Capacità → on-demand\n├── Altri accessi → GSI\n└── Scadenza → TTL",
+ "traps": [
+  "**Lambda di pulizia** consuma WCU.",
+  "**RI** sul picco = spreco."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html",
+   "DynamoDB TTL"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html",
+   "Modalità on-demand"
+  ],
+  [
+   "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html",
+   "GSI"
+  ]
+ ],
+ "sum": "Picchi → on-demand\nAltre chiavi → GSI\nScadenza → TTL"
+}

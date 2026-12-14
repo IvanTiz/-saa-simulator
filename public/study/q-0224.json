@@ -1,0 +1,149 @@
+{
+ "id": "q-0224",
+ "h": "af0c9694",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "S3 Requester Pays",
+ "topics": "Chi scarica paga richieste e trasferimento",
+ "tr": {
+  "q": "Un gruppo di ricerca universitario pubblica in Amazon S3 un dataset genomico da 300 TB per altre istituzioni. Il traffico di download è cresciuto in fretta, e la bolletta del trasferimento dati supera ormai quella dello storage. Il gruppo vuole che le istituzioni che scaricano i dati, che hanno tutte un account AWS, paghino richieste e trasferimento. Cosa va attivato?",
+  "o": [
+   "S3 Transfer Acceleration sul bucket",
+   "Requester Pays sul bucket",
+   "Una distribuzione CloudFront davanti al bucket",
+   "S3 Object Lock sugli oggetti del dataset"
+  ]
+ },
+ "ok": {
+  "why": "Con {1} chi fa la richiesta (un account AWS autenticato) paga richieste e download; il proprietario paga lo storage.",
+  "req": [
+   [
+    "Chi scarica paga",
+    "Requester Pays"
+   ],
+   [
+    "Tutti con account AWS",
+    "Richieste autenticate"
+   ],
+   [
+    "Il proprietario paga lo storage",
+    "Divisione dei costi"
+   ]
+  ],
+  "schema": "Proprietario: storage 300 TB\nIstituzione (account AWS) → GET con x-amz-request-payer\n  → paga richieste + trasferimento",
+  "example": "Il gruppo attiva Requester Pays. Le istituzioni aggiungono l'header richiesto, e la bolletta del gruppo torna al solo storage.",
+  "note": "Le richieste anonime non sono ammesse su un bucket Requester Pays."
+ },
+ "an": {
+  "kw": [
+   [
+    "data transfer bill is now higher than its storage bill",
+    "trasferimento più caro dello storage",
+    "Requester Pays"
+   ],
+   [
+    "all of which have AWS accounts",
+    "tutte con account AWS",
+    "Autenticati"
+   ],
+   [
+    "pay the request and data transfer costs",
+    "pagare richieste e trasferimento",
+    "Requester Pays"
+   ]
+  ],
+  "attr": [
+   "**Have AWS accounts**: prerequisito."
+  ],
+  "verbs": "\"Want the institutions ... to pay\": spostare il costo.",
+  "impl": [
+   [
+    "Requester Pays",
+    "Il richiedente paga"
+   ],
+   [
+    "Default",
+    "Paga il proprietario"
+   ]
+  ],
+  "steps": [
+   "Costo del download.",
+   "Spostarlo.",
+   "Richiedenti con account.",
+   "Requester Pays."
+  ],
+  "matrix": {
+   "cols": [
+    "Sposta il costo",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Aggiunge costo"
+    ],
+    "1": [
+     "Sì",
+     "Paga chi richiede"
+    ],
+    "2": [
+     "No",
+     "Il proprietario paga CloudFront"
+    ],
+    "3": [
+     "No",
+     "Protezione"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Transfer Acceleration aggiunge costi al proprietario.",
+   "2": "{2} Con CloudFront il proprietario paga comunque il trasferimento.",
+   "3": "{3} Object Lock protegge dalle cancellazioni."
+  },
+  "deep": {
+   "0": "Più costi. **Il punto da ricordare:** chi scarica paga → Requester Pays.",
+   "2": "Riduce, non sposta. **Il punto da ricordare:** pagatore = proprietario.",
+   "3": "Fuori tema. **Il punto da ricordare:** WORM ≠ costi."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento di costo S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Lifecycle",
+     "Transizioni, scadenze, pulizia multipart"
+    ],
+    [
+     "Requester Pays",
+     "Chi scarica paga"
+    ],
+    [
+     "Storage Lens",
+     "Vista di organizzazione + consigli"
+    ],
+    [
+     "Intelligent-Tiering",
+     "Livelli automatici"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Far pagare i download a chi scarica (con account AWS)** → Requester Pays."
+ ],
+ "tree": "Costo dei download?\n├── Farlo pagare ad altri → Requester Pays\n└── Ridurlo → CloudFront",
+ "traps": [
+  "**Niente anonimi** con Requester Pays.",
+  "**CloudFront** lo paga il proprietario."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html",
+   "Requester Pays"
+  ]
+ ],
+ "sum": "Chi scarica paga → Requester Pays\nServe un account AWS\nStorage al proprietario"
+}

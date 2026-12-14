@@ -1,0 +1,157 @@
+{
+ "id": "q-0357",
+ "h": "d7aa50f6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Da NAT instance a NAT gateway",
+ "topics": "Gestito, ridondante e più banda",
+ "tr": {
+  "q": "Alcuni anni fa un'azienda ha distribuito una NAT instance autogestita in una subnet pubblica perché le istanze private in due Availability Zone raggiungano Internet. La NAT instance è un singolo punto di guasto, richiede patch regolari e limita la banda nei picchi. L'azienda vuole una soluzione altamente disponibile con meno amministrazione. Cosa va fatto?",
+  "o": [
+   "Sostituirla con un NAT gateway in ogni Availability Zone",
+   "Spostare la NAT instance su un tipo di istanza più grande",
+   "Aggiungere una seconda NAT instance dietro un Network Load Balancer",
+   "Dare un Elastic IP a ogni istanza privata"
+  ]
+ },
+ "ok": {
+  "why": "{0}: AWS consiglia i NAT gateway: gestiti, più disponibili e con più banda, ridondanti in ogni AZ. Uno per AZ evita dipendenze tra AZ.",
+  "req": [
+   [
+    "Singolo punto di guasto",
+    "Uno per AZ"
+   ],
+   [
+    "Patch",
+    "Gestito"
+   ],
+   [
+    "Banda",
+    "NAT gateway"
+   ]
+  ],
+  "schema": "Prima: NAT instance (AZ-a) ← tutte le subnet\nDopo:  NAT gateway AZ-a ← subnet AZ-a\n       NAT gateway AZ-b ← subnet AZ-b",
+  "example": "Il team sostituisce la NAT instance con due NAT gateway. Niente più patch né colli di bottiglia.",
+  "note": "Dal 21/11/2025 un solo NAT gateway regionale è un'altra opzione."
+ },
+ "an": {
+  "kw": [
+   [
+    "self-managed NAT instance",
+    "NAT instance autogestita",
+    "Da sostituire"
+   ],
+   [
+    "single point of failure, needs regular patching and limits bandwidth",
+    "SPOF, patch, banda",
+    "NAT gateway"
+   ],
+   [
+    "highly available solution with less administration",
+    "HA con meno amministrazione",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Two AZs**: un NAT per AZ."
+  ],
+  "verbs": "\"Highly available ... less administration\": servizio gestito.",
+  "impl": [
+   [
+    "NAT instance",
+    "EC2 da gestire"
+   ],
+   [
+    "NAT gateway",
+    "Gestito"
+   ]
+  ],
+  "steps": [
+   "SPOF.",
+   "Patch.",
+   "Gestito.",
+   "NAT gateway per AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "HA",
+    "Meno amministrazione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "In parte",
+     "No"
+    ],
+    "3": [
+     "—: espone",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un'istanza più grande resta un singolo punto di guasto da aggiornare.",
+   "2": "{2} Una seconda NAT instance dietro un NLB resta da gestire.",
+   "3": "{3} Elastic IP sulle istanze private le renderebbero raggiungibili da Internet."
+  },
+  "deep": {
+   "1": "SPOF. **Il punto da ricordare:** NAT → gateway gestito.",
+   "2": "Onere. **Il punto da ricordare:** gestito.",
+   "3": "Espone. **Il punto da ricordare:** private restano private."
+  },
+  "cmp": {
+   "cols": [
+    "Componente VPC",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Internet gateway + route 0.0.0.0/0",
+     "Subnet pubblica"
+    ],
+    [
+     "NAT gateway (zonale)",
+     "Uscita IPv4 da subnet private, uno per AZ"
+    ],
+    [
+     "NAT gateway regionale",
+     "Uscita IPv4 multi-AZ senza subnet pubblica"
+    ],
+    [
+     "Egress-only IGW",
+     "Uscita IPv6 senza ingressi"
+    ],
+    [
+     "Elastic IP",
+     "IPv4 pubblico fisso e spostabile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NAT instance fragile** → NAT gateway gestito in ogni AZ (o regionale)."
+ ],
+ "tree": "NAT?\n├── Gestito → NAT gateway (per AZ o regionale)\n└── Autogestito → NAT instance (sconsigliato)",
+ "traps": [
+  "**Istanza grande** = SPOF.",
+  "**EIP sulle private** = esposte."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
+   "NAT gateway e NAT instance"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ]
+ ],
+ "sum": "NAT instance → NAT gateway\nUno per AZ\nO NAT regionale"
+}

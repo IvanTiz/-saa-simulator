@@ -1,0 +1,145 @@
+{
+ "id": "q-0337",
+ "h": "e6024022",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "S3 Multi-Region Access Points",
+ "topics": "Un endpoint globale e failover tra regioni in minuti",
+ "tr": {
+  "q": "Un'azienda globale di e-commerce serve immagini di prodotto e upload degli utenti da bucket S3 in us-east-1 ed eu-west-1, sincronizzati con la replica. Le applicazioni devono usare un solo endpoint globale, e durante un disservizio regionale il team operativo deve poter spostare il traffico S3 sull'altra regione in pochi minuti. Cosa deve usare un solutions architect?",
+  "o": [
+   "S3 Multi-Region Access Points",
+   "Endpoint di S3 Transfer Acceleration",
+   "Un record alias di Route 53 per ogni bucket",
+   "Origin failover di CloudFront per le scritture"
+  ]
+ },
+ "ok": {
+  "why": "{0} danno un unico endpoint globale per bucket in più regioni; i controlli di failover spostano il traffico S3 tra regioni in pochi minuti.",
+  "req": [
+   [
+    "Un endpoint globale",
+    "Multi-Region Access Point"
+   ],
+   [
+    "Spostare il traffico",
+    "Controlli di failover"
+   ],
+   [
+    "Bucket replicati",
+    "Replica tra i bucket"
+   ]
+  ],
+  "schema": "App ──▶ Multi-Region Access Point\n   ├─ us-east-1 bucket (attivo)\n   └─ eu-west-1 bucket (attivo/passivo)\n   failover control → sposta il traffico",
+  "example": "Durante un disservizio in us-east-1 il team mette quella regione in passivo. In pochi minuti tutte le richieste vanno a eu-west-1.",
+  "note": "La replica tra i bucket va configurata a parte."
+ },
+ "an": {
+  "kw": [
+   [
+    "one global endpoint",
+    "un solo endpoint globale",
+    "MRAP"
+   ],
+   [
+    "shift S3 request traffic to the other Region within minutes",
+    "spostare il traffico in minuti",
+    "Failover control"
+   ],
+   [
+    "kept in sync with replication",
+    "sincronizzati con la replica",
+    "Prerequisito"
+   ]
+  ],
+  "attr": [
+   "**S3 request traffic**: anche le scritture."
+  ],
+  "verbs": "\"Shift ... within minutes\": failover gestito.",
+  "impl": [
+   [
+    "MRAP",
+    "Endpoint globale + routing"
+   ],
+   [
+    "Transfer Acceleration",
+    "Un solo bucket"
+   ]
+  ],
+  "steps": [
+   "Più regioni.",
+   "Un endpoint.",
+   "Failover.",
+   "Multi-Region Access Points."
+  ],
+  "matrix": {
+   "cols": [
+    "Endpoint globale",
+    "Failover delle richieste S3"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: un bucket",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No: S3 non è un target alias generico"
+    ],
+    "3": [
+     "No",
+     "No: solo letture"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Transfer Acceleration accelera i trasferimenti verso un solo bucket.",
+   "2": "{2} Route 53 non gestisce il failover delle richieste firmate verso bucket diversi.",
+   "3": "{3} L'origin failover di CloudFront vale per le letture, non per le scritture."
+  },
+  "deep": {
+   "1": "Un solo bucket. **Il punto da ricordare:** multi-Region → MRAP.",
+   "2": "Non adatto. **Il punto da ricordare:** endpoint S3 globale.",
+   "3": "Solo GET. **Il punto da ricordare:** scritture → MRAP."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione S3 multi-Region",
+    "Funzione"
+   ],
+   "rows": [
+    [
+     "CRR",
+     "Copia i dati"
+    ],
+    [
+     "Multi-Region Access Point",
+     "Endpoint unico e routing"
+    ],
+    [
+     "Failover controls",
+     "Sposta il traffico in minuti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Endpoint S3 globale con failover tra regioni** → Multi-Region Access Points (+ replica)."
+ ],
+ "tree": "S3 in più regioni?\n├── Copia → CRR\n└── Endpoint unico + failover → MRAP",
+ "traps": [
+  "**CloudFront failover** solo per letture.",
+  "**Acceleration** = un bucket."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html",
+   "Multi-Region Access Points"
+  ]
+ ],
+ "sum": "Endpoint globale → MRAP\nFailover in minuti\nReplica a parte"
+}

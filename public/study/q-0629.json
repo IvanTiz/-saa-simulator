@@ -1,0 +1,153 @@
+{
+ "id": "q-0629",
+ "h": "805edd5e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Tape Gateway verso Deep Archive",
+ "topics": "Stesso software a nastri, conservazione decennale economica",
+ "tr": {
+  "q": "Il software di backup di un'azienda scrive su una libreria di nastri fisica nel data center. La libreria è vecchia, e l'azienda vuole smettere di gestire nastri fisici mantenendo lo stesso software e il flusso basato su nastri. I backup devono essere conservati in modo durevole in AWS per 10 anni al costo di storage più basso. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Distribuire un AWS Storage Gateway Tape Gateway e archiviare i nastri virtuali in S3 Glacier Deep Archive",
+   "Distribuire un S3 File Gateway e cambiare i job di backup per scrivere file su una share SMB del gateway",
+   "Sostituire il software di backup con AWS Backup e proteggere i server on premises con piani di backup",
+   "Copiare ogni backup su volumi EBS cold HDD collegati a un'istanza EC2 che fa da media server"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Tape Gateway presenta una libreria di nastri virtuale al software esistente, conserva i nastri in S3 e li archivia in Glacier Flexible Retrieval o Deep Archive.",
+  "req": [
+   [
+    "Stesso software a nastri",
+    "VTL"
+   ],
+   [
+    "Niente nastri fisici",
+    "Nastri virtuali"
+   ],
+   [
+    "10 anni al costo minimo",
+    "Deep Archive"
+   ]
+  ],
+  "schema": "Software di backup ──VTL──▶ Tape Gateway → S3\n   eject → archivio → Glacier Deep Archive (10 anni)",
+  "example": "Il software scrive sui nastri virtuali come prima. Quando un nastro viene espulso, finisce in Deep Archive.",
+  "note": "File Gateway o AWS Backup cambierebbero il flusso."
+ },
+ "an": {
+  "kw": [
+   [
+    "keeping the same backup software and its tape-based workflow",
+    "stesso software e flusso a nastri",
+    "Tape Gateway"
+   ],
+   [
+    "stop handling physical tapes",
+    "niente nastri fisici",
+    "Virtuale"
+   ],
+   [
+    "kept for 10 years at the lowest storage cost",
+    "10 anni al costo minimo",
+    "Deep Archive"
+   ]
+  ],
+  "attr": [
+   "**Tape-based workflow**: il software deve vedere nastri."
+  ],
+  "verbs": "\"Stop handling physical tapes\": VTL.",
+  "impl": [
+   [
+    "Tape Gateway",
+    "VTL + archivio"
+   ],
+   [
+    "EBS sc1",
+    "Caro per 10 anni"
+   ]
+  ],
+  "steps": [
+   "Nastri.",
+   "Stesso software.",
+   "Archivio.",
+   "Tape Gateway + Deep Archive."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso flusso",
+    "Costo minimo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un File Gateway cambierebbe il flusso da nastri a file.",
+   "2": "{2} AWS Backup sostituirebbe software e flusso.",
+   "3": "{3} EBS costa molto più di Deep Archive per 10 anni."
+  },
+  "deep": {
+   "1": "Flusso diverso. **Il punto da ricordare:** nastri → Tape Gateway.",
+   "2": "Software diverso. **Il punto da ricordare:** stesso software.",
+   "3": "Caro. **Il punto da ricordare:** archivio → Deep Archive."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Tape Gateway",
+     "Nastri virtuali verso Glacier"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache"
+    ],
+    [
+     "S3 File Gateway",
+     "Share NFS/SMB con cache, AD"
+    ],
+    [
+     "Transfer Family",
+     "SFTP, FTPS, AS2 gestiti"
+    ],
+    [
+     "Data Transfer Terminal",
+     "Upload fisico da dischi propri"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Backup su nastro, stesso software, conservazione lunga** → Tape Gateway + Deep Archive."
+ ],
+ "tree": "Nastri fisici?\n└── Tape Gateway → archivio in Deep Archive",
+ "traps": [
+  "**AWS Backup** cambia il flusso.",
+  "**EBS** è caro."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html",
+   "Tape Gateway"
+  ]
+ ],
+ "sum": "Nastri → Tape Gateway\nArchivio → Deep Archive\nStesso software"
+}

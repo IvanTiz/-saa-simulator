@@ -1,0 +1,176 @@
+{
+ "id": "q-0565",
+ "h": "cdbdf4c4",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Intelligent-Tiering per accessi che cambiano",
+ "topics": "Multi-AZ, costi bassi e nessun costo di recupero",
+ "tr": {
+  "q": "Un laboratorio di ricerca conserva grandi dataset genomici in Amazon S3. Alcuni si leggono ogni giorno per mesi, altri non si toccano più, e gli accessi cambiano con l'inizio e la fine dei progetti, quindi nessuno li può prevedere. I dati devono sopravvivere alla perdita di una Availability Zone, e i costi di storage devono restare bassi senza costi di recupero quando un ricercatore apre un vecchio dataset. Quale classe deve usare il laboratorio?",
+  "o": [
+   "Amazon S3 One Zone-Infrequent Access",
+   "Amazon S3 Glacier Flexible Retrieval",
+   "Amazon S3 Standard",
+   "Amazon S3 Intelligent-Tiering"
+  ]
+ },
+ "ok": {
+  "why": "{3} sposta gli oggetti tra livelli in automatico secondo gli accessi, con una piccola tariffa mensile di monitoraggio e nessun costo di recupero, e conserva i dati su più AZ.",
+  "req": [
+   [
+    "Accessi imprevedibili",
+    "Tiering automatico"
+   ],
+   [
+    "Perdita di una AZ",
+    "Multi-AZ"
+   ],
+   [
+    "Niente costi di recupero",
+    "Intelligent-Tiering"
+   ]
+  ],
+  "schema": "dataset letto ogni giorno → Frequent\ndataset dimenticato → Infrequent → Archive Instant\nriaperto → Frequent (nessun costo di recupero)",
+  "example": "Un dataset di un progetto chiuso scende di livello da solo. Quando un nuovo progetto lo riapre, torna al livello frequente senza costi di recupero.",
+  "note": "La tariffa di monitoraggio si paga per oggetto, quindi conviene con oggetti grandi."
+ },
+ "an": {
+  "kw": [
+   [
+    "nobody can predict them",
+    "nessuno li può prevedere",
+    "Intelligent-Tiering"
+   ],
+   [
+    "survive the loss of an Availability Zone",
+    "sopravvivere alla perdita di una AZ",
+    "Multi-AZ"
+   ],
+   [
+    "without any retrieval fees",
+    "senza costi di recupero",
+    "Intelligent-Tiering"
+   ]
+  ],
+  "attr": [
+   "**Change as projects start and end**: niente regole fisse."
+  ],
+  "verbs": "\"Storage costs must stay low\": tiering automatico.",
+  "impl": [
+   [
+    "Intelligent-Tiering",
+    "Automatico, niente recupero"
+   ],
+   [
+    "Standard-IA",
+    "Recupero a pagamento"
+   ]
+  ],
+  "steps": [
+   "Imprevedibile.",
+   "Multi-AZ.",
+   "Niente recupero.",
+   "Intelligent-Tiering."
+  ],
+  "matrix": {
+   "cols": [
+    "Multi-AZ",
+    "Senza costi di recupero",
+    "Costo basso"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} One Zone-IA tiene i dati in una AZ e fa pagare i recuperi.",
+   "1": "{1} Glacier Flexible Retrieval richiede un restore e fa pagare i recuperi.",
+   "2": "{2} S3 Standard costa di più per i dati letti di rado."
+  },
+  "deep": {
+   "0": "Doppia violazione. **Il punto da ricordare:** imprevedibile → Intelligent-Tiering.",
+   "1": "Lento e a pagamento. **Il punto da ricordare:** niente restore.",
+   "2": "Troppo caro. **Il punto da ricordare:** tiering automatico."
+  },
+  "cmp": {
+   "cols": [
+    "Classe S3",
+    "Accesso",
+    "Recupero a pagamento",
+    "AZ"
+   ],
+   "rows": [
+    [
+     "Standard",
+     "ms",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Intelligent-Tiering",
+     "ms (livelli base)",
+     "No",
+     "≥ 3"
+    ],
+    [
+     "Standard-IA",
+     "ms",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "One Zone-IA",
+     "ms",
+     "Sì",
+     "1"
+    ],
+    [
+     "Glacier Flexible",
+     "Minuti-ore",
+     "Sì",
+     "≥ 3"
+    ],
+    [
+     "Deep Archive",
+     "12-48 h",
+     "Sì",
+     "≥ 3"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Accessi imprevedibili, multi-AZ, niente costi di recupero** → Intelligent-Tiering."
+ ],
+ "tree": "Accessi?\n├── Imprevedibili → Intelligent-Tiering\n└── Noti → Lifecycle",
+ "traps": [
+  "**One Zone-IA** = una AZ.",
+  "**Glacier** = restore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+   "Intelligent-Tiering"
+  ]
+ ],
+ "sum": "Imprevedibile → Intelligent-Tiering\nNiente recupero\nMulti-AZ"
+}

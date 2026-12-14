@@ -1,0 +1,161 @@
+{
+ "id": "q-0279",
+ "h": "3a029bfd",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "IAM task role in ECS",
+ "topics": "Permessi solo per i container di un servizio",
+ "tr": {
+  "q": "Un'azienda esegue una piattaforma a microservizi su Amazon ECS. Diversi servizi girano nello stesso cluster ECS su AWS Fargate. I container di uno di questi servizi devono leggere oggetti da un bucket S3 specifico, e gli altri servizi del cluster non devono avere questo accesso. Come vanno concessi i permessi?",
+  "o": [
+   "Il task execution role condiviso da tutti i task",
+   "Un IAM task role nella task definition di quel servizio",
+   "Access key salvate come variabili d'ambiente nell'immagine",
+   "Una bucket policy che permette il CIDR della VPC del cluster"
+  ]
+ },
+ "ok": {
+  "why": "{1}: il task role dà credenziali temporanee solo ai container dei task che usano quella task definition.",
+  "req": [
+   [
+    "Solo un servizio",
+    "Task role per task definition"
+   ],
+   [
+    "Leggere S3",
+    "Permesso specifico"
+   ],
+   [
+    "Altri esclusi",
+    "Niente ruolo condiviso"
+   ]
+  ],
+  "schema": "Servizio A: task role → s3:GetObject su bucket-x\nServizio B, C: task role diversi (niente S3)\nTask execution role: pull immagini, log, segreti",
+  "example": "Solo i container del servizio A leggono dal bucket; gli altri ricevono AccessDenied.",
+  "note": "Il task execution role è usato dall'agente ECS, non dal codice."
+ },
+ "an": {
+  "kw": [
+   [
+    "Containers in one of these services must read objects",
+    "i container di un servizio leggono",
+    "Task role"
+   ],
+   [
+    "the other services in the cluster must not get this access",
+    "gli altri no",
+    "Ruolo per servizio"
+   ],
+   [
+    "same Amazon ECS cluster on AWS Fargate",
+    "stesso cluster Fargate",
+    "Niente ruolo di istanza"
+   ]
+  ],
+  "attr": [
+   "**One service**: permesso per task definition."
+  ],
+  "verbs": "\"How should the permissions be granted\": ruolo dell'applicazione.",
+  "impl": [
+   [
+    "Task role",
+    "Permessi dell'app"
+   ],
+   [
+    "Task execution role",
+    "Permessi dell'agente"
+   ]
+  ],
+  "steps": [
+   "Un servizio.",
+   "S3.",
+   "Ruolo dedicato.",
+   "Task role."
+  ],
+  "matrix": {
+   "cols": [
+    "Solo quel servizio",
+    "Credenziali temporanee"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No: tutta la VPC",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il task execution role serve all'agente ECS per immagini, log e segreti, non al codice dell'app.",
+   "2": "{2} Chiavi a lungo termine nelle immagini possono trapelare.",
+   "3": "{3} Un CIDR di VPC darebbe accesso a tutti i servizi del cluster."
+  },
+  "deep": {
+   "0": "Ruolo sbagliato. **Il punto da ricordare:** app → task role.",
+   "2": "Pericoloso. **Il punto da ricordare:** credenziali temporanee.",
+   "3": "Troppo ampio. **Il punto da ricordare:** per servizio."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto ECS",
+    "Cosa fa"
+   ],
+   "rows": [
+    [
+     "Task definition",
+     "Il progetto del container"
+    ],
+    [
+     "Service",
+     "Numero desiderato, ALB, deploy"
+    ],
+    [
+     "Cluster",
+     "Raggruppamento logico"
+    ],
+    [
+     "Task role",
+     "Permessi dell'app"
+    ],
+    [
+     "Task execution role",
+     "Permessi dell'agente (immagini, log, segreti)"
+    ],
+    [
+     "Circuit breaker",
+     "Rollback dei deploy falliti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Permessi AWS per i container di un servizio ECS** → IAM task role nella sua task definition."
+ ],
+ "tree": "Ruoli ECS?\n├── Codice dell'app → task role\n└── Agente (immagini, log, segreti) → task execution role",
+ "traps": [
+  "**Execution role** non è per l'app.",
+  "**Chiavi nell'immagine**."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html",
+   "Task IAM role"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html",
+   "Task execution role"
+  ]
+ ],
+ "sum": "App → task role\nAgente → execution role\nMai chiavi nell'immagine"
+}

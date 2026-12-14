@@ -1,0 +1,154 @@
+{
+ "id": "q-0685",
+ "h": "7b90eb30",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Da MongoDB a DocumentDB con DMS",
+ "topics": "Target compatibile e replica continua per un fermo minimo",
+ "tr": {
+  "q": "Un'azienda esegue nel suo data center un replica set MongoDB autogestito per un catalogo prodotti. Vuole spostare il catalogo su un database AWS gestito che mantenga la compatibilità con l'API di MongoDB, con fermo minimo e il MINOR onere operativo durante la migrazione. Quale combinazione di passi deve consigliare un solutions architect? (Scegline due.)",
+  "o": [
+   "Creare un cluster Amazon DocumentDB come database di destinazione",
+   "Usare AWS DMS con full load e replica continua da MongoDB",
+   "Installare MongoDB su istanze EC2 e copiare i dati con mongodump",
+   "Riscrivere l'applicazione per usare DynamoDB e importare gli export JSON",
+   "Usare AWS DataSync per copiare i file dati di MongoDB su un file system EFS"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un database a documenti gestito compatibile con MongoDB. {1} supporta MongoDB come origine e DocumentDB come destinazione con full load e CDC, così il fermo si riduce al cutover.",
+  "req": [
+   [
+    "API MongoDB",
+    "DocumentDB"
+   ],
+   [
+    "Gestito",
+    "Niente server"
+   ],
+   [
+    "Fermo minimo",
+    "DMS + CDC"
+   ]
+  ],
+  "schema": "MongoDB on prem ──DMS full load + CDC──▶ DocumentDB\n   cutover: ferma le scritture, cambia l'endpoint",
+  "example": "Il team crea il cluster, avvia il task DMS e, quando il ritardo è zero, sposta l'app con pochi minuti di fermo.",
+  "note": "Per migrazioni offline si possono usare anche mongodump/mongorestore."
+ },
+ "an": {
+  "kw": [
+   [
+    "keeps MongoDB API compatibility",
+    "compatibilità con l'API MongoDB",
+    "DocumentDB"
+   ],
+   [
+    "minimal downtime",
+    "fermo minimo",
+    "CDC"
+   ],
+   [
+    "LEAST operational overhead",
+    "MINOR onere",
+    "Gestito"
+   ]
+  ],
+  "attr": [
+   "**Managed**: esclude EC2."
+  ],
+  "verbs": "\"Which combination of steps\": destinazione + metodo.",
+  "impl": [
+   [
+    "DocumentDB",
+    "MongoDB gestito"
+   ],
+   [
+    "DMS",
+    "Full load + CDC"
+   ]
+  ],
+  "steps": [
+   "Target → DocumentDB.",
+   "Fermo minimo → CDC.",
+   "DMS.",
+   "Due passi."
+  ],
+  "matrix": {
+   "cols": [
+    "Gestito e compatibile",
+    "Fermo minimo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "—"
+    ],
+    "1": [
+     "—",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No: riscrittura",
+     "No"
+    ],
+    "4": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "2": "{2} MongoDB su EC2 mantiene il lavoro operativo.",
+   "3": "{3} Passare a DynamoDB richiede di riscrivere l'applicazione.",
+   "4": "{4} Copiare i file dati non è un metodo di migrazione supportato."
+  },
+  "deep": {
+   "2": "Autogestito. **Il punto da ricordare:** gestito → DocumentDB.",
+   "3": "Riscrittura. **Il punto da ricordare:** stessa API → DocumentDB.",
+   "4": "Strumento per file. **Il punto da ricordare:** DB → DMS."
+  },
+  "cmp": {
+   "cols": [
+    "Migrazione MongoDB",
+    "Fermo"
+   ],
+   "rows": [
+    [
+     "DMS full load + CDC → DocumentDB",
+     "Solo il cutover"
+    ],
+    [
+     "mongodump / mongorestore",
+     "Per tutta la copia"
+    ],
+    [
+     "Riscrittura su DynamoDB",
+     "Progetto lungo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**MongoDB verso AWS gestito con fermo minimo** → DocumentDB + DMS (full load + CDC)."
+ ],
+ "tree": "Migrare MongoDB?\n├── Target → DocumentDB\n└── Fermo minimo → DMS con CDC",
+ "traps": [
+  "**EC2** = autogestito.",
+  "**DataSync** non migra DB."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html",
+   "Amazon DocumentDB"
+  ],
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+   "AWS DMS"
+  ]
+ ],
+ "sum": "MongoDB → DocumentDB\nDMS + CDC\nFermo = cutover"
+}

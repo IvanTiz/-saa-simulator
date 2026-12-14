@@ -1,0 +1,161 @@
+{
+ "id": "q-0068",
+ "h": "06f2c50b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Route 53 latency-based routing",
+ "topics": "La regione più veloce, non la più vicina",
+ "tr": {
+  "q": "Una società SaaS distribuisce copie identiche dell'applicazione in us-east-1 ed eu-west-1. I clienti si collegano da tutto il mondo, e le condizioni di rete cambiano durante il giorno. Ogni utente va mandato alla regione che in quel momento gli dà la latenza di rete più bassa, non semplicemente alla più vicina sulla mappa. Quale policy di routing di Route 53 va usata?",
+  "o": [
+   "Geolocation",
+   "Latency-based",
+   "Weighted",
+   "Simple"
+  ]
+ },
+ "ok": {
+  "why": "{1} risponde con la regione che ha la latenza misurata più bassa per l'utente.",
+  "req": [
+   [
+    "Latenza più bassa",
+    "Latency-based"
+   ],
+   [
+    "Non la più vicina",
+    "Non geolocation"
+   ],
+   [
+    "Due regioni identiche",
+    "Record per regione"
+   ]
+  ],
+  "schema": "app.example.com\n  record latency us-east-1\n  record latency eu-west-1\nutente → regione con latenza misurata minore",
+  "example": "Un utente in Marocco viene mandato a eu-west-1 o us-east-1 secondo la latenza misurata, non secondo la mappa.",
+  "note": "Si possono aggiungere health check per escludere una regione guasta."
+ },
+ "an": {
+  "kw": [
+   [
+    "lowest network latency",
+    "latenza di rete più bassa",
+    "Latency-based"
+   ],
+   [
+    "not simply the closest one on a map",
+    "non la più vicina sulla mappa",
+    "Non geolocation"
+   ],
+   [
+    "identical copies",
+    "copie identiche",
+    "Multi-Region"
+   ]
+  ],
+  "attr": [
+   "**Network conditions change**: serve misura, non geografia."
+  ],
+  "verbs": "\"Should be sent to the Region\": routing DNS.",
+  "impl": [
+   [
+    "Latency",
+    "Misura"
+   ],
+   [
+    "Geolocation",
+    "Posizione"
+   ]
+  ],
+  "steps": [
+   "Più regioni.",
+   "Latenza.",
+   "Non posizione.",
+   "Latency-based."
+  ],
+  "matrix": {
+   "cols": [
+    "Sceglie per latenza",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Posizione"
+    ],
+    "1": [
+     "Sì",
+     "Misura"
+    ],
+    "2": [
+     "No",
+     "Percentuali"
+    ],
+    "3": [
+     "No",
+     "Un record"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Geolocation sceglie per posizione dell'utente, che non è la latenza.",
+   "2": "{2} Weighted divide per percentuali.",
+   "3": "{3} Simple non sceglie tra regioni."
+  },
+  "deep": {
+   "0": "Mappa ≠ rete. **Il punto da ricordare:** latenza → latency-based.",
+   "2": "Percentuali. **Il punto da ricordare:** pesi = canary.",
+   "3": "Niente scelta. **Il punto da ricordare:** simple = un record."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Simple",
+     "Un record, niente health check"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo con health check"
+    ],
+    [
+     "Weighted",
+     "Percentuali (canary, blue/green)"
+    ],
+    [
+     "Latency",
+     "La regione più veloce per l'utente"
+    ],
+    [
+     "Geolocation",
+     "Per paese o continente"
+    ],
+    [
+     "Geoproximity",
+     "Per distanza, con bias"
+    ],
+    [
+     "Multivalue",
+     "Fino a 8 IP sani a caso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Utenti verso la regione più veloce** → latency-based routing."
+ ],
+ "tree": "Scegliere la regione?\n├── Più veloce → latency\n├── Per paese → geolocation\n└── Per distanza con bias → geoproximity",
+ "traps": [
+  "**Geolocation** ≠ latenza.",
+  "**Weighted** = percentuali."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html",
+   "Latency routing"
+  ]
+ ],
+ "sum": "Più veloce → latency\nPer paese → geolocation\nMappa ≠ rete"
+}

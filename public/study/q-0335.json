@@ -1,0 +1,157 @@
+{
+ "id": "q-0335",
+ "h": "55c2ea8a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Deployment circuit breaker con rollback",
+ "topics": "Tornare in automatico all'ultima versione buona",
+ "tr": {
+  "q": "Un team distribuisce una nuova versione di un servizio Amazon ECS, ma i nuovi task falliscono all'avvio, e il deploy continua a lanciare task che falliscono per un'ora. Il team vuole che ECS rilevi un deploy fallito e torni in automatico all'ultima versione funzionante. Cosa va attivato?",
+  "o": [
+   "Deployment circuit breaker con rollback",
+   "Service auto scaling sulla CPU media",
+   "Il capacity provider Fargate Spot",
+   "Container Insights sul cluster"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il circuit breaker rileva i deploy che non raggiungono uno stato stabile e, con il rollback attivo, riporta il servizio all'ultimo deploy riuscito.",
+  "req": [
+   [
+    "Task che falliscono",
+    "Rilevamento"
+   ],
+   [
+    "Tornare indietro",
+    "Rollback"
+   ],
+   [
+    "Automatico",
+    "Circuit breaker"
+   ]
+  ],
+  "schema": "deploy v2 → task falliscono ripetutamente\ncircuit breaker → deploy FAILED\nrollback → v1 (ultimo riuscito)",
+  "example": "Il deploy successivo fallisce di nuovo, ma in pochi minuti il servizio torna alla v1.",
+  "note": "Si possono usare anche allarmi CloudWatch per il rollback."
+ },
+ "an": {
+  "kw": [
+   [
+    "new tasks fail at startup",
+    "nuovi task falliscono all'avvio",
+    "Deploy fallito"
+   ],
+   [
+    "keeps launching failing tasks for an hour",
+    "continua per un'ora",
+    "Senza controllo"
+   ],
+   [
+    "return to the last working version automatically",
+    "tornare all'ultima versione",
+    "Rollback"
+   ]
+  ],
+  "attr": [
+   "**Automatically**: niente intervento umano."
+  ],
+  "verbs": "\"Detect ... and return\": circuit breaker.",
+  "impl": [
+   [
+    "Circuit breaker",
+    "Ferma il deploy"
+   ],
+   [
+    "Rollback",
+    "Torna all'ultimo riuscito"
+   ]
+  ],
+  "steps": [
+   "Deploy fallito.",
+   "Rilevare.",
+   "Rollback.",
+   "Circuit breaker."
+  ],
+  "matrix": {
+   "cols": [
+    "Rileva e torna indietro",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Funzione dedicata"
+    ],
+    "1": [
+     "No",
+     "Scaling"
+    ],
+    "2": [
+     "No",
+     "Costo"
+    ],
+    "3": [
+     "No",
+     "Osservazione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} L'auto scaling cambia il numero di task, non fa rollback.",
+   "2": "{2} Fargate Spot riguarda il costo.",
+   "3": "{3} Container Insights osserva, non agisce."
+  },
+  "deep": {
+   "1": "Fuori tema. **Il punto da ricordare:** deploy fallito → circuit breaker.",
+   "2": "Fuori tema. **Il punto da ricordare:** rollback.",
+   "3": "Osserva. **Il punto da ricordare:** agire."
+  },
+  "cmp": {
+   "cols": [
+    "Concetto ECS",
+    "Cosa fa"
+   ],
+   "rows": [
+    [
+     "Task definition",
+     "Il progetto del container"
+    ],
+    [
+     "Service",
+     "Numero desiderato, ALB, deploy"
+    ],
+    [
+     "Cluster",
+     "Raggruppamento logico"
+    ],
+    [
+     "Task role",
+     "Permessi dell'app"
+    ],
+    [
+     "Task execution role",
+     "Permessi dell'agente (immagini, log, segreti)"
+    ],
+    [
+     "Circuit breaker",
+     "Rollback dei deploy falliti"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Deploy ECS fallito da annullare in automatico** → deployment circuit breaker con rollback."
+ ],
+ "tree": "Deploy ECS?\n├── Rolling → circuit breaker + rollback\n└── Blue/green → CodeDeploy",
+ "traps": [
+  "**Auto scaling** non annulla.",
+  "**Insights** non agisce."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html",
+   "Deployment circuit breaker"
+  ]
+ ],
+ "sum": "Deploy fallito → circuit breaker\nRollback automatico\nUltimo riuscito"
+}

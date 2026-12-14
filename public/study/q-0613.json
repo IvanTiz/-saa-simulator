@@ -1,0 +1,158 @@
+{
+ "id": "q-0613",
+ "h": "b3c54c95",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Kinesis Data Streams + Firehose",
+ "topics": "Più consumer con replay e consegna a S3",
+ "tr": {
+  "q": "Un sito retail produce 20.000 eventi clickstream al secondo. Un modello antifrode e un motore di raccomandazioni devono entrambi leggere ogni evento in pochi secondi, e ognuno deve poter rielaborare le ultime 24 ore dopo un bug. Gli eventi grezzi devono anche arrivare in Amazon S3 a lotti per analisi successive, senza codice di consegna personalizzato. Quale combinazione di servizi va usata? (Scegline due.)",
+  "o": [
+   "Scrivere ogni evento come riga in una tabella Amazon RDS ed esportarla ogni giorno",
+   "Acquisire gli eventi in Amazon Kinesis Data Streams per entrambi i consumer",
+   "Acquisire gli eventi in una coda Amazon SQS standard per entrambi i consumer",
+   "Usare Amazon Data Firehose con lo stream come origine per scrivere lotti in S3",
+   "Scrivere ogni evento come oggetto S3 e far interrogare il bucket a entrambi i consumer"
+  ]
+ },
+ "ok": {
+  "why": "{1} conserva i record per il periodo di retention (24 ore per default), così più consumer leggono gli stessi record e possono rileggerli. {3} legge dallo stream e consegna lotti in S3 senza codice.",
+  "req": [
+   [
+    "Due consumer, ogni evento",
+    "Stream, non coda"
+   ],
+   [
+    "Replay di 24 ore",
+    "Retention"
+   ],
+   [
+    "Lotti in S3 senza codice",
+    "Firehose"
+   ]
+  ],
+  "schema": "Eventi ──▶ Kinesis Data Streams (retention 24 h)\n   ├─▶ antifrode\n   ├─▶ raccomandazioni\n   └─▶ Firehose ──▶ S3 (lotti)",
+  "example": "Dopo un bug, il motore di raccomandazioni riparte dal punto di 20 ore prima e rielabora gli eventi.",
+  "note": "Con SQS un messaggio sparisce dopo essere stato elaborato."
+ },
+ "an": {
+  "kw": [
+   [
+    "must both read every event within seconds",
+    "entrambi leggono ogni evento",
+    "Stream"
+   ],
+   [
+    "reprocess the last 24 hours",
+    "rielaborare le ultime 24 ore",
+    "Retention"
+   ],
+   [
+    "with no custom delivery code",
+    "senza codice di consegna",
+    "Firehose"
+   ]
+  ],
+  "attr": [
+   "**Both**: più consumer indipendenti."
+  ],
+  "verbs": "\"Which combination\": stream + consegna.",
+  "impl": [
+   [
+    "Data Streams",
+    "Più consumer e replay"
+   ],
+   [
+    "SQS",
+    "Un consumer per messaggio"
+   ]
+  ],
+  "steps": [
+   "Più consumer → stream.",
+   "Replay → retention.",
+   "S3 → Firehose.",
+   "Due servizi."
+  ],
+  "matrix": {
+   "cols": [
+    "Più consumer + replay",
+    "Lotti in S3 senza codice"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "—"
+    ],
+    "2": [
+     "No",
+     "—"
+    ],
+    "3": [
+     "—",
+     "Sì"
+    ],
+    "4": [
+     "No: polling",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Un database relazionale non è fatto per 20.000 scritture di eventi al secondo.",
+   "2": "{2} Con SQS un messaggio si cancella dopo l'elaborazione: due consumer non leggono ogni evento.",
+   "4": "{4} Interrogare oggetti S3 non è uno stream a bassa latenza e aggiunge una richiesta per evento."
+  },
+  "deep": {
+   "0": "Non scala così. **Il punto da ricordare:** eventi → stream.",
+   "2": "Trappola classica. **Il punto da ricordare:** più consumer → Data Streams.",
+   "4": "Lento e costoso. **Il punto da ricordare:** stream."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio di streaming",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Kinesis Data Streams",
+     "Più consumer, replay, 1 MB/s o 1.000 record/s per shard in scrittura"
+    ],
+    [
+     "Data Firehose",
+     "Consegna a S3 senza codice"
+    ],
+    [
+     "Kinesis Video Streams",
+     "Video da dispositivi, indicizzato nel tempo"
+    ],
+    [
+     "SQS",
+     "Coda: un messaggio, un consumer"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Più consumer con replay + copia in S3** → Kinesis Data Streams + Firehose."
+ ],
+ "tree": "Eventi?\n├── Più consumer, replay → Data Streams\n├── Un consumer per messaggio → SQS\n└── Consegna a S3 → Firehose",
+ "traps": [
+  "**SQS** non ha replay multi-consumer.",
+  "**Polling S3** non è streaming."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
+   "Kinesis Data Streams"
+  ],
+  [
+   "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html",
+   "Firehose da Data Streams"
+  ]
+ ],
+ "sum": "Più consumer + replay → Data Streams\nS3 → Firehose\nSQS = un consumer"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "q-0326",
+ "h": "abc8b608",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Parameter Store SecureString per configurazione cifrata",
+ "topics": "Valori cifrati in gerarchia al costo più basso",
+ "tr": {
+  "q": "Un'azienda esegue decine di microservizi in diversi ambienti. Varie applicazioni hanno bisogno di valori di configurazione cifrati, come endpoint di servizi e identificatori di account, conservati centralmente in una gerarchia e letti a runtime. I valori cambiano di rado, la rotazione automatica non serve, e l'azienda vuole il costo più basso possibile. Cosa va usato?",
+  "o": [
+   "Parametri SecureString di Parameter Store",
+   "Segreti di Secrets Manager con rotazione automatica",
+   "Un oggetto S3 cifrato letto all'avvio dell'app",
+   "Variabili d'ambiente inserite nell'AMI"
+  ]
+ },
+ "ok": {
+  "why": "{0} conserva i valori cifrati con KMS in una gerarchia di percorsi, letti a runtime. Senza rotazione, è più semplice ed economico di Secrets Manager.",
+  "req": [
+   [
+    "Cifrato",
+    "SecureString con KMS"
+   ],
+   [
+    "Gerarchia centrale",
+    "Percorsi /env/servizio/chiave"
+   ],
+   [
+    "Niente rotazione",
+    "Parameter Store basta"
+   ],
+   [
+    "Costo minimo",
+    "Parametri standard gratuiti"
+   ]
+  ],
+  "schema": "/prod/orders/endpoint     (SecureString)\n/prod/orders/account-id\n/dev/orders/endpoint\nApp → GetParametersByPath(/prod/orders)",
+  "example": "Ogni microservizio legge i suoi parametri con GetParametersByPath sul suo percorso. I valori sono cifrati con la chiave KMS aziendale.",
+  "note": "Per password con rotazione automatica si usa Secrets Manager."
+ },
+ "an": {
+  "kw": [
+   [
+    "encrypted configuration values",
+    "valori di configurazione cifrati",
+    "SecureString"
+   ],
+   [
+    "stored centrally in a hierarchy",
+    "in una gerarchia centrale",
+    "Percorsi"
+   ],
+   [
+    "automatic rotation is not needed",
+    "rotazione non necessaria",
+    "Niente Secrets Manager"
+   ],
+   [
+    "lowest possible cost",
+    "costo più basso",
+    "Parameter Store"
+   ]
+  ],
+  "attr": [
+   "**Not needed**: toglie il motivo per Secrets Manager."
+  ],
+  "verbs": "\"Stored centrally ... read at runtime\": servizio di configurazione.",
+  "impl": [
+   [
+    "Parameter Store",
+    "Configurazione e segreti, standard gratuito"
+   ],
+   [
+    "Secrets Manager",
+    "Segreti con rotazione, a pagamento"
+   ]
+  ],
+  "steps": [
+   "Configurazione cifrata.",
+   "Gerarchia.",
+   "Niente rotazione.",
+   "Parameter Store SecureString."
+  ],
+  "matrix": {
+   "cols": [
+    "Cifrato in gerarchia",
+    "Costo più basso"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "No: nessuna gerarchia",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Secrets Manager costa per segreto e la rotazione qui non serve.",
+   "2": "{2} Un oggetto S3 non offre una gerarchia di parametri né lettura per percorso.",
+   "3": "{3} Valori nell'AMI non sono centralizzati né si cambiano senza ricostruire."
+  },
+  "deep": {
+   "1": "Funziona ma costa di più. **Il punto da ricordare:** niente rotazione → Parameter Store.",
+   "2": "Fai da te. **Il punto da ricordare:** configurazione → Parameter Store.",
+   "3": "Rigido. **Il punto da ricordare:** configurazione fuori dall'immagine."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione di Systems Manager",
+    "Uso"
+   ],
+   "rows": [
+    [
+     "Session Manager",
+     "Shell senza SSH né bastion, con log"
+    ],
+    [
+     "Patch Manager",
+     "Patch pianificate e report di conformità"
+    ],
+    [
+     "Parameter Store",
+     "Configurazione e segreti in gerarchia"
+    ],
+    [
+     "Run Command",
+     "Comandi su molte istanze"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Configurazione cifrata senza rotazione, costo minimo** → Parameter Store SecureString."
+ ],
+ "tree": "Valore da conservare?\n├── Ruota → Secrets Manager\n└── Non ruota → Parameter Store SecureString",
+ "traps": [
+  "**Secrets Manager** costa di più.",
+  "**Valori nell'AMI** sono rigidi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html",
+   "Parameter Store"
+  ]
+ ],
+ "sum": "Config cifrata → SecureString\nGerarchia per percorsi\nRotazione → Secrets Manager"
+}

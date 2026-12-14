@@ -1,0 +1,149 @@
+{
+ "id": "q-0336",
+ "h": "8e0b520e",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "ElastiCache Multi-AZ con failover automatico",
+ "topics": "Una replica prende il posto del primario da sola",
+ "tr": {
+  "q": "Un'applicazione web conserva le sessioni di migliaia di utenti autenticati in un cluster Amazon ElastiCache for Valkey. Se il nodo primario o la sua Availability Zone si guasta, una replica deve subentrare in automatico perché gli utenti restino autenticati, con fermo minimo e nessuna azione manuale. Cosa va configurato?",
+  "o": [
+   "Multi-AZ con failover automatico",
+   "Un tipo di nodo più grande per il primario",
+   "Backup automatici giornalieri su S3",
+   "Tutti i nodi in una sola AZ"
+  ]
+ },
+ "ok": {
+  "why": "Con {0}, ElastiCache rileva il guasto del primario e promuove in automatico una replica, preferibilmente in un'altra AZ.",
+  "req": [
+   [
+    "Guasto del primario o della AZ",
+    "Replica in altra AZ"
+   ],
+   [
+    "Automatico",
+    "Failover"
+   ],
+   [
+    "Utenti restano autenticati",
+    "Dati nella replica"
+   ]
+  ],
+  "schema": "primario (AZ-a) ✗\n   └─ replica (AZ-b) → promossa a primario\nl'endpoint primario punta al nuovo nodo",
+  "example": "Durante un guasto di AZ la replica in AZ-b diventa primaria in pochi secondi. Le sessioni restano valide.",
+  "note": "L'applicazione usa l'endpoint primario, che segue il failover."
+ },
+ "an": {
+  "kw": [
+   [
+    "primary node or its Availability Zone fails",
+    "guasto del primario o della AZ",
+    "Multi-AZ"
+   ],
+   [
+    "take over automatically",
+    "subentrare in automatico",
+    "Failover"
+   ],
+   [
+    "no manual action",
+    "nessuna azione manuale",
+    "Automatico"
+   ]
+  ],
+  "attr": [
+   "**Stay signed in**: niente perdita dei dati."
+  ],
+  "verbs": "\"Take over automatically\": failover.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "Replica promossa da sola"
+   ],
+   [
+    "Backup",
+    "Ripristino lento"
+   ]
+  ],
+  "steps": [
+   "Guasto.",
+   "Replica in altra AZ.",
+   "Promozione automatica.",
+   "Multi-AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Failover automatico",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Replica promossa"
+    ],
+    "1": [
+     "No",
+     "Sempre un solo nodo"
+    ],
+    "2": [
+     "No",
+     "Ripristino"
+    ],
+    "3": [
+     "No",
+     "Stesso guasto"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un nodo più grande resta un singolo punto di guasto.",
+   "2": "{2} I backup ripristinano i dati ma non tengono la cache disponibile.",
+   "3": "{3} Tutti i nodi in una AZ cadono insieme."
+  },
+  "deep": {
+   "1": "Capacità ≠ HA. **Il punto da ricordare:** HA = repliche Multi-AZ.",
+   "2": "Backup ≠ HA. **Il punto da ricordare:** failover automatico.",
+   "3": "Il contrario. **Il punto da ricordare:** distribuisci tra AZ."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio in memoria",
+    "Ruolo"
+   ],
+   "rows": [
+    [
+     "ElastiCache (nodi)",
+     "Cache, capacità da dimensionare"
+    ],
+    [
+     "ElastiCache Serverless",
+     "Cache senza pianificare"
+    ],
+    [
+     "Global Datastore",
+     "Copia in altra regione"
+    ],
+    [
+     "MemoryDB",
+     "Database primario durevole, Redis-compatibile"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**ElastiCache che sopravvive al guasto del primario** → Multi-AZ con failover automatico."
+ ],
+ "tree": "Guasto della cache?\n├── AZ → Multi-AZ\n└── Regione → Global Datastore",
+ "traps": [
+  "**Backup** non è HA.",
+  "**Una sola AZ** = stesso guasto."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html",
+   "Failover automatico"
+  ]
+ ],
+ "sum": "ElastiCache HA → Multi-AZ\nReplica promossa\nBackup ≠ HA"
+}

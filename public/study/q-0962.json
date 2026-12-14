@@ -1,0 +1,153 @@
+{
+ "id": "q-0962",
+ "h": "af3d7b1b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Migrazione omogenea ed eterogenea",
+ "topics": "Quando serve la conversione dello schema",
+ "tr": {
+  "q": "Un'azienda pianifica due migrazioni di database su AWS. La prima sposta un database MySQL 8.0 on premises su Amazon RDS for MySQL. La seconda sposta un database Microsoft SQL Server con molte stored procedure su Amazon Aurora PostgreSQL. L'architetto deve spiegare quale migrazione è eterogenea e quale passo in più richiede. Quale piano è corretto?",
+  "o": [
+   "Usare DMS Schema Conversion per schema e codice di SQL Server, poi AWS DMS per i dati di entrambe",
+   "Usare DMS Schema Conversion per la migrazione MySQL, perché le versioni del motore sono diverse",
+   "Usare solo AWS DMS per entrambe, perché DMS converte da solo le stored procedure",
+   "Usare AWS DataSync per entrambe, perché copia i file dei database tra motori"
+  ]
+ },
+ "ok": {
+  "why": "{0}: da SQL Server ad Aurora PostgreSQL cambia il motore, quindi la migrazione è eterogenea e richiede di convertire prima schema e codice. MySQL verso RDS for MySQL è omogenea e non ne ha bisogno.",
+  "req": [
+   [
+    "SQL Server → PostgreSQL",
+    "Eterogenea → conversione"
+   ],
+   [
+    "MySQL → RDS MySQL",
+    "Omogenea → solo dati"
+   ],
+   [
+    "Stored procedure",
+    "Schema Conversion"
+   ]
+  ],
+  "schema": "MySQL ──DMS──▶ RDS for MySQL           (omogenea)\nSQL Server ──Schema Conversion──▶ schema PG\nSQL Server ──DMS──▶ Aurora PostgreSQL  (eterogenea)",
+  "example": "Il team converte schema e procedure di SQL Server con DMS Schema Conversion, poi usa DMS per i dati di entrambi i database.",
+  "note": "DMS sposta i dati ma non converte gli oggetti di codice."
+ },
+ "an": {
+  "kw": [
+   [
+    "MySQL 8.0 database to Amazon RDS for MySQL",
+    "MySQL verso RDS for MySQL",
+    "Omogenea"
+   ],
+   [
+    "many stored procedures to Amazon Aurora PostgreSQL",
+    "stored procedure verso Aurora PostgreSQL",
+    "Eterogenea"
+   ],
+   [
+    "which migration is heterogeneous",
+    "quale è eterogenea",
+    "Cambio di motore"
+   ]
+  ],
+  "attr": [
+   "**Heterogeneous**: motore di origine diverso da quello di destinazione."
+  ],
+  "verbs": "\"Explain ... which extra step\": la conversione.",
+  "impl": [
+   [
+    "Omogenea",
+    "Stesso motore, solo dati"
+   ],
+   [
+    "Eterogenea",
+    "Conversione + dati"
+   ]
+  ],
+  "steps": [
+   "Confronta i motori.",
+   "Diversi → conversione.",
+   "Uguali → solo DMS.",
+   "Piano misto."
+  ],
+  "matrix": {
+   "cols": [
+    "Classificazione giusta",
+    "Strumenti giusti"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: versioni ≠ motori",
+     "No"
+    ],
+    "2": [
+     "No",
+     "No: DMS non converte codice"
+    ],
+    "3": [
+     "No",
+     "No: DataSync = file"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} MySQL verso RDS for MySQL è omogenea: non serve la conversione dello schema.",
+   "2": "{2} DMS sposta i dati ma non converte le stored procedure.",
+   "3": "{3} DataSync copia file, non contenuti di database tra motori."
+  },
+  "deep": {
+   "1": "Confonde versione e motore. **Il punto da ricordare:** stesso motore = omogenea.",
+   "2": "Limite di DMS. **Il punto da ricordare:** codice → Schema Conversion.",
+   "3": "Strumento sbagliato. **Il punto da ricordare:** DB → DMS."
+  },
+  "cmp": {
+   "cols": [
+    "Migrazione DB",
+    "Strumento"
+   ],
+   "rows": [
+    [
+     "Stesso motore, fermo accettato",
+     "Backup/restore nativo"
+    ],
+    [
+     "Stesso motore, app attiva",
+     "DMS full load + CDC"
+    ],
+    [
+     "Motore diverso",
+     "DMS Schema Conversion / SCT + DMS"
+    ],
+    [
+     "Valutare lo sforzo",
+     "Assessment report"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Motore diverso** → Schema Conversion + DMS; **stesso motore** → solo DMS o strumenti nativi."
+ ],
+ "tree": "Origine e destinazione?\n├── Stesso motore → omogenea\n└── Motore diverso → eterogenea + conversione",
+ "traps": [
+  "**DMS** non converte il codice.",
+  "**Versione diversa** non è eterogenea."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html",
+   "DMS Schema Conversion"
+  ],
+  [
+   "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+   "AWS DMS"
+  ]
+ ],
+ "sum": "Motore diverso → conversione\nStesso motore → solo DMS\nDMS ≠ codice"
+}

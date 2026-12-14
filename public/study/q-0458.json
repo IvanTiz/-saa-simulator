@@ -1,0 +1,149 @@
+{
+ "id": "q-0458",
+ "h": "e10e2fd6",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Redshift concurrency scaling",
+ "topics": "Picchi di utenti senza ridimensionare",
+ "tr": {
+  "q": "Un'azienda usa un cluster Amazon Redshift provisioned per le dashboard. All'inizio di ogni mese centinaia di utenti aprono i report insieme, le query restano in coda e le dashboard rallentano, mentre il resto del mese il cluster è poco usato. L'azienda vuole prestazioni costanti nei picchi senza ridimensionare il cluster. Cosa deve fare un solutions architect?",
+  "o": [
+   "Attivare concurrency scaling per le code del cluster",
+   "Aggiungere nodi al cluster per tutto il mese",
+   "Spostare le dashboard su Amazon Athena con i dati in S3",
+   "Pianificare un elastic resize all'inizio di ogni mese"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Redshift aggiunge in automatico capacità per gli aumenti di query, supporta migliaia di utenti concorrenti con prestazioni costanti, e la toglie quando il picco finisce.",
+  "req": [
+   [
+    "Picco di utenti a inizio mese",
+    "Capacità temporanea"
+   ],
+   [
+    "Code delle query",
+    "Concurrency scaling"
+   ],
+   [
+    "Senza ridimensionare",
+    "Capacità automatica"
+   ]
+  ],
+  "schema": "Cluster principale\n  + cluster di concurrency scaling (nei picchi)\n  code smaltite → capacità extra rimossa",
+  "example": "Il primo del mese Redshift aggiunge capacità per le code; il giorno dopo la toglie. Le dashboard restano veloci.",
+  "note": "Si accumulano crediti gratuiti di concurrency scaling con l'uso."
+ },
+ "an": {
+  "kw": [
+   [
+    "hundreds of business users open reports at the same time",
+    "centinaia di utenti insieme",
+    "Concorrenza"
+   ],
+   [
+    "queries wait in queues",
+    "query in coda",
+    "Concurrency scaling"
+   ],
+   [
+    "without resizing the cluster",
+    "senza ridimensionare",
+    "Capacità automatica"
+   ]
+  ],
+  "attr": [
+   "**Lightly used for the rest of the month**: niente nodi fissi."
+  ],
+  "verbs": "\"Consistent query performance during these peaks\": capacità a picco.",
+  "impl": [
+   [
+    "Concurrency scaling",
+    "Capacità temporanea"
+   ],
+   [
+    "Più nodi",
+    "Capacità fissa"
+   ]
+  ],
+  "steps": [
+   "Picco di concorrenza.",
+   "Code.",
+   "Capacità temporanea.",
+   "Concurrency scaling."
+  ],
+  "matrix": {
+   "cols": [
+    "Gestisce il picco",
+    "Senza resize"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Forse",
+     "Riprogetta"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Più nodi per tutto il mese pagano capacità inattiva.",
+   "2": "{2} Passare ad Athena significa riprogettare le dashboard.",
+   "3": "{3} Un resize pianificato è proprio ciò che l'azienda vuole evitare."
+  },
+  "deep": {
+   "1": "Spreco. **Il punto da ricordare:** picchi di utenti → concurrency scaling.",
+   "2": "Riprogettazione. **Il punto da ricordare:** stesso cluster.",
+   "3": "Viola il vincolo. **Il punto da ricordare:** automatico."
+  },
+  "cmp": {
+   "cols": [
+    "Leva Redshift",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Pausa e ripresa pianificate",
+     "Niente calcolo da inattivo"
+    ],
+    [
+     "Concurrency scaling",
+     "Capacità extra nei picchi di utenti"
+    ],
+    [
+     "Reserved Nodes",
+     "Sconto per uso continuo"
+    ],
+    [
+     "Serverless",
+     "Paghi solo l'uso"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picchi di query concorrenti su Redshift** → concurrency scaling."
+ ],
+ "tree": "Redshift lento?\n├── Troppe query insieme → concurrency scaling\n└── Sempre lento → resize",
+ "traps": [
+  "**Più nodi** sempre accesi.",
+  "**Resize** escluso."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/redshift/latest/dg/concurrency-scaling.html",
+   "Concurrency scaling"
+  ]
+ ],
+ "sum": "Picchi di utenti → concurrency scaling\nCapacità temporanea\nNiente resize"
+}

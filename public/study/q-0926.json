@@ -1,0 +1,159 @@
+{
+ "id": "q-0926",
+ "h": "0c2f60f5",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Passare da pilot light a warm standby per un RTO di 15 minuti",
+ "topics": "Scegliere la strategia più economica che rispetta i nuovi obiettivi",
+ "tr": {
+  "q": "Un'azienda usa una strategia pilot light per la sua applicazione web in una seconda regione AWS. Nell'ultimo test di failover, avviare e scalare l'app tier ha richiesto quasi 3 ore. Il business ora chiede un RTO di 15 minuti e un RPO di secondi. Tenere sempre due copie di produzione complete costa troppo. Quale strategia di DR rispetta i nuovi obiettivi in modo PIÙ conveniente?",
+  "o": [
+   "Warm standby con una copia ridotta che scala quando parte il failover",
+   "Tenere il pilot light e preparare AMI più grandi perché le istanze partano più in fretta",
+   "Multi-site active/active con capacità piena in entrambe le regioni",
+   "Backup and restore con copie di AWS Backup mandate nella seconda regione"
+  ]
+ },
+ "ok": {
+  "why": "{0} tiene già accesa una copia ridotta e funzionante: al failover basta scalare e cambiare il DNS, compatibile con un RTO di 15 minuti. La replica continua dei dati tiene l'RPO in secondi.",
+  "req": [
+   [
+    "RTO 15 minuti",
+    "Stack già acceso"
+   ],
+   [
+    "RPO secondi",
+    "Replica continua"
+   ],
+   [
+    "Niente due copie complete",
+    "Copia ridotta"
+   ]
+  ],
+  "schema": "Pilot light: app spenta → 3 ore per partire ✗\nWarm standby: app ridotta accesa\n   failover = scale out + DNS → ~15 min ✓",
+  "example": "Il team tiene in DR 3 istanze invece di 30. Nel test il gruppo scala a 30 in 10 minuti e Route 53 sposta il traffico.",
+  "note": "Le quote della regione di DR devono permettere di scalare alla dimensione di produzione."
+ },
+ "an": {
+  "kw": [
+   [
+    "took almost 3 hours",
+    "quasi 3 ore",
+    "Pilot light troppo lento"
+   ],
+   [
+    "RTO of 15 minutes and an RPO of seconds",
+    "RTO 15 minuti, RPO secondi",
+    "Warm standby"
+   ],
+   [
+    "two full production copies at all times is too expensive",
+    "due copie complete troppo costose",
+    "Niente active/active"
+   ],
+   [
+    "MOST cost-effectively",
+    "PIÙ conveniente",
+    "Warm standby"
+   ]
+  ],
+  "attr": [
+   "**Too expensive**: esclude active/active."
+  ],
+  "verbs": "\"Meets the new targets most cost-effectively\": minimo costo che rispetta l'RTO.",
+  "impl": [
+   [
+    "Pilot light",
+    "Avvio dell'app al failover"
+   ],
+   [
+    "Warm standby",
+    "App ridotta già accesa"
+   ]
+  ],
+  "steps": [
+   "Pilot light non basta.",
+   "Active/active troppo caro.",
+   "In mezzo: warm standby.",
+   "Scala al failover."
+  ],
+  "matrix": {
+   "cols": [
+    "RTO 15 min",
+    "Costo accettato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: resta lento",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} AMI più veloci non tolgono il tempo per creare e scalare un intero tier.",
+   "2": "{2} Active/active rispetta gli obiettivi ma raddoppia il costo, già rifiutato.",
+   "3": "{3} Backup and restore ha l'RTO più lungo e un RPO pari all'intervallo dei backup."
+  },
+  "deep": {
+   "1": "Ottimizzazione parziale. **Il punto da ricordare:** RTO minuti → qualcosa già acceso.",
+   "2": "Troppo caro. **Il punto da ricordare:** il più economico che rispetta l'RTO.",
+   "3": "Passo indietro. **Il punto da ricordare:** ore → backup and restore."
+  },
+  "cmp": {
+   "cols": [
+    "Strategia DR",
+    "RTO / RPO",
+    "Costo"
+   ],
+   "rows": [
+    [
+     "Backup and restore",
+     "Ore / ore",
+     "Minimo"
+    ],
+    [
+     "Pilot light",
+     "Decine di minuti / secondi-minuti (dati attivi, calcolo spento)",
+     "Basso"
+    ],
+    [
+     "Warm standby",
+     "Minuti / secondi (copia ridotta accesa)",
+     "Medio"
+    ],
+    [
+     "Multi-site active/active",
+     "Quasi zero",
+     "Massimo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**RTO di minuti senza due copie complete** → warm standby."
+ ],
+ "tree": "RTO richiesto?\n├── Ore → backup and restore\n├── < 1 ora → pilot light\n├── Minuti → warm standby\n└── ~0 → active/active",
+ "traps": [
+  "**AMI più veloci** non bastano.",
+  "**Active/active** costa troppo."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html",
+   "Strategie di DR"
+  ]
+ ],
+ "sum": "RTO minuti → warm standby\nPilot light = ore/decine di minuti\nActive/active = costo doppio"
+}

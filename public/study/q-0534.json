@@ -1,0 +1,149 @@
+{
+ "id": "q-0534",
+ "h": "40e0d6f1",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Geolocation con record di default",
+ "topics": "Cataloghi per diritti di distribuzione",
+ "tr": {
+  "q": "Una società di streaming ha i diritti per distribuire il catalogo europeo solo agli utenti in Europa e quello statunitense solo agli utenti negli Stati Uniti, quindi ogni utente va mandato a un endpoint secondo la sua posizione, non la latenza di rete. Gli utenti del resto del mondo devono ricevere un catalogo globale invece di un errore. Quale configurazione di Amazon Route 53 soddisfa i requisiti?",
+  "o": [
+   "Record geolocation per Europa e Stati Uniti, più un record geolocation di default che punta al catalogo globale.",
+   "Record latency-based per le regioni europea e statunitense, con health check su entrambi gli endpoint e un TTL basso su ogni record.",
+   "Record geolocation solo per Europa e Stati Uniti, con health check che tolgono un endpoint quando fallisce.",
+   "Record weighted con pesi uguali per gli endpoint europeo, statunitense e globale, con health check su tutti e tre."
+  ]
+ },
+ "ok": {
+  "why": "{0}: geolocation risponde secondo la posizione dell'utente, utile per i diritti di distribuzione. Il record di default gestisce le posizioni senza record e gli IP non mappati; senza, Route 53 non dà risposta.",
+  "req": [
+   [
+    "Per posizione",
+    "Geolocation"
+   ],
+   [
+    "Europa e USA",
+    "Record per area"
+   ],
+   [
+    "Resto del mondo",
+    "Record di default"
+   ]
+  ],
+  "schema": "geolocation Europa → catalogo EU\ngeolocation Stati Uniti → catalogo US\ndefault → catalogo globale",
+  "example": "Un utente in Giappone riceve il catalogo globale invece di un errore DNS.",
+  "note": "Senza record di default, le query senza corrispondenza ricevono no answer."
+ },
+ "an": {
+  "kw": [
+   [
+    "based on the user's location, not on network latency",
+    "per posizione, non latenza",
+    "Geolocation"
+   ],
+   [
+    "must get a global catalog instead of an error",
+    "catalogo globale invece di errore",
+    "Default"
+   ],
+   [
+    "right to distribute",
+    "diritti di distribuzione",
+    "Geolocation"
+   ]
+  ],
+  "attr": [
+   "**Every other part of the world**: serve il default."
+  ],
+  "verbs": "\"Must be sent ... based on location\": geolocation.",
+  "impl": [
+   [
+    "Geolocation",
+    "Per area"
+   ],
+   [
+    "Default",
+    "Per tutto il resto"
+   ]
+  ],
+  "steps": [
+   "Posizione.",
+   "Aree con diritti.",
+   "Default.",
+   "Geolocation + default."
+  ],
+  "matrix": {
+   "cols": [
+    "Per posizione",
+    "Resto del mondo servito"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "—"
+    ],
+    "2": [
+     "Sì",
+     "No: nessuna risposta"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il latency routing non segue la posizione dell'utente.",
+   "2": "{2} Senza record di default gli altri utenti non ricevono risposta.",
+   "3": "{3} Weighted non segue la posizione."
+  },
+  "deep": {
+   "1": "Criterio sbagliato. **Il punto da ricordare:** diritti → geolocation.",
+   "2": "Manca il default. **Il punto da ricordare:** default = resto del mondo.",
+   "3": "Casuale. **Il punto da ricordare:** posizione."
+  },
+  "cmp": {
+   "cols": [
+    "Routing Route 53",
+    "Nota"
+   ],
+   "rows": [
+    [
+     "Geolocation + default",
+     "Senza default: nessuna risposta"
+    ],
+    [
+     "Latency + health check",
+     "Evita le regioni non sane"
+    ],
+    [
+     "Weighted",
+     "Peso / somma dei pesi; peso 0 = riserva"
+    ],
+    [
+     "Failover",
+     "Attivo-passivo"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Contenuti per area con fallback globale** → geolocation + record di default."
+ ],
+ "tree": "Geolocation?\n├── Aree con contenuto dedicato → record per area\n└── Tutto il resto → default",
+ "traps": [
+  "**Senza default** = nessuna risposta.",
+  "**Latency** ≠ posizione."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html",
+   "Geolocation routing"
+  ]
+ ],
+ "sum": "Per area → geolocation\nResto del mondo → default\nSenza default = no answer"
+}

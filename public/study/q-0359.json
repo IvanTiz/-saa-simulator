@@ -1,0 +1,153 @@
+{
+ "id": "q-0359",
+ "h": "8e7d2eaa",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Elastic Fabric Adapter (EFA)",
+ "topics": "OS-bypass per MPI a bassa latenza",
+ "tr": {
+  "q": "Un istituto di ricerca esegue una simulazione meteo fortemente accoppiata che usa MPI su decine di istanze EC2 in un cluster placement group. Il profiling mostra che a limitare le prestazioni è la latenza di comunicazione tra nodi, non la CPU. Il team vuole la latenza più bassa possibile per questo traffico, con capacità di OS-bypass. Cosa va aggiunto alle istanze?",
+  "o": [
+   "Un Elastic Fabric Adapter (EFA)",
+   "Una seconda elastic network interface",
+   "Volumi EBS più grandi con più IOPS",
+   "Il monitoraggio avanzato con CloudWatch"
+  ]
+ },
+ "ok": {
+  "why": "{0} offre OS-bypass e il protocollo SRD per comunicazioni tra nodi a bassa latenza e affidabili, migliorando HPC e ML come i carichi MPI.",
+  "req": [
+   [
+    "MPI",
+    "Comunicazione tra nodi"
+   ],
+   [
+    "Latenza minima",
+    "EFA"
+   ],
+   [
+    "OS-bypass",
+    "EFA"
+   ]
+  ],
+  "schema": "Nodo A ──EFA (OS-bypass, SRD)──▶ Nodo B\ncluster placement group\nMPI con latenza minima",
+  "example": "Il team lancia istanze con EFA nel cluster placement group. Le iterazioni MPI si accorciano.",
+  "note": "Una ENI in più non cambia la latenza."
+ },
+ "an": {
+  "kw": [
+   [
+    "uses MPI across dozens of EC2 instances",
+    "MPI su decine di istanze",
+    "EFA"
+   ],
+   [
+    "inter-node communication latency, not CPU, limits performance",
+    "latenza tra nodi, non CPU",
+    "Rete"
+   ],
+   [
+    "OS-bypass capabilities",
+    "OS-bypass",
+    "EFA"
+   ]
+  ],
+  "attr": [
+   "**OS-bypass**: solo EFA."
+  ],
+  "verbs": "\"Lowest possible latency\": interfaccia HPC.",
+  "impl": [
+   [
+    "EFA",
+    "OS-bypass, SRD"
+   ],
+   [
+    "ENI",
+    "Interfaccia normale"
+   ]
+  ],
+  "steps": [
+   "MPI.",
+   "Latenza.",
+   "OS-bypass.",
+   "EFA."
+  ],
+  "matrix": {
+   "cols": [
+    "Riduce la latenza tra nodi",
+    "Motivo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "OS-bypass"
+    ],
+    "1": [
+     "No",
+     "Stessa rete"
+    ],
+    "2": [
+     "No",
+     "Storage"
+    ],
+    "3": [
+     "No",
+     "Osservazione"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una seconda ENI non cambia la latenza.",
+   "2": "{2} Più IOPS riguardano lo storage, non la rete tra nodi.",
+   "3": "{3} Il monitoraggio osserva, non accelera."
+  },
+  "deep": {
+   "1": "Niente bypass. **Il punto da ricordare:** MPI → EFA.",
+   "2": "Storage. **Il punto da ricordare:** rete tra nodi.",
+   "3": "Osservazione. **Il punto da ricordare:** EFA."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione EC2",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "IMDSv2 obbligatorio",
+     "Difesa da SSRF"
+    ],
+    [
+     "EC2 Instance Connect Endpoint",
+     "SSH senza bastion né IP pubblici"
+    ],
+    [
+     "Nitro Enclaves",
+     "Ambiente isolato anche dal root"
+    ],
+    [
+     "Hibernation",
+     "Ripresa con la RAM intatta"
+    ],
+    [
+     "EFA",
+     "Latenza minima per MPI"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**MPI / HPC con latenza minima tra nodi** → EFA (+ cluster placement group)."
+ ],
+ "tree": "HPC su EC2?\n├── Posizione → cluster placement group\n└── Interfaccia → EFA",
+ "traps": [
+  "**ENI extra** non aiuta.",
+  "**IOPS** non sono rete."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html",
+   "Elastic Fabric Adapter"
+  ]
+ ],
+ "sum": "MPI → EFA\nOS-bypass + SRD\nCon cluster placement group"
+}

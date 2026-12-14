@@ -1,0 +1,153 @@
+{
+ "id": "q-0516",
+ "h": "a604c88a",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Lambda@Edge per logica complessa",
+ "topics": "Body della richiesta, librerie e chiamate di rete",
+ "tr": {
+  "q": "Una società media usa Amazon CloudFront. Per ogni richiesta del viewer deve esaminare il body delle richieste POST e chiamare un servizio di licenze esterno prima che la richiesta passi all'origine. Il codice usa librerie di terze parti e fa più di una chiamata di rete per invocazione. Il primo tentativo del team con CloudFront Functions è fallito. Quale opzione soddisfa i requisiti?",
+  "o": [
+   "Funzioni Lambda@Edge associate alla distribuzione",
+   "CloudFront Functions con più memoria",
+   "Una origin request policy di CloudFront che aggiunge il body",
+   "Una regola rate-based di AWS WAF nella web ACL della distribuzione"
+  ]
+ },
+ "ok": {
+  "why": "{0}: Lambda@Edge è adatta a funzioni con librerie di terze parti, più chiamate di rete per invocazione o accesso al body della richiesta.",
+  "req": [
+   [
+    "Body delle POST",
+    "Lambda@Edge"
+   ],
+   [
+    "Librerie di terze parti",
+    "Runtime completo"
+   ],
+   [
+    "Più chiamate di rete",
+    "Lambda@Edge"
+   ]
+  ],
+  "schema": "viewer request (POST) → Lambda@Edge\n   legge il body → chiama il servizio licenze\n   ok → origine; ko → 403",
+  "example": "La funzione legge il token di licenza dal body, interroga il servizio esterno e blocca le richieste non valide.",
+  "note": "CloudFront Functions non leggono il body e non hanno memoria regolabile."
+ },
+ "an": {
+  "kw": [
+   [
+    "inspect the body of POST requests",
+    "esaminare il body delle POST",
+    "Lambda@Edge"
+   ],
+   [
+    "uses third-party libraries and makes more than one network call",
+    "librerie e più chiamate di rete",
+    "Lambda@Edge"
+   ],
+   [
+    "first attempt with CloudFront Functions failed",
+    "CloudFront Functions fallite",
+    "Limiti"
+   ]
+  ],
+  "attr": [
+   "**Body + network calls**: oltre i limiti di CloudFront Functions."
+  ],
+  "verbs": "\"Inspect ... and call\": logica complessa all'edge.",
+  "impl": [
+   [
+    "CloudFront Functions",
+    "Niente body, niente rete"
+   ],
+   [
+    "Lambda@Edge",
+    "Body, rete, librerie"
+   ]
+  ],
+  "steps": [
+   "Body.",
+   "Rete.",
+   "Librerie.",
+   "Lambda@Edge."
+  ],
+  "matrix": {
+   "cols": [
+    "Legge il body",
+    "Più chiamate di rete"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "—: non esegue codice",
+     "—"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} CloudFront Functions non leggono il body e non hanno memoria regolabile.",
+   "2": "{2} Una origin request policy decide quali valori arrivano all'origine, non esegue codice.",
+   "3": "{3} AWS WAF filtra richieste, non esegue codice personalizzato."
+  },
+  "deep": {
+   "1": "Limite fisso. **Il punto da ricordare:** complesso → Lambda@Edge.",
+   "2": "Configurazione. **Il punto da ricordare:** serve codice.",
+   "3": "Filtro. **Il punto da ricordare:** logica → funzione."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione edge",
+    "Body",
+    "Rete",
+    "Librerie"
+   ],
+   "rows": [
+    [
+     "CloudFront Functions",
+     "No",
+     "Molto limitata",
+     "No"
+    ],
+    [
+     "Lambda@Edge",
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    [
+     "Origin request policy",
+     "—",
+     "—",
+     "Nessun codice"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Logica all'edge con body, librerie e chiamate esterne** → Lambda@Edge."
+ ],
+ "tree": "Logica all'edge?\n├── Leggera → CloudFront Functions\n└── Body, rete, librerie → Lambda@Edge",
+ "traps": [
+  "**CloudFront Functions** non leggono il body.",
+  "**WAF** non esegue codice."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html",
+   "Scegliere la funzione edge"
+  ]
+ ],
+ "sum": "Body + rete → Lambda@Edge\nCloudFront Functions = leggere\nWAF = filtro"
+}

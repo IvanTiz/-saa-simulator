@@ -1,0 +1,149 @@
+{
+ "id": "q-0227",
+ "h": "539d7307",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "EFS lifecycle management verso IA",
+ "topics": "File poco usati più economici nello stesso file system",
+ "tr": {
+  "q": "Un'azienda conserva file di progetto su Amazon EFS. I file si usano molto finché un progetto è attivo, ma quasi tutti si leggono di rado più di 30 giorni dopo la creazione. I file devono restare nello stesso file system e negli stessi percorsi, e l'azienda vuole ridurre il costo di storage in automatico. Cosa va fatto?",
+  "o": [
+   "Spostare i file vecchi su volumi EBS sc1",
+   "EFS lifecycle management verso EFS IA",
+   "Copiare i file vecchi su FSx for Lustre",
+   "Passare il file system in modalità Max I/O"
+  ]
+ },
+ "ok": {
+  "why": "{1}: le policy di lifecycle spostano i file non letti da un certo periodo nelle classi Infrequent Access (e Archive) dello stesso file system, molto più economiche per GB.",
+  "req": [
+   [
+    "Letti di rado dopo 30 giorni",
+    "Lifecycle"
+   ],
+   [
+    "Stessi percorsi",
+    "Stesso file system"
+   ],
+   [
+    "Automatico",
+    "Policy"
+   ]
+  ],
+  "schema": "EFS Standard → (30 giorni senza accessi) → EFS IA\n   stessi percorsi, trasparente per l'app\n   letto di nuovo → può tornare in Standard",
+  "example": "Il team imposta la transizione a IA dopo 30 giorni. La bolletta scende e le applicazioni non notano nulla.",
+  "note": "Si può aggiungere la transizione verso Archive per file ancora più freddi."
+ },
+ "an": {
+  "kw": [
+   [
+    "rarely accessed more than 30 days after they are created",
+    "letti di rado dopo 30 giorni",
+    "IA"
+   ],
+   [
+    "stay in the same file system and paths",
+    "stesso file system e percorsi",
+    "Lifecycle"
+   ],
+   [
+    "reduce storage cost automatically",
+    "ridurre i costi in automatico",
+    "Policy"
+   ]
+  ],
+  "attr": [
+   "**Same paths**: niente spostamenti visibili."
+  ],
+  "verbs": "\"Reduce storage cost automatically\": lifecycle.",
+  "impl": [
+   [
+    "EFS Standard",
+    "File attivi"
+   ],
+   [
+    "EFS IA / Archive",
+    "File freddi"
+   ]
+  ],
+  "steps": [
+   "File freddi.",
+   "Stessi percorsi.",
+   "Lifecycle.",
+   "EFS IA."
+  ],
+  "matrix": {
+   "cols": [
+    "Stessi percorsi",
+    "Costo minore"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Spostare i file su EBS cambia percorsi e storage.",
+   "2": "{2} FSx for Lustre è un altro file system e costa di più.",
+   "3": "{3} Max I/O cambia le prestazioni, non il costo."
+  },
+  "deep": {
+   "0": "Cambia percorsi. **Il punto da ricordare:** EFS freddo → IA.",
+   "2": "Più caro. **Il punto da ricordare:** stesso FS.",
+   "3": "Fuori tema. **Il punto da ricordare:** prestazioni ≠ costo."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione EFS",
+    "Effetto"
+   ],
+   "rows": [
+    [
+     "Elastic throughput",
+     "Scala e paghi l'uso"
+    ],
+    [
+     "Lifecycle → IA / Archive",
+     "File non letti più economici"
+    ],
+    [
+     "One Zone",
+     "Una AZ, costo più basso"
+    ],
+    [
+     "Replica",
+     "Copia in altra regione, RPO ~15 min"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**File EFS poco usati, stessi percorsi** → lifecycle management verso IA/Archive."
+ ],
+ "tree": "Costo EFS?\n├── File freddi → lifecycle IA / Archive\n└── Dati ricreabili → One Zone",
+ "traps": [
+  "**Max I/O** non riduce i costi.",
+  "**EBS** cambia percorsi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html",
+   "Lifecycle di EFS"
+  ]
+ ],
+ "sum": "File freddi → EFS IA\nStessi percorsi\nAnche Archive"
+}

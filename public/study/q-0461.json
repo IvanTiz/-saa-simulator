@@ -1,0 +1,149 @@
+{
+ "id": "q-0461",
+ "h": "b13cb14b",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Amazon S3 Inventory",
+ "topics": "Report pianificato invece di chiamate List",
+ "tr": {
+  "q": "Un'azienda ha un bucket S3 con 2 miliardi di oggetti. Ogni notte uno script chiama l'API ListObjectsV2 per trovare gli oggetti non ancora cifrati e riportarne la classe di storage. Lo script richiede molte ore e compete con le richieste dell'applicazione. L'azienda vuole questo report in modo pianificato, con meno sforzo e senza impatto sul tasso di richieste del bucket. Cosa va usato?",
+  "o": [
+   "Amazon S3 Inventory con un report giornaliero CSV o Parquet",
+   "S3 Storage Class Analysis su tutto il bucket",
+   "S3 Event Notifications per ogni nuovo oggetto",
+   "Regole di AWS Config che valutano ogni oggetto del bucket"
+  ]
+ },
+ "ok": {
+  "why": "{0} è un'alternativa pianificata alle API List: produce file giornalieri o settimanali con oggetti e metadati come stato di cifratura e classe, senza toccare il tasso di richieste.",
+  "req": [
+   [
+    "Stato di cifratura e classe",
+    "Metadati nel report"
+   ],
+   [
+    "Pianificato",
+    "Giornaliero"
+   ],
+   [
+    "Nessun impatto",
+    "Niente List"
+   ]
+  ],
+  "schema": "S3 Inventory (giornaliero)\n  → CSV / ORC / Parquet in un bucket\n  → Athena: WHERE encryption_status = 'NOT-SSE'",
+  "example": "Il team interroga il report con Athena ogni mattina. Lo script notturno sparisce.",
+  "note": "Il report si può interrogare con Athena."
+ },
+ "an": {
+  "kw": [
+   [
+    "calls the ListObjectsV2 API",
+    "chiama ListObjectsV2",
+    "Da sostituire"
+   ],
+   [
+    "not yet encrypted and to report their storage classes",
+    "non cifrati e classe",
+    "Metadati"
+   ],
+   [
+    "no impact on the bucket's request rate",
+    "nessun impatto sul tasso di richieste",
+    "Inventory"
+   ]
+  ],
+  "attr": [
+   "**On a schedule**: Inventory."
+  ],
+  "verbs": "\"Report produced on a schedule\": elenco pianificato.",
+  "impl": [
+   [
+    "ListObjectsV2",
+    "Sincrono, consuma richieste"
+   ],
+   [
+    "Inventory",
+    "Pianificato, nessun impatto"
+   ]
+  ],
+  "steps": [
+   "Elenco enorme.",
+   "Metadati.",
+   "Pianificato.",
+   "Inventory."
+  ],
+  "matrix": {
+   "cols": [
+    "Elenco con metadati",
+    "Senza impatto"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: accessi",
+     "Sì"
+    ],
+    "2": [
+     "No: solo nuovi",
+     "Sì"
+    ],
+    "3": [
+     "No: impostazioni del bucket",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Storage Class Analysis studia gli accessi, non elenca i metadati.",
+   "2": "{2} Le notifiche coprono solo i nuovi eventi.",
+   "3": "{3} AWS Config valuta le impostazioni del bucket, non ogni oggetto."
+  },
+  "deep": {
+   "1": "Altro scopo. **Il punto da ricordare:** elenco → Inventory.",
+   "2": "Solo futuro. **Il punto da ricordare:** stato attuale → Inventory.",
+   "3": "Livello sbagliato. **Il punto da ricordare:** oggetti → Inventory."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento S3",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Batch Replication",
+     "Replicare oggetti esistenti"
+    ],
+    [
+     "Batch Operations",
+     "Un'azione su miliardi di oggetti + report"
+    ],
+    [
+     "Inventory",
+     "Elenco pianificato con metadati"
+    ],
+    [
+     "Mountpoint for Amazon S3",
+     "Bucket come file system in lettura"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elenco di oggetti con metadati senza chiamate List** → S3 Inventory."
+ ],
+ "tree": "Elenco di oggetti?\n├── Pianificato → Inventory\n└── Azione su ogni oggetto → Batch Operations",
+ "traps": [
+  "**Config** non vede gli oggetti.",
+  "**Notifiche** solo nuovi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-inventory.html",
+   "S3 Inventory"
+  ]
+ ],
+ "sum": "Elenco pianificato → Inventory\nCSV / Parquet\nAthena per interrogarlo"
+}

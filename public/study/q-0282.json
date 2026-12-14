@@ -1,0 +1,153 @@
+{
+ "id": "q-0282",
+ "h": "ea42a619",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "Metric filter + allarme CloudWatch",
+ "topics": "Avvisi da righe di log",
+ "tr": {
+  "q": "Un'applicazione di pagamenti su Amazon EC2 a volte fallisce quando un fornitore esterno ha problemi, e manda i log ad Amazon CloudWatch Logs. Il team operativo vuole un avviso quando compaiono più di 50 righe di log con la parola 'ERROR' in 5 minuti, senza esportare i log né scrivere codice. Cosa va configurato?",
+  "o": [
+   "Un metric filter sul log group e un allarme su di esso",
+   "Una query CloudWatch Logs Insights eseguita a mano ogni ora",
+   "Detailed monitoring sulle istanze che scrivono i log",
+   "Una regola EventBridge che cerca ERROR negli eventi di log"
+  ]
+ },
+ "ok": {
+  "why": "{0}: il metric filter trasforma gli eventi di log corrispondenti in una metrica CloudWatch, e un allarme su quella metrica scatta quando il conteggio supera la soglia.",
+  "req": [
+   [
+    "Contare le righe ERROR",
+    "Metric filter"
+   ],
+   [
+    "Soglia 50 in 5 minuti",
+    "Allarme"
+   ],
+   [
+    "Niente codice",
+    "Funzioni native"
+   ]
+  ],
+  "schema": "log group → metric filter \"ERROR\" → metrica ErrorCount\nallarme: Sum(ErrorCount) > 50 in 5 min → SNS",
+  "example": "Durante un problema del fornitore gli errori salgono: l'allarme manda un SMS al reperibile.",
+  "note": "Il detailed monitoring cambia solo la frequenza delle metriche EC2."
+ },
+ "an": {
+  "kw": [
+   [
+    "more than 50 log lines containing the word 'ERROR' appear within 5 minutes",
+    "più di 50 ERROR in 5 minuti",
+    "Metric filter"
+   ],
+   [
+    "without exporting the logs or writing custom code",
+    "senza esportare né codice",
+    "Nativo"
+   ],
+   [
+    "sends its logs to Amazon CloudWatch Logs",
+    "log in CloudWatch Logs",
+    "Log group"
+   ]
+  ],
+  "attr": [
+   "**Count in a window**: metrica + allarme."
+  ],
+  "verbs": "\"Be alerted when\": allarme su metrica derivata.",
+  "impl": [
+   [
+    "Metric filter",
+    "Log → metrica"
+   ],
+   [
+    "Allarme",
+    "Metrica → azione"
+   ]
+  ],
+  "steps": [
+   "Pattern.",
+   "Metrica.",
+   "Soglia.",
+   "Allarme."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Senza codice"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "Sì"
+    ],
+    "2": [
+     "—: metriche EC2",
+     "—"
+    ],
+    "3": [
+     "No: i log non sono eventi EventBridge",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una query manuale ogni ora non è un avviso automatico.",
+   "2": "{2} Il detailed monitoring riguarda solo la frequenza delle metriche EC2.",
+   "3": "{3} Le righe di log non arrivano come eventi a EventBridge."
+  },
+  "deep": {
+   "1": "Manuale. **Il punto da ricordare:** log → metric filter → allarme.",
+   "2": "Fuori tema. **Il punto da ricordare:** log.",
+   "3": "Non funziona. **Il punto da ricordare:** metric filter."
+  },
+  "cmp": {
+   "cols": [
+    "Funzione CloudWatch",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "Agent",
+     "Memoria e disco dal sistema operativo"
+    ],
+    [
+     "Metric filter + allarme",
+     "Avvisi dai log"
+    ],
+    [
+     "Retention dei log group",
+     "Cancellare i log vecchi"
+    ],
+    [
+     "Azione recover",
+     "Stessa istanza su hardware sano"
+    ],
+    [
+     "Stati degli allarmi",
+     "OK, ALARM, INSUFFICIENT_DATA"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Avviso su un pattern nei log** → metric filter + allarme CloudWatch."
+ ],
+ "tree": "Avvisi dai log?\n├── Conteggio di pattern → metric filter + allarme\n└── Analisi ad hoc → Logs Insights",
+ "traps": [
+  "**Insights** è manuale.",
+  "**EventBridge** non legge i log."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html",
+   "Metric filter"
+  ]
+ ],
+ "sum": "Pattern nei log → metric filter\nAllarme sulla metrica\nInsights = ad hoc"
+}

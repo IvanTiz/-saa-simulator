@@ -1,0 +1,162 @@
+{
+ "id": "q-0431",
+ "h": "657e080c",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "NAT gateway per AZ per evitare traffico tra AZ",
+ "topics": "Costi e SPOF di un NAT unico",
+ "tr": {
+  "q": "Un'azienda esegue istanze EC2 in subnet private su tre Availability Zone. Tutte raggiungono Internet tramite un solo NAT gateway nella prima AZ. La bolletta mostra costi alti di trasferimento dati tra AZ per questo traffico. L'azienda vuole ridurre questi costi e togliere il NAT gateway come singolo punto di guasto. Cosa deve fare un solutions architect?",
+  "o": [
+   "Sostituire il NAT gateway con una NAT instance nella prima AZ",
+   "Creare un NAT gateway in ogni AZ e instradare ogni subnet al proprio",
+   "Spostare tutte le istanze nella prima AZ vicino al NAT gateway",
+   "Aggiungere un egress-only internet gateway per il traffico IPv4"
+  ]
+ },
+ "ok": {
+  "why": "{1}: il trasferimento tra NAT gateway e istanza è gratuito solo nella stessa AZ. Un NAT per AZ, usato dalle subnet della sua AZ, toglie il traffico tra AZ e il singolo punto di guasto.",
+  "req": [
+   [
+    "Costi tra AZ",
+    "NAT locale"
+   ],
+   [
+    "SPOF",
+    "Un NAT per AZ"
+   ],
+   [
+    "Tre AZ",
+    "Tre NAT e tre route table"
+   ]
+  ],
+  "schema": "AZ-a → NAT-a   AZ-b → NAT-b   AZ-c → NAT-c\nniente traffico tra AZ, niente SPOF",
+  "example": "Dopo il cambio la voce di trasferimento tra AZ sparisce, e un guasto in AZ-a non blocca le altre.",
+  "note": "Dal 21/11/2025 un NAT gateway regionale può sostituire i NAT zonali."
+ },
+ "an": {
+  "kw": [
+   [
+    "single NAT gateway in the first AZ",
+    "un solo NAT nella prima AZ",
+    "SPOF"
+   ],
+   [
+    "high data transfer charges between AZs",
+    "costi di trasferimento tra AZ",
+    "NAT locale"
+   ],
+   [
+    "remove the NAT gateway as a single point of failure",
+    "togliere il SPOF",
+    "Uno per AZ"
+   ]
+  ],
+  "attr": [
+   "**Between AZs**: costo + rischio."
+  ],
+  "verbs": "\"Reduce ... and remove\": due problemi, una soluzione.",
+  "impl": [
+   [
+    "NAT unico",
+    "Traffico tra AZ, SPOF"
+   ],
+   [
+    "NAT per AZ",
+    "Traffico locale, HA"
+   ]
+  ],
+  "steps": [
+   "Costi tra AZ.",
+   "SPOF.",
+   "NAT per AZ.",
+   "Rotte per AZ."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie i costi tra AZ",
+    "Toglie lo SPOF"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: niente HA"
+    ],
+    "3": [
+     "—: solo IPv6",
+     "—"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una NAT instance mantiene entrambi i problemi.",
+   "2": "{2} Spostare tutto in una AZ toglie l'alta disponibilità.",
+   "3": "{3} L'egress-only internet gateway funziona solo per IPv6."
+  },
+  "deep": {
+   "0": "Peggiora. **Il punto da ricordare:** costi tra AZ → NAT per AZ.",
+   "2": "Niente HA. **Il punto da ricordare:** tenere più AZ.",
+   "3": "IPv6. **Il punto da ricordare:** IPv4 → NAT."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione di uscita",
+    "Costo",
+    "HA"
+   ],
+   "rows": [
+    [
+     "NAT gateway per AZ",
+     "Orario + per GB",
+     "Sì"
+    ],
+    [
+     "NAT gateway regionale",
+     "Orario + per GB",
+     "Sì, automatica"
+    ],
+    [
+     "NAT instance",
+     "Solo l'istanza",
+     "No, da gestire"
+    ],
+    [
+     "Gateway endpoint S3/DynamoDB",
+     "Gratuito",
+     "Sì"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**NAT unico con costi tra AZ** → un NAT gateway per AZ (o regionale)."
+ ],
+ "tree": "Costi di NAT?\n├── Traffico tra AZ → NAT per AZ\n└── Traffico verso S3/DynamoDB → gateway endpoint",
+ "traps": [
+  "**NAT instance** non risolve.",
+  "**Una AZ** = niente HA."
+ ],
+ "refs": [
+  [
+   "https://aws.amazon.com/vpc/pricing/",
+   "Prezzi di VPC"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html",
+   "Basi del NAT gateway"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
+   "NAT gateway regionali"
+  ]
+ ],
+ "sum": "NAT per AZ → niente costi tra AZ\nNiente SPOF\nO NAT regionale"
+}

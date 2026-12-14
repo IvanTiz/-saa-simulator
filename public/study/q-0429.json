@@ -1,0 +1,154 @@
+{
+ "id": "q-0429",
+ "h": "6c85d7e9",
+ "updated": "2026-12-13",
+ "diff": "intermedia",
+ "main": "Livelli Archive opzionali di Intelligent-Tiering",
+ "topics": "Spostare in automatico i dati freddi nei livelli più economici",
+ "tr": {
+  "q": "Un'azienda conserva 2 PB di dati di ricerca in S3 Intelligent-Tiering. Molti oggetti non si leggono da più di sei mesi, e i ricercatori possono aspettare diverse ore per riavere i dati. L'azienda vuole che Intelligent-Tiering sposti in automatico questi dati freddi nei livelli più economici, senza gestire regole di Lifecycle. Cosa deve fare un solutions architect?",
+  "o": [
+   "Spostare tutti gli oggetti in S3 Glacier Instant Retrieval con uno script",
+   "Attivare i livelli opzionali Archive Access e Deep Archive Access",
+   "Creare una regola di Lifecycle che fa scadere gli oggetti dopo 180 giorni",
+   "Passare il bucket a S3 One Zone-IA per gli oggetti freddi"
+  ]
+ },
+ "ok": {
+  "why": "Intelligent-Tiering sposta da solo tra i livelli frequent, infrequent e Archive Instant. {1}: Archive Access (dopo almeno 90 giorni) e Deep Archive Access (dopo almeno 180) sono opzionali e vanno attivati, per dati recuperabili in modo asincrono.",
+  "req": [
+   [
+    "Dati freddi da mesi",
+    "Livelli archive"
+   ],
+   [
+    "Ore accettabili",
+    "Recupero asincrono"
+   ],
+   [
+    "Automatico",
+    "Configurazione di Intelligent-Tiering"
+   ]
+  ],
+  "schema": "Intelligent-Tiering\n  Frequent → Infrequent (30 g) → Archive Instant (90 g)\n  + opzionali: Archive Access (≥ 90 g)\n               Deep Archive Access (≥ 180 g)",
+  "example": "Il team attiva i due livelli opzionali. I dati non letti da mesi scendono nel livello più economico, senza regole.",
+  "note": "Dai livelli archive opzionali serve un restore prima della lettura."
+ },
+ "an": {
+  "kw": [
+   [
+    "not been read for more than six months",
+    "non letti da sei mesi",
+    "Deep Archive Access"
+   ],
+   [
+    "can wait several hours",
+    "possono aspettare ore",
+    "Asincrono"
+   ],
+   [
+    "without managing lifecycle rules",
+    "senza regole di Lifecycle",
+    "Intelligent-Tiering"
+   ]
+  ],
+  "attr": [
+   "**Lowest-cost tiers**: i livelli opzionali."
+  ],
+  "verbs": "\"Move this cold data ... automatically\": configurazione.",
+  "impl": [
+   [
+    "Livelli automatici",
+    "Fino ad Archive Instant"
+   ],
+   [
+    "Livelli opzionali",
+    "Archive e Deep Archive Access"
+   ]
+  ],
+  "steps": [
+   "Dati freddi.",
+   "Ore ok.",
+   "Senza regole.",
+   "Livelli opzionali."
+  ],
+  "matrix": {
+   "cols": [
+    "Automatico",
+    "Livello più economico"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Cancella i dati"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Uno script aggiunge lavoro e Instant Retrieval non è il livello più economico.",
+   "2": "{2} La scadenza cancella i dati.",
+   "3": "{3} One Zone-IA costa più dei livelli archive e riduce la resilienza."
+  },
+  "deep": {
+   "0": "Manuale. **Il punto da ricordare:** attiva i livelli opzionali.",
+   "2": "Distruttivo. **Il punto da ricordare:** archiviare ≠ cancellare.",
+   "3": "Più caro. **Il punto da ricordare:** archivio → livelli archive."
+  },
+  "cmp": {
+   "cols": [
+    "Livello Intelligent-Tiering",
+    "Dopo",
+    "Attivazione"
+   ],
+   "rows": [
+    [
+     "Infrequent Access",
+     "30 giorni",
+     "Automatica"
+    ],
+    [
+     "Archive Instant Access",
+     "90 giorni",
+     "Automatica"
+    ],
+    [
+     "Archive Access",
+     "≥ 90 giorni",
+     "Opzionale"
+    ],
+    [
+     "Deep Archive Access",
+     "≥ 180 giorni",
+     "Opzionale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Intelligent-Tiering verso i livelli più economici con ore accettabili** → attiva Archive e Deep Archive Access."
+ ],
+ "tree": "Dati freddi in Intelligent-Tiering?\n├── Accesso in ms → livelli automatici\n└── Ore ok → livelli archive opzionali",
+ "traps": [
+  "**Scadenza** cancella.",
+  "**One Zone-IA** costa di più."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html",
+   "Livelli di Intelligent-Tiering"
+  ]
+ ],
+ "sum": "Dati freddi → livelli opzionali\nArchive 90 g, Deep 180 g\nRichiedono restore"
+}

@@ -1,0 +1,157 @@
+{
+ "id": "q-0540",
+ "h": "c2913376",
+ "updated": "2026-12-13",
+ "diff": "base",
+ "main": "DataSync verso EFS con limite di banda",
+ "topics": "Non saturare la linea di giorno",
+ "tr": {
+  "q": "Un'azienda migra 150 TB di file da un server NFS on premises ad Amazon EFS su una connessione Internet da 1 Gbps che le applicazioni aziendali usano anche in orario di lavoro. L'azienda vuole un servizio gestito che copi i dati con controlli di integrità e cifratura in transito, e il trasferimento non deve mai saturare la connessione di giorno. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Usare AWS DataSync con una location di origine NFS e una destinazione EFS. Impostare un limite di banda sul task per l'orario di lavoro.",
+   "Attivare S3 Transfer Acceleration su un bucket di appoggio. Caricare i file con upload multipart, poi copiarli in Amazon EFS.",
+   "Distribuire un AWS Storage Gateway Volume Gateway con volumi stored. Copiare i file NFS sui volumi la sera.",
+   "Eseguire uno script rsync su un'istanza EC2 che monta Amazon EFS. Pianificare lo script una volta a notte con cron."
+  ]
+ },
+ "ok": {
+  "why": "{0}: DataSync trasferisce tra NFS o SMB on premises e servizi come EFS, FSx e S3, con verifica di integrità e cifratura, e permette un limite di banda quando si crea, modifica o avvia un task.",
+  "req": [
+   [
+    "NFS → EFS",
+    "DataSync"
+   ],
+   [
+    "Integrità e cifratura",
+    "Incluse"
+   ],
+   [
+    "Non saturare di giorno",
+    "Limite di banda"
+   ],
+   [
+    "Gestito",
+    "Niente script"
+   ]
+  ],
+  "schema": "NFS on prem ── agente DataSync ──▶ EFS\n  giorno: limite 300 Mbps\n  notte: senza limite",
+  "example": "Il team imposta 300 Mbps di giorno e toglie il limite la sera. Le applicazioni non rallentano.",
+  "note": "Il limite si cambia anche mentre il task gira."
+ },
+ "an": {
+  "kw": [
+   [
+    "from an on-premises NFS server to Amazon EFS",
+    "da NFS a EFS",
+    "DataSync"
+   ],
+   [
+    "integrity checks and encryption in transit",
+    "integrità e cifratura",
+    "Gestito"
+   ],
+   [
+    "must never saturate the connection during the day",
+    "non saturare di giorno",
+    "Limite di banda"
+   ]
+  ],
+  "attr": [
+   "**Managed service**: niente script."
+  ],
+  "verbs": "\"Copies the data\": migrazione di file.",
+  "impl": [
+   [
+    "Limite di banda",
+    "Impostato sul task"
+   ],
+   [
+    "rsync",
+    "Senza verifica gestita"
+   ]
+  ],
+  "steps": [
+   "NFS → EFS.",
+   "Verifica.",
+   "Banda limitata.",
+   "DataSync."
+  ],
+  "matrix": {
+   "cols": [
+    "Verso EFS gestito",
+    "Limite di banda"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo S3",
+     "No"
+    ],
+    "2": [
+     "No: blocchi",
+     "No"
+    ],
+    "3": [
+     "No: script",
+     "Solo di notte"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Transfer Acceleration funziona solo con i bucket S3.",
+   "2": "{2} Un Volume Gateway offre volumi a blocchi, non una migrazione di file.",
+   "3": "{3} Uno script rsync è lavoro da mantenere e non ha verifica gestita."
+  },
+  "deep": {
+   "1": "Passaggio in più. **Il punto da ricordare:** NFS → EFS con DataSync.",
+   "2": "Altro scopo. **Il punto da ricordare:** blocchi ≠ file.",
+   "3": "Fatto a mano. **Il punto da ricordare:** gestito."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Per cosa"
+   ],
+   "rows": [
+    [
+     "DataSync",
+     "Copie verificate, limite di banda, metadati NTFS"
+    ],
+    [
+     "S3 File Gateway",
+     "Share con cache, dati in S3"
+    ],
+    [
+     "Volume Gateway cached",
+     "iSCSI con dati in S3 e cache locale"
+    ],
+    [
+     "Volume Gateway stored",
+     "iSCSI con tutto in locale, backup in AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Migrazione di file senza saturare la linea** → DataSync con limite di banda."
+ ],
+ "tree": "Migrazione file online?\n└── DataSync (+ limite di banda, + pianificazione)",
+ "traps": [
+  "**Acceleration** solo per S3.",
+  "**rsync** non è gestito."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html",
+   "AWS DataSync"
+  ],
+  [
+   "https://docs.aws.amazon.com/datasync/latest/userguide/configure-bandwidth.html",
+   "Limite di banda"
+  ]
+ ],
+ "sum": "NFS → EFS → DataSync\nLimite di banda\nVerifica inclusa"
+}
