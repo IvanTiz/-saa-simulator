@@ -314,7 +314,7 @@ Ogni task segue le regole comuni. Ogni argomento deve essere già verificato in 
   - regola sul fuori scope (`outscope` in `guide.json`; AWS CDK fuori scope);
   - campo `pat`.
 - [X] T058 [P] Aggiornare `docs/SPEC.md` (spiegazione di studio, classificazione, pattern) e `docs/QUESTION-GUIDE.md` (come si scrive una spiegazione di studio: sezioni, segnaposto, lunghezze, `pat`).
-- [ ] T059 Eseguire la suite completa di CLAUDE.md più `tests/study_expl_test.py`, poi `study_stamp.py`, `lesson_stamp.py` e `check_refs.py`. Fare la prova a mano: esame completo e ripasso di un argomento. Commit, poi chiedere all'utente se fare merge e push.
+- [x] T059 Eseguire la suite completa di CLAUDE.md più `tests/study_expl_test.py`, poi `study_stamp.py`, `lesson_stamp.py` e `check_refs.py`. Fare la prova a mano: esame completo e ripasso di un argomento. Commit, poi chiedere all'utente se fare merge e push.
 
 ---
 
