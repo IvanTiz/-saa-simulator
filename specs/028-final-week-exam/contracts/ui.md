@@ -33,10 +33,18 @@ export function composeFinal({bank, qs, wrong, topics, mix, rnd = Math.random}) 
 
 ## 5. Piano del giorno (`#rdPlan`)
 
-- Con `3 ≤ left ≤ 7`, la voce che oggi propone l'esame completo diventa `"Esame finale (65 domande mirate)"` con `data-act="final"`; stato ✓ se un "Esame" o "Finale" è stato fatto nella finestra già usata per l'esame.
-- Con `left > 7` o senza data: nessuna voce "final" (resta l'esame completo come oggi). Giorni 0–2: invariati (research R6).
+- Con `0 ≤ left ≤ 7` (ultimi 2 giorni compresi) la voce d'esame è `"Esame finale (65 domande mirate)"` con `data-act="final"`; stato ✓ se un "Esame" o "Finale" è stato fatto oggi o ieri.
+- Con `left > 7` o senza data: la voce d'esame è l'esame completo (`data-act="exam"`). Una voce d'esame c'è sempre (FR-015).
+- Nessuna voce per argomento: niente `lesson:`, `task:`, `lab:` né `prac:<argomento>` (resta solo `prac:` "Rispondi a N domande").
 
 ## 6. Storico e prontezza
 
 - Storico: `m: "Finale"`; dove lo storico è mostrato, l'etichetta è quella.
 - `ready()`: "Media degli ultimi 3 esami", "ultime 3 simulazioni" e l'ultimo esame del piano contano anche "Finale".
+
+## 7. Scheda Domini (`#rdDom`, US4)
+
+- Titolo "Domini", nel pannello "Pronto all'esame?" dopo il piano, sempre visibile (con o senza data).
+- Quattro righe nello stile `.ck`: `<N> · <nome del dominio in inglese>`, valore `<giuste>% · <viste>% viste` (`–` se nessuna risposta), icona ✓ / ○.
+- ✓ quando viste ≥ 80% e giuste ≥ 75% (research R9); bottone `data-act="dom:N"` alto ≥ 44 px che avvia la pratica mirata su quel dominio (altri filtri azzerati).
+- Nota sotto la lista con le due soglie.

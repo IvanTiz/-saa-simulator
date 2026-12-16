@@ -84,7 +84,7 @@ Su richiesta dell'utente il piano del giorno **non propone più argomenti** (lez
 ### Edge Cases
 
 - **Nessun progresso** (utente nuovo): lista di ripasso vuota e nessun argomento debole; l'esame si compone di domande mai viste, e il risultato lo dice ("tutte mai viste").
-- **Lista di ripasso più grande della quota**: si prendono prima le domande in ripasso da più tempo o sbagliate più volte (meno risposte giuste in proporzione), le altre restano per il prossimo esame finale.
+- **Lista di ripasso più grande della quota**: si prendono prima le domande in ripasso con la proporzione di risposte giuste più bassa (FR-005; l'app non registra da quando una domanda è in ripasso), le altre restano per il prossimo esame finale.
 - **Un dominio con poche domande disponibili per una fonte**: i posti mancanti passano alla fonte successiva dello stesso dominio; il dominio ha sempre la sua quota (la banca ha centinaia di domande per dominio).
 - **Domanda in più fonti** (in ripasso e di un argomento debole): conta una volta sola, nella fonte con priorità più alta.
 - **Domande cancellate** o id sconosciuti nella lista di ripasso: ignorati, come oggi.

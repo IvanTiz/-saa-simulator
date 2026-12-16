@@ -43,9 +43,9 @@ I posti non usati scorrono sempre alla fonte successiva; il dominio ha sempre `M
 
 - **Decision**: con data impostata e `0 ≤ left ≤ 7`:
   - il pulsante `goFinal` prende la classe `pri` e `goExam` la perde (una sola azione primaria);
-  - nel piano, dove oggi compare la voce "esame completo" (giorni 3–7, percorsi fast e ultra), la voce diventa "Esame finale (65 domande mirate)" con azione `final`.
-- **Nota sui giorni 0–2**: il piano della spec 025 in quegli ultimi giorni non propone alcun esame (solo ripasso leggero, FR-014 della spec 025). Il piano 028 **mantiene** questa regola: nei giorni 0–2 il pulsante è in evidenza ma il piano non aggiunge un esame da 130 minuti. FR-010 si legge quindi come "al posto dell'esame completo, dove il piano lo propone". Da confermare con l'utente in `/speckit-analyze`.
-- **Alternatives**: aggiungere l'esame finale anche nei giorni 0–2 (contraddice il riposo pre-esame della spec 025).
+  - nel piano la voce d'esame è "Esame finale (65 domande mirate)" con azione `final`, **anche negli ultimi 2 giorni**.
+- **Aggiornamento del 16/12/2026** (decisione dell'utente, spec FR-010 e FR-015): il piano propone **sempre** una voce d'esame (Esame finale da 0 a 7 giorni, esame completo prima, anche nel percorso ultra quando l'ultimo esame è recente) e non propone più argomenti (lezione, pratica su argomento o task, laboratorio). La prima versione di questa decisione, che lasciava i giorni 0–2 senza esami come la spec 025, è superata.
+- **Alternatives**: giorni 0–2 senza esami (prima versione, scartata dall'utente).
 
 ## R7 — Risultato per fonte (FR-007, SC-004)
 
@@ -56,3 +56,9 @@ I posti non usati scorrono sempre alla fonte successiva; il dominio ha sempre `M
 
 - `final.js` in `SHELL`, `VERSION` → `saa-v9` (file nuovo offline, regola di `CLAUDE.md`); `pwa_test.py` controlla la lista.
 - Test nuovi: `tests/final_unit.mjs` (Node, 100 composizioni con `rnd` a seme) e `tests/final_test.py` (Playwright: avvio, quote, ripresa, risultato per fonte, storico, evidenza a 5 e 20 giorni, 360 px nei due temi).
+
+## R9 — Scheda Domini (FR-016, US4, 16/12/2026)
+
+- **Decision**: nel pannello "Pronto all'esame?", dopo il piano, una lista `#rdDom` con i 4 domini. Per ogni dominio, da `saa_q`: % di domande viste (`viste / domande del dominio`) e % di giuste (`Σc / Σn` sulle domande viste). Spuntato se viste ≥ 80% e giuste ≥ 75% (`DOM_PASS` in `public/app.js`); la spunta si ricalcola a ogni apertura, quindi sparisce se i risultati scendono. Tocco → pratica mirata sul dominio (`data-act="dom:N"`).
+- **Rationale**: 75% lascia margine sulla soglia d'esame (720 ≈ 69% sulla stima lineare, spec 020); 80% di copertura è lo stesso obiettivo "Banca vista" del pannello. Nessuna chiave nuova (FR-014).
+- **Alternatives**: spunta manuale (dipende dalla memoria dell'utente, non dai risultati); spunta per argomento (22 voci, troppo lunga sul telefono e contraria alla richiesta di non proporre argomenti).

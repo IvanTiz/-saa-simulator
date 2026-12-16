@@ -121,3 +121,9 @@ description: "Task list for spec 028 — Esame della settimana finale"
 2. **+US2**: result by source, so the recovery of old errors is visible.
 3. **+US3**: highlight in the last week (the final days are near: ship with US2 if possible).
 4. Polish, full suite, manual check, commit, then ask for merge and push.
+
+## Phase 8: Convergence
+
+- [X] T022 Update the design documents to the behavior now in the code: `specs/028-final-week-exam/research.md` R6 (final exam in the plan for 0–7 days, last 2 included; no topic items) plus a new R9 for the Domini card (thresholds 80% seen / 75% right from `saa_q`), `contracts/ui.md` §5 (plan item for `0 ≤ left ≤ 7`) and a new §7 (`#rdDom`, `data-act="dom:N"`, tap → practice on the domain), the "punto da confermare" note in `plan.md` Constitution Check, a scenario 8 in `quickstart.md`, and a computed "Dominio" entry in `data-model.md` per FR-010, FR-015, FR-016 (partial)
+- [X] T023 In `public/app.js` change the pre-exam checklist item `w2.weak` ("Ripassa gli argomenti sotto il 70% (lezione + pratica mirata)") to point to the Domini card (e.g. "Porta ogni dominio alla spunta nella scheda Domini"), keeping the key `w2.weak` so saved ticks in `saa_check` stay valid, per FR-015 and US4 (partial)
+- [X] T024 Align the edge case "Lista di ripasso più grande della quota" in `specs/028-final-week-exam/spec.md` with FR-005 and `composeFinal()` in `public/final.js` (order by lowest share of right answers only: the app stores no time of entry into the review list, and FR-014 forbids a new key), per spec Edge Cases / FR-005 (partial)
