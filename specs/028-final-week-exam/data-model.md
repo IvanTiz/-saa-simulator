@@ -44,3 +44,13 @@ Invariata: `{t, m, c, n, s, u}` con `m = "Finale"`. Conta come "Esame" in `ready
 - 65 id distinti; per dominio esattamente 20/17/15/13.
 - Ogni id esiste nella banca; ogni item ha una fonte.
 - Ripasso ≤ tetto del dominio; nessuna domanda in due fonti.
+
+## Dominio (stato calcolato, US4)
+
+Nessun dato salvato: si ricalcola da `saa_q` e dalla banca a ogni apertura del pannello.
+
+| Campo | Regola |
+|---|---|
+| `viste` | % delle domande del dominio con `saa_q[id].n > 0` |
+| `giuste` | `Σc / Σn` sulle domande viste del dominio, in %; nessuna risposta → `–` |
+| `superato` | `viste ≥ 80` e `giuste ≥ 75` (`DOM_PASS`, research R9) |

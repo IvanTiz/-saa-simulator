@@ -48,7 +48,7 @@ Costituzione spec-kit vuota: valgono le regole di `CLAUDE.md`.
 | PWA | `final.js` in `SHELL`, `VERSION` → `saa-v9` | ✅ |
 | Prima di consegnare | Tutti i comandi di [quickstart.md](quickstart.md) | ✅ |
 
-Nessuna violazione. Ricontrollo dopo la fase 1: invariato. Un punto da confermare (non una violazione): nei giorni 0–2 il piano resta senza esami, come dalla spec 025 (research R6).
+Nessuna violazione. Ricontrollo dopo la fase 1: invariato. Il punto sui giorni 0–2 è stato deciso dall'utente il 16/12/2026: il piano propone sempre un esame e niente argomenti, con la scheda Domini (research R6 e R9, US4).
 
 ## Project Structure
 
