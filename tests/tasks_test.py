@@ -4,7 +4,7 @@
 Checks: the "Task della guida" filter lists the tasks of public/guide.json grouped by domain; choosing a
 task aligns the domain and the practice proposes only that task; choosing another domain clears the
 task; home section "Task della guida d'esame" from seeded saa_q with the button "Pratica su questo
-task" on the weakest task only; the day plan offers "Pratica mirata: task …"; the task buttons are not
+task" on the weakest task only; the day plan no longer proposes tasks (spec 028); the task buttons are not
 reachable during an exam; no new progress keys; 44 px targets; no horizontal scroll.
 (guide.json in the offline cache is checked by tests/pwa_test.py.)
 
@@ -109,7 +109,7 @@ async def run(browser, scheme, failures):
     if btns != ["4.4"]:
         fail(f"weak-task buttons {btns}")
     plan = await js(page, "[...document.querySelectorAll('#ready [data-act^=\"task:\"]')].map(b=>b.dataset.act)")
-    if plan != ["task:4.4"]:
+    if plan:  # spec 028 (2026-12-16): the day plan no longer proposes topics or tasks
         fail(f"day plan task action {plan}")
     if await js(page, "document.documentElement.scrollWidth > 360"):
         fail("horizontal scroll on home")

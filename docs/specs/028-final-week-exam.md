@@ -15,7 +15,9 @@ Nei giorni finali l'esame completo sceglie solo per "meno viste" e il ripasso er
 - Per ogni dominio (20/17/15/13) le domande vengono da quattro fonti in ordine: **ripasso** (`saa_wrong`, prima la proporzione di giuste più bassa, fino al 40% del dominio: 8/7/6/5), **punti deboli** (argomenti o task con almeno 10 risposte e meno del 70%, prima le meno viste, fino al 30% più i posti lasciati dal ripasso), **mai viste**, **altre** (le meno viste). Una domanda conta una volta sola. Poi tutte mescolate: la fonte non si vede durante l'esame.
 - **Risultato**: sezione "Da dove venivano le domande" con giuste/totale per fonte; "Tutte mai viste" per un utente nuovo.
 - **Storico**: modalità "Finale", che conta come "Esame" nel pannello "Pronto all'esame?" (medie e ultimo esame del piano).
-- **Settimana finale**: con la data d'esame fra 0 e 7 giorni il pulsante "Esame finale" è quello in evidenza; nei giorni 3–7 il piano del giorno propone "Esame finale (65 domande mirate)" al posto dell'esame completo. Negli ultimi 2 giorni il piano resta senza esami (spec 025).
+- **Settimana finale**: con la data d'esame fra 0 e 7 giorni (ultimi 2 compresi) il pulsante "Esame finale" è quello in evidenza e il piano del giorno propone "Esame finale (65 domande mirate)" al posto dell'esame completo.
+- **Piano senza argomenti** (richiesta dell'utente, 16/12/2026): il piano del giorno propone sempre un esame e non propone più lezioni, pratica su argomento o task, laboratori.
+- **Scheda Domini** nel pannello "Pronto all'esame?": i 4 domini si spuntano da soli con almeno l'80% delle domande viste e il 75% di risposte giuste (da `saa_q`); ogni riga mostra le due percentuali e avvia la pratica sul dominio.
 
 ## 3. Dati
 - Nessuna chiave nuova; formato dei progressi esportati invariato.
@@ -25,4 +27,5 @@ Nei giorni finali l'esame completo sceglie solo per "meno viste" e il ripasso er
 ## 4. Criteri di accettazione
 - [x] `node tests/final_unit.mjs`: 100 composizioni su progressi casuali (65 distinte, quote per dominio, tetti del ripasso, fonti coerenti) e casi: progressi vuoti, ≥ 23 dal ripasso con 32 domande in ripasso ben distribuite, ordine per proporzione di giuste, argomento e task deboli, domanda in ripasso e debole contata una volta, stesso seme stesso risultato.
 - [x] `tests/final_test.py` (tema chiaro e scuro): avvio, timer 130:00, nessuna fonte e nessun glossario durante l'esame, quote e fonti in `saa_exam`, ripresa dopo ricarica, un solo esame o sprint in corso, risultato per fonte, storico "Finale", lista di ripasso aggiornata (spec 018), export con le stesse chiavi, evidenza e voce del piano a 5 giorni e non a 20 o senza data, 360 px senza scroll orizzontale e pulsante ≥ 44 px.
+- [x] `tests/plan_test.py` e `tests/tasks_test.py` aggiornati: nessun argomento nel piano, voce d'esame sempre presente, scheda Domini.
 - [x] Tutta la suite di `CLAUDE.md` verde.

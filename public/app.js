@@ -205,6 +205,12 @@ const CHECK={
   d0:["Giorno dell'esame",[["early","Collegati o arriva 30 minuti prima per il check-in"],["qual","Leggi la frase finale di ogni domanda: cerca il qualificatore (MOST, LEAST…)"],["flag","Segna le domande dubbie per la revisione e tornaci alla fine"],["all","Rispondi a tutte: una risposta lasciata vuota conta come sbagliata"]]]};
 const CHECK_KEYS=new Set(Object.entries(CHECK).flatMap(([p,[,l]])=>l.map(([k])=>`${p}.${k}`)));
 const periodOf=left=>left===null||left<0?null:left===0?"d0":left===1?"d1":left<=7?"w1":left<=14?"w2":null;
+// Domain card (spec 028, user request of 2026-12-16): a domain is passed with enough of its questions seen and
+// enough right answers, from saa_q; it is ticked automatically and can be unticked if the results drop.
+const DOM_PASS={seen:80,right:75};
+function domRows(qs){return [1,2,3,4].map(d=>{const l=B.filter(q=>q.domain===d),sn=l.filter(q=>qs[q.id]?.n);
+  const n=sn.reduce((a,q)=>a+qs[q.id].n,0),c=sn.reduce((a,q)=>a+qs[q.id].c,0),cov=Math.round(sn.length/(l.length||1)*100),p=n?Math.round(c/n*100):null;
+  return [cov>=DOM_PASS.seen&&p>=DOM_PASS.right,`${d} · ${DN[d]}`,`${p===null?"–":p+"%"} · ${cov}% viste`,"dom:"+d]})}
 const checkState=()=>{const o=LS.get("saa_check",{});return isObj(o)?o:{}};
 function ready(){
   const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds();
@@ -231,25 +237,21 @@ function ready(){
   const ago=gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`;
   const final=left!==null&&left>=0&&left<=3,noNew=left!==null&&left>=0&&left<=2;
   const tgt=unseen?Math.min(80,Math.max(20,Math.ceil(unseen/Math.max(1,(left??17)-3)))):20;
-  const weak=Object.keys(T).map(k=>[k,st[k]]).sort((a,b)=>(isObj(a[1])&&a[1].n?a[1].c/a[1].n:-1)-(isObj(b[1])&&b[1].n?b[1].c/b[1].n:-1))[0]?.[0];
-  const lab=Object.values(LABS).find(l=>l.topic===weak)||Object.values(LABS)[0];
-  const tst=taskStats(qs),wt=weakTask(tst);  // weakest exam guide task (spec 026)
-  const exam=path==="fast"?[gap!==null&&gap<=1,"Un esame completo ogni 2 giorni",ago,"exam"]
-    :path==="ultra"?(gap!==null&&gap<=2?null:[false,"Un esame completo (l'ultimo è lontano)",ago,"exam"])
+  // An exam is always in the plan (spec 028, user request of 2026-12-16): the final exam in the last 7 days
+  // (also the last 2), the full exam before. Topics are not proposed: the domain card below tracks them.
+  const fwk=left!==null&&left>=0&&left<=7;
+  const exam=fwk?[gap!==null&&gap<=1,"Esame finale (65 domande mirate)",ago,"final"]
+    :path==="fast"?[gap!==null&&gap<=1,"Un esame completo ogni 2 giorni",ago,"exam"]
     :[gap!==null&&gap<=2,path==="full"?"Un esame completo ogni 3 giorni":"Un esame completo ogni 2–3 giorni",ago,"exam"];
-  // Final week (spec 028, research R6): the final exam takes the place of the full exam in the plan (days 3-7, the
-  // last 2 days have no exam) and its button is the highlighted one (days 0-7).
-  if(exam&&left>=3&&left<=7){exam[1]="Esame finale (65 domande mirate)";exam[3]="final"}
-  const fwk=left!==null&&left>=0&&left<=7;$("goFinal").classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
+  $("goFinal").classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
   const sprint=path==="fast"||path==="ultra"?[sprintToday,"Uno Sprint di 10 domande",sprintToday?"fatto oggi":"","sprint"]:null;
   const revise=[!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:"","wrong"];
   const slots=noNew?[
     ["Mattina",[[!due,w.length?`Ripassa gli errori (${due} da fare oggi)`:"Nessun errore da ripassare","","wrong"]]],
-    ["Pomeriggio",[path==="ultra"?sprint:null,[false,"Rileggi «Tips & tricks» nella scheda Ripasso","","tips"]]],
+    ["Pomeriggio",[exam,path==="ultra"?sprint:null,[false,"Rileggi «Tips & tricks» nella scheda Ripasso","","tips"]]],
     ["Sera",[hasGlossary()?[false,"Glossario: rileggi la Sintesi","","gl"]:null,[false,"Niente argomenti nuovi: dormi bene la sera prima","",""]]]]:[
-    ["Mattina",[weak?[false,`Lezione: ${T[weak].n}`,"","lesson:"+weak]:null,[doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`,"prac:"]]],
-    ["Pomeriggio",[wt?[false,`Pratica mirata: task ${wt}`,`${Math.round(tst[wt].c/tst[wt].n*100)}%`,"task:"+wt]:null,
-      lab?[false,`Laboratorio: ${lab.title}`,"","lab:"+lab.id]:weak?[false,`Pratica mirata: ${T[weak].n}`,"","prac:"+weak]:null,exam,sprint]],
+    ["Mattina",[[doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`,"prac:"]]],
+    ["Pomeriggio",[exam,sprint]],
     ["Sera",[revise,hasGlossary()?[false,"Glossario: rileggi una categoria","","gl"]:null]]];
   const li=l=>l.map(([y,t,v,a])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i>${a?`<button class="act" data-act="${a}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}<span>${esc(v)}</span></li>`).join("");
   const per=has?periodOf(left):null,cs=checkState();
@@ -263,7 +265,8 @@ function ready(){
        <p class="note" style="margin:0">Imposta la data dell'esame per il conto alla rovescia e l'obiettivo di ogni giorno.</p>`)
     +`<p class="rv ${ok===checks.length?"pass":"fail"}" id="rdVerdict">${ok===checks.length?"Sì: tutti gli obiettivi raggiunti":`Non ancora: ${ok}/${checks.length} obiettivi`}</p>
       <ul class="ck" id="rdChecks">${li(checks)}</ul>
-      <h3>${final?"Ultimi giorni":"Oggi"}</h3><div id="rdPlan">${slots.map(([n,l])=>{const x=l.filter(Boolean);return x.length?`<h4 class="slot">${n}</h4><ul class="ck">${li(x)}</ul>`:""}).join("")}</div>${ckl}`;
+      <h3>${final?"Ultimi giorni":"Oggi"}</h3><div id="rdPlan">${slots.map(([n,l])=>{const x=l.filter(Boolean);return x.length?`<h4 class="slot">${n}</h4><ul class="ck">${li(x)}</ul>`:""}).join("")}</div>
+      <h3>Domini</h3><ul class="ck" id="rdDom">${li(domRows(qs))}</ul><p class="note" style="margin:0">Un dominio si spunta da solo quando hai visto almeno il ${DOM_PASS.seen}% delle sue domande con almeno il ${DOM_PASS.right}% di risposte giuste. Tocca un dominio per esercitarti.</p>${ckl}`;
   if(has)$("rdEdit").onclick=()=>{editDate=true;ready();$("rdDate").focus()};
   else $("rdSave").onclick=()=>{const v=$("rdDate").value;if(!isDate(v)){$("rdDate").focus();return}LS.set("saa_date",v);editDate=false;ready()};
 }
@@ -279,6 +282,7 @@ $("ready").addEventListener("click",e=>{
   else if(kind==="gl")openGl();
   else if(kind==="exam")startExam();
   else if(kind==="final")startFinal();
+  else if(kind==="dom"){$("pDom").value=arg;$("pTop").value="";$("pKind").value="";$("pTask").value="";startPrac()}
   else if(kind==="sprint")startSprint();
   else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
 // Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.

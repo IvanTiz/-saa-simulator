@@ -69,6 +69,18 @@ Quando la data d'esame è impostata e mancano **7 giorni o meno**, il piano del 
 
 ---
 
+### User Story 4 - Domini da spuntare al posto degli argomenti proposti (Priority: P2, aggiunta il 2026-12-16)
+
+Su richiesta dell'utente il piano del giorno **non propone più argomenti** (lezione, pratica su argomento o task, laboratorio) e **propone sempre un esame**: l'Esame finale nei 7 giorni prima dell'esame (anche negli ultimi 2), l'esame completo prima. Al posto degli argomenti, il pannello "Pronto all'esame?" ha una scheda **Domini**: i 4 domini dell'esame che si spuntano da soli man mano che l'utente li supera.
+
+**Independent Test**: con tutte le domande del dominio 4 viste e il 90% di risposte giuste, solo il dominio 4 è spuntato; toccare un dominio avvia la pratica su quel dominio.
+
+**Acceptance Scenarios**:
+
+1. **Given** qualunque data d'esame (o nessuna), **When** si apre la home, **Then** il piano non contiene lezioni, pratica su argomento o task, né laboratori, e contiene una voce d'esame.
+2. **Given** la data d'esame fra 0 e 7 giorni (anche 1), **When** si apre la home, **Then** la voce d'esame è "Esame finale".
+3. **Given** un dominio con almeno l'80% delle domande viste e almeno il 75% di risposte giuste, **When** si apre la home, **Then** il dominio è spuntato nella scheda Domini; se i risultati scendono sotto le soglie, la spunta sparisce.
+
 ### Edge Cases
 
 - **Nessun progresso** (utente nuovo): lista di ripasso vuota e nessun argomento debole; l'esame si compone di domande mai viste, e il risultato lo dice ("tutte mai viste").
@@ -92,7 +104,9 @@ Quando la data d'esame è impostata e mancano **7 giorni o meno**, il piano del 
 - **FR-007**: Il risultato DEVE mostrare, per ciascuna fonte presente, il numero di domande e le risposte giuste ("Ripasso 18/24", ecc.).
 - **FR-008**: Lo storico DEVE registrare il tentativo con l'etichetta "Finale"; il pannello "Pronto all'esame?" DEVE contare l'Esame finale fra le simulazioni come l'esame completo [assunzione A3].
 - **FR-009**: Le risposte dell'Esame finale DEVONO aggiornare statistiche, stato per domanda e lista di ripasso con le stesse regole dell'esame completo.
-- **FR-010**: Con la data d'esame fra 0 e 7 giorni, il piano del giorno DEVE proporre l'Esame finale al posto dell'esame completo e il suo pulsante DEVE essere in evidenza; altrimenti nessuna evidenza.
+- **FR-010**: Con la data d'esame fra 0 e 7 giorni (ultimi 2 compresi), il piano del giorno DEVE proporre l'Esame finale al posto dell'esame completo e il suo pulsante DEVE essere in evidenza; altrimenti nessuna evidenza.
+- **FR-015** (2026-12-16): Il piano del giorno DEVE proporre sempre una voce d'esame e NON DEVE proporre argomenti (lezioni, pratica su argomento o task, laboratori).
+- **FR-016** (2026-12-16): Il pannello "Pronto all'esame?" DEVE mostrare la scheda **Domini** con i 4 domini: un dominio è spuntato quando sono viste almeno l'80% delle sue domande e le risposte giuste sono almeno il 75%; ogni riga mostra % di giuste e % di domande viste e, toccata, avvia la pratica sul dominio. Nessuna chiave nuova: si calcola da `saa_q`.
 - **FR-011**: Un Esame finale in corso DEVE essere ripreso, abbandonato o consegnato con le stesse regole dell'esame in corso; è ammesso un solo esame o sprint in corso alla volta.
 - **FR-012**: La fonte di ciascuna domanda DEVE restare legata al tentativo in corso anche dopo la ripresa (chiusura e riapertura dell'app), in modo che il risultato per fonte sia corretto.
 - **FR-013**: L'interfaccia DEVE essere in italiano; domande e opzioni restano in inglese, come nel resto dell'app.
