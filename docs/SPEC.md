@@ -21,6 +21,7 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 - **Esame completo:** 65 domande (prima quelle mai viste, spec 018), timer (rosso sotto i 10 minuti, consegna automatica a 0), domande da segnare, navigatore a griglia, consegna con conferma.
 - **Pratica mirata:** filtri per dominio, argomento e numero di domande (10/20/30/tutte); dopo ogni risposta "Verifica" mostra esito, spiegazione, i link "Fonte" alla documentazione AWS della domanda (spec 004; anche nella revisione dell'esame e nel ripasso), argomento, pagine della dispensa e il riquadro "Diagram and review notes".
 - **Sprint** (spec 022): 10 domande in 20 minuti con le regole dell'esame, per allenare il ritmo.
+- **Esame finale** (spec 028): 65 domande in 130 minuti con le quote dei domini, scelte per dominio da quattro fonti: ripasso (errori e "Non sono sicuro", fino al 40%), punti deboli (argomenti o task con almeno 10 risposte e meno del 70%, fino al 30%), mai viste, altre (le meno viste); mescolate. Risultato con le giuste per fonte; nello storico "Finale", che conta come esame nel pannello "Pronto all'esame?". Nella settimana dell'esame (0–7 giorni) il pulsante è in evidenza e, nei giorni 3–7, il piano lo propone al posto dell'esame completo.
 - **Flashcard** (spec 021): tolte il 12/12/2026 su richiesta dell'utente (non le usava); i file di progressi con `saa_cards` si importano ancora e il campo viene ignorato.
 - **Laboratori** (spec 025): 9 calcolatori nell'atlante e nelle schede degli argomenti (valutazione IAM, SG/NACL, CIDR, strategia DR, allarme M su N, mix d'acquisto EC2, rete o trasferimento fisico, costo Athena, shard Kinesis), con passaggi numerati, regola d'esame, fonti e provenienza; nel piano del giorno.
 - **Pattern d'esame** (spec 025): 49 coppie requisito → architettura con servizi, trappola e fonti, quarta sotto-scheda del glossario e sezione dell'export Markdown.
@@ -107,6 +108,7 @@ Una spiegazione di studio per domanda (obbligatoria per tutte), più `study/inde
 | `saa_date` | data dell'esame `YYYY-MM-DD`, `""` se non impostata (spec 020) |
 | `saa_cards` | rimossa con le flashcard (12/12/2026): cancellata all'avvio, ignorata negli import |
 | `saa_q` | `{id: {n, c, f, r, d}}` stato per domanda: risposte, giuste, prima giusta, passi di ripasso, giorno (spec 018) |
+| `saa_exam` | esame, Sprint o esame finale in corso (non esportato): `{v, end, cur, k, dur, items: [{id, o, sel, f, ms, s}]}`; `k` = `exam`, `sprint` o `final`, `s` = fonte della domanda nell'esame finale (`r`, `w`, `u`, `o`; spec 028) |
 
 Le sette chiavi si esportano e importano come file JSON (`{app, format, exported, data}`), vedi `docs/specs/009-progress-export.md`. L'import sostituisce i dati, non li fonde.
 
@@ -143,6 +145,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
 - [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
 - [x] ~~Flashcard requisito → servizio~~ (spec 021), poi tolte su richiesta dell'utente (12/12/2026).
 - [x] Pannello "Pronto all'esame?": data, obiettivi, piano del giorno. → `docs/specs/020-readiness.md`
@@ -155,6 +158,6 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/plan_test.py`, `tests/timing_test.py`, `tests/lesson_test.py`, `tests/glossary_test.py`, `tests/types_test.py` e `tests/tasks_test.py` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/plan_test.py`, `tests/timing_test.py`, `tests/lesson_test.py`, `tests/glossary_test.py`, `tests/types_test.py`, `tests/tasks_test.py` e `tests/final_test.py` → OK, `node tests/final_unit.mjs` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
