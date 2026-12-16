@@ -93,6 +93,14 @@ description: "Task list for spec 028 — Esame della settimana finale"
 
 ---
 
+## Phase 7: User Story 4 — Domini al posto degli argomenti (aggiunta 2026-12-16)
+
+**Goal**: piano senza argomenti e con un esame sempre presente; scheda Domini che si spunta da sola (spec.md US4, FR-010, FR-015, FR-016).
+
+- [X] T019 [US4] In `public/app.js` `ready()`: remove the plan items lesson, task, lab and topic practice; the exam item is always present (`final` for 0–7 days, also in the last 2 days; full exam before); `DOM_PASS` and `domRows()` render the "Domini" card `#rdDom` with `data-act="dom:N"`, handled by starting a practice on that domain
+- [X] T020 [US4] Update `tests/plan_test.py` (no topic items, exam always present, domain card, domain practice), `tests/tasks_test.py` (no task item in the plan) and `tests/final_test.py` (final exam 1 day before, domain 4 ticked alone)
+- [X] T021 Update `docs/SPEC.md` and `docs/specs/028-final-week-exam.md`; full suite green; commit and ask the user "merge su main e push?"
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 (test before implementation) → US1.

@@ -153,7 +153,7 @@ async def run(browser, scheme, failures):
     await js(page, "localStorage.removeItem('saa_exam')")
 
     # Scenario 6: highlight and plan item 5 days before; none at 20 days and without a date.
-    for days, on in ((5, True), (20, False), (None, False)):
+    for days, on in ((5, True), (1, True), (20, False), (None, False)):
         extra = {"saa_date": (date.today() + timedelta(days=days)).isoformat() if days is not None else ""}
         await seed(page, bank, extra)
         pri = await js(page, "document.querySelector('#goFinal').classList.contains('pri')")
@@ -169,6 +169,21 @@ async def run(browser, scheme, failures):
             await js(page, "localStorage.removeItem('saa_exam')")
             await page.goto(URL)
             await ready(page)
+
+    # Domain card: ticked automatically when >= 80% of the domain is seen with >= 75% right.
+    d4 = [q["id"] for q in bank if q["domain"] == 4]
+    qs = {i: {"n": 4, "c": 4 if k % 5 else 2, "f": 0, "r": 0, "d": ""} for k, i in enumerate(d4)}
+    await seed(page, bank, {"saa_q": qs, "saa_wrong": [], "saa_topic": {}})
+    ticks = await js(page, "[...document.querySelectorAll('#rdDom li')].map(l=>l.classList.contains('y'))")
+    if ticks != [False, False, False, True]:
+        fail(f"domain card ticks {ticks}")
+    await page.tap("#rdDom [data-act='dom:4']")
+    await page.wait_for_selector("#exam:not(.hide)")
+    ids = await js(page, "[...new Set([...document.querySelectorAll('#grid button')].map(b=>b.dataset.i))].length")
+    if ids < 1:
+        fail("domain card did not start a practice")
+    await page.goto(URL)
+    await ready(page)
 
     if errors:
         fail(f"page errors: {errors}")

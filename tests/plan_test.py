@@ -71,8 +71,15 @@ async def run(browser, scheme, failures):
         acts = await js(page, "[...document.querySelectorAll('#rdPlan [data-act]')].map(b=>b.dataset.act)")
         if days <= 2 and any(a.startswith(("lesson:", "prac:", "lab:")) for a in acts):
             fail(f"{days} days: new topics in the last 48 hours {acts}")
-        if days > 2 and not any(a.startswith("lesson:") for a in acts):
-            fail(f"{days} days: no lesson in the plan {acts}")
+        # Spec 028 (2026-12-16): no topic proposals; an exam is always in the plan (final exam in the last 7 days).
+        if any(a.startswith(("lesson:", "lab:", "task:")) or (a.startswith("prac:") and a != "prac:") for a in acts):
+            fail(f"{days} days: topic proposed in the plan {acts}")
+        want = "final" if 0 <= days <= 7 else "exam"
+        if want not in acts:
+            fail(f"{days} days: no {want} item in the plan {acts}")
+        dom = await js(page, "[...document.querySelectorAll('#rdDom [data-act]')].map(b=>b.dataset.act)")
+        if dom != ["dom:1", "dom:2", "dom:3", "dom:4"]:
+            fail(f"{days} days: domain card {dom}")
         small = await js(page, "[...document.querySelectorAll('#ready [data-act], #ready [data-ck]')].filter(b=>b.getBoundingClientRect().height<44).length")
         if small:
             fail(f"{days} days: {small} plan/checklist targets under 44 px")
@@ -106,11 +113,10 @@ async def run(browser, scheme, failures):
     if await js(page, "document.querySelector('#exam').classList.contains('hide')"):
         fail("plan: practice did not start")
     await page.tap("#quit")
-    lesson = page.locator("#rdPlan [data-act^='lesson:']").first
-    await lesson.tap()
-    if not await js(page, "document.querySelector('#sheet') && !document.querySelector('#sheet').classList.contains('hide')"):
-        fail("plan: lesson sheet did not open")
-    await page.tap("#shX")
+    await page.tap("#rdDom [data-act='dom:3']")
+    if await js(page, "document.querySelector('#exam').classList.contains('hide')"):
+        fail("domain card: practice did not start")
+    await page.tap("#quit")
     if await js(page, "!!document.querySelector(\"#rdPlan [data-act='fc']\")"):
         fail("plan: flashcards still offered")
     await page.tap("#rdPlan [data-act='gl']")
