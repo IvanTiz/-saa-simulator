@@ -1,6 +1,7 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
 import {LABS,labHTML,labBind} from "./labs.js";
+import {SRC,composeFinal} from "./final.js";
 import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL,patFilter,patListHTML} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
@@ -186,6 +187,8 @@ function weakTask(ts){const l=Object.entries(ts).filter(([id,v])=>GT[id]&&v.n>=1
 /* ---------- readiness panel (docs/specs/020-readiness.md) ---------- */
 // Targets with a margin over the pass mark: 720 on the linear estimate is about 69% right.
 const READY={exam:750,first:75,cov:80,topic:70,minSeen:100,sim:85};  // sim: % right in the last 3 exams/sprints (spec 025)
+// A final-week exam counts as a full exam in the readiness panel and in the plan (specs/028-final-week-exam, A3).
+const isExam=m=>m==="Esame"||m==="Finale";
 const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 // saa_hist stores "DD/MM HH:MM" without a year: the most recent date, up to today, with that day and month.
 const histDay=t=>{const m=/^(\d\d)\/(\d\d)/.exec(t||"");if(!m)return null;const today=ymd(),y=+today.slice(0,4);
@@ -208,8 +211,8 @@ function ready(){
   const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null,path=pathOf(left);
   const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length,unseen=B.length-seen.length;
   const due=w.filter(id=>qs[id]?.d!==today).length;
-  const ex=h.filter(r=>r.m==="Esame").slice(0,3),avg=ex.length?Math.round(ex.reduce((a,r)=>a+r.s,0)/ex.length):null;
-  const sim=h.filter(r=>(r.m==="Esame"||r.m==="Sprint")&&r.n>0).slice(0,3),sp=sim.length?Math.round(sim.reduce((a,r)=>a+r.c/r.n,0)/sim.length*100):null;
+  const ex=h.filter(r=>isExam(r.m)).slice(0,3),avg=ex.length?Math.round(ex.reduce((a,r)=>a+r.s,0)/ex.length):null;
+  const sim=h.filter(r=>(isExam(r.m)||r.m==="Sprint")&&r.n>0).slice(0,3),sp=sim.length?Math.round(sim.reduce((a,r)=>a+r.c/r.n,0)/sim.length*100):null;
   const fp=seen.length?Math.round(first/seen.length*100):null,cov=Math.round(seen.length/(B.length||1)*100);
   const st=LS.get("saa_topic",{}),tops=Object.entries(st).filter(([k,v])=>T[k]&&isObj(v)&&v.n>=5);
   const low=tops.filter(([,v])=>v.c/v.n<READY.topic/100).length;
@@ -223,7 +226,7 @@ function ready(){
   // Today's plan in three slots: new questions spread over the days left (the last 3 are for review), the weakest
   // topic, review, glossary; exams and sprints by path. No new topics in the last 48 hours (FR-014).
   const doneToday=h.filter(r=>histDay(r.t)===today).reduce((a,r)=>a+(r.n|0),0);
-  const lastEx=h.find(r=>r.m==="Esame"),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
+  const lastEx=h.find(r=>isExam(r.m)),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
   const sprintToday=h.some(r=>r.m==="Sprint"&&histDay(r.t)===today);
   const ago=gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`;
   const final=left!==null&&left>=0&&left<=3,noNew=left!==null&&left>=0&&left<=2;
@@ -234,6 +237,10 @@ function ready(){
   const exam=path==="fast"?[gap!==null&&gap<=1,"Un esame completo ogni 2 giorni",ago,"exam"]
     :path==="ultra"?(gap!==null&&gap<=2?null:[false,"Un esame completo (l'ultimo è lontano)",ago,"exam"])
     :[gap!==null&&gap<=2,path==="full"?"Un esame completo ogni 3 giorni":"Un esame completo ogni 2–3 giorni",ago,"exam"];
+  // Final week (spec 028, research R6): the final exam takes the place of the full exam in the plan (days 3-7, the
+  // last 2 days have no exam) and its button is the highlighted one (days 0-7).
+  if(exam&&left>=3&&left<=7){exam[1]="Esame finale (65 domande mirate)";exam[3]="final"}
+  const fwk=left!==null&&left>=0&&left<=7;$("goFinal").classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
   const sprint=path==="fast"||path==="ultra"?[sprintToday,"Uno Sprint di 10 domande",sprintToday?"fatto oggi":"","sprint"]:null;
   const revise=[!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:"","wrong"];
   const slots=noNew?[
@@ -271,42 +278,44 @@ $("ready").addEventListener("click",e=>{
   else if(kind==="wrong")startWrong();
   else if(kind==="gl")openGl();
   else if(kind==="exam")startExam();
+  else if(kind==="final")startFinal();
   else if(kind==="sprint")startSprint();
   else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
 // Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.
 // Interactive labs (spec 025, research R8): open in the links sheet, never during an exam or sprint in progress.
 function openLab(id,opener){const l=LABS[id];if(!l||locked())return;openSheet(l.title,labHTML(id),opener);labBind($("shB"))}
 // saved = an exam in progress restored from saa_exam (resumed after a reload or from the home card).
-// kind: "exam" (65 questions, 130 min) or "sprint" (docs/specs/022-question-timing.md); both use mode "exam".
-function build(ids,mode,saved,kind="exam"){
-  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,ms:x.ms||0,done:false})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end,
-      kind:saved.k==="sprint"?"sprint":"exam",dur:saved.dur||EXAM_MS}
-    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,ms:0,done:false})),cur:0,kind,dur:kind==="sprint"?SPRINT_MS:EXAM_MS};
+// kind: "exam" (65 questions, 130 min), "final" (final-week exam, specs/028-final-week-exam) or "sprint"
+// (docs/specs/022-question-timing.md); all use mode "exam". src: {id: source} of a final exam, kept per item.
+function build(ids,mode,saved,kind="exam",src={}){
+  S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,ms:x.ms||0,done:false,src:x.s})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end,
+      kind:KINDX.has(saved.k)?saved.k:"exam",dur:saved.dur||EXAM_MS}
+    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,ms:0,done:false,src:src[id]})),cur:0,kind,dur:kind==="sprint"?SPRINT_MS:EXAM_MS};
   S.inRev=false;S.seenRev=false;S.rf="a";S.ti=null;S.t0=0;
   $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
   if(mode==="exam"){if(!saved)S.end=Date.now()+S.dur}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
   $("check").classList.toggle("hide",mode==="exam");$("exam").classList.toggle("pr",mode!=="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
-  $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":"esame"):mode==="wrong"?"ripasso errori":"pratica");
+  $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":S.kind==="final"?"esame finale":"esame"):mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
   if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
 }
 /* ---------- exam in progress (docs/specs/012-exam-mode.md) ---------- */
-const EX="saa_exam",EXAM_MS=130*60000,SPRINT_MS=20*60000,SPRINT_N=10;
+const KINDX=new Set(["exam","final","sprint"]),EX="saa_exam",EXAM_MS=130*60000,SPRINT_MS=20*60000,SPRINT_N=10;
 // k, dur and ms (time per question) arrived with spec 022: saved exams without them are still valid.
-function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,k:S.kind,dur:S.dur,items:S.items.map(({id,o,sel,f,ms})=>({id,o,sel,f,ms:Math.round(ms)}))})}
+function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,k:S.kind,dur:S.dur,items:S.items.map(({id,o,sel,f,ms,src})=>({id,o,sel,f,ms:Math.round(ms),...(src?{s:src}:{})}))})}
 function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
 // Returns the saved exam, or null if there is none or it no longer matches the bank.
 function loadExam(){const x=LS.get(EX,null);if(x===null)return null;
   const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&(x.dur===undefined||Number.isFinite(x.dur)&&x.dur>0)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
-    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel)||(it.ms!==undefined&&!(Number.isFinite(it.ms)&&it.ms>=0)))return false;const n=q.options.length;
+    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel)||(it.ms!==undefined&&!(Number.isFinite(it.ms)&&it.ms>=0))||(it.s!==undefined&&!Object.hasOwn(SRC,it.s)))return false;const n=q.options.length;
     return it.o.length===n&&new Set(it.o).size===n&&it.o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&it.sel.length<=q.answers.length&&it.sel.every(k=>it.o.includes(k))});
   if(!ok){clearExam();return null}return x}
 const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 function resumeCard(){
   const x=loadExam(),rc=$("resume");if(!x){rc.classList.add("hide");rc.innerHTML="";return}
   const left=x.end-Date.now(),n=x.items.length,a=x.items.filter(i=>i.sel.length).length;
-  const sp=x.k==="sprint";
-  rc.innerHTML=`<h2>${sp?"Sprint in corso":"Esame in corso"}</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?(sp?"Riprendi sprint":"Riprendi esame"):"Vedi risultato"}</button></div>`;
+  const sp=x.k==="sprint",fi=x.k==="final";
+  rc.innerHTML=`<h2>${sp?"Sprint in corso":fi?"Esame finale in corso":"Esame in corso"}</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?(sp?"Riprendi sprint":fi?"Riprendi esame finale":"Riprendi esame"):"Vedi risultato"}</button></div>`;
   rc.classList.remove("hide");
   $("resGo").onclick=()=>{const y=loadExam();if(y)build(null,"exam",y);else home()};
   $("resDrop").onclick=()=>{$("resRow").innerHTML=`<span>Abbandonare l'esame? Le risposte andranno perse.</span><span style="flex:1"></span><button class="btn" id="resKeep">No</button><button class="btn pri" id="resYes">Sì, abbandona</button>`;
@@ -333,6 +342,10 @@ function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Ripren
   let ids=[];for(const d of[1,2,3,4]){const pool=fresh(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
 // Sprint: SPRINT_N questions from all domains in SPRINT_MS, like the exam (2 minutes each), unseen ones first.
 function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(q=>q.id)).slice(0,SPRINT_N)),"exam",null,"sprint")}
+// Final-week exam (specs/028-final-week-exam): 65 questions from review, weak points, unseen and the rest, by domain.
+function startFinal(){if(loadExam()){startExam();return}
+  const l=composeFinal({bank:B,qs:qState(),wrong:wrongIds(),topics:LS.get("saa_topic",{}),mix:MIX});
+  build(l.map(x=>x.id),"exam",null,"final",Object.fromEntries(l.map(x=>[x.id,x.src])))}
 function startPrac(top,kind,task){const d=+$("pDom").value,t=top??$("pTop").value,k=kind??$("pKind").value,g=task??$("pTask").value,n=top||kind||task?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
 // Practice on one exam guide task statement (spec 026): the other filters are cleared, the domain follows the task.
 function startTask(id){if(locked()||!GT[id])return;$("pDom").value=id[0];$("pTop").value="";$("pKind").value="";$("pTask").value=id;startPrac(undefined,undefined,id)}
@@ -447,14 +460,20 @@ function finish(){
   const nw=items.filter(x=>x.nw),nc=nw.filter(isRight).length;
   $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`+(nw.length&&nw.length<n?` · mai viste prima: ${nc}/${nw.length} (${Math.round(nc/nw.length*100)}%)`:"")+(exam?` · tempo usato ${mmss(used)}`:"");
   slowHTML(items);
+  $("srcs").innerHTML=exam&&S.kind==="final"?srcsHTML(items):"";
   $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
   const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
   $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
   if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?(S.kind==="sprint"?"Sprint":"Esame"):S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
+  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?(S.kind==="sprint"?"Sprint":S.kind==="final"?"Finale":"Esame"):S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
   S.items=items;show("res");review();
 }
+// Right answers by source of a final exam (specs/028-final-week-exam, contracts/ui.md §4).
+function srcsHTML(items){
+  const rows=Object.keys(SRC).map(k=>{const its=items.filter(x=>x.src===k);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);
+    return `<div class="bar"><div class="l"><span>${SRC[k]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
+  return `<h3>Da dove venivano le domande</h3>${items.every(x=>x.src==="u")?`<p class="note" style="margin:0 0 8px">Tutte mai viste: nessun progresso da cui partire.</p>`:""}<div class="weak">${rows}</div>`}
 // Average time and the slowest questions of the attempt; the exam allows 2 minutes per question.
 const PACE_MS=120000;
 function slowHTML(items){const timed=items.filter(x=>x.ms>0),el=$("slow");if(!timed.length){el.innerHTML="";return}
@@ -477,7 +496,7 @@ function atlas(){
   $("tcards").innerHTML=labSec+(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
   +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${labs.filter(l=>l.topic===k).map(l=>`<button class="btn" data-lab="${l.id}">Laboratorio: ${esc(l.title)}</button>`).join("")}</div></section>`}).join("");
 }
-$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;
+$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;$("goFinal").onclick=startFinal;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
 $("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
@@ -518,7 +537,7 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();try{localStorage.removeItem("saa_cards")}catch{}  /* flashcards removed */
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
-  $("goExam").disabled=false;$("goSprint").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+  $("goExam").disabled=false;$("goSprint").disabled=false;$("goFinal").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
   studyReq.then(x=>{if(!x||!Array.isArray(x.ids))return;SIDX=new Set(x.ids.filter(id=>typeof id==="string"));
