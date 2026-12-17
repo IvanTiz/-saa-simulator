@@ -1,0 +1,177 @@
+{
+ "id": "q-0971",
+ "h": "67a10e25",
+ "updated": "2026-12-17",
+ "diff": "base",
+ "main": "Certificato pubblico ACM su un listener HTTPS dell'Application Load Balancer",
+ "topics": "Cifratura in transito, certificati TLS, rinnovo gestito, ACM contro KMS",
+ "tr": {
+  "q": "Un'azienda esegue un'applicazione web pubblica su istanze Amazon EC2 dietro un Application Load Balancer. Un audit di sicurezza richiede che tutto il traffico dei browser usi HTTPS. Il team non ha esperienza con i certificati e non vuole controllare le scadenze né rinnovare i certificati a mano. Il dominio è ospitato in Amazon Route 53. Quale soluzione soddisfa questi requisiti con il minimo sforzo operativo?",
+  "o": [
+   "Richiedere un certificato pubblico ACM con validazione DNS e collegarlo a un listener HTTPS del load balancer",
+   "Creare una customer managed key in AWS KMS e usarla per cifrare il traffico sul listener del load balancer",
+   "Comprare un certificato da un'autorità pubblica, caricarlo in IAM e impostare un promemoria annuale per sostituirlo",
+   "Generare un certificato self-signed con OpenSSL su ogni istanza e terminare TLS sui web server"
+  ]
+ },
+ "ok": {
+  "why": "{0} risolve tutto con un servizio gestito: ACM emette il certificato pubblico senza costi aggiuntivi e, finché il record CNAME di validazione resta in Route 53, lo rinnova da solo. Il certificato si seleziona direttamente sul listener HTTPS dell'ALB, che termina TLS al posto delle istanze.",
+  "req": [
+   [
+    "Traffico dei browser in **HTTPS**",
+    "Listener HTTPS sull'ALB con un certificato pubblico"
+   ],
+   [
+    "Nessun **rinnovo a mano**",
+    "ACM managed renewal con validazione DNS"
+   ],
+   [
+    "Dominio in **Route 53**",
+    "ACM può creare da solo il record CNAME di validazione"
+   ],
+   [
+    "**LEAST operational overhead**",
+    "Nessun certificato da copiare o installare sulle istanze"
+   ]
+  ],
+  "schema": "Browser ──HTTPS:443──▶ ALB (listener HTTPS)\n                        │  certificato ACM\n                        │  (rinnovo automatico)\n                        ▼\n                   Istanze EC2\n\nRoute 53: CNAME di validazione ─▶ ACM",
+  "example": "Il team chiede in ACM un certificato per shop.example.com, sceglie la validazione DNS e lascia che ACM crei il CNAME in Route 53. Poi aggiunge all'ALB un listener sulla porta 443 con quel certificato. Tredici mesi dopo nessuno ci pensa: ACM lo ha già rinnovato.",
+  "note": "Per CloudFront il certificato ACM va richiesto in us-east-1; per un ALB va nella stessa Region del load balancer."
+ },
+ "an": {
+  "kw": [
+   [
+    "all traffic from browsers to use HTTPS",
+    "tutto il traffico dei browser in HTTPS",
+    "Cifratura in transito → TLS"
+   ],
+   [
+    "does not want to track expiry dates",
+    "non vuole controllare le scadenze",
+    "Rinnovo gestito → ACM"
+   ],
+   [
+    "hosted in Amazon Route 53",
+    "ospitato in Amazon Route 53",
+    "Validazione DNS facile"
+   ],
+   [
+    "LEAST operational overhead",
+    "minimo sforzo operativo",
+    "Servizio gestito, niente lavoro manuale"
+   ]
+  ],
+  "attr": [
+   "**HTTPS** = cifratura **in transito**: certificati TLS, non chiavi KMS.",
+   "**LEAST operational overhead** esclude ogni rinnovo o installazione manuale."
+  ],
+  "verbs": "Il verbo è **encrypt in transit** senza **renew**: serve un certificato che si gestisce da solo.",
+  "impl": [
+   [
+    "Certificato pubblico gestito",
+    "ACM emette certificati pubblici gratuiti per i servizi integrati"
+   ],
+   [
+    "Rinnovo automatico",
+    "Con la validazione DNS ACM rinnova finché il CNAME esiste"
+   ],
+   [
+    "TLS sul load balancer",
+    "Il listener HTTPS dell'ALB usa il certificato ACM"
+   ]
+  ],
+  "steps": [
+   "Il requisito è HTTPS: serve un certificato TLS, non una chiave di cifratura a riposo.",
+   "Nessun rinnovo manuale: scarto IAM e i certificati self-signed.",
+   "ACM con validazione DNS si rinnova da solo e si collega all'ALB → {0}."
+  ],
+  "matrix": {
+   "cols": [
+    "Browser si fidano",
+    "Rinnovo automatico",
+    "Sforzo operativo"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Minimo"
+    ],
+    "1": [
+     "Non è un certificato",
+     "Non applicabile",
+     "Non risolve"
+    ],
+    "2": [
+     "Sì",
+     "No: a mano ogni anno",
+     "Alto"
+    ],
+    "3": [
+     "No",
+     "No",
+     "Alto: su ogni istanza"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} KMS gestisce chiavi per cifrare dati a riposo; un listener HTTPS non si configura con una chiave KMS.",
+   "2": "{2} Funziona, ma un certificato caricato in IAM va rinnovato e sostituito a mano: è proprio il lavoro da evitare.",
+   "3": "{3} I browser non si fidano di un certificato self-signed, e andrebbe gestito su ogni istanza."
+  },
+  "deep": {
+   "1": "\"Cifrare\" fa pensare a KMS, ma KMS protegge i dati a riposo. **Il punto da ricordare:** in transito = certificato TLS (ACM), a riposo = chiave (KMS).",
+   "2": "IAM può davvero conservare certificati per ELB, ma senza rinnovo automatico. **Il punto da ricordare:** \"non rinnovare a mano\" = ACM.",
+   "3": "Terminare TLS sulle istanze sembra più sicuro, ma moltiplica il lavoro e i browser mostrano un avviso. **Il punto da ricordare:** certificato pubblico per utenti pubblici."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Cosa protegge",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "ACM",
+     "Dati in transito (TLS)",
+     "HTTPS su ELB, CloudFront, API Gateway"
+    ],
+    [
+     "KMS",
+     "Dati a riposo (chiavi)",
+     "Cifratura di S3, EBS, RDS"
+    ],
+    [
+     "CloudHSM",
+     "Chiavi in HSM dedicati",
+     "Controllo esclusivo delle chiavi, FIPS"
+    ],
+    [
+     "Secrets Manager",
+     "Credenziali e segreti",
+     "Password di database con rotazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**HTTPS senza rinnovi manuali** → certificato pubblico **ACM** con validazione DNS.",
+  "**ACM = in transito**, **KMS = a riposo**."
+ ],
+ "tree": "Cosa va protetto?\n├── Dati in transito (HTTPS)\n│   ├── ELB, CloudFront, API Gateway → ACM\n│   └── Solo su EC2 → certificato da gestire\n└── Dati a riposo → KMS",
+ "traps": [
+  "**KMS** sembra la risposta per \"cifrare\", ma non emette certificati TLS.",
+  "**Certificato in IAM**: possibile, ma il rinnovo resta manuale."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+   "Rinnovo gestito dei certificati ACM"
+  ],
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html",
+   "Listener HTTPS dell'Application Load Balancer"
+  ]
+ ],
+ "sum": "HTTPS + niente rinnovi → ACM (validazione DNS)\nIn transito → ACM · A riposo → KMS\nCloudFront → certificato in us-east-1"
+}

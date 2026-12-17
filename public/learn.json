@@ -25733,6 +25733,218 @@
    ],
    "h": "66a1ebef",
    "updated": "2026-12-12"
+  },
+  "q-0971": {
+   "simple": "HTTPS senza gestire rinnovi: un **certificato pubblico ACM** con validazione DNS si rinnova da solo e si collega al listener HTTPS dell'ALB.",
+   "kw": [
+    {
+     "t": "all traffic from browsers to use HTTPS",
+     "m": "cifratura in transito"
+    },
+    {
+     "t": "does not want to track expiry dates or renew certificates by hand",
+     "m": "rinnovo automatico"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "servizio gestito"
+    }
+   ],
+   "req": "HTTPS sull'ALB senza gestire scadenze e rinnovi, con il LEAST operational overhead.",
+   "why": "ACM emette certificati pubblici gratuiti e, con la validazione DNS, li rinnova da solo; si collegano al listener HTTPS.",
+   "no": {
+    "1": "KMS gestisce chiavi per la cifratura a riposo, non i certificati TLS di un listener.",
+    "2": "Un certificato caricato in IAM va rinnovato e sostituito a mano.",
+    "3": "Un certificato self-signed non è accettato dai browser e va gestito su ogni istanza."
+   },
+   "rule": "HTTPS on ELB, CloudFront or API Gateway with automatic renewal → public ACM certificate (DNS validation).",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "acm",
+    "elb",
+    "kms"
+   ],
+   "updated": "2026-12-17",
+   "h": "67a10e25"
+  },
+  "q-0972": {
+   "simple": "CloudFront accelera anche i contenuti **dinamici**: una distribuzione, origine S3 per le immagini in cache e origine ALB per /api/* con la cache disattivata.",
+   "kw": [
+    {
+     "t": "rarely change",
+     "m": "cache all'edge"
+    },
+    {
+     "t": "must never be cached",
+     "m": "CachingDisabled"
+    },
+    {
+     "t": "one domain name and lower latency for both",
+     "m": "una distribuzione, due origini"
+    }
+   ],
+   "req": "Un solo dominio, meno latenza per immagini statiche e per un'API dinamica non in cache.",
+   "why": "Una distribuzione CloudFront con due cache behavior: immagini da S3 in cache, /api/* verso l'ALB con la policy CachingDisabled.",
+   "no": {
+    "1": "La latency routing verso un solo ALB non accelera l'API e richiede un secondo nome host.",
+    "2": "Global Accelerator non accetta bucket S3 come endpoint e non fa cache.",
+    "3": "Un sito S3 non esegue un'API; Transfer Acceleration serve per gli upload."
+   },
+   "rule": "Static and dynamic content under one domain → CloudFront with several origins and cache behaviors; CachingDisabled for dynamic paths.",
+   "cmp": [
+    "k-012",
+    "k-007"
+   ],
+   "gl": [
+    "cloudfront",
+    "global-accelerator"
+   ],
+   "updated": "2026-12-17",
+   "h": "eea07db1"
+  },
+  "q-0973": {
+   "simple": "Con i worker di una coda SQS si scala sul **backlog per istanza** (messaggi visibili ÷ istanze in esecuzione), non sulla CPU.",
+   "kw": [
+    {
+     "t": "Jobs arrive in an Amazon SQS queue",
+     "m": "metrica della coda"
+    },
+    {
+     "t": "30 to 50 minutes",
+     "m": "oltre il limite di Lambda"
+    },
+    {
+     "t": "cannot be predicted",
+     "m": "niente scaling programmato"
+    },
+    {
+     "t": "CPU is always high",
+     "m": "la CPU non è il segnale giusto"
+    }
+   ],
+   "req": "Far crescere e calare il gruppo secondo la coda dei lavori.",
+   "why": "Target tracking su una metrica personalizzata: ApproximateNumberOfMessagesVisible diviso il numero di istanze in esecuzione.",
+   "no": {
+    "1": "Lambda si ferma al massimo dopo 15 minuti: troppo poco per lavori da 30–50 minuti.",
+    "2": "Lo scaling programmato non segue un carico imprevedibile.",
+    "3": "SNS manda una copia a ogni sottoscrittore: ogni video verrebbe convertito più volte."
+   },
+   "rule": "Scale SQS workers → target tracking on backlog per instance (visible messages ÷ running instances).",
+   "cmp": [
+    "k-002",
+    "k-008"
+   ],
+   "gl": [
+    "sqs",
+    "ec2-auto-scaling",
+    "lambda"
+   ],
+   "updated": "2026-12-17",
+   "h": "2b55e94c"
+  },
+  "q-0974": {
+   "simple": "Da un VPC in peering si monta EFS con l'**indirizzo IP di un mount target** (meglio nella stessa AZ), perché il nome DNS del file system non si risolve dall'altro VPC.",
+   "kw": [
+    {
+     "t": "connected with a VPC peering connection",
+     "m": "rete già collegata"
+    },
+    {
+     "t": "mount the same file system over NFS",
+     "m": "EFS condiviso"
+    },
+    {
+     "t": "share files with the instances in VPC A",
+     "m": "un solo file system scrivibile"
+    }
+   ],
+   "req": "Montare lo stesso file system EFS da un VPC in peering.",
+   "why": "Si monta con l'IP del mount target nella stessa AZ, oppure con un nome in una private hosted zone di Route 53.",
+   "no": {
+    "1": "La replica EFS è di sola lettura: da VPC B non si potrebbe scrivere.",
+    "2": "EBS Multi-Attach funziona solo in una AZ, ed ext4 non è un file system cluster.",
+    "3": "S3 File Gateway salva i file in S3, non in EFS."
+   },
+   "rule": "EFS from a peered VPC or through a transit gateway → mount by mount target IP (same AZ) or a Route 53 private hosted zone name.",
+   "cmp": [
+    "k-003",
+    "k-011"
+   ],
+   "gl": [
+    "efs",
+    "vpc"
+   ],
+   "updated": "2026-12-17",
+   "h": "390ff40e"
+  },
+  "q-0975": {
+   "simple": "Per togliere le letture dal primario serve una **read replica** (replica asincrona, endpoint proprio); lo **standby Multi-AZ** di un'istanza non serve letture.",
+   "kw": [
+    {
+     "t": "long reporting queries that slow down the checkout writes",
+     "m": "scaricare le letture"
+    },
+    {
+     "t": "data that is a few seconds old",
+     "m": "replica asincrona va bene"
+    },
+    {
+     "t": "without changing the database engine",
+     "m": "niente Aurora"
+    }
+   ],
+   "req": "Spostare i report dal primario, accettando dati vecchi di pochi secondi, senza cambiare motore.",
+   "why": "Una read replica RDS for PostgreSQL riceve le modifiche in modo asincrono e risponde alle query sul suo endpoint.",
+   "no": {
+    "1": "Lo standby di un Multi-AZ DB instance serve solo al failover e non accetta letture.",
+    "2": "Uno snapshot giornaliero dà dati vecchi di ore.",
+    "3": "Aurora PostgreSQL è un altro motore: richiede una migrazione."
+   },
+   "rule": "Offload reads from RDS → read replica (asynchronous); Multi-AZ DB instance standby = failover only.",
+   "cmp": [
+    "k-010"
+   ],
+   "gl": [
+    "rds",
+    "aurora"
+   ],
+   "updated": "2026-12-17",
+   "h": "b4846820"
+  },
+  "q-0976": {
+   "simple": "Un security group nuovo **non ha regole in entrata** (tutto bloccato) e **permette tutto in uscita**: per il sito serve una regola inbound su TCP 443.",
+   "kw": [
+    {
+     "t": "creates a new security group",
+     "m": "regole di default"
+    },
+    {
+     "t": "can download updates from the internet",
+     "m": "l'uscita funziona"
+    },
+    {
+     "t": "the default network ACL",
+     "m": "permette tutto"
+    }
+   ],
+   "req": "Trovare la causa MOST likely: il sito non risponde sulla porta 443.",
+   "why": "Al security group nuovo manca la regola inbound per TCP 443: di default l'entrata è vuota, quindi bloccata.",
+   "no": {
+    "1": "Il security group è stateful: le risposte escono senza regole aggiuntive.",
+    "2": "Il network ACL di default permette tutto; nega tutto solo un NACL creato da te.",
+    "3": "Le route si basano sull'indirizzo di destinazione, non sulla porta."
+   },
+   "rule": "New security group → no inbound rules, all outbound allowed; default NACL allows all, a custom NACL denies all.",
+   "cmp": [
+    "k-006"
+   ],
+   "gl": [
+    "vpc"
+   ],
+   "updated": "2026-12-17",
+   "h": "058c9587"
   }
  },
  "glossary": {
@@ -33150,6 +33362,52 @@
    ],
    "topics": [
     "edge"
+   ]
+  },
+  "f-024": {
+   "q": "Di default un security group blocca o apre il traffico?",
+   "a": "Un security group nuovo **non ha regole in entrata** (l'entrata è bloccata) e ha **una regola in uscita che permette tutto**. Ha solo regole *allow*, mai *deny*, ed è **stateful**: le risposte passano da sole. Il **network ACL di default** del VPC invece permette tutto in entrata e in uscita; un **NACL creato da te** nega tutto finché non aggiungi regole, ed è **stateless**.",
+   "see": [
+    "k-006",
+    "vpc"
+   ],
+   "topics": [
+    "sgnacl"
+   ]
+  },
+  "f-025": {
+   "q": "CloudFront serve solo contenuti statici?",
+   "a": "No: CloudFront accelera contenuti **statici e dinamici**. Le risposte dinamiche (API, pagine personalizzate) partono dall'edge location più vicina e viaggiano sulla rete AWS fino all'origine, anche con la cache disattivata (policy **CachingDisabled**). Un database non si mette dietro CloudFront perché non parla HTTP, non perché sia \"dinamico\". Traffico TCP/UDP non HTTP o IP statici → **Global Accelerator**.",
+   "see": [
+    "cloudfront",
+    "k-012"
+   ],
+   "topics": [
+    "edge"
+   ]
+  },
+  "f-026": {
+   "q": "Quante read replica hanno RDS e Aurora? Copiano i dati?",
+   "a": "Una **read replica RDS** riceve una copia dei dati con replica **asincrona** e serve le letture sul suo endpoint: fino a **15** per istanza (per Oracle AWS consiglia di fermarsi a 5). Lo **standby di un Multi-AZ DB instance** è sincrono ma **non serve letture**: c'è solo per il failover. **Aurora** tiene i dati in un volume condiviso con copie in **3 AZ** e fino a **15 Aurora Replicas** che leggono lo stesso volume, senza una copia propria.",
+   "see": [
+    "rds",
+    "aurora",
+    "k-010"
+   ],
+   "topics": [
+    "db"
+   ]
+  },
+  "f-027": {
+   "q": "Amazon WorkSpaces è nell'esame SAA-C03?",
+   "a": "Non è nell'elenco dei servizi **in scope** della guida d'esame (e nemmeno in quello fuori scope; nessuno dei due è completo). Basta riconoscerlo: desktop virtuali gestiti (DaaS/VDI). Per i file conta altro: **SMB + Active Directory** → FSx for Windows File Server, **NFS condiviso tra istanze Linux** → EFS, **HPC** → FSx for Lustre, **accesso da on-premises a S3** → Storage Gateway.",
+   "see": [
+    "k-003",
+    "efs",
+    "fsx-windows"
+   ],
+   "topics": [
+    "files"
    ]
   }
  },

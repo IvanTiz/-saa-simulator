@@ -1,0 +1,178 @@
+{
+ "id": "q-0975",
+ "h": "b4846820",
+ "updated": "2026-12-17",
+ "diff": "base",
+ "main": "Read replica RDS per i report, non lo standby Multi-AZ",
+ "topics": "Read replica, replica asincrona, Multi-AZ DB instance, Aurora Replicas",
+ "tr": {
+  "q": "Un negozio online usa Amazon RDS for PostgreSQL in un deployment Multi-AZ DB instance. Ogni sera gli analisti eseguono lunghe query di report che rallentano le scritture del checkout sull'istanza primaria. I report possono usare dati vecchi di pochi secondi. L'azienda vuole togliere il carico dei report dal primario senza cambiare motore di database. Quale soluzione soddisfa questi requisiti?",
+  "o": [
+   "Creare una read replica RDS e puntare lo strumento di report all'endpoint della read replica",
+   "Puntare lo strumento di report all'istanza standby del deployment Multi-AZ DB instance esistente",
+   "Ripristinare ogni sera l'ultimo snapshot automatico su una nuova istanza ed eseguire lì i report",
+   "Migrare ad Amazon Aurora PostgreSQL e mandare le query dei report a una Aurora Replica del cluster"
+  ]
+ },
+ "ok": {
+  "why": "{0} crea una copia del database aggiornata con replica asincrona: ha un suo endpoint, accetta solo letture e resta indietro di poco rispetto al primario. Le query lunghe girano lì, e il primario torna a occuparsi solo del checkout. Lo stesso motore resta: è sempre RDS for PostgreSQL.",
+  "req": [
+   [
+    "Report che **rallentano** il primario",
+    "Spostare le letture su un'altra istanza"
+   ],
+   [
+    "Dati vecchi di **pochi secondi** vanno bene",
+    "La replica asincrona è accettabile"
+   ],
+   [
+    "**Stesso motore**",
+    "Read replica RDS for PostgreSQL, non Aurora"
+   ],
+   [
+    "Già **Multi-AZ**",
+    "Lo standby resta per il failover, non per i report"
+   ]
+  ],
+  "schema": "Checkout ──scritture──▶ Primario (AZ a)\n                          │      │\n            sincrona ◀────┘      └──▶ asincrona\n                 ▼                     ▼\n          Standby (AZ b)         Read replica\n          solo failover          ◀── Report",
+  "example": "Alle 20 gli analisti lanciano il report delle vendite sull'endpoint della replica, mydb-replica.xxxx.eu-west-1.rds.amazonaws.com. Il primario continua a registrare ordini senza rallentare; il report vede gli ordini fino a pochi secondi prima.",
+  "note": "Negli appunti c'era \"RDS: 5 repliche e NON copia i dati\". Oggi RDS arriva a 15 read replica per istanza (per Oracle AWS consiglia di fermarsi a 5), e ogni replica è una copia dei dati aggiornata in modo asincrono. È Aurora che legge da un volume condiviso, senza copia propria per ogni replica."
+ },
+ "an": {
+  "kw": [
+   [
+    "slow down the checkout writes",
+    "rallentano le scritture del checkout",
+    "Il primario è sovraccarico"
+   ],
+   [
+    "a few seconds old",
+    "vecchi di pochi secondi",
+    "Replica asincrona accettabile"
+   ],
+   [
+    "without changing the database engine",
+    "senza cambiare motore di database",
+    "Niente Aurora"
+   ],
+   [
+    "Multi-AZ DB instance deployment",
+    "deployment Multi-AZ DB instance",
+    "Lo standby non legge"
+   ]
+  ],
+  "attr": [
+   "**A few seconds old** autorizza la replica asincrona.",
+   "**Without changing the database engine** esclude la migrazione ad Aurora."
+  ],
+  "verbs": "Il verbo è **offload reads**: spostare le letture pesanti su un'istanza che le può servire.",
+  "impl": [
+   [
+    "Read replica",
+    "Copia aggiornata in modo asincrono, con endpoint di sola lettura"
+   ],
+   [
+    "Standby Multi-AZ",
+    "Replica sincrona usata solo per il failover"
+   ],
+   [
+    "Fino a 15 repliche",
+    "Per istanza RDS; Aurora ha fino a 15 Aurora Replicas"
+   ]
+  ],
+  "steps": [
+   "Il problema sono le letture pesanti sul primario.",
+   "Lo standby di un Multi-AZ DB instance non accetta letture.",
+   "Pochi secondi di ritardo vanno bene → read replica, {0}.",
+   "Aurora risolverebbe, ma cambia motore."
+  ],
+  "matrix": {
+   "cols": [
+    "Toglie carico al primario",
+    "Dati di pochi secondi prima",
+    "Stesso motore"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: lo standby non serve letture",
+     "Non applicabile",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No: dati di ore prima",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì",
+     "No: migrazione ad Aurora"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Lo standby di un deployment Multi-AZ DB instance non accetta connessioni: esiste solo per prendere il posto del primario in un failover.",
+   "2": "{2} Lo snapshot automatico è giornaliero: i report vedrebbero dati vecchi di ore, e ogni sera servirebbe un ripristino.",
+   "3": "{3} Le Aurora Replicas servono bene le letture, ma Aurora PostgreSQL è un altro motore e richiede una migrazione."
+  },
+  "deep": {
+   "1": "Lo standby è già lì e sembra sprecato, ma in un Multi-AZ DB instance non si legge. **Il punto da ricordare:** Multi-AZ = disponibilità, read replica = scalare le letture.",
+   "2": "Lo snapshot non tocca il primario, ma non rispetta \"pochi secondi\". **Il punto da ricordare:** i dati recenti si leggono da una replica.",
+   "3": "Aurora è spesso la risposta \"migliore\", ma un vincolo esplicito la esclude. **Il punto da ricordare:** leggi sempre i vincoli prima del servizio più potente."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Replica",
+    "Serve letture"
+   ],
+   "rows": [
+    [
+     "RDS read replica",
+     "Asincrona, fino a 15",
+     "Sì, endpoint proprio"
+    ],
+    [
+     "Multi-AZ DB instance",
+     "Sincrona, 1 standby",
+     "No, solo failover"
+    ],
+    [
+     "Multi-AZ DB cluster",
+     "2 standby leggibili",
+     "Sì, reader endpoint"
+    ],
+    [
+     "Aurora Replicas",
+     "Volume condiviso in 3 AZ, fino a 15",
+     "Sì, reader endpoint"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Scaricare le letture da RDS** → **read replica** (asincrona).",
+  "**Standby di un Multi-AZ DB instance** = solo failover, non letture."
+ ],
+ "tree": "Cosa ti serve?\n├── Sopravvivere a un guasto di AZ\n│   → Multi-AZ (standby)\n└── Più capacità di lettura\n    ├── Stesso motore RDS → read replica\n    └── Aurora → Aurora Replicas",
+ "traps": [
+  "**Standby Multi-AZ** sembra una replica pronta da usare, ma non accetta letture.",
+  "**Aurora** è più potente, ma il testo vieta di cambiare motore."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "Read replica di Amazon RDS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
+   "Deployment Multi-AZ DB instance"
+  ]
+ ],
+ "sum": "Letture pesanti → read replica (asincrona)\nMulti-AZ DB instance → standby solo per failover\nRDS: fino a 15 read replica\nAurora: 3 AZ, fino a 15 Aurora Replicas"
+}

@@ -1,0 +1,178 @@
+{
+ "id": "q-0974",
+ "h": "390ff40e",
+ "updated": "2026-12-17",
+ "diff": "intermedia",
+ "main": "Montare Amazon EFS da un VPC in peering con l'IP del mount target",
+ "topics": "EFS tra VPC, mount target, risoluzione DNS, replica EFS, EBS Multi-Attach",
+ "tr": {
+  "q": "Un'azienda ha due VPC nella stessa Region AWS, collegati con una VPC peering connection. Un file system Amazon EFS con mount target in ogni Availability Zone si trova nel VPC A. Le istanze Linux nel VPC B devono montare lo stesso file system via NFS e condividere i file con le istanze del VPC A. I security group permettono già il traffico NFS. Quale soluzione soddisfa questo requisito?",
+  "o": [
+   "Montare il file system dal VPC B usando l'indirizzo IP di un mount target nella stessa Availability Zone",
+   "Creare un secondo file system EFS nel VPC B e usare la replica EFS per tenere sincronizzati i due file system",
+   "Collegare un volume EBS con Multi-Attach alle istanze di entrambi i VPC e formattarlo con il file system ext4",
+   "Installare un S3 File Gateway nel VPC B e configurare il file system EFS come storage dietro il gateway"
+  ]
+ },
+ "ok": {
+  "why": "{0} è il modo documentato: con il peering la rete c'è già, ma il nome DNS del file system si risolve solo dentro il VPC A, non da altre reti. Dal VPC B si monta quindi con l'indirizzo IP di un mount target, scelto nella stessa AZ dell'istanza per evitare traffico tra AZ, oppure con un nome creato in una private hosted zone di Route 53.",
+  "req": [
+   [
+    "VPC già in **peering**",
+    "La rete tra i due VPC esiste, manca solo come raggiungere EFS"
+   ],
+   [
+    "Stesso file system via **NFS**",
+    "Montare EFS, non copiarlo"
+   ],
+   [
+    "**Condividere** i file",
+    "Un solo file system leggibile e scrivibile da entrambi"
+   ],
+   [
+    "NFS già permesso",
+    "Il problema è solo l'indirizzo da usare nel mount"
+   ]
+  ],
+  "schema": "VPC B (istanze Linux)\n   │ mount NFS su IP 10.0.1.25\n   │ (mount target nella stessa AZ)\n   ▼ VPC peering\nVPC A ── mount target AZ a ─┐\n      ── mount target AZ b ─┼─▶ EFS\n      ── mount target AZ c ─┘",
+  "example": "Un'istanza del VPC B in eu-west-1a legge l'IP del mount target EFS di eu-west-1a (10.0.1.25) e monta con sudo mount -t nfs4 10.0.1.25:/ /mnt/shared. Da quel momento vede gli stessi file delle istanze del VPC A, e le sue scritture sono subito visibili a loro.",
+  "note": "Lo stesso vale con un transit gateway al posto del peering. Gli appunti dicevano già \"dall'altro VPC si monta con l'IP del mount target o con un nome DNS in Route 53\": è esattamente questa domanda."
+ },
+ "an": {
+  "kw": [
+   [
+    "connected with a VPC peering connection",
+    "collegati con una VPC peering connection",
+    "La rete c'è già"
+   ],
+   [
+    "mount the same file system over NFS",
+    "montare lo stesso file system via NFS",
+    "EFS montato, non copiato"
+   ],
+   [
+    "share files with the instances in VPC A",
+    "condividere i file con le istanze del VPC A",
+    "Lettura e scrittura comuni"
+   ],
+   [
+    "The security groups already allow NFS traffic",
+    "i security group permettono già il traffico NFS",
+    "Non è un problema di firewall"
+   ]
+  ],
+  "attr": [
+   "**Same file system** esclude ogni copia o replica.",
+   "**Already allow NFS** sposta il problema sull'indirizzo di mount."
+  ],
+  "verbs": "Il verbo è **mount**: non copiare, non sincronizzare, ma montare lo stesso EFS da un'altra rete.",
+  "impl": [
+   [
+    "Mount target",
+    "Un'interfaccia di rete con un IP privato in ogni AZ del VPC A"
+   ],
+   [
+    "DNS del file system",
+    "Si risolve solo nel VPC del file system: dall'altro VPC si usa l'IP"
+   ],
+   [
+    "Stessa AZ",
+    "Evita costi e latenza del traffico tra AZ"
+   ]
+  ],
+  "steps": [
+   "Il peering collega già le reti e NFS è permesso.",
+   "Il nome DNS di EFS non si risolve dal VPC B, quello delle istanze.",
+   "Si monta con l'IP del mount target della stessa AZ → {0}.",
+   "Replica, EBS e File Gateway non danno un file system condiviso scrivibile."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso file system",
+    "Scrivibile dal VPC B",
+    "Funziona tra VPC"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: una copia",
+     "No: la replica è di sola lettura",
+     "Sì"
+    ],
+    "2": [
+     "No: un disco a blocchi",
+     "Rischio di corruzione con ext4",
+     "No: solo nella stessa AZ"
+    ],
+    "3": [
+     "No: i file vanno in S3",
+     "Sì, ma in S3",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il file system di destinazione di una replica EFS è di sola lettura: le istanze del VPC B non potrebbero scrivere.",
+   "2": "{2} EBS Multi-Attach collega un volume io1/io2 solo a istanze nella stessa AZ, ed ext4 non gestisce scritture da più host.",
+   "3": "{3} S3 File Gateway presenta file NFS o SMB ma li salva in S3: non può usare EFS come storage."
+  },
+  "deep": {
+   "1": "La replica sembra il modo per \"avere EFS anche di là\", ma serve al disaster recovery, non alla condivisione. **Il punto da ricordare:** replica EFS = copia di sola lettura.",
+   "2": "Multi-Attach fa pensare a un disco condiviso, ma è un'eccezione per applicazioni cluster nella stessa AZ. **Il punto da ricordare:** file system condiviso tra istanze = EFS o FSx, mai EBS.",
+   "3": "\"File Gateway\" e \"NFS\" vanno spesso insieme nelle domande, ma per collegare on-premises a S3. **Il punto da ricordare:** Storage Gateway = ibrido verso S3."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Protocollo",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "Amazon EFS",
+     "NFS v4.0 e v4.1",
+     "File system Linux condiviso, multi-AZ, anche da VPC in peering"
+    ],
+    [
+     "FSx for Windows File Server",
+     "SMB",
+     "Windows e Active Directory"
+    ],
+    [
+     "Amazon EBS",
+     "Blocchi",
+     "Disco di un'istanza in una AZ"
+    ],
+    [
+     "S3 File Gateway",
+     "NFS o SMB verso S3",
+     "On-premises che salva file in S3 con cache locale"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**EFS da un altro VPC** (peering o transit gateway) → mount con l'**IP del mount target** nella stessa AZ, o un nome in Route 53.",
+  "**Replica EFS** = copia di sola lettura per il DR."
+ ],
+ "tree": "Da dove monti EFS?\n├── Stesso VPC → nome DNS del file system\n├── VPC in peering / transit gateway\n│   → IP del mount target (stessa AZ)\n└── On-premises (VPN, Direct Connect)\n    → IP del mount target",
+ "traps": [
+  "**Replica EFS** sembra condividere, ma la destinazione è di sola lettura.",
+  "**EBS Multi-Attach** non è un file system condiviso e non esce dalla AZ."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-different-vpc.html",
+   "Montare EFS da un altro VPC"
+  ],
+  [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html",
+   "Replica di Amazon EFS"
+  ]
+ ],
+ "sum": "EFS da VPC in peering → IP del mount target (stessa AZ)\nIl DNS di EFS si risolve solo nel suo VPC\nReplica EFS = sola lettura\nEBS Multi-Attach ≠ file system condiviso"
+}
