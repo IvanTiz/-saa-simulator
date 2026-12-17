@@ -10,7 +10,7 @@ Oggi è una single-page app statica, senza build: `index.html` carica `styles.cs
 ```
 public/index.html    app: solo HTML (nessuna dipendenza, nessun build; divisione in spec 015)
 public/styles.css    stile, a sezioni per schermata (base, home, esame, risultato, atlante)
-public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker
+public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker, link "Segnala domanda" (spec 030)
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
 public/final.js      composizione pura dell'Esame finale: composeFinal() → 65 domande da ripasso, punti deboli, mai viste, altre (spec 028)
 public/labs.js       9 laboratori interattivi: funzioni pure run(input) → {result, steps} + rendering nel pannello (spec 025)
@@ -59,6 +59,7 @@ tests/labs_unit.mjs     test Node delle funzioni dei laboratori su tests/lab_cas
 tests/final_test.py     test Playwright dell'Esame finale: quote, ripresa, risultato per fonte, storico, evidenza (spec 028)
 tests/final_unit.mjs    test Node di composeFinal(): 100 composizioni e casi limite (spec 028)
 tests/notes_test.py     test Playwright delle domande e FAQ nate dagli appunti dell'utente (spec 029)
+tests/report_test.py    test Playwright del link "Segnala un errore in questa domanda" (issue GitHub precompilata, spec 030)
 tests/tasks_test.py     test Playwright della pratica per task e della sezione "Task della guida d'esame" (spec 026)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
@@ -90,6 +91,7 @@ python3 tests/glossary_test.py                     # con il server avviato
 python3 tests/types_test.py                        # con il server avviato
 python3 tests/tasks_test.py                        # con il server avviato
 python3 tests/notes_test.py                        # con il server avviato
+python3 tests/report_test.py                       # con il server avviato
 python3 tests/labs_test.py                         # con il server avviato
 node tests/labs_unit.mjs                           # casi di prova dei laboratori (Node)
 python3 tests/final_test.py                        # con il server avviato
@@ -124,5 +126,5 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 
 ## Prima di consegnare una modifica
 1. `python3 tools/validate.py` → OK, senza WARN (le regole di lunghezza R1–R4 sono in `docs/QUESTION-GUIDE.md`). Se hai toccato domande esistenti: `compare_bank.py main` → OK; se hai toccato `refs`: `check_refs.py` → OK.
-2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/study_expl_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py`, `python3 tests/tasks_test.py`, `python3 tests/notes_test.py`, `python3 tests/labs_test.py`, `python3 tests/final_test.py`, `node tests/labs_unit.mjs` e `node tests/final_unit.mjs` → OK; `python3 tools/lesson_stamp.py` e `python3 tools/study_stamp.py` → nessuna mini-lezione o spiegazione da rileggere.
+2. `python3 tests/smoke_test.py`, `python3 tests/migration_test.py`, `python3 tests/pwa_test.py`, `python3 tests/progress_test.py`, `python3 tests/exam_test.py`, `python3 tests/sync_test.py`, `python3 tests/study_test.py`, `python3 tests/study_expl_test.py`, `python3 tests/ready_test.py`, `python3 tests/plan_test.py`, `python3 tests/timing_test.py`, `python3 tests/lesson_test.py`, `python3 tests/glossary_test.py`, `python3 tests/types_test.py`, `python3 tests/tasks_test.py`, `python3 tests/notes_test.py`, `python3 tests/report_test.py`, `python3 tests/labs_test.py`, `python3 tests/final_test.py`, `node tests/labs_unit.mjs` e `node tests/final_unit.mjs` → OK; `python3 tools/lesson_stamp.py` e `python3 tools/study_stamp.py` → nessuna mini-lezione o spiegazione da rileggere.
 3. Prova a mano: un esame completo (65 domande, timer, consegna) e il ripasso di un argomento.

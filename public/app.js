@@ -379,7 +379,13 @@ function clsHTML(q){const t=GT[q.task],tt=DN[q.domain]+(t?" · "+q.task+" "+t.ti
     return `<button class="chip" data-sh="pat:${esc(p)}">Pattern: ${esc(s)}</button>`}).join("");
   return `<div class="cls"><span title="${esc(tt)}">Dominio ${q.domain} · ${PIL[q.domain]||""}${q.task?" · Task "+esc(q.task):""}</span>${chips?`<div class="row">${chips}</div>`:""}</div>`}
 function expHTML(it){const q=Q(it),ok=isRight(it),head=`<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>`;
-  return LN.questions[q.id]?head+clsHTML(q)+lessonHTML(q,it,T,L)+studyBtn(q,it)+srcHTML(q):head+clsHTML(q)+esc(q.explanation)+studyBtn(q,it)+srcHTML(q)+refHTML(q.topic)}
+  return LN.questions[q.id]?head+clsHTML(q)+lessonHTML(q,it,T,L)+studyBtn(q,it)+srcHTML(q)+reportLink(q):head+clsHTML(q)+esc(q.explanation)+studyBtn(q,it)+srcHTML(q)+refHTML(q.topic)+reportLink(q)}
+/* ---------- "Segnala domanda" (spec 030): a prefilled GitHub issue, only public data of the question ---------- */
+const ISSUES="https://github.com/IvanTiz/-saa-simulator/issues/new";
+function reportURL(q){const short=q.question.length>160?q.question.slice(0,157)+"…":q.question;
+  const body=`Domanda: ${q.id} · dominio ${q.domain} · argomento ${q.topic} · task ${q.task||"-"}\n> ${short}\n\nRisposta giusta nella banca:\n${q.answers.map(k=>"- "+q.options[k]).join("\n")}\n\nCosa non va (fatto sbagliato, opzione ambigua, link rotto, refuso…):\n\n\nFonte AWS, se ce l'hai:\n`;
+  return `${ISSUES}?labels=bug&title=${encodeURIComponent(`[${q.id}] Segnalazione domanda`)}&body=${encodeURIComponent(body)}`}
+const reportLink=q=>`<a class="btn lnk stbtn rpt" data-report="${esc(q.id)}" href="${esc(reportURL(q))}" target="_blank" rel="noopener">⚑ Segnala un errore in questa domanda</a>`;
 /* ---------- study explanation (spec 027, contracts/ui.md §2-3) ---------- */
 // study/index.json says which questions have one; the explanation itself is loaded only when opened.
 let SIDX=new Set();const STUDY={};
