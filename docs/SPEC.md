@@ -51,6 +51,7 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 **Spiegazione di studio, classificazione e pattern** (spec 027)
 - Dopo "Verifica" e nella revisione: riga di classificazione (dominio, pilastro ricavato dal dominio, task) e chip "Pattern: …" che aprono il pattern d'esame con il suo diagramma (149 pattern, PNG con icone AWS in `public/diagrams/`).
 - Pulsante **📖 Spiegazione di studio** (tutte le 770 domande): intestazione, confronto con la risposta data, traduzione tecnica in italiano, perché la giusta (requisiti → soluzione, schema, esempio), analisi guidata (keyword, attributi, verbi, concetti impliciti, passi, tabella opzioni × requisiti, ogni distrattore e approfondimento, tabella comparativa), rule of thumb con albero, trappole, fonti AWS, sintesi. Niente flashcard. Il file si carica solo al primo tocco; offline funziona dopo una prima apertura.
+- Link **⚑ Segnala un errore in questa domanda** sotto ogni spiegazione (pratica e revisione): apre in una nuova scheda una issue GitHub del repository con titolo `[q-NNNN] Segnalazione domanda`, etichetta `bug`, id, dominio, argomento, task, inizio del testo e risposta giusta; nessun dato personale (spec 030).
 - Fuori scope: nessuna domanda ha come risposta un servizio dell'elenco fuori scope della guida inglese (`guide.json` → `outscope`).
 
 **Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
@@ -138,7 +139,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 
 **Fase 2 — app**
 - [x] Lezioni Feynman, confronti e glossario con FAQ (blocco 1: 22 lezioni, 18 confronti, 122 mini-lezioni, 78 schede, 23 FAQ). → `docs/specs/023-feynman-lessons.md`
-- [ ] Blocchi successivi di mini-lezioni (~100 per blocco) fino a 626/626.
+- [x] Mini-lezioni per tutte le domande (770/770 al 17/12/2026).
 - [x] Integrazione del repository open SAA-C03 (MIT): metodo di studio, 19 domande, 9 laboratori, 6 schemi, 49 pattern, crediti. → `docs/specs/025-mit-repo-import.md`
 - [x] Copertura della exam guide ufficiale (versione inglese): task statement su ogni domanda, report di copertura, 40 domande sui concetti e servizi scoperti, pratica e prontezza per task, 20 schede e 20 flashcard (764 domande). → `specs/026-exam-guide-coverage/`
 - [x] Spiegazione di studio completa per tutte le 764 domande, classificazione (dominio, pilastro, task), 149 pattern con diagrammi AWS e pulizia dei servizi fuori scope. → `specs/027-study-explanations/`
@@ -146,6 +147,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Segnala domanda: link sotto la spiegazione che apre una issue GitHub precompilata (id, testo, risposta giusta; nessun dato personale). → `specs/030-report-question/`
 - [x] Lacune dagli appunti personali: 6 domande (ACM, CloudFront dinamico, scaling su SQS, EFS da VPC in peering, read replica, default dei security group) e 4 FAQ che correggono gli errori degli appunti (770 domande). → `specs/029-notes-gaps/`
 - [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
 - [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
