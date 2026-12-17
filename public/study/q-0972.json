@@ -1,0 +1,178 @@
+{
+ "id": "q-0972",
+ "h": "eea07db1",
+ "updated": "2026-12-17",
+ "diff": "intermedia",
+ "main": "Una distribuzione CloudFront per contenuti statici e dinamici",
+ "topics": "Origini multiple, cache behavior, CachingDisabled, CloudFront contro Global Accelerator",
+ "tr": {
+  "q": "Una testata giornalistica serve il suo sito da un Application Load Balancer in us-east-1, e i lettori sono in tutto il mondo. Le immagini degli articoli sono in un bucket Amazon S3 e cambiano raramente. I titoli personalizzati arrivano da un'API dietro l'ALB e non devono mai essere messi in cache. L'azienda vuole un solo nome di dominio e una latenza più bassa sia per le immagini sia per l'API. Quale soluzione soddisfa questi requisiti?",
+  "o": [
+   "Una distribuzione CloudFront con il bucket S3 per le immagini e l'ALB come origine per /api/* con la cache disattivata",
+   "Una distribuzione CloudFront solo per le immagini, e il routing per latenza di Route 53 che manda le chiamate API all'ALB",
+   "AWS Global Accelerator con il bucket S3 e l'ALB come endpoint in un unico endpoint group per tutte le richieste",
+   "Un sito statico S3 che serve sia le immagini sia l'API, con S3 Transfer Acceleration attivo"
+  ]
+ },
+ "ok": {
+  "why": "{0} usa una sola distribuzione con due origini. Il cache behavior di default prende le immagini da S3 e le tiene in cache nelle edge location; il behavior /api/* manda le richieste all'ALB con la policy gestita CachingDisabled. L'API non viene mai messa in cache, ma la richiesta entra nella rete AWS dall'edge più vicino e arriva all'origine su connessioni già aperte: anche il contenuto dinamico diventa più veloce.",
+  "req": [
+   [
+    "Lettori **in tutto il mondo**",
+    "Edge location di CloudFront vicino a ciascun lettore"
+   ],
+   [
+    "Immagini che **cambiano raramente**",
+    "Origine S3 con cache all'edge"
+   ],
+   [
+    "API che **non va mai in cache**",
+    "Behavior /api/* con policy CachingDisabled"
+   ],
+   [
+    "**Un solo dominio**",
+    "Una distribuzione con più origini"
+   ]
+  ],
+  "schema": "Lettore ──▶ Edge location CloudFront\n              │\n     ┌────────┴──────────┐\n /images/*            /api/*\n (in cache)        (CachingDisabled)\n     ▼                   ▼\n Bucket S3        ALB in us-east-1",
+  "example": "Un lettore a Tokyo apre la home: il logo e le foto arrivano dall'edge di Tokyo, già in cache. La chiamata /api/headlines passa da quello stesso edge e viaggia sulla rete AWS fino all'ALB in Virginia, senza cache: i titoli sono sempre i suoi, ma la risposta arriva prima che via internet pubblico.",
+  "note": "Negli appunti c'era \"CloudFront solo per contenuti statici\": non è così. CloudFront accelera anche il dinamico; quello che non si mette dietro CloudFront è ciò che non parla HTTP, come un database."
+ },
+ "an": {
+  "kw": [
+   [
+    "readers are all over the world",
+    "lettori in tutto il mondo",
+    "Rete di edge globale"
+   ],
+   [
+    "rarely change",
+    "cambiano raramente",
+    "Contenuto statico da mettere in cache"
+   ],
+   [
+    "must never be cached",
+    "non devono mai andare in cache",
+    "Contenuto dinamico: CachingDisabled"
+   ],
+   [
+    "one domain name",
+    "un solo nome di dominio",
+    "Una distribuzione, più origini"
+   ]
+  ],
+  "attr": [
+   "**Static + dynamic** sotto un dominio: due origini nella stessa distribuzione.",
+   "**Never be cached** non esclude CloudFront: si disattiva la cache solo per quel percorso."
+  ],
+  "verbs": "Due verbi: **cache** le immagini e **accelerate** l'API senza cache. CloudFront fa tutte e due le cose.",
+  "impl": [
+   [
+    "Origini multiple",
+    "Una distribuzione può avere un'origine S3 e un'origine ALB"
+   ],
+   [
+    "Cache behavior per percorso",
+    "/api/* va all'ALB, il resto a S3"
+   ],
+   [
+    "Policy CachingDisabled",
+    "La risposta passa dall'edge ma non resta in cache"
+   ]
+  ],
+  "steps": [
+   "Due tipi di contenuto: statico (immagini) e dinamico (API).",
+   "Un solo dominio: serve un unico punto d'ingresso.",
+   "CloudFront supporta più origini e la cache disattivata per percorso → {0}.",
+   "Global Accelerator non accetta S3 come endpoint; S3 non esegue API."
+  ],
+  "matrix": {
+   "cols": [
+    "Immagini in cache all'edge",
+    "API più veloce",
+    "Un solo dominio"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: un solo ALB",
+     "No"
+    ],
+    "2": [
+     "No",
+     "Sì",
+     "Non realizzabile: S3 non è un endpoint"
+    ],
+    "3": [
+     "No",
+     "No: S3 non esegue API",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Con un solo ALB il routing per latenza non sceglie nulla e non accelera l'API; in più servono due nomi host.",
+   "2": "{2} Global Accelerator accetta come endpoint ALB, NLB, istanze EC2 e IP elastici, non un bucket S3, e non fa cache.",
+   "3": "{3} Un sito statico S3 non esegue codice d'API, e Transfer Acceleration velocizza gli upload verso il bucket."
+  },
+  "deep": {
+   "1": "Sembra ragionevole separare statico e dinamico, ma il dinamico resta su internet pubblico. **Il punto da ricordare:** CloudFront accelera anche ciò che non mette in cache.",
+   "2": "Global Accelerator è il servizio \"per il dinamico\" più noto, ma lavora a livello di rete verso endpoint applicativi. **Il punto da ricordare:** cache + HTTP + S3 = CloudFront.",
+   "3": "Transfer Acceleration ha \"acceleration\" nel nome, ma riguarda solo i trasferimenti verso S3. **Il punto da ricordare:** S3 serve file, non API."
+  },
+  "cmp": {
+   "cols": [
+    "Servizio",
+    "Cache",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "CloudFront",
+     "Sì, per percorso",
+     "HTTP/HTTPS statico e dinamico, S3 o ALB come origini"
+    ],
+    [
+     "Global Accelerator",
+     "No",
+     "TCP/UDP, IP statici, failover rapido tra Region"
+    ],
+    [
+     "Route 53 latency",
+     "No",
+     "Scegliere la Region più vicina tra più deployment"
+    ],
+    [
+     "S3 Transfer Acceleration",
+     "No",
+     "Upload veloci verso un bucket lontano"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Statico + dinamico, un dominio** → una distribuzione CloudFront con più origini.",
+  "**Mai in cache** → policy **CachingDisabled** sul percorso, non togliere CloudFront."
+ ],
+ "tree": "Traffico HTTP/HTTPS?\n├── Sì → CloudFront\n│   ├── Statico → cache all'edge\n│   └── Dinamico → CachingDisabled\n└── No (TCP/UDP, IP statici)\n    → Global Accelerator",
+ "traps": [
+  "\"CloudFront è solo per lo statico\": falso, accelera anche il dinamico.",
+  "**Global Accelerator** non può avere un bucket S3 come endpoint."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+   "Cos'è Amazon CloudFront (contenuti statici e dinamici)"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html",
+   "Policy di cache gestite, tra cui CachingDisabled"
+  ]
+ ],
+ "sum": "CloudFront = statico + dinamico (HTTP)\nPiù origini, behavior per percorso\nDinamico → CachingDisabled\nTCP/UDP, IP statici → Global Accelerator"
+}

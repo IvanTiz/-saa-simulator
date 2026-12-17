@@ -20042,5 +20042,169 @@
    "p-137",
    "p-138"
   ]
+ },
+ {
+  "id": "q-0971",
+  "domain": 1,
+  "topic": "sec",
+  "question": "A company runs a public web application on Amazon EC2 instances behind an Application Load Balancer. A security audit requires all traffic from browsers to use HTTPS. The team has no experience with certificates and does not want to track expiry dates or renew certificates by hand. The domain is hosted in Amazon Route 53. Which solution meets these requirements with the LEAST operational overhead?",
+  "options": [
+   "Request a public ACM certificate with DNS validation and attach it to an HTTPS listener on the load balancer",
+   "Create a customer managed key in AWS KMS and use it to encrypt the traffic on the load balancer listener",
+   "Buy a certificate from a public authority, upload it to IAM and set a yearly reminder to replace it",
+   "Generate a self-signed certificate with OpenSSL on each instance and terminate TLS on the web servers"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "AWS Certificate Manager issues public certificates at no extra cost, and with DNS validation it renews them automatically while the CNAME record stays in Route 53. The certificate is attached to an HTTPS listener on the ALB. AWS KMS manages keys for encryption at rest and is not used to configure TLS on a listener. A certificate uploaded to IAM must be renewed and replaced by hand. Self-signed certificates are not trusted by browsers and must be managed on every instance.",
+  "refs": [
+   "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-055"
+  ],
+  "qual": "overhead",
+  "kind": "qualifier",
+  "task": "1.3"
+ },
+ {
+  "id": "q-0972",
+  "domain": 3,
+  "topic": "edge",
+  "question": "A news company serves its website from an Application Load Balancer in us-east-1, and its readers are all over the world. Article images are stored in an Amazon S3 bucket and rarely change. Personalized headlines come from an API behind the ALB and must never be cached. The company wants one domain name and lower latency for both the images and the API. Which solution meets these requirements?",
+  "options": [
+   "One CloudFront distribution with the S3 bucket for images and the ALB as origin for /api/* with caching disabled",
+   "A CloudFront distribution for the images only, and Route 53 latency routing that sends API calls to the ALB",
+   "AWS Global Accelerator with the S3 bucket and the ALB as endpoints in one endpoint group for all requests",
+   "An S3 static website that serves both the images and the API, with S3 Transfer Acceleration turned on"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "CloudFront delivers both static and dynamic content. Cache behaviors route /api/* to the ALB origin with the CachingDisabled policy, so responses are never cached but still travel over the AWS network from the nearest edge location, while images are cached at the edge from the S3 origin, all under one domain. Route 53 latency routing to a single ALB does not speed up the API and needs a second host name. Global Accelerator does not support S3 buckets as endpoints and does not cache. An S3 website cannot run an API, and Transfer Acceleration speeds up uploads to the bucket.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-025"
+  ],
+  "qual": "performance",
+  "kind": "qualifier",
+  "task": "3.4"
+ },
+ {
+  "id": "q-0973",
+  "domain": 2,
+  "topic": "msg",
+  "question": "A company converts video files with Amazon EC2 instances in an Auto Scaling group. Jobs arrive in an Amazon SQS queue, and each job takes 30 to 50 minutes. The number of jobs changes a lot during the day and cannot be predicted. Scaling on average CPU does not work: CPU is always high, so the queue keeps growing while the group stays the same size. Which scaling approach should the architect choose?",
+  "options": [
+   "Target tracking on a custom metric: messages in the queue divided by the number of running instances",
+   "Replace the instances with AWS Lambda functions that the queue invokes to convert each video file",
+   "A scheduled scaling action that adds instances every morning and removes them every evening",
+   "Publish the jobs to an Amazon SNS topic so that every instance receives a copy of each new job"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "The right signal is the backlog per instance: the approximate number of visible messages divided by the running instances. A target tracking policy on this custom metric adds instances when the backlog grows and removes them when it shrinks. Lambda functions stop after at most 15 minutes, which is too short for these jobs. Scheduled scaling does not follow an unpredictable load. SNS sends a copy of each job to every subscriber, so jobs would be converted several times. Note: since November 2026 Lambda allows up to 30 minutes, still too short for these jobs.",
+  "refs": [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-014",
+   "p-111"
+  ],
+  "qual": "none",
+  "kind": "service",
+  "task": "2.1"
+ },
+ {
+  "id": "q-0974",
+  "domain": 3,
+  "topic": "files",
+  "question": "A company has two VPCs in the same AWS Region, connected with a VPC peering connection. An Amazon EFS file system with mount targets in every Availability Zone lives in VPC A. Linux instances in VPC B must mount the same file system over NFS and share files with the instances in VPC A. The security groups already allow NFS traffic. Which solution meets this requirement?",
+  "options": [
+   "Mount the file system from VPC B by using the IP address of a mount target in the same Availability Zone",
+   "Create a second EFS file system in VPC B and use EFS replication to keep both file systems in sync",
+   "Attach one EBS volume with Multi-Attach to the instances in both VPCs and format it with the ext4 file system",
+   "Deploy an S3 File Gateway in VPC B and configure the EFS file system as the storage behind the gateway"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "Instances in a peered VPC can mount an EFS file system, but the file system DNS name does not resolve from the other VPC, so they mount it with the IP address of a mount target, preferably in the same Availability Zone, or with a name in a Route 53 private hosted zone. An EFS replica is read-only, so writes from VPC B would fail. EBS Multi-Attach works only within one Availability Zone and ext4 is not a cluster file system. S3 File Gateway stores files in Amazon S3, not in EFS.",
+  "refs": [
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-different-vpc.html",
+   "https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-027",
+   "p-077"
+  ],
+  "qual": "none",
+  "kind": "service",
+  "task": "3.1"
+ },
+ {
+  "id": "q-0975",
+  "domain": 3,
+  "topic": "db",
+  "question": "An online shop runs on Amazon RDS for PostgreSQL in a Multi-AZ DB instance deployment. Every evening, analysts run long reporting queries that slow down the checkout writes on the primary instance. The reports can use data that is a few seconds old. The company wants to move the reporting load off the primary without changing the database engine. Which solution meets these requirements?",
+  "options": [
+   "Create an RDS read replica and point the reporting tool to the endpoint of the read replica",
+   "Point the reporting tool to the standby instance of the existing Multi-AZ DB instance deployment",
+   "Restore the latest automated snapshot to a new DB instance every evening and run the reports there",
+   "Migrate to Amazon Aurora PostgreSQL and send the reporting queries to an Aurora Replica in the cluster"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A read replica receives the changes of the primary through asynchronous replication and serves read-only queries on its own endpoint, so the reports no longer load the primary and see data that is only seconds behind. The standby of a Multi-AZ DB instance deployment is used only for failover and does not serve reads. A daily snapshot gives data that is hours old. Aurora Replicas would work, but Aurora is a different engine and the company does not want to migrate.",
+  "refs": [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-023"
+  ],
+  "qual": "none",
+  "kind": "service",
+  "task": "3.3"
+ },
+ {
+  "id": "q-0976",
+  "domain": 1,
+  "topic": "sgnacl",
+  "question": "A developer creates a new security group for a web server in a public subnet and attaches it to the instance, which has a public IP address. The subnet uses the default network ACL, and its route table sends 0.0.0.0/0 to an internet gateway. The server can download updates from the internet, but users cannot open the website on port 443. What is the MOST likely cause?",
+  "options": [
+   "The security group has no inbound rule that allows TCP port 443 from the users",
+   "The security group needs an outbound rule for ephemeral ports so replies can leave",
+   "The default network ACL denies all inbound traffic until rules are added to it",
+   "The route table needs a separate route that sends port 443 to the internet gateway"
+  ],
+  "answers": [
+   0
+  ],
+  "explanation": "A new security group has no inbound rules, so all inbound traffic is denied, and one outbound rule that allows all traffic, which is why updates work. Adding an inbound rule for TCP 443 fixes the problem. Security groups are stateful, so replies to allowed requests leave without extra rules. The default network ACL allows all inbound and outbound traffic; only a custom network ACL denies everything until rules are added. Routes match destination addresses, not ports.",
+  "refs": [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "https://docs.aws.amazon.com/vpc/latest/userguide/default-network-acl.html"
+  ],
+  "updated": "2026-12-17",
+  "pat": [
+   "p-073"
+  ],
+  "qual": "none",
+  "kind": "troubleshoot",
+  "task": "1.2"
  }
 ]

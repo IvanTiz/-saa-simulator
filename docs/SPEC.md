@@ -43,14 +43,14 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 
 **Lezioni Feynman e glossario** (spec 023, file `learn.json`)
 - **Mini-lezione** dopo "Verifica" (pratica, ripassa errori) e nella revisione di esame e Sprint dopo la consegna: in parole semplici, keyword, cosa chiede davvero, perché la giusta, perché non le altre (una riga per opzione sbagliata, con la lettera mostrata), regola d'esame, collegamenti (argomento, confronti, glossario) che si aprono in un pannello sopra la domanda. Spiegazione in italiano, keyword e regole in inglese. Le domande senza mini-lezione mostrano la spiegazione di sempre (blocco 1: 122 su 626).
-- **Glossario** (scheda fissa, nascosta solo durante esame e Sprint in corso): 78 schede servizio con lo stesso schema (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità, correlazioni, trucchi, mapping requisito → servizio → funzionalità, note, fonti), vista "Sintesi da memorizzare", 23 FAQ di ragionamento, ricerca e filtri, esportazione Markdown e stampa/PDF.
+- **Glossario** (scheda fissa, nascosta solo durante esame e Sprint in corso): 78 schede servizio con lo stesso schema (tipo, sintesi "X → Y", cosa ha, cosa non ha, funzionalità, correlazioni, trucchi, mapping requisito → servizio → funzionalità, note, fonti), vista "Sintesi da memorizzare", 27 FAQ di ragionamento, ricerca e filtri, esportazione Markdown e stampa/PDF.
 - **Confronti**: 18 tabelle di servizi confondibili, dall'atlante e dalle lezioni.
 
 **Task della guida d'esame** (spec 026): ogni domanda ha il task statement della guida ufficiale (1.1–4.4); filtro "Task della guida" in Pratica mirata (il dominio segue il task); sezione "Task della guida d'esame" in home con percentuale e domande viste per task e "Pratica su questo task" sul più debole (≥ 10 risposte, sotto il 70%); nel piano del giorno la pratica mirata sul task più debole. Tutto calcolato da `saa_q`, nessun dato utente nuovo.
 
 **Spiegazione di studio, classificazione e pattern** (spec 027)
 - Dopo "Verifica" e nella revisione: riga di classificazione (dominio, pilastro ricavato dal dominio, task) e chip "Pattern: …" che aprono il pattern d'esame con il suo diagramma (149 pattern, PNG con icone AWS in `public/diagrams/`).
-- Pulsante **📖 Spiegazione di studio** (tutte le 764 domande): intestazione, confronto con la risposta data, traduzione tecnica in italiano, perché la giusta (requisiti → soluzione, schema, esempio), analisi guidata (keyword, attributi, verbi, concetti impliciti, passi, tabella opzioni × requisiti, ogni distrattore e approfondimento, tabella comparativa), rule of thumb con albero, trappole, fonti AWS, sintesi. Niente flashcard. Il file si carica solo al primo tocco; offline funziona dopo una prima apertura.
+- Pulsante **📖 Spiegazione di studio** (tutte le 770 domande): intestazione, confronto con la risposta data, traduzione tecnica in italiano, perché la giusta (requisiti → soluzione, schema, esempio), analisi guidata (keyword, attributi, verbi, concetti impliciti, passi, tabella opzioni × requisiti, ogni distrattore e approfondimento, tabella comparativa), rule of thumb con albero, trappole, fonti AWS, sintesi. Niente flashcard. Il file si carica solo al primo tocco; offline funziona dopo una prima apertura.
 - Fuori scope: nessuna domanda ha come risposta un servizio dell'elenco fuori scope della guida inglese (`guide.json` → `outscope`).
 
 **Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
@@ -146,6 +146,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Lacune dagli appunti personali: 6 domande (ACM, CloudFront dinamico, scaling su SQS, EFS da VPC in peering, read replica, default dei security group) e 4 FAQ che correggono gli errori degli appunti (770 domande). → `specs/029-notes-gaps/`
 - [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
 - [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
 - [x] ~~Flashcard requisito → servizio~~ (spec 021), poi tolte su richiesta dell'utente (12/12/2026).

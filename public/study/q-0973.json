@@ -1,0 +1,178 @@
+{
+ "id": "q-0973",
+ "h": "2b55e94c",
+ "updated": "2026-12-17",
+ "diff": "intermedia",
+ "main": "Scalare i worker di una coda SQS sul backlog per istanza",
+ "topics": "Auto Scaling con target tracking, metriche personalizzate, SQS, limiti di Lambda",
+ "tr": {
+  "q": "Un'azienda converte file video con istanze Amazon EC2 in un Auto Scaling group. I lavori arrivano in una coda Amazon SQS e ognuno dura da 30 a 50 minuti. Il numero di lavori cambia molto durante il giorno e non si può prevedere. Scalare sulla CPU media non funziona: la CPU è sempre alta, quindi la coda continua a crescere mentre il gruppo resta della stessa dimensione. Quale approccio di scaling dovrebbe scegliere l'architetto?",
+  "o": [
+   "Target tracking su una metrica personalizzata: messaggi nella coda diviso il numero di istanze in esecuzione",
+   "Sostituire le istanze con funzioni AWS Lambda invocate dalla coda per convertire ogni file video",
+   "Un'azione di scaling programmata che aggiunge istanze ogni mattina e le toglie ogni sera",
+   "Pubblicare i lavori su un topic Amazon SNS così che ogni istanza riceva una copia di ogni nuovo lavoro"
+  ]
+ },
+ "ok": {
+  "why": "{0} misura quello che conta: quanti lavori aspettano per ogni istanza. Si calcola ApproximateNumberOfMessagesVisible diviso il numero di istanze InService, si pubblica come metrica in CloudWatch e si imposta un target tracking con il valore accettabile (per esempio 2 lavori per istanza). Se la coda cresce il gruppo aggiunge istanze; se si svuota le toglie.",
+  "req": [
+   [
+    "Lavori in una **coda SQS**",
+    "La metrica nasce dalla coda, non dalle istanze"
+   ],
+   [
+    "Da **30 a 50 minuti** per lavoro",
+    "Servono istanze, non Lambda"
+   ],
+   [
+    "Carico **imprevedibile**",
+    "Scaling dinamico, non programmato"
+   ],
+   [
+    "**CPU sempre alta**",
+    "La CPU non distingue 2 lavori in coda da 200"
+   ]
+  ],
+  "schema": "Produttori ──▶ Coda SQS\n                │ messaggi visibili\n                ▼\n   CloudWatch: backlog per istanza\n   = messaggi ÷ istanze InService\n                │ target tracking\n                ▼\n   Auto Scaling group (worker EC2)",
+  "example": "Con il target a 2 lavori per istanza: alle 9 ci sono 40 lavori e 4 istanze, backlog 10 → il gruppo sale verso 20 istanze. Alle 15 restano 6 lavori, backlog sotto il target → il gruppo scende. La CPU resta alta tutto il tempo, ma non serve più come segnale.",
+  "note": "Negli appunti c'era \"carico variabile con job asincroni → SQS + scaling sulla profondità della coda\": giusto, e la metrica precisa è la profondità divisa per le istanze."
+ },
+ "an": {
+  "kw": [
+   [
+    "Jobs arrive in an Amazon SQS queue",
+    "i lavori arrivano in una coda SQS",
+    "Metrica della coda"
+   ],
+   [
+    "30 to 50 minutes",
+    "da 30 a 50 minuti",
+    "Oltre il limite di Lambda"
+   ],
+   [
+    "cannot be predicted",
+    "non si può prevedere",
+    "Niente scaling programmato"
+   ],
+   [
+    "CPU is always high",
+    "la CPU è sempre alta",
+    "Serve un'altra metrica"
+   ]
+  ],
+  "attr": [
+   "**Cannot be predicted** esclude lo scheduled scaling.",
+   "**CPU always high** dice che la metrica attuale non segue il lavoro reale."
+  ],
+  "verbs": "Il verbo è **scale** seguendo la coda: serve una metrica che cresca quando i lavori aspettano.",
+  "impl": [
+   [
+    "Backlog per istanza",
+    "Messaggi visibili divisi per le istanze in esecuzione"
+   ],
+   [
+    "Metrica personalizzata",
+    "Pubblicata in CloudWatch e usata da una policy di target tracking"
+   ],
+   [
+    "Valore target",
+    "Lavori accettabili per istanza = latenza accettabile ÷ tempo per lavoro"
+   ]
+  ],
+  "steps": [
+   "La CPU è sempre alta: non è un buon segnale.",
+   "Il lavoro vero è nella coda: la metrica deve nascere da lì.",
+   "Divisa per le istanze, la profondità diventa un valore da tenere costante → {0}.",
+   "Lambda è troppo breve, lo scheduling non segue l'imprevisto, SNS duplica i lavori."
+  ],
+  "matrix": {
+   "cols": [
+    "Segue il carico reale",
+    "Adatto a lavori di 30–50 min",
+    "Ogni lavoro una volta"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No: max 15 minuti",
+     "Sì"
+    ],
+    "2": [
+     "No: orari fissi",
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Non è scaling",
+     "Sì",
+     "No: copia a tutti"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Una funzione Lambda si ferma dopo al massimo 15 minuti: un lavoro da 30–50 minuti non finirebbe.",
+   "2": "{2} Lo scaling programmato va bene per carichi prevedibili; qui il numero di lavori non si può prevedere.",
+   "3": "{3} SNS fa fan-out: ogni istanza riceverebbe ogni lavoro, e i video verrebbero convertiti più volte."
+  },
+  "deep": {
+   "1": "\"Serverless\" sembra sempre la scelta più semplice, ma la durata dei lavori la esclude. **Il punto da ricordare:** oltre 15 minuti → niente Lambda (ECS, Fargate, EC2, Batch).",
+   "2": "I picchi di giorno fanno pensare a un orario, ma la domanda dice che non si possono prevedere. **Il punto da ricordare:** imprevedibile → scaling dinamico.",
+   "3": "SNS e SQS si confondono spesso. **Il punto da ricordare:** SNS notifica tutti (fan-out), SQS distribuisce ogni lavoro a un solo consumatore."
+  },
+  "cmp": {
+   "cols": [
+    "Tipo di scaling",
+    "Segnale",
+    "Quando sceglierlo"
+   ],
+   "rows": [
+    [
+     "Target tracking",
+     "Una metrica da tenere a un valore",
+     "Carico variabile: CPU, richieste per target, backlog per istanza"
+    ],
+    [
+     "Step scaling",
+     "Allarmi con gradini",
+     "Reazioni diverse secondo quanto si supera la soglia"
+    ],
+    [
+     "Scheduled",
+     "Orario",
+     "Carico prevedibile, per esempio ore d'ufficio"
+    ],
+    [
+     "Predictive",
+     "Previsione da storico",
+     "Schemi ricorrenti giornalieri o settimanali"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Worker di una coda SQS** → target tracking sul **backlog per istanza**.",
+  "**Lavori oltre 15 minuti** → non Lambda."
+ ],
+ "tree": "Da dove arriva il lavoro?\n├── Coda SQS\n│   └── Backlog per istanza\n│       + target tracking\n└── Richieste HTTP\n    └── CPU o ALBRequestCountPerTarget",
+ "traps": [
+  "**Scalare sulla CPU** sembra naturale, ma qui la CPU è sempre alta e non dice quanti lavori aspettano.",
+  "**SNS** al posto di SQS manda ogni lavoro a tutte le istanze."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "Scaling basato su Amazon SQS"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
+   "Timeout delle funzioni Lambda"
+  ]
+ ],
+ "sum": "Worker SQS → backlog per istanza\n= messaggi visibili ÷ istanze InService\nTarget tracking sulla metrica personalizzata\nOltre 15 minuti → niente Lambda"
+}

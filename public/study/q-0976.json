@@ -1,0 +1,173 @@
+{
+ "id": "q-0976",
+ "h": "058c9587",
+ "updated": "2026-12-17",
+ "diff": "base",
+ "main": "Regole di default di un security group nuovo",
+ "topics": "Security group stateful, network ACL di default e personalizzati, route table",
+ "tr": {
+  "q": "Uno sviluppatore crea un nuovo security group per un web server in una subnet pubblica e lo collega all'istanza, che ha un indirizzo IP pubblico. La subnet usa il network ACL di default e la sua route table manda 0.0.0.0/0 a un internet gateway. Il server riesce a scaricare aggiornamenti da internet, ma gli utenti non riescono ad aprire il sito sulla porta 443. Qual è la causa più probabile?",
+  "o": [
+   "Il security group non ha una regola in entrata che permette la porta TCP 443 dagli utenti",
+   "Il security group ha bisogno di una regola in uscita per le porte effimere, così le risposte possono uscire",
+   "Il network ACL di default nega tutto il traffico in entrata finché non gli si aggiungono regole",
+   "La route table ha bisogno di una route separata che mandi la porta 443 all'internet gateway"
+  ]
+ },
+ "ok": {
+  "why": "{0} è la causa: un security group appena creato non ha regole in entrata, quindi blocca tutto ciò che arriva, e ha una sola regola in uscita che permette tutto. Per questo gli aggiornamenti funzionano e il sito no. Basta aggiungere una regola inbound TCP 443 da 0.0.0.0/0.",
+  "req": [
+   [
+    "Security group **nuovo**",
+    "Nessuna regola in entrata, uscita tutta permessa"
+   ],
+   [
+    "Gli aggiornamenti **funzionano**",
+    "Uscita, route e internet gateway sono a posto"
+   ],
+   [
+    "**Default network ACL**",
+    "Permette tutto in entrata e in uscita"
+   ],
+   [
+    "Porta **443** irraggiungibile",
+    "Manca la regola inbound nel security group"
+   ]
+  ],
+  "schema": "Utente ──443──▶ Internet gateway\n                 │ route 0.0.0.0/0 OK\n                 ▼\n         NACL di default: allow all\n                 ▼\n   Security group nuovo: inbound vuoto\n                 ✗ bloccato",
+  "example": "Lo sviluppatore apre le regole in entrata del security group web-sg e le trova vuote. Aggiunge HTTPS, TCP 443, origine 0.0.0.0/0: il sito si apre subito, senza toccare né il NACL né la route table.",
+  "note": "Negli appunti c'era \"SG: non blocca, apre tutto di default\". È il contrario per l'entrata: un security group nuovo blocca tutto in entrata e permette tutto in uscita."
+ },
+ "an": {
+  "kw": [
+   [
+    "creates a new security group",
+    "crea un nuovo security group",
+    "Regole di default"
+   ],
+   [
+    "the default network ACL",
+    "il network ACL di default",
+    "Permette tutto"
+   ],
+   [
+    "can download updates from the internet",
+    "riesce a scaricare aggiornamenti da internet",
+    "L'uscita funziona"
+   ],
+   [
+    "cannot open the website on port 443",
+    "non riescono ad aprire il sito sulla porta 443",
+    "L'entrata è bloccata"
+   ]
+  ],
+  "attr": [
+   "**MOST likely cause**: cerca il componente che di default blocca l'entrata.",
+   "**Default network ACL** è un indizio per escluderlo, non per accusarlo."
+  ],
+  "verbs": "Il verbo è **troubleshoot**: confrontare cosa funziona (uscita) con cosa no (entrata).",
+  "impl": [
+   [
+    "Security group nuovo",
+    "Nessuna regola in entrata, una regola in uscita che permette tutto"
+   ],
+   [
+    "Stateful",
+    "Le risposte al traffico permesso passano senza regole aggiuntive"
+   ],
+   [
+    "NACL di default e personalizzato",
+    "Il default permette tutto; uno creato da te nega tutto finché non aggiungi regole"
+   ]
+  ],
+  "steps": [
+   "L'uscita funziona: route, internet gateway e IP pubblico sono a posto.",
+   "Il NACL di default permette tutto: non è lui.",
+   "Un security group nuovo non ha regole in entrata → {0}.",
+   "Lo stato del security group rende inutile la regola in uscita; le route non filtrano per porta."
+  ],
+  "matrix": {
+   "cols": [
+    "Vero di default",
+    "Spiega il sintomo"
+   ],
+   "rows": {
+    "0": [
+     "Sì: inbound vuoto",
+     "Sì"
+    ],
+    "1": [
+     "No: il security group è stateful",
+     "No"
+    ],
+    "2": [
+     "No: il NACL di default permette tutto",
+     "No"
+    ],
+    "3": [
+     "No: le route non usano le porte",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Il security group è stateful: la risposta a una richiesta permessa in entrata esce da sola.",
+   "2": "{2} Il network ACL di default del VPC permette tutto in entrata e in uscita; nega tutto solo un NACL personalizzato appena creato.",
+   "3": "{3} Le route scelgono la destinazione in base all'indirizzo IP, non alla porta: la route 0.0.0.0/0 copre già il traffico."
+  },
+  "deep": {
+   "1": "Le porte effimere sono un classico, ma dei NACL, che sono stateless. **Il punto da ricordare:** porte effimere → NACL, mai security group.",
+   "2": "\"Nega tutto finché non aggiungi regole\" è vero per un NACL creato da te, non per quello di default. **Il punto da ricordare:** default NACL = allow all.",
+   "3": "Una route per porta sembra precisa, ma le route non conoscono le porte. **Il punto da ricordare:** routing = indirizzi; filtri = security group e NACL."
+  },
+  "cmp": {
+   "cols": [
+    "Componente",
+    "Default",
+    "Stato"
+   ],
+   "rows": [
+    [
+     "Security group nuovo",
+     "Entrata: niente. Uscita: tutto",
+     "Stateful"
+    ],
+    [
+     "Network ACL di default",
+     "Tutto permesso in entrata e uscita",
+     "Stateless"
+    ],
+    [
+     "Network ACL personalizzato",
+     "Tutto negato finché non aggiungi regole",
+     "Stateless"
+    ],
+    [
+     "Route table",
+     "Route local del VPC",
+     "Non filtra il traffico"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Security group nuovo** → entrata bloccata, uscita tutta permessa.",
+  "**NACL di default** → permette tutto; **NACL personalizzato** → nega tutto."
+ ],
+ "tree": "Il traffico non entra?\n├── Security group: c'è la regola inbound?\n├── NACL: è personalizzato?\n│   └── Sì → servono inbound e porte effimere\n└── Route: c'è 0.0.0.0/0 → IGW?",
+ "traps": [
+  "**Porte effimere** riguardano i NACL (stateless), non i security group.",
+  "**NACL di default** permette tutto: non confonderlo con un NACL personalizzato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+   "Regole dei security group"
+  ],
+  [
+   "https://docs.aws.amazon.com/vpc/latest/userguide/default-network-acl.html",
+   "Network ACL di default"
+  ]
+ ],
+ "sum": "SG nuovo: inbound vuoto, outbound tutto · stateful\nNACL default: allow all · stateless\nNACL personalizzato: deny all finché non aggiungi regole\nRoute: indirizzi, non porte"
+}
