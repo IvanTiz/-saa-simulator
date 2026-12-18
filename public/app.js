@@ -10,6 +10,9 @@ const MIX={1:20,2:17,3:15,4:13};
 // Reasoning type and qualifier of each question (docs/specs/024-question-types-gaps.md).
 const KINDS={service:"Scelta del servizio",qualifier:"Architettura con qualificatore",config:"Policy e configurazioni",troubleshoot:"Troubleshooting",migration:"Migrazione e ibrido",concept:"Concetto e principio"};
 const QUALS={cost:"MOST cost-effective",overhead:"LEAST operational overhead",secure:"MOST secure",available:"Highly available",performance:"Best performance",fastest:"Fastest / least effort"};
+// Answers (n), right answers (c), seen questions and bank questions per qualifier ("none" is left out).
+const QMIN=5;
+const qualStats=qs=>{const o={};for(const q of B){if(!QUALS[q.qual])continue;const x=o[q.qual]=o[q.qual]||{c:0,n:0,seen:0,tot:0},e=qs[q.id];x.tot++;if(e?.n){x.n+=e.n;x.c+=e.c;x.seen++}}return o};
 const kindTag=q=>KINDS[q.kind]?`${KINDS[q.kind]}${QUALS[q.qual]?" · "+QUALS[q.qual]:""}`:"";
 const chooseN=q=>q.answers.length===3?"Choose three":"Choose two";
 let B=[],T={},BY_ID={};
@@ -174,6 +177,11 @@ function home(){
   $("kinds").innerHTML=kl.length?`<h3>Tipi di domanda</h3><div class="weak">${kl.map(k=>{const{c,n}=kc[k],p=Math.round(c/n*100);
     return `<div class="bar"><div class="l"><span>${KINDS[k]}</span><span>${c}/${n} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`
       +(p<70?`<button class="btn ghost" data-kind="${k}">Pratica su questo tipo</button>`:"")}).join("")}</div>`:"";
+  // Per requirement qualifier, from saa_q, weakest first: no new storage (specs/031-qualifier-stats/spec.md).
+  const qc=qualStats(qs),ql=Object.keys(QUALS).filter(k=>qc[k]?.n>=QMIN).sort((a,b)=>qc[a].c/qc[a].n-qc[b].c/qc[b].n);
+  $("quals").innerHTML=ql.length?`<h3>Qualificatori</h3><p class="note" style="margin:0 0 6px">Quanto rispondi bene quando la domanda chiede una soluzione «MOST cost-effective», «LEAST operational overhead»…</p><div class="weak">${ql.map(k=>{const{c,n,seen,tot}=qc[k],p=Math.round(c/n*100);
+    return `<div class="bar"><div class="l"><span>${QUALS[k]}</span><span>${p}% · ${seen}/${tot} viste</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`
+      +(p<70?`<button class="btn ghost" data-qual="${k}">Pratica su questo qualificatore</button>`:"")}).join("")}</div>`:"";
   // Per exam guide task statement, from saa_q: no new storage (spec 026, research R6).
   const ts=taskStats(qs),tl=Object.keys(GT).filter(id=>ts[id]?.n>=5),wt=weakTask(ts);
   $("tasks").innerHTML=tl.length?`<h3>Task della guida d'esame</h3><div class="weak">${tl.map(id=>{const{c,n,seen}=ts[id],p=Math.round(c/n*100);
@@ -275,14 +283,14 @@ $("ready").addEventListener("click",e=>{
   const c=e.target.closest("[data-ck]");if(c){const s=checkState(),k=c.dataset.ck;if(!CHECK_KEYS.has(k))return;if(s[k])delete s[k];else s[k]=true;LS.set("saa_check",s);ready();return}
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,i=a.indexOf(":"),kind=i<0?a:a.slice(0,i),arg=i<0?"":a.slice(i+1);
   if(kind==="lesson")sheetFor("top:"+arg,b);
-  else if(kind==="prac"){$("pDom").value="0";$("pKind").value="";$("pTask").value="";$("pTop").value=arg;startPrac(arg)}
+  else if(kind==="prac")pracWith({pTop:arg})
   else if(kind==="task")startTask(arg);
   else if(kind==="lab")openLab(arg,b);
   else if(kind==="wrong")startWrong();
   else if(kind==="gl")openGl();
   else if(kind==="exam")startExam();
   else if(kind==="final")startFinal();
-  else if(kind==="dom"){$("pDom").value=arg;$("pTop").value="";$("pKind").value="";$("pTask").value="";startPrac()}
+  else if(kind==="dom")pracWith({pDom:arg},false)
   else if(kind==="sprint")startSprint();
   else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
 // Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.
@@ -350,9 +358,14 @@ function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(
 function startFinal(){if(loadExam()){startExam();return}
   const l=composeFinal({bank:B,qs:qState(),wrong:wrongIds(),topics:LS.get("saa_topic",{}),mix:MIX});
   build(l.map(x=>x.id),"exam",null,"final",Object.fromEntries(l.map(x=>[x.id,x.src])))}
-function startPrac(top,kind,task){const d=+$("pDom").value,t=top??$("pTop").value,k=kind??$("pKind").value,g=task??$("pTask").value,n=top||kind||task?999:+$("pN").value;const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
+// Practice on the filters of the "Pratica mirata" card; all=true takes every matching question instead of pN.
+function startPrac(all){const v=k=>$(k).value,d=+v("pDom"),t=v("pTop"),k=v("pKind"),g=v("pTask"),u=v("pQual"),n=all?999:+v("pN");
+  const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)&&(!u||q.qual===u)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
+// Sets some practice filters, resets the others and starts the practice (shortcuts from home, atlas and plan).
+const PF={pDom:"0",pTop:"",pKind:"",pTask:"",pQual:""};
+function pracWith(o,all=true){for(const k in PF)$(k).value=o[k]??PF[k];startPrac(all)}
 // Practice on one exam guide task statement (spec 026): the other filters are cleared, the domain follows the task.
-function startTask(id){if(locked()||!GT[id])return;$("pDom").value=id[0];$("pTop").value="";$("pKind").value="";$("pTask").value=id;startPrac(undefined,undefined,id)}
+function startTask(id){if(locked()||!GT[id])return;pracWith({pDom:id[0],pTask:id})}
 // Questions not yet reviewed today come first.
 function startWrong(){const w=wrongIds(),qs=qState(),today=ymd();if(w.length)build(shuf(w).sort((a,b)=>(qs[a]?.d===today)-(qs[b]?.d===today)),"wrong")}
 function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<Math.min(600000,S.dur/4));if(r<=0)finish()}
@@ -508,7 +521,7 @@ function atlas(){
 }
 $("goExam").onclick=startExam;$("goSprint").onclick=startSprint;$("goFinal").onclick=startFinal;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
-$("goPrac").onclick=()=>startPrac();$("goWrong").onclick=startWrong;
+$("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=startWrong;
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
 $("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
 $("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev()};
@@ -524,7 +537,7 @@ $("quit").onclick=()=>{if(S.mode!=="exam"){home();return}const c=$("conf");
   c.innerHTML=`Vuoi abbandonare l'esame? Le risposte andranno perse e l'esame non comparirà nello storico.<div class="row" style="margin-top:10px"><button class="btn" id="qNo">Continua l'esame</button><button class="btn pri" id="qYes">Abbandona</button></div>`;
   c.classList.remove("hide");$("qNo").onclick=()=>c.classList.add("hide");$("qYes").onclick=()=>{clearExam();home()}};$("home2").onclick=home;$("filt").onchange=review;
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="home")home();else if(b.dataset.v==="gl")openGl();else show("atlas")};
-document.addEventListener("click",e=>{const dk=e.target.closest("[data-kind]");if(dk){$("pDom").value="0";$("pTop").value="";$("pTask").value="";$("pKind").value=dk.dataset.kind;startPrac(undefined,dk.dataset.kind);return}const lb=e.target.closest("[data-lab]");if(lb){openLab(lb.dataset.lab,lb);return}const t=e.target.closest("[data-top]");if(t){if(locked())return;if(sheetOpen())closeSheet();$("pDom").value="0";$("pKind").value="";$("pTask").value="";startPrac(t.dataset.top)}const tk=e.target.closest("[data-task]");if(tk){startTask(tk.dataset.task);return}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("click",e=>{const dk=e.target.closest("[data-kind]");if(dk){pracWith({pKind:dk.dataset.kind});return}const dq=e.target.closest("[data-qual]");if(dq){pracWith({pQual:dq.dataset.qual});return}const lb=e.target.closest("[data-lab]");if(lb){openLab(lb.dataset.lab,lb);return}const t=e.target.closest("[data-top]");if(t){if(locked())return;if(sheetOpen())closeSheet();pracWith({pTop:t.dataset.top})}const tk=e.target.closest("[data-task]");if(tk){startTask(tk.dataset.task);return}const j=e.target.closest("[data-j]");if(j)$("t-"+j.dataset.j).scrollIntoView({behavior:"smooth",block:"start"})});
 document.addEventListener("keydown",e=>{if(sheetOpen()){if(e.key==="Escape")closeSheet();return}if(view!=="exam"||!S||S.inRev||["SELECT","SUMMARY","A","INPUT"].includes(e.target.tagName))return;
   if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click();
   else{const p="abcde".indexOf(e.key.toLowerCase());const it=S.items[S.cur];if(p>=0&&p<it.o.length)pick(it.o[p])}});
@@ -546,7 +559,8 @@ function guideSetup(g){
 Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json()),guideReq]).then(([b,t,g])=>{
   B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();try{localStorage.removeItem("saa_cards")}catch{}  /* flashcards removed */
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
-  $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
+  $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  $("pQual").innerHTML+=Object.entries(QUALS).filter(([k])=>B.some(q=>q.qual===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
   $("goExam").disabled=false;$("goSprint").disabled=false;$("goFinal").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
