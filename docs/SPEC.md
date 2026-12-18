@@ -56,6 +56,8 @@ Composizione di ogni esame simulato: 20 / 17 / 15 / 13 domande, estratte a caso 
 
 **Tipi di domanda** (spec 024): filtro "Tipo di domanda" in Pratica mirata; tipo e qualificatore mostrati dopo la verifica e nella revisione (mai durante esame/Sprint); sezione "Tipi di domanda" in home con le percentuali per tipo e "Pratica su questo tipo"; domande "Choose three".
 
+**Qualificatori** (spec 031): filtro "Qualificatore" in Pratica mirata; sezione "Qualificatori" in home con la percentuale di risposte giuste per qualificatore (MOST cost-effective, LEAST operational overhead, MOST secure, Highly available, Best performance, Fastest / least effort), dal più debole, solo con almeno 5 risposte, e "Pratica su questo qualificatore" sotto il 70%. I dati vengono da `saa_q`: nessuna chiave nuova.
+
 **Ripasso**
 - Scheda "Tips & tricks d'esame" (spec 017): metodo dei tre giri, lettura delle domande, tabella keyword → answer.
 - 22 schede (una per argomento), ognuna con la **lezione Feynman** (idea, paragone, come leggere lo schema, regole d'esame, trappole, da memorizzare) e la copertura delle mini-lezioni: diagramma SVG (17 argomenti ne hanno uno; s3, ddb, iam ed ec2 ne hanno due), punti chiave in inglese, pagine della dispensa, link alla doc AWS, pulsante "Pratica su questo argomento".
@@ -147,6 +149,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Separare il codice: `index.html`, `styles.css`, `app.js`, `diagrams.js`, senza build (moduli ES). → `docs/specs/015-split-code.md`
 - [x] PWA (manifest + service worker) per usarla offline in metro. → `docs/specs/008-pwa.md`
 - [x] Esporta/importa i progressi in JSON (per passare da telefono a PC). → `docs/specs/009-progress-export.md`
+- [x] Statistiche per qualificatore (MOST cost-effective, LEAST operational overhead…) con filtro e pratica sul più debole. → `specs/031-qualifier-stats/`
 - [x] Segnala domanda: link sotto la spiegazione che apre una issue GitHub precompilata (id, testo, risposta giusta; nessun dato personale). → `specs/030-report-question/`
 - [x] Lacune dagli appunti personali: 6 domande (ACM, CloudFront dinamico, scaling su SQS, EFS da VPC in peering, read replica, default dei security group) e 4 FAQ che correggono gli errori degli appunti (770 domande). → `specs/029-notes-gaps/`
 - [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
@@ -162,6 +165,6 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Login: non serve Cognito, l'accesso al gist usa un token GitHub personale (spec 016).
 
 ## 7. Criteri di accettazione generali
-- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/plan_test.py`, `tests/timing_test.py`, `tests/lesson_test.py`, `tests/glossary_test.py`, `tests/types_test.py`, `tests/tasks_test.py` e `tests/final_test.py` → OK, `node tests/final_unit.mjs` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
+- `tools/validate.py` → OK; `tests/smoke_test.py`, `tests/migration_test.py`, `tests/pwa_test.py`, `tests/progress_test.py`, `tests/exam_test.py`, `tests/study_test.py`, `tests/ready_test.py`, `tests/plan_test.py`, `tests/timing_test.py`, `tests/lesson_test.py`, `tests/glossary_test.py`, `tests/types_test.py`, `tests/tasks_test.py`, `tests/qual_test.py` e `tests/final_test.py` → OK, `node tests/final_unit.mjs` → OK; `tools/lesson_stamp.py` senza mini-lezioni da rileggere.
 - Nessuno scroll orizzontale a 360 px; target ≥ 44 px; contrasto leggibile in entrambi i temi.
 - Nessun fatto nuovo senza una fonte ufficiale AWS; regola dei 3 mesi rispettata.
