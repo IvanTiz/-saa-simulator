@@ -25,7 +25,7 @@ function migrateLS(){if(LS.get("saa_ver",0)>=2)return;const w=LS.get("saa_wrong"
   for(const x of Array.isArray(w)?w:[]){const id=Number.isInteger(x)?"q-"+String(x+1).padStart(4,"0"):x;if(typeof id==="string"&&BY_ID[id]&&!out.includes(id))out.push(id)}
   LS.set("saa_wrong",out);LS.set("saa_ver",2)}
 // Progress export/import (docs/specs/009-progress-export.md). Import replaces the data, it never merges.
-const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{},saa_date:"",saa_check:{}};
+const PAPP="saa-c03-simulator",PMAX=1048576,PDEF={saa_ver:2,saa_wrong:[],saa_topic:{},saa_hist:[],saa_q:{},saa_date:"",saa_check:{},saa_path:{end:"",start:"",done:{},v:{}}};
 const isCount=x=>Number.isInteger(x)&&x>=0;
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const isDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s));
@@ -67,10 +67,13 @@ function parseProg(txt){
   // saa_check (spec 025): pre-exam checklist {"w2.book": true}; missing in older files.
   const ck=d.saa_check===undefined?{}:d.saa_check;
   if(!isObj(ck)||!Object.entries(ck).every(([k,v])=>/^(w2|w1|d1|d0)\.[a-z]+$/.test(k)&&typeof v==="boolean"))throw new Error("checklist pre-esame non valida");
+  // saa_path (specs/032-domain-path): domain path end date, ticks and last domain checks; missing in older files.
+  const pa=d.saa_path===undefined?{end:"",start:"",done:{},v:{}}:cleanPath(d.saa_path);
+  if(!pa)throw new Error("percorso per domini non valido");
   const isU=u=>Array.isArray(u)&&u.length===2&&u.every(isCount)&&u[0]<=u[1];
   return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
     saa_hist:h.slice(0,30).map(({t,m,c,n,s,u})=>isU(u)?{t,m,c,n,s,u:[u[0],u[1]]}:{t,m,c,n,s}),
-    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),saa_date:dt,saa_check:Object.fromEntries(Object.entries(ck).filter(([,v])=>v)),exported:o.exported}}
+    saa_q:Object.fromEntries(Object.entries(q).map(([k,{n,c,f,r,d}])=>[k,{n,c,f,r,d}])),saa_date:dt,saa_check:Object.fromEntries(Object.entries(ck).filter(([,v])=>v)),saa_path:pa,exported:o.exported}}
 function importProg(file){
   const c=$("impConf");c.classList.add("hide");progMsg("");if(!file)return;
   const fail=why=>progMsg(`Importazione non riuscita: ${why}. I tuoi progressi non sono cambiati.`,"bad");
@@ -207,24 +210,68 @@ const PATHS={full:"completo",fast:"fast",ultra:"ultra-fast",light:"ripasso legge
 const pathOf=left=>left===null||left<0?"none":left>28?"full":left>=7?"fast":left>=2?"ultra":left===1?"light":"day";
 // Pre-exam checklist by period (adapted from the MIT study roadmap to the app and to the online exam); state in saa_check.
 const CHECK={
-  w2:["2 settimane prima",[["book","Esame prenotato: controlla data, ora e fuso orario nella conferma"],["id","Documento d'identità valido, con lo stesso nome della prenotazione"],["sys","Esame online: test di sistema di Pearson VUE sul computer e nella stanza che userai"],["weak","Porta ogni dominio alla spunta nella scheda Domini"]]],
+  w2:["2 settimane prima",[["book","Esame prenotato: controlla data, ora e fuso orario nella conferma"],["id","Documento d'identità valido, con lo stesso nome della prenotazione"],["sys","Esame online: test di sistema di Pearson VUE sul computer e nella stanza che userai"],["weak","Completa i 4 domini del percorso"]]],
   w1:["1 settimana prima",[["exams","Almeno 2 esami completi a tempo questa settimana"],["wrong","Lista degli errori ripassata ogni giorno"],["cmp","Rileggi i Confronti e la Sintesi del glossario"],["room","Esame online: scrivania sgombra, stanza tranquilla, connessione stabile"]]],
   d1:["Giorno prima",[["light","Solo ripasso leggero: Tips & tricks e glossario, niente argomenti nuovi"],["docs","Documento pronto e orario confermato"],["sleep","Dormi bene: la lucidità vale più di un'ora di studio"]]],
   d0:["Giorno dell'esame",[["early","Collegati o arriva 30 minuti prima per il check-in"],["qual","Leggi la frase finale di ogni domanda: cerca il qualificatore (MOST, LEAST…)"],["flag","Segna le domande dubbie per la revisione e tornaci alla fine"],["all","Rispondi a tutte: una risposta lasciata vuota conta come sbagliata"]]]};
 const CHECK_KEYS=new Set(Object.entries(CHECK).flatMap(([p,[,l]])=>l.map(([k])=>`${p}.${k}`)));
 const periodOf=left=>left===null||left<0?null:left===0?"d0":left===1?"d1":left<=7?"w1":left<=14?"w2":null;
-// Domain card (spec 028, user request of 2026-12-16): a domain is passed with enough of its questions seen and
-// enough right answers, from saa_q; it is ticked automatically and can be unticked if the results drop.
+// Domain thresholds (spec 028): enough of the domain's questions seen and enough right answers, from saa_q.
 const DOM_PASS={seen:80,right:75};
-function domRows(qs){return [1,2,3,4].map(d=>{const l=B.filter(q=>q.domain===d),sn=l.filter(q=>qs[q.id]?.n);
-  const n=sn.reduce((a,q)=>a+qs[q.id].n,0),c=sn.reduce((a,q)=>a+qs[q.id].c,0),cov=Math.round(sn.length/(l.length||1)*100),p=n?Math.round(c/n*100):null;
-  return [cov>=DOM_PASS.seen&&p>=DOM_PASS.right,`${d} · ${DN[d]}`,`${p===null?"–":p+"%"} · ${cov}% viste`,"dom:"+d]})}
 const checkState=()=>{const o=LS.get("saa_check",{});return isObj(o)?o:{}};
+/* ---------- domain path (specs/032-domain-path) ---------- */
+// saa_path = {end, start, done: {"s:<topic>"|"l:<topic>"|"p:<domain>": true}, v: {"<domain>": last check %}}.
+const PATH_DEF={end:"",start:"",done:{},v:{}},PATH_ERR=5,VER_N=30,VER_PASS=75;
+const isPathKey=k=>/^(s|l):[a-z0-9]+$/.test(k)||/^p:[1-4]$/.test(k);
+const isPct=x=>Number.isInteger(x)&&x>=0&&x<=100;
+// Returns the sanitized path, or null if p is not a valid saa_path (used by the import too).
+function cleanPath(p){if(!isObj(p))return null;const{end="",start="",done={},v={}}=p;
+  if(![end,start].every(s=>s===""||isDate(s))||!isObj(done)||!isObj(v))return null;
+  if(!Object.entries(done).every(([k,x])=>isPathKey(k)&&typeof x==="boolean")||!Object.entries(v).every(([k,x])=>/^[1-4]$/.test(k)&&isPct(x)))return null;
+  return {end,start,done:Object.fromEntries(Object.entries(done).filter(([,x])=>x)),v:{...v}}}
+const pathState=()=>cleanPath(LS.get("saa_path",PATH_DEF))||{end:"",start:"",done:{},v:{}};
+const dayStr=n=>new Date(n*864e5).toISOString().slice(0,10);
+const shortDay=s=>new Date(s+"T12:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"});
+// A topic belongs to the domain with most of its questions (ties: the lower one), in topics.json order (FR-002).
+let DT=null,DPAT=null;
+function domTopics(){if(DT)return DT;const c={};for(const q of B){const x=c[q.topic]=c[q.topic]||[0,0,0,0,0];x[q.domain]++}
+  DT={1:[],2:[],3:[],4:[]};for(const k of Object.keys(T)){const x=c[k];if(!x)continue;let d=1;for(let i=2;i<=4;i++)if(x[i]>x[d])d=i;DT[d].push(k)}return DT}
+// A pattern belongs to the domain of the questions that cite it; one never cited goes by its group.
+const PATG_DOM={security:1,resilience:2,performance:3,data:3,networking:3,cost:4};
+function domPatterns(){if(DPAT)return DPAT;const ks=Object.keys(LN.patterns);if(!ks.length)return {1:[],2:[],3:[],4:[]};
+  const c={};for(const q of B)for(const p of q.pat||[]){const x=c[p]=c[p]||[0,0,0,0,0];x[q.domain]++}
+  DPAT={1:[],2:[],3:[],4:[]};for(const p of ks){const x=c[p];let d=PATG_DOM[LN.patterns[p].group]||1;if(x){d=1;for(let i=2;i<=4;i++)if(x[i]>x[d])d=i}DPAT[d].push(p)}return DPAT}
+const domLabs=d=>Object.values(LABS).filter(l=>domTopics()[d].includes(l.topic));
+// End day of each domain stage: from start to end in proportion to the questions of the domains so far (FR-003).
+function stageEnds(p){if(!p.end)return null;const s=p.start&&p.start<=p.end?p.start:ymd(),a=dayNum(s),span=Math.max(0,dayNum(p.end)-a);
+  const n=[0,1,2,3,4].map(d=>B.filter(q=>q.domain===d).length),tot=n[1]+n[2]+n[3]+n[4]||1;let cum=0;
+  return [null,...[1,2,3,4].map(d=>{cum+=n[d];return dayStr(a+Math.round(span*cum/tot))})]}
+// Steps of one domain, in study order: {y done, t label, v value, k tick key, act action}.
+function domSteps(d,p,qs,w){
+  const l=B.filter(q=>q.domain===d),sn=l.filter(q=>qs[q.id]?.n),n=sn.reduce((a,q)=>a+qs[q.id].n,0),c=sn.reduce((a,q)=>a+qs[q.id].c,0);
+  const cov=Math.round(sn.length/(l.length||1)*100),pr=n?Math.round(c/n*100):null,we=w.filter(id=>BY_ID[id].domain===d).length,ver=p.v[d],pats=domPatterns()[d];
+  const st=[];
+  for(const t of domTopics()[d]){st.push({k:"s:"+t,y:!!p.done["s:"+t],t:"Slide · "+T[t].m,top:t,act:"lesson:"+t});
+    st.push({k:"l:"+t,y:!!p.done["l:"+t],t:"Lezione letta",top:t,act:"lesson:"+t})}
+  if(pats.length)st.push({k:"p:"+d,y:!!p.done["p:"+d],t:`Pattern d'esame riletti (${pats.length})`,act:"pats:"+d});
+  st.push({y:cov>=DOM_PASS.seen&&pr!==null&&pr>=DOM_PASS.right,t:`Domande: ${DOM_PASS.seen}% viste e ${DOM_PASS.right}% giuste`,v:`${pr===null?"–":pr+"%"} · ${cov}% viste`,act:"dom:"+d});
+  st.push({y:we<=PATH_ERR&&cov>=DOM_PASS.seen,t:`Errori del dominio: al massimo ${PATH_ERR} in lista`,v:`${we} in lista`,act:we?"wrongd:"+d:""});
+  st.push({y:ver!==undefined&&ver>=VER_PASS,t:`Verifica: ${VER_N} domande in ${VER_N*2} minuti, almeno ${VER_PASS}%`,v:ver===undefined?"mai fatta":`ultima: ${ver}%`,act:"ver:"+d});
+  return st}
+// Domain stages the user has opened or closed; null = only the stage in progress is open.
+let pOpen=null,editEnd=false;
+const tickBtn=(k,y,t)=>`<button class="ckb" role="checkbox" aria-checked="${y}" data-pk="${esc(k)}"><i aria-hidden="true">${y?"✓":"○"}</i><span>${esc(t)}</span></button>`;
+function stepsHTML(d,st){const out=[],done=new Set();
+  for(const s of st){if(s.top){if(done.has(s.top))continue;done.add(s.top);const[a,b]=st.filter(x=>x.top===s.top);
+      out.push(`<li class="ptop ${a.y&&b.y?"y":"n"}"><div class="ph"><b>${esc(T[s.top].n)}</b><button class="act" data-act="lesson:${s.top}" aria-label="Apri la lezione: ${esc(T[s.top].n)}">Apri</button></div>${tickBtn(a.k,a.y,a.t)}${tickBtn(b.k,b.y,b.t)}</li>`);continue}
+    if(s.k){out.push(`<li class="ptop ${s.y?"y":"n"}">${tickBtn(s.k,s.y,s.t)}<button class="act" data-act="${s.act}">Apri i pattern</button></li>`);
+      const labs=domLabs(d);if(labs.length)out.push(`<li class="ptop labs"><b>Laboratori (facoltativi)</b>${labs.map(x=>`<button class="act" data-act="lab:${x.id}">${esc(x.title)}</button>`).join("")}</li>`);continue}
+    out.push(`<li class="${s.y?"y":"n"}"><i aria-hidden="true">${s.y?"✓":"○"}</i>${s.act?`<button class="act" data-act="${s.act}">${esc(s.t)}</button>`:`<span>${esc(s.t)}</span>`}<span>${esc(s.v)}</span></li>`)}
+  return out.join("")}
 function ready(){
-  const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds();
+  const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds(),p=pathState();
   const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null,path=pathOf(left);
-  const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length,unseen=B.length-seen.length;
-  const due=w.filter(id=>qs[id]?.d!==today).length;
+  const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length;
   const ex=h.filter(r=>isExam(r.m)).slice(0,3),avg=ex.length?Math.round(ex.reduce((a,r)=>a+r.s,0)/ex.length):null;
   const sim=h.filter(r=>(isExam(r.m)||r.m==="Sprint")&&r.n>0).slice(0,3),sp=sim.length?Math.round(sim.reduce((a,r)=>a+r.c/r.n,0)/sim.length*100):null;
   const fp=seen.length?Math.round(first/seen.length*100):null,cov=Math.round(seen.length/(B.length||1)*100);
@@ -236,63 +283,66 @@ function ready(){
     [seen.length>=READY.minSeen&&fp>=READY.first,`Giuste al primo tentativo ≥ ${READY.first}%`,fp===null?"–":`${fp}% su ${seen.length}`],
     [cov>=READY.cov,`Banca vista ≥ ${READY.cov}%`,`${cov}%`],
     [tops.length>0&&!low,`Nessun argomento sotto il ${READY.topic}%`,tops.length?`${low} sotto`:"–"]];
-  const ok=checks.filter(c=>c[0]).length;
-  // Today's plan in three slots: new questions spread over the days left (the last 3 are for review), the weakest
-  // topic, review, glossary; exams and sprints by path. No new topics in the last 48 hours (FR-014).
-  const doneToday=h.filter(r=>histDay(r.t)===today).reduce((a,r)=>a+(r.n|0),0);
-  const lastEx=h.find(r=>isExam(r.m)),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
-  const sprintToday=h.some(r=>r.m==="Sprint"&&histDay(r.t)===today);
+  // Domain stages, in order 1 → 4 (user choice of 2026-12-19); the first not completed is the one in progress.
+  const ends=stageEnds(p),doms=[1,2,3,4].map(d=>{const s=domSteps(d,p,qs,w);return {d,s,n:s.filter(x=>x.y).length,ok:s.every(x=>x.y)}});
+  const cur=doms.find(x=>!x.ok)?.d??0,open=pOpen||new Set([cur||"f"]);
+  const stage=x=>{const e=ends&&ends[x.d],late=e&&!x.ok?dayNum(today)-dayNum(e):null;
+    return x.ok?"Completato":late>0?`In ritardo di ${late} ${late===1?"giorno":"giorni"}`:e?(late===0?"In linea · si chiude oggi":`In linea · ${-late===1?"manca 1 giorno":`mancano ${-late} giorni`}`):"Imposta la data di fine percorso"};
+  const ok=checks.filter(c=>c[0]).length+doms.filter(x=>x.ok).length,tot=checks.length+4;
+  // The next step: the first not done of the stage in progress; after the four domains, an exam.
+  const nx=cur?doms[cur-1].s.find(x=>!x.y):null;
+  const fwk=left!==null&&left>=0&&left<=7,lastEx=h.find(r=>isExam(r.m)),gap=lastEx&&histDay(lastEx.t)?dayNum(today)-dayNum(histDay(lastEx.t)):null;
   const ago=gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`;
-  const final=left!==null&&left>=0&&left<=3,noNew=left!==null&&left>=0&&left<=2;
-  const tgt=unseen?Math.min(80,Math.max(20,Math.ceil(unseen/Math.max(1,(left??17)-3)))):20;
-  // An exam is always in the plan (spec 028, user request of 2026-12-16): the final exam in the last 7 days
-  // (also the last 2), the full exam before. Topics are not proposed: the domain card below tracks them.
-  const fwk=left!==null&&left>=0&&left<=7;
-  const exam=fwk?[gap!==null&&gap<=1,"Esame finale (65 domande mirate)",ago,"final"]
-    :path==="fast"?[gap!==null&&gap<=1,"Un esame completo ogni 2 giorni",ago,"exam"]
-    :[gap!==null&&gap<=2,path==="full"?"Un esame completo ogni 3 giorni":"Un esame completo ogni 2–3 giorni",ago,"exam"];
+  const go=nx?[`Continua: dominio ${cur} · ${nx.top?T[nx.top].n+" · "+(nx.k[0]==="s"?"slide":"lezione"):nx.t}`,nx.act||"lesson:"+nx.top]
+    :[fwk?"Continua: Esame finale":"Continua: esame completo",fwk?"final":"exam"];
   $("goFinal").classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
-  const sprint=path==="fast"||path==="ultra"?[sprintToday,"Uno Sprint di 10 domande",sprintToday?"fatto oggi":"","sprint"]:null;
-  const revise=[!due,w.length?"Ripassa gli errori in lista":"Nessun errore da ripassare",w.length?`${due} da fare`:"","wrong"];
-  const slots=noNew?[
-    ["Mattina",[[!due,w.length?`Ripassa gli errori (${due} da fare oggi)`:"Nessun errore da ripassare","","wrong"]]],
-    ["Pomeriggio",[exam,path==="ultra"?sprint:null,[false,"Rileggi «Tips & tricks» nella scheda Ripasso","","tips"]]],
-    ["Sera",[hasGlossary()?[false,"Glossario: rileggi la Sintesi","","gl"]:null,[false,"Niente argomenti nuovi: dormi bene la sera prima","",""]]]]:[
-    ["Mattina",[[doneToday>=tgt,`Rispondi a ${tgt} domande (prima le nuove)`,`${Math.min(doneToday,tgt)}/${tgt}`,"prac:"]]],
-    ["Pomeriggio",[exam,sprint]],
-    ["Sera",[revise,hasGlossary()?[false,"Glossario: rileggi una categoria","","gl"]:null]]];
   const li=l=>l.map(([y,t,v,a])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i>${a?`<button class="act" data-act="${a}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}<span>${esc(v)}</span></li>`).join("");
   const per=has?periodOf(left):null,cs=checkState();
   const ckl=per?`<h3>Checklist · ${CHECK[per][0]}</h3><ul class="ck ckl" id="rdCheck">${CHECK[per][1].map(([k,t])=>{const id=`${per}.${k}`,on=cs[id]===true;
     return `<li class="${on?"y":"n"}"><button class="ckb" role="checkbox" aria-checked="${on}" data-ck="${id}"><i aria-hidden="true">${on?"✓":"○"}</i><span>${esc(t)}</span></button></li>`}).join("")}</ul>`:"";
   const when=isDate(date)?new Date(date+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}):"";
   const cd=left===null?"":left>1?`Esame tra ${left} giorni`:left===1?"Esame domani":left===0?"Esame oggi: in bocca al lupo!":"La data dell'esame è passata";
+  const hasEnd=!!p.end&&!editEnd,sugg=p.end||(left!==null&&left>7?dayStr(dayNum(date)-7):"");
   el.innerHTML=`<div class="rh"><h2>Pronto all'esame?</h2>${has?`<span class="note">${esc(when)}</span>`:""}</div>`
     +(has?`<div class="row"><span class="cd" id="rdCd">${esc(cd)}</span><span style="flex:1"></span><button class="btn ghost" id="rdEdit">Cambia data</button></div>${path!=="none"?`<p class="note" id="rdPath" style="margin:0">Percorso: ${PATHS[path]}</p>`:""}`
      :`<div class="row"><input class="inp" type="date" id="rdDate" aria-label="Data dell'esame" value="${isDate(date)?date:""}"><button class="btn pri" id="rdSave">Salva data</button></div>
-       <p class="note" style="margin:0">Imposta la data dell'esame per il conto alla rovescia e l'obiettivo di ogni giorno.</p>`)
-    +`<p class="rv ${ok===checks.length?"pass":"fail"}" id="rdVerdict">${ok===checks.length?"Sì: tutti gli obiettivi raggiunti":`Non ancora: ${ok}/${checks.length} obiettivi`}</p>
-      <ul class="ck" id="rdChecks">${li(checks)}</ul>
-      <h3>${final?"Ultimi giorni":"Oggi"}</h3><div id="rdPlan">${slots.map(([n,l])=>{const x=l.filter(Boolean);return x.length?`<h4 class="slot">${n}</h4><ul class="ck">${li(x)}</ul>`:""}).join("")}</div>
-      <h3>Domini</h3><ul class="ck" id="rdDom">${li(domRows(qs))}</ul><p class="note" style="margin:0">Un dominio si spunta da solo quando hai visto almeno il ${DOM_PASS.seen}% delle sue domande con almeno il ${DOM_PASS.right}% di risposte giuste. Tocca un dominio per esercitarti.</p>${ckl}`;
+       <p class="note" style="margin:0">Imposta la data dell'esame per il conto alla rovescia e la checklist.</p>`)
+    +`<p class="rv ${ok===tot?"pass":"fail"}" id="rdVerdict">${ok===tot?"Sì: tutti gli obiettivi raggiunti":`Non ancora: ${ok}/${tot} obiettivi`}</p>`
+    +`<h3>Percorso per domini</h3>`
+    +(hasEnd?`<div class="row" id="rdEnd"><span>Completa i 4 domini entro <b>${esc(shortDay(p.end))}</b></span><span style="flex:1"></span><button class="btn ghost" id="rdEndEdit">Cambia</button></div>`
+      +(isDate(date)&&p.end>date?`<p class="note bad" id="rdEndWarn" style="margin:0">La fine del percorso è dopo l'esame: anticipala per avere tempo per la fase finale.</p>`:"")
+     :`<div class="row" id="rdEnd"><label class="note" for="rdEndDate" style="margin:0">Completa i 4 domini entro</label><input class="inp" type="date" id="rdEndDate" min="${today}" value="${sugg}"><button class="btn pri" id="rdEndSave">Salva</button></div>
+       <p class="note" id="rdEndMsg" style="margin:0">Ogni dominio avrà la sua data di fine, in proporzione alle sue domande. Nessuna scadenza giornaliera.</p>`)
+    +`<button class="btn pri" id="rdGo" data-act="${go[1]}">${esc(go[0])}</button>`
+    +`<div id="rdRoute">${doms.map(x=>`<details class="pdom ${x.ok?"y":"n"}" id="rdD${x.d}" data-d="${x.d}" data-o="${open.has(x.d)?1:0}"${open.has(x.d)?" open":""}><summary><i aria-hidden="true">${x.ok?"✓":"○"}</i><span>${x.d} · ${DS[x.d]}${ends?` · entro ${esc(shortDay(ends[x.d]))}`:""}</span><span>${x.n}/${x.s.length}</span></summary>`
+      +`<p class="note pst" style="margin:0">${esc(stage(x))}</p><ul class="ck">${stepsHTML(x.d,x.s)}</ul></details>`).join("")}`
+    +`<details class="pdom" id="rdFinal" data-d="f" data-o="${open.has("f")?1:0}"${open.has("f")?" open":""}><summary><i aria-hidden="true">${checks.every(c=>c[0])?"✓":"○"}</i><span>Fase finale${has?" · fino all'esame":""}</span><span>${checks.filter(c=>c[0]).length}/${checks.length}</span></summary>`
+    +`<p class="note pst" style="margin:0">Dopo i 4 domini: esami completi a tempo fino a raggiungere tutti gli obiettivi.</p><ul class="ck" id="rdChecks">${li(checks)}</ul>`
+    +`<ul class="ck" id="rdExam">${li([[gap!==null&&gap<=2,fwk?"Esame finale (65 domande mirate)":"Esame completo (65 domande, 130 minuti)",ago,fwk?"final":"exam"]])}</ul></details></div>${ckl}`;
   if(has)$("rdEdit").onclick=()=>{editDate=true;ready();$("rdDate").focus()};
   else $("rdSave").onclick=()=>{const v=$("rdDate").value;if(!isDate(v)){$("rdDate").focus();return}LS.set("saa_date",v);editDate=false;ready()};
+  if(hasEnd)$("rdEndEdit").onclick=()=>{editEnd=true;ready();$("rdEndDate").focus()};
+  else $("rdEndSave").onclick=()=>{const v=$("rdEndDate").value;
+    if(!isDate(v)||v<today){$("rdEndMsg").textContent="Scegli una data da oggi in poi.";$("rdEndMsg").classList.add("bad");$("rdEndDate").focus();return}
+    const q=pathState();LS.set("saa_path",{...q,end:v,start:q.start&&q.start<=today?q.start:today});editEnd=false;pOpen=null;ready()};
 }
-// Plan actions and checklist (spec 025): delegated, so they keep working after every re-render of the panel.
+// Remembers which stages are open, so a tick does not close the one being read ("toggle" does not bubble).
+$("ready").addEventListener("toggle",e=>{const x=e.target.closest?.("details.pdom");if(!x||x.open===(x.dataset.o==="1"))return;x.dataset.o=x.open?"1":"0";
+  if(!pOpen)pOpen=new Set([...$("ready").querySelectorAll("details.pdom[open]")].map(z=>z.dataset.d==="f"?"f":+z.dataset.d));
+  const k=x.dataset.d==="f"?"f":+x.dataset.d;if(x.open)pOpen.add(k);else pOpen.delete(k)},true);
+// Plan actions, path ticks and checklist (spec 025, 032): delegated, so they keep working after every re-render.
 $("ready").addEventListener("click",e=>{
   const c=e.target.closest("[data-ck]");if(c){const s=checkState(),k=c.dataset.ck;if(!CHECK_KEYS.has(k))return;if(s[k])delete s[k];else s[k]=true;LS.set("saa_check",s);ready();return}
+  const t=e.target.closest("[data-pk]");if(t){const k=t.dataset.pk;if(!isPathKey(k))return;const p=pathState();if(p.done[k])delete p.done[k];else p.done[k]=true;LS.set("saa_path",p);ready();return}
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,i=a.indexOf(":"),kind=i<0?a:a.slice(0,i),arg=i<0?"":a.slice(i+1);
   if(kind==="lesson")sheetFor("top:"+arg,b);
-  else if(kind==="prac")pracWith({pTop:arg})
-  else if(kind==="task")startTask(arg);
+  else if(kind==="pats"){const ks=domPatterns()[arg]||[];if(ks.length&&!locked())openSheet(`Pattern d'esame · dominio ${arg}`,patListHTML(ks),b)}
   else if(kind==="lab")openLab(arg,b);
-  else if(kind==="wrong")startWrong();
-  else if(kind==="gl")openGl();
+  else if(kind==="wrongd")startWrong(+arg);
+  else if(kind==="ver")startVer(+arg);
   else if(kind==="exam")startExam();
   else if(kind==="final")startFinal();
-  else if(kind==="dom")pracWith({pDom:arg},false)
-  else if(kind==="sprint")startSprint();
-  else if(kind==="tips"){show("atlas");$("t-tips")?.scrollIntoView({block:"start"})}});
+  else if(kind==="dom")pracWith({pDom:arg},false)});
 // Labs (spec 025, User Story 6) open in the links sheet; set up in the labs section below.
 // Interactive labs (spec 025, research R8): open in the links sheet, never during an exam or sprint in progress.
 function openLab(id,opener){const l=LABS[id];if(!l||locked())return;openSheet(l.title,labHTML(id),opener);labBind($("shB"))}
@@ -302,17 +352,17 @@ function openLab(id,opener){const l=LABS[id];if(!l||locked())return;openSheet(l.
 function build(ids,mode,saved,kind="exam",src={}){
   S=saved?{mode,items:saved.items.map(x=>({id:x.id,o:x.o,sel:x.sel,f:!!x.f,ms:x.ms||0,done:false,src:x.s})),cur:Math.min(Math.max(0,saved.cur|0),saved.items.length-1),end:saved.end,
       kind:KINDX.has(saved.k)?saved.k:"exam",dur:saved.dur||EXAM_MS}
-    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,ms:0,done:false,src:src[id]})),cur:0,kind,dur:kind==="sprint"?SPRINT_MS:EXAM_MS};
+    :{mode,items:ids.map(id=>({id,o:shuf(BY_ID[id].options.map((_,k)=>k)),sel:[],f:false,ms:0,done:false,src:src[id]})),cur:0,kind,dur:kind==="sprint"?SPRINT_MS:kind==="dom"?ids.length*PACE_MS:EXAM_MS};
   S.inRev=false;S.seenRev=false;S.rf="a";S.ti=null;S.t0=0;
   $("revw").classList.add("hide");$("rvConf").classList.add("hide");for(const x of["qbox","ctrl","nav"])$(x).classList.remove("hide");
   if(mode==="exam"){if(!saved)S.end=Date.now()+S.dur}else{$("timer").textContent=mode==="wrong"?"Ripasso":"Pratica";$("timer").classList.remove("warn")}
   $("check").classList.toggle("hide",mode==="exam");$("exam").classList.toggle("pr",mode!=="exam");$("finish").textContent=mode==="exam"?"Consegna":"Termina";
-  $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":S.kind==="final"?"esame finale":"esame"):mode==="wrong"?"ripasso errori":"pratica");
+  $("sub").textContent="· "+(mode==="exam"?(S.kind==="sprint"?"sprint":S.kind==="final"?"esame finale":S.kind==="dom"?"verifica di dominio":"esame"):mode==="wrong"?"ripasso errori":"pratica");
   show("exam");render();
   if(mode==="exam"){tick=setInterval(clock,1000);clock()}  // last: clock() may hand in an exam whose time is over
 }
 /* ---------- exam in progress (docs/specs/012-exam-mode.md) ---------- */
-const KINDX=new Set(["exam","final","sprint"]),EX="saa_exam",EXAM_MS=130*60000,SPRINT_MS=20*60000,SPRINT_N=10;
+const KINDX=new Set(["exam","final","sprint","dom"]),EX="saa_exam",EXAM_MS=130*60000,SPRINT_MS=20*60000,SPRINT_N=10;
 // k, dur and ms (time per question) arrived with spec 022: saved exams without them are still valid.
 function saveExam(){if(S&&S.mode==="exam"&&S.end)LS.set(EX,{v:1,end:S.end,cur:S.cur,k:S.kind,dur:S.dur,items:S.items.map(({id,o,sel,f,ms,src})=>({id,o,sel,f,ms:Math.round(ms),...(src?{s:src}:{})}))})}
 function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
@@ -326,8 +376,8 @@ const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String
 function resumeCard(){
   const x=loadExam(),rc=$("resume");if(!x){rc.classList.add("hide");rc.innerHTML="";return}
   const left=x.end-Date.now(),n=x.items.length,a=x.items.filter(i=>i.sel.length).length;
-  const sp=x.k==="sprint",fi=x.k==="final";
-  rc.innerHTML=`<h2>${sp?"Sprint in corso":fi?"Esame finale in corso":"Esame in corso"}</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?(sp?"Riprendi sprint":fi?"Riprendi esame finale":"Riprendi esame"):"Vedi risultato"}</button></div>`;
+  const sp=x.k==="sprint",fi=x.k==="final",dv=x.k==="dom";
+  rc.innerHTML=`<h2>${sp?"Sprint in corso":fi?"Esame finale in corso":dv?"Verifica di dominio in corso":"Esame in corso"}</h2><p>${left>0?`${a}/${n} risposte date · ${Math.ceil(left/60000)} minuti rimasti. Il timer continua anche ad app chiusa.`:`Il tempo è scaduto: ${a}/${n} risposte date.`}</p><p class="pmsg" id="resMsg" role="status"></p><div class="row" id="resRow"><button class="btn" id="resDrop">Abbandona</button><span style="flex:1"></span><button class="btn pri" id="resGo">${left>0?(sp?"Riprendi sprint":fi?"Riprendi esame finale":"Riprendi esame"):"Vedi risultato"}</button></div>`;
   rc.classList.remove("hide");
   $("resGo").onclick=()=>{const y=loadExam();if(y)build(null,"exam",y);else home()};
   $("resDrop").onclick=()=>{$("resRow").innerHTML=`<span>Abbandonare l'esame? Le risposte andranno perse.</span><span style="flex:1"></span><button class="btn" id="resKeep">No</button><button class="btn pri" id="resYes">Sì, abbandona</button>`;
@@ -366,8 +416,10 @@ const PF={pDom:"0",pTop:"",pKind:"",pTask:"",pQual:""};
 function pracWith(o,all=true){for(const k in PF)$(k).value=o[k]??PF[k];startPrac(all)}
 // Practice on one exam guide task statement (spec 026): the other filters are cleared, the domain follows the task.
 function startTask(id){if(locked()||!GT[id])return;pracWith({pDom:id[0],pTask:id})}
-// Questions not yet reviewed today come first.
-function startWrong(){const w=wrongIds(),qs=qState(),today=ymd();if(w.length)build(shuf(w).sort((a,b)=>(qs[a]?.d===today)-(qs[b]?.d===today)),"wrong")}
+// Domain check (specs/032-domain-path): VER_N questions of one domain, 2 minutes each, least seen first.
+function startVer(d){if(loadExam()){startExam();return}const pool=B.filter(q=>q.domain===d).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,VER_N)),"exam",null,"dom")}
+// Questions not yet reviewed today come first; d limits the review to one domain (domain path).
+function startWrong(d){const w=wrongIds().filter(id=>!d||BY_ID[id].domain===d),qs=qState(),today=ymd();if(w.length)build(shuf(w).sort((a,b)=>(qs[a]?.d===today)-(qs[b]?.d===today)),"wrong")}
 function clock(){const r=Math.max(0,S.end-Date.now()),m=Math.floor(r/60000),s=Math.floor(r%60000/1000);$("timer").textContent=`${m}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("warn",r<Math.min(600000,S.dur/4));if(r<=0)finish()}
 const isRight=it=>{const a=Q(it).answers;return it.sel.length===a.length&&a.every(x=>it.sel.includes(x))};
 function optsHTML(it,reveal){
@@ -489,7 +541,9 @@ function finish(){
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
   $("tweak").innerHTML=wk.length?`<h3>Da ripassare in questo tentativo</h3><div class="row">${wk.map(([k,v])=>`<button class="btn ghost" data-top="${k}">${esc(T[k]?.n||k)} · ${v[0]}/${v[1]}</button>`).join("")}</div>`:"";
   if(n){const d=new Date(),t=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  const h=LS.get("saa_hist",[]);h.unshift({t,m:S.mode==="exam"?(S.kind==="sprint"?"Sprint":S.kind==="final"?"Finale":"Esame"):S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
+  const h=LS.get("saa_hist",[]);const vd=exam&&S.kind==="dom"?Q(items[0]).domain:0;
+  if(vd){const p=pathState();p.v[vd]=Math.round(pct*100);LS.set("saa_path",p)}
+  h.unshift({t,m:S.mode==="exam"?(S.kind==="sprint"?"Sprint":S.kind==="final"?"Finale":vd?"Verifica "+vd:"Esame"):S.mode==="wrong"?"Ripasso":"Pratica",c,n,s:sc,u:[nc,nw.length]});LS.set("saa_hist",h.slice(0,30))}
   S.items=items;show("res");review();
 }
 // Right answers by source of a final exam (specs/028-final-week-exam, contracts/ui.md §4).
@@ -521,7 +575,7 @@ function atlas(){
 }
 $("goExam").onclick=startExam;$("goSprint").onclick=startSprint;$("goFinal").onclick=startFinal;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
-$("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=startWrong;
+$("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=()=>startWrong();
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
 $("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
 $("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev()};

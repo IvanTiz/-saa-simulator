@@ -135,7 +135,8 @@ async def run(browser, scheme, failures):
     async with page.expect_download() as dl:
         await page.tap("#expBtn")
     exp = json.loads(open(await (await dl.value).path(), encoding="utf-8").read())
-    if set(exp["data"]) != {"saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check"} or exp["format"] != 1:
+    # The final exam adds no key; saa_path is the domain path of spec 032.
+    if set(exp["data"]) != {"saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check", "saa_path"} or exp["format"] != 1:
         fail(f"export keys changed: {sorted(exp['data'])}")
     if "Finale" not in await page.text_content("#hist"):
         fail("history table without 'Finale'")
@@ -158,11 +159,12 @@ async def run(browser, scheme, failures):
         await seed(page, bank, extra)
         pri = await js(page, "document.querySelector('#goFinal').classList.contains('pri')")
         epri = await js(page, "document.querySelector('#goExam').classList.contains('pri')")
-        item = await js(page, "!!document.querySelector('#rdPlan [data-act=\"final\"]')")
+        item = await js(page, "!!document.querySelector('#rdExam [data-act=\"final\"]')")
         if (pri, item, epri) != (on, on, not on):
             fail(f"date {days}: goFinal.pri={pri} plan item={item} goExam.pri={epri}")
         if on:
-            await page.tap("#rdPlan [data-act=\"final\"]")
+            await js(page, "document.querySelector('#rdFinal').open=true")
+            await page.tap("#rdExam [data-act=\"final\"]")
             await page.wait_for_selector("#exam:not(.hide)")
             if (await js(page, "JSON.parse(localStorage.getItem('saa_exam')).k")) != "final":
                 fail("plan item does not start the final exam")
@@ -174,10 +176,12 @@ async def run(browser, scheme, failures):
     d4 = [q["id"] for q in bank if q["domain"] == 4]
     qs = {i: {"n": 4, "c": 4 if k % 5 else 2, "f": 0, "r": 0, "d": ""} for k, i in enumerate(d4)}
     await seed(page, bank, {"saa_q": qs, "saa_wrong": [], "saa_topic": {}})
-    ticks = await js(page, "[...document.querySelectorAll('#rdDom li')].map(l=>l.classList.contains('y'))")
+    # Spec 032: the domain card became the "Domande" step of each domain stage.
+    ticks = await js(page, "[1,2,3,4].map(d=>document.querySelector(`#rdD${d} [data-act='dom:${d}']`).closest('li').classList.contains('y'))")
     if ticks != [False, False, False, True]:
-        fail(f"domain card ticks {ticks}")
-    await page.tap("#rdDom [data-act='dom:4']")
+        fail(f"domain question steps {ticks}")
+    await js(page, "document.querySelector('#rdD4').open=true")
+    await page.tap("#rdD4 [data-act='dom:4']")
     await page.wait_for_selector("#exam:not(.hide)")
     ids = await js(page, "[...new Set([...document.querySelectorAll('#grid button')].map(b=>b.dataset.i))].length")
     if ids < 1:
