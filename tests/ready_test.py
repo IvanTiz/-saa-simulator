@@ -48,7 +48,7 @@ async def run(browser, scheme, failures):
 
     # 1. Fresh browser: date input, nothing reached; save a date 20 days ahead.
     ctx, page, errors = await open_app(browser, scheme, None)
-    if "0/5" not in await page.text_content("#rdVerdict"):
+    if "0/9" not in await page.text_content("#rdVerdict"):
         fail(f"fresh verdict: {await page.text_content('#rdVerdict')!r}")
     for sel in ("#rdDate", "#rdSave"):
         h = await page.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().height")
@@ -60,18 +60,17 @@ async def run(browser, scheme, failures):
         fail(f"countdown: {await page.text_content('#rdCd')!r}")
     if await page.evaluate("JSON.parse(localStorage.getItem('saa_date'))") != iso(20):
         fail("saa_date not saved")
-    tgt = min(80, max(20, math.ceil(len(BANK) / 17)))
-    plan = await page.text_content("#rdPlan")
-    if f"Rispondi a {tgt} domande" not in plan or "mai fatto" not in plan:
-        fail(f"plan with 20 days left: {plan!r}")
+    # Spec 032: no daily plan; the exam item of the final stage says when the last exam was done.
+    if await page.locator("#rdPlan").count() or "mai fatto" not in await page.text_content("#rdExam"):
+        fail(f"final stage with 20 days left: {await page.text_content('#rdExam')!r}")
     # Change the date: the input comes back with the saved value.
     await page.tap("#rdEdit")
     if await page.input_value("#rdDate") != iso(20):
         fail("change date: input without the saved date")
     await page.fill("#rdDate", iso(2))
     await page.tap("#rdSave")
-    if "Ultimi giorni" not in await page.text_content("#ready"):
-        fail("2 days left: no 'Ultimi giorni' plan")
+    if await page.get_attribute("#rdExam [data-act]", "data-act") != "final":
+        fail("2 days left: the final stage does not propose the final exam")
     h = await page.evaluate("document.querySelector('#rdEdit').getBoundingClientRect().height")
     if h < 44:
         fail(f"#rdEdit: {h:.0f}px high (< 44)")
@@ -92,6 +91,9 @@ async def run(browser, scheme, failures):
                      {"t": "28/11 20:00", "m": "Esame", "c": 58, "n": 65, "s": 800}],
         "saa_q": {q["id"]: {"n": 1, "c": 1, "f": 0 if i % 5 == 0 else 1, "r": 0, "d": ""} for i, q in enumerate(seen)},
         "saa_topic": {k: {"c": 8, "n": 10} for k in TOPICS},
+        # spec 032: every domain stage done (all ticks, a domain check at 80%)
+        "saa_path": {"end": iso(5), "start": iso(-30), "v": {str(d): 80 for d in range(1, 5)},
+                     "done": {**{f"{x}:{k}": True for k in TOPICS for x in "sl"}, **{f"p:{d}": True for d in range(1, 5)}}},
     }
     ctx, page, errors = await open_app(browser, scheme, seed)
     verdict = await page.text_content("#rdVerdict")
@@ -99,9 +101,8 @@ async def run(browser, scheme, failures):
         fail(f"ready state verdict: {verdict!r} / {await page.text_content('#rdChecks')!r}")
     if "780" not in await page.text_content("#rdChecks"):
         fail("average of the last 3 exams not shown")
-    plan = await page.text_content("#rdPlan")
-    if "fatto oggi" not in plan or "20/20" not in plan:  # 93 unseen over 9 days -> minimum target 20, 65 done
-        fail(f"plan after an exam today: {plan!r}")
+    if "fatto oggi" not in await page.text_content("#rdExam"):
+        fail(f"final stage after an exam today: {await page.text_content('#rdExam')!r}")
     failures.extend(f"[{scheme}] page error {e}" for e in errors)
     await ctx.close()
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Study method test (docs/specs/025-mit-repo-import.md, User Story 5) on a 360 px phone, light and dark theme.
 
-Checks, with saa_date seeded at today + 60, 14, 5, 1 and 0 days: the path line; the plan in Mattina /
-Pomeriggio / Sera with no new topics in the last 48 hours; plan buttons open their mode; the checklist of
+Checks, with saa_date seeded at today + 60, 14, 5, 1 and 0 days: the path line; the domain stages and the
+final stage with the right exam (spec 032, no daily plan); stage buttons open their mode; the checklist of
 the right period (none at 60 days) saved in saa_check and kept after a reload; the 85% target over the
 last 3 exams/sprints (83% not reached, 88% reached, fewer than 3 = "x/3"); 44 px targets; no horizontal scroll.
 
@@ -60,27 +60,16 @@ async def run(browser, scheme, failures):
         path = await page.text_content("#rdPath")
         if path != f"Percorso: {name}":
             fail(f"{days} days: path {path!r}")
-        slots = await js(page, "[...document.querySelectorAll('#rdPlan h4')].map(h=>h.textContent)")
-        if days > 2 and slots != ["Mattina", "Pomeriggio", "Sera"]:
-            fail(f"{days} days: slots {slots}")
-        if days > 1:  # the glossary item appears once learn.json arrives, with no navigation (published-site timing)
-            try:
-                await page.wait_for_selector("#rdPlan [data-act='gl']", timeout=5000)
-            except Exception:
-                fail(f"{days} days: glossary item missing on first load")
-        acts = await js(page, "[...document.querySelectorAll('#rdPlan [data-act]')].map(b=>b.dataset.act)")
-        if days <= 2 and any(a.startswith(("lesson:", "prac:", "lab:")) for a in acts):
-            fail(f"{days} days: new topics in the last 48 hours {acts}")
-        # Spec 028 (2026-12-16): no topic proposals; an exam is always in the plan (final exam in the last 7 days).
-        if any(a.startswith(("lesson:", "lab:", "task:")) or (a.startswith("prac:") and a != "prac:") for a in acts):
-            fail(f"{days} days: topic proposed in the plan {acts}")
+        # Spec 032: no daily plan (slots); four domain stages and the final stage with an exam (final exam in the last 7 days).
+        if await js(page, "!!document.querySelector('#rdPlan')"):
+            fail(f"{days} days: daily plan still shown")
+        stages = await js(page, "[...document.querySelectorAll('#rdRoute details.pdom')].map(d=>d.id)")
+        if stages != ["rdD1", "rdD2", "rdD3", "rdD4", "rdFinal"]:
+            fail(f"{days} days: stages {stages}")
         want = "final" if 0 <= days <= 7 else "exam"
-        if want not in acts:
-            fail(f"{days} days: no {want} item in the plan {acts}")
-        dom = await js(page, "[...document.querySelectorAll('#rdDom [data-act]')].map(b=>b.dataset.act)")
-        if dom != ["dom:1", "dom:2", "dom:3", "dom:4"]:
-            fail(f"{days} days: domain card {dom}")
-        small = await js(page, "[...document.querySelectorAll('#ready [data-act], #ready [data-ck]')].filter(b=>b.getBoundingClientRect().height<44).length")
+        if await js(page, "document.querySelector('#rdExam [data-act]').dataset.act") != want:
+            fail(f"{days} days: no {want} item in the final stage")
+        small = await js(page, "[...document.querySelectorAll('#ready [data-act], #ready [data-ck]')].filter(b=>b.getClientRects().length&&b.getBoundingClientRect().height<44).length")
         if small:
             fail(f"{days} days: {small} plan/checklist targets under 44 px")
         per = PERIOD[days]
@@ -108,20 +97,11 @@ async def run(browser, scheme, failures):
     await page.locator(f"#rdCheck [data-ck='{key}']").tap()
     if await js(page, "JSON.parse(localStorage.getItem('saa_check'))") != {}:
         fail("checklist untick not saved")
-    # Plan buttons open their mode.
-    await page.tap("#rdPlan [data-act='prac:']")
+    # Stage buttons open their mode (spec 032).
+    await page.tap("#rdD1 [data-act='dom:1']")
     if await js(page, "document.querySelector('#exam').classList.contains('hide')"):
-        fail("plan: practice did not start")
+        fail("domain stage: practice did not start")
     await page.tap("#quit")
-    await page.tap("#rdDom [data-act='dom:3']")
-    if await js(page, "document.querySelector('#exam').classList.contains('hide')"):
-        fail("domain card: practice did not start")
-    await page.tap("#quit")
-    if await js(page, "!!document.querySelector(\"#rdPlan [data-act='fc']\")"):
-        fail("plan: flashcards still offered")
-    await page.tap("#rdPlan [data-act='gl']")
-    if await js(page, "document.querySelector('#gl').classList.contains('hide')"):
-        fail("plan: glossary did not open")
     failures.extend(f"[{scheme}] page error {e}" for e in errors)
     await ctx.close()
 
