@@ -352,12 +352,12 @@
   "answers": [
    0
   ],
-  "explanation": "A NAT gateway is redundant only inside its AZ, so HA needs one per AZ in a public subnet, with each private subnet routed to the NAT gateway in its own AZ. An IGW route makes the subnet public; egress-only IGWs are for IPv6 only. Note: since November 21, 2025, a regional NAT gateway also gives multi-AZ availability: it expands automatically across the AZs where workloads run and needs no public subnet. The shared NAT gateway in option B is a standard (zonal) one, which operates in a single AZ.",
+  "explanation": "A NAT gateway is redundant only inside its AZ, so HA needs one per AZ in a public subnet, with each private subnet routed to the NAT gateway in its own AZ. An IGW route makes the subnet public; egress-only IGWs are for IPv6 only. Note: since November 21, 2025, a regional NAT gateway also gives multi-AZ availability: it expands automatically across the AZs where workloads run and needs no public subnet. A single NAT gateway shared by both AZs is a standard (zonal) one, which operates in one AZ only.",
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-22",
   "qual": "available",
   "kind": "qualifier",
   "task": "1.2",
@@ -3163,7 +3163,7 @@
   "id": "q-0122",
   "domain": 1,
   "topic": "mon",
-  "question": "A company operates in a regulated industry with frequent audits. The company must continuously record the configuration history of its AWS resources for audits. The security team also wants any EBS volume that is not encrypted to be flagged automatically as noncompliant as soon as it is created, and to see when each change happened. What should be used?",
+  "question": "A company operates in a regulated industry with frequent audits. The company must continuously record the configuration history of its AWS resources for audits. The security team also wants any EBS volume that is attached to an instance and not encrypted to be flagged automatically as noncompliant, and to see when each change happened. What should be used?",
   "options": [
    "AWS CloudTrail with a trail for all Regions",
    "AWS Config with the encrypted-volumes rule",
@@ -3173,11 +3173,11 @@
   "answers": [
    1
   ],
-  "explanation": "AWS Config records resource configuration history and evaluates compliance with rules such as the managed rule encrypted-volumes; it can also trigger automatic remediation through Systems Manager Automation.",
+  "explanation": "AWS Config records resource configuration history and evaluates compliance with rules such as the managed rule encrypted-volumes, which checks whether attached EBS volumes are encrypted and runs on configuration changes; it can also trigger automatic remediation through Systems Manager Automation.",
   "refs": [
    "https://docs.aws.amazon.com/config/latest/developerguide/encrypted-volumes.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-22",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -5150,12 +5150,11 @@
   "answers": [
    0
   ],
-  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations. QuickSight was rebranded in 2025-2026 (Amazon Quick Suite, now AWS Quick with Quick Sight as the BI capability); the SAA-C03 exam guide now lists it as Amazon Quick. Note: QuickSight now continues as AWS Quick Sight, a feature of AWS Quick; existing QuickSight APIs keep working.",
+  "explanation": "QuickSight is the serverless BI service for dashboards and visualizations; it reads data from sources such as Amazon Redshift and Athena. OpenSearch Service is for search and log analytics. Glue DataBrew prepares data. EMR Serverless runs big data jobs. Note: the exam guide lists this service as Amazon Quick; the AWS documentation now calls it AWS Quick Sight, a feature of AWS Quick.",
   "refs": [
-   "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html",
    "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-22",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "3.5"
@@ -9314,21 +9313,22 @@
   "id": "q-0365",
   "domain": 3,
   "topic": "db",
-  "question": "A company runs a packaged application on Oracle Database that requires a third-party monitoring agent installed on the database host and custom operating system settings. The company wants automated backups and other managed database features, but standard Amazon RDS does not allow access to the underlying host. What should be used?",
+  "question": "A company runs a packaged application on Microsoft SQL Server that requires a third-party monitoring agent installed on the database host and custom operating system settings. The company wants automated backups and other managed database features, but standard Amazon RDS does not allow access to the underlying host. What should be used?",
   "options": [
-   "Amazon RDS Custom for Oracle",
-   "Amazon RDS for Oracle Multi-AZ",
+   "Amazon RDS Custom for SQL Server",
+   "Amazon RDS for SQL Server Multi-AZ",
    "Amazon Aurora PostgreSQL",
    "Amazon DynamoDB with DAX"
   ],
   "answers": [
    0
   ],
-  "explanation": "RDS Custom (for Oracle and SQL Server) automates database administration tasks while letting administrators access and customize the database environment and operating system, for applications that cannot move to a fully managed service. Standard RDS does not give host access.",
+  "explanation": "RDS Custom for SQL Server automates database administration tasks, such as backups, while letting administrators access the host, customize the operating system and install software such as agents. Standard RDS, also with Multi-AZ, does not give host access. Aurora PostgreSQL and DynamoDB are different engines and don't give host access. Note: RDS Custom for Oracle reaches end of support on March 31, 2027.",
   "refs": [
-   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html"
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html",
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/working-with-custom-oracle.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-22",
   "qual": "none",
   "kind": "service",
   "task": "3.3"
@@ -9643,30 +9643,6 @@
   ]
  },
  {
-  "id": "q-0379",
-  "domain": 2,
-  "topic": "dr",
-  "question": "A company runs dozens of business applications on AWS. For each application, the business owners have defined a target recovery time objective (RTO) and recovery point objective (RPO). The operations team wants a managed service that assesses each application's architecture against these targets, estimates whether they can be met, and gives recommendations to close the gaps. Which AWS service meets these requirements?",
-  "options": [
-   "AWS Trusted Advisor",
-   "AWS Backup Audit Manager",
-   "AWS Resilience Hub",
-   "AWS Elastic Disaster Recovery"
-  ],
-  "answers": [
-   2
-  ],
-  "explanation": "AWS Resilience Hub lets you define resilience goals as a resiliency policy with RTO and RPO targets, assesses the application against them, estimates the workload RTO and RPO, and gives recommendations based on the AWS Well-Architected Framework. Trusted Advisor checks best practices but not per-application RTO and RPO. Backup Audit Manager audits backup compliance. Elastic Disaster Recovery replicates servers for recovery; it does not assess architectures.",
-  "refs": [
-   "https://docs.aws.amazon.com/resilience-hub/latest/userguide/what-is.html",
-   "https://docs.aws.amazon.com/resilience-hub/latest/userguide/concepts-terms.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "2.2"
- },
- {
   "id": "q-0380",
   "domain": 2,
   "topic": "elb",
@@ -9897,32 +9873,6 @@
   "updated": "2026-12-06",
   "qual": "overhead",
   "kind": "migration",
-  "task": "3.3",
-  "pat": [
-   "p-129"
-  ]
- },
- {
-  "id": "q-0389",
-  "domain": 3,
-  "topic": "ddb",
-  "question": "A company builds a microservices application that needs a Redis-compatible data store with microsecond read latency. Data must not be lost if a node fails, so the store must keep data durably across multiple Availability Zones and act as the primary database, with no separate database behind it. Which AWS service meets these requirements?",
-  "options": [
-   "Amazon ElastiCache for Redis OSS",
-   "Amazon MemoryDB",
-   "DynamoDB with a DAX cluster",
-   "RDS for MySQL with replicas"
-  ],
-  "answers": [
-   1
-  ],
-  "explanation": "Amazon MemoryDB is a durable, in-memory database: it keeps all data in memory for microsecond reads and stores it durably across multiple AZs with a Multi-AZ transactional log, so it can be the primary database without a separate cache and database. ElastiCache is mainly used as a cache in front of a separate durable database. DynamoDB with DAX is not Redis-compatible. RDS for MySQL is not an in-memory, Redis-compatible store.",
-  "refs": [
-   "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
   "task": "3.3",
   "pat": [
    "p-129"
@@ -10491,30 +10441,6 @@
   "task": "2.2"
  },
  {
-  "id": "q-0412",
-  "domain": 2,
-  "topic": "elb",
-  "question": "A company runs an application behind an Application Load Balancer, with instances in three Availability Zones and enough capacity to lose one AZ. During a recent event, one AZ was impaired: health checks still passed, but requests in that AZ had high latency. The company wants a fast, temporary way to move traffic away from one AZ for its load balancer without changing the infrastructure. What should be used?",
-  "options": [
-   "A zonal shift in Amazon Application Recovery Controller (ARC)",
-   "Deregistering every target in the AZ through a deployment script",
-   "Route 53 failover routing between two separate load balancers",
-   "Removing the subnet of the impaired AZ from the load balancer"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "ARC zonal shift temporarily moves traffic for a supported resource, such as an Application or Network Load Balancer, away from an impaired AZ, for example when latency is high; the application must be prescaled to run without that AZ. Deregistering targets or removing subnets changes the infrastructure and must be reversed by hand. Failover routing between two load balancers needs a second stack and still sends traffic by Region or endpoint, not by AZ.",
-  "refs": [
-   "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.html",
-   "https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.resource-types.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "2.2"
- },
- {
   "id": "q-0413",
   "domain": 2,
   "topic": "msg",
@@ -10904,32 +10830,6 @@
   ]
  },
  {
-  "id": "q-0428",
-  "domain": 4,
-  "topic": "cost",
-  "question": "A company with 80 accounts in AWS Organizations wants to reduce costs. Recommendations for rightsizing, deleting idle resources, Savings Plans and Reserved Instances are scattered across different tools and accounts, and the FinOps team spends days collecting them. The team wants one place to identify, filter and prioritize these opportunities across all accounts and Regions. What should be used?",
-  "options": [
-   "AWS Cost Optimization Hub",
-   "AWS Pricing Calculator",
-   "AWS Budgets reports",
-   "Cost allocation tags"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "Cost Optimization Hub identifies, filters and aggregates AWS cost optimization recommendations across accounts and Regions, including rightsizing, idle resource deletion, Savings Plans and Reserved Instances, and it covers the whole organization when enabled in the management account. Pricing Calculator estimates new workloads. Budgets reports track spending against budgets. Cost allocation tags organize costs but do not produce recommendations.",
-  "refs": [
-   "https://docs.aws.amazon.com/cost-management/latest/userguide/cost-optimization-hub.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "cost",
-  "kind": "qualifier",
-  "task": "4.2",
-  "pat": [
-   "p-143"
-  ]
- },
- {
   "id": "q-0429",
   "domain": 4,
   "topic": "s3",
@@ -11163,70 +11063,26 @@
   ]
  },
  {
-  "id": "q-0438",
-  "domain": 1,
-  "topic": "mon",
-  "question": "A large enterprise collects security logs from CloudTrail, VPC Flow Logs, Route 53 resolver query logs and on-premises firewalls, across 150 accounts and several Regions. Analysts struggle because each source has a different format. The company wants a managed data lake in its own Amazon S3 buckets that normalizes all this data into one open schema for analysis by its security tools. What should be used?",
-  "options": [
-   "Amazon Security Lake",
-   "AWS Security Hub findings",
-   "Amazon Detective",
-   "Amazon Macie"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "Amazon Security Lake collects log and event data from AWS, on-premises and custom sources across accounts and Regions, stores it in S3 buckets that the customer owns, and converts it to Apache Parquet and the Open Cybersecurity Schema Framework (OCSF). Security Hub aggregates findings and checks controls, not raw logs. Detective helps investigate findings. Macie discovers sensitive data in S3.",
-  "refs": [
-   "https://docs.aws.amazon.com/security-lake/latest/userguide/what-is-security-lake.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "migration",
-  "task": "1.3"
- },
- {
-  "id": "q-0439",
-  "domain": 1,
-  "topic": "mon",
-  "question": "A healthcare company prepares for a yearly external audit against a regulatory framework. Today, the compliance team spends weeks taking screenshots and exporting configuration data from many AWS accounts to prove that controls are working. The team wants a service that automatically collects evidence about its AWS usage, maps it to the framework's controls, and helps build audit-ready reports. Which service should be used?",
-  "options": [
-   "AWS Artifact",
-   "AWS Audit Manager",
-   "AWS Trusted Advisor",
-   "AWS Config conformance packs"
-  ],
-  "answers": [
-   1
-  ],
-  "explanation": "AWS Audit Manager automates evidence collection to assess whether controls are operating effectively, transforms the data into audit-friendly evidence, and keeps collecting it from the moment an assessment is created. AWS Artifact provides AWS's own compliance reports and agreements, not evidence about the customer's resources. Trusted Advisor gives best-practice checks. Config conformance packs evaluate configuration rules but do not organize evidence for an audit.",
-  "refs": [
-   "https://docs.aws.amazon.com/audit-manager/latest/userguide/what-is.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "1.3"
- },
- {
   "id": "q-0440",
   "domain": 1,
   "topic": "mon",
-  "question": "A security team must keep a record of all AWS API activity for 7 years in an immutable store, and investigators must be able to search it with SQL queries, such as finding every action taken by one IAM role in a given month, without building and maintaining their own query infrastructure. Which solution meets these requirements?",
+  "question": "A security team must keep a record of all AWS API activity for 7 years in an immutable store, and investigators must be able to search it with SQL queries, such as finding every action taken by one IAM role in a given month, without managing any query servers. Which solution meets these requirements?",
   "options": [
    "CloudWatch Logs Insights queries on the CloudTrail log group",
-   "A CloudTrail Lake event data store with seven-year retention",
+   "A CloudTrail trail to S3 with Object Lock, queried in Athena",
    "CloudTrail event history in the console of each member account",
    "AWS Config advanced queries across the organization"
   ],
   "answers": [
    1
   ],
-  "explanation": "CloudTrail Lake aggregates events into event data stores, which are immutable collections of events, and lets you run SQL-based queries on them; with the seven-year retention pricing option, events are kept up to about 7 years. CloudWatch Logs would need its own retention and is not immutable. CloudTrail event history covers only the past 90 days of management events. AWS Config advanced queries search resource configurations, not API activity.",
+  "explanation": "A CloudTrail trail delivers the API activity to an S3 bucket and keeps the log files for as long as needed. With S3 Object Lock in compliance mode, a protected object version can't be overwritten or deleted by any user, including the root user, during the 7-year retention. Amazon Athena is serverless and queries the log files directly in S3 with standard SQL. CloudWatch Logs is not an immutable store. CloudTrail event history covers only the past 90 days of management events. AWS Config advanced queries search resource configurations, not API activity. Note: CloudTrail Lake also ran SQL queries on immutable events, but it is closed to new customers since May 31, 2026.",
   "refs": [
-   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html"
+   "https://docs.aws.amazon.com/athena/latest/ug/cloudtrail-logs.html",
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake-service-availability-change.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-22",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -12025,32 +11881,6 @@
   "task": "1.3",
   "pat": [
    "p-060"
-  ]
- },
- {
-  "id": "q-0472",
-  "domain": 1,
-  "topic": "conn",
-  "question": "A company hosts internal web applications on AWS for its employees. Today employees must connect to a VPN before they can open the applications, which causes many support tickets. The company wants employees to reach the applications from anywhere without a VPN client, with access granted per application based on the user's identity and device security posture. Which service meets these requirements?",
-  "options": [
-   "AWS Client VPN with certificate authentication",
-   "AWS Verified Access in front of the applications",
-   "AWS Site-to-Site VPN from each employee's home",
-   "An internet-facing ALB with a public IP allow list"
-  ],
-  "answers": [
-   1
-  ],
-  "explanation": "AWS Verified Access provides secure access to applications without requiring a VPN, evaluating each application request in real time and verifying the trustworthiness of users and devices, using data from identity and device management services. Client VPN still needs a VPN client on every device. Site-to-Site VPN connects networks, not individual employees. An IP allow list doesn't check identity or device posture and breaks for remote workers.",
-  "refs": [
-   "https://docs.aws.amazon.com/verified-access/latest/ug/what-is-verified-access.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "1.2",
-  "pat": [
-   "p-079"
   ]
  },
  {
@@ -13009,29 +12839,6 @@
   "task": "2.2"
  },
  {
-  "id": "q-0510",
-  "domain": 2,
-  "topic": "conn",
-  "question": "A global company has VPCs in eight AWS Regions and 40 branch offices. Today the network team manages many transit gateways, peering attachments and route tables by hand, and configuration errors have caused outages. The company wants to build one global network from a central policy document that defines segments, such as production and development, and the Regions where they are available. What should a solutions architect recommend?",
-  "options": [
-   "AWS Cloud WAN with a core network policy",
-   "Inter-Region VPC peering between all VPCs",
-   "A Direct Connect gateway for each office",
-   "AWS Global Accelerator with endpoint groups"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "AWS Cloud WAN builds a unified global network that connects VPCs, branch offices and data centers; a single core network policy document declares the segments, the Region routing and how attachments map to segments. VPC peering creates many point-to-point connections to manage. A Direct Connect gateway connects Direct Connect links to VPCs. Global Accelerator improves user traffic to applications, not private network connectivity.",
-  "refs": [
-   "https://docs.aws.amazon.com/network-manager/latest/cloudwan/what-is-cloudwan.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "2.2"
- },
- {
   "id": "q-0511",
   "domain": 3,
   "topic": "vpc",
@@ -13357,29 +13164,6 @@
   "pat": [
    "p-099"
   ]
- },
- {
-  "id": "q-0526",
-  "domain": 4,
-  "topic": "cost",
-  "question": "A large company uses AWS Organizations. Its finance team must give each business unit a monthly chargeback report that applies the company's own pricing rules and adds custom line items, such as a shared platform fee. The actual invoice that AWS sends to the company must not change. Which AWS service should a solutions architect recommend?",
-  "options": [
-   "AWS Billing Conductor with pricing plans",
-   "AWS Budgets with one budget for each unit",
-   "AWS Cost Explorer grouped by linked account",
-   "Cost allocation tags in the payer account"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "AWS Billing Conductor supports chargeback by creating pro forma cost data for billing groups from pricing plans, pricing rules and custom line items; its configuration doesn't affect the existing AWS invoice. Budgets alert on spending. Cost Explorer and cost allocation tags show actual AWS costs but can't apply custom pricing or add line items.",
-  "refs": [
-   "https://docs.aws.amazon.com/billingconductor/latest/userguide/what-is-billingconductor.html"
-  ],
-  "updated": "2026-12-06",
-  "qual": "none",
-  "kind": "service",
-  "task": "4.2"
  },
  {
   "id": "q-0527",
@@ -16150,30 +15934,6 @@
   ]
  },
  {
-  "id": "q-0628",
-  "domain": 3,
-  "topic": "files",
-  "question": "A media company keeps 400 TB of finished projects on an on-premises NAS. The data must move into Amazon S3 Glacier Deep Archive, and nobody will read it again for years. The office has a 1 Gbps internet link that is busy all day, and the migration must finish within a few weeks. AWS Snowball Edge devices are no longer available to the company. What should a solutions architect recommend?",
-  "options": [
-   "Copy the data onto the company's own storage devices and upload it at an AWS Data Transfer Terminal location",
-   "Use AWS DataSync over the existing internet link at night and send the data straight to S3 Glacier Deep Archive",
-   "Order an AWS Direct Connect dedicated connection and copy the data through it once it is provisioned",
-   "Install an S3 File Gateway in the office and let the gateway upload the projects in the background"
-  ],
-  "answers": [
-   0
-  ],
-  "explanation": "AWS Data Transfer Terminal is a secure physical location where you bring your own storage devices and upload data to AWS over a high-throughput connection, for large one-time transfers. 400 TB over a busy 1 Gbps link would take months, even at night. A dedicated Direct Connect connection takes weeks to provision and is not justified for a one-time copy. A File Gateway uses the same internet link. Snowball Edge devices are not an option for new customers.",
-  "refs": [
-   "https://aws.amazon.com/data-transfer-terminal/",
-   "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
-  ],
-  "updated": "2026-12-12",
-  "kind": "migration",
-  "qual": "none",
-  "task": "3.1"
- },
- {
   "id": "q-0629",
   "domain": 2,
   "topic": "files",
@@ -16310,7 +16070,7 @@
   "id": "q-0634",
   "domain": 3,
   "topic": "conn",
-  "question": "A company connects its data center to 40 VPCs through an AWS Transit Gateway with a Site-to-Site VPN. A single VPN tunnel is limited to about 1.25 Gbps, and nightly replication jobs now need more bandwidth than that. Direct Connect is planned for next year. Which change will MOST improve throughput now? (Choose two.)",
+  "question": "A company connects its data center to 40 VPCs through an AWS Transit Gateway with a Site-to-Site VPN. The VPN uses standard tunnels, each limited to about 1.25 Gbps, and nightly replication jobs now need more bandwidth than that. Direct Connect is planned for next year. Which change will MOST improve throughput now? (Choose two.)",
   "options": [
    "Create additional Site-to-Site VPN connections to the transit gateway",
    "Enable equal-cost multi-path (ECMP) routing on the transit gateway",
@@ -16322,12 +16082,13 @@
    0,
    1
   ],
-  "explanation": "With ECMP enabled on a transit gateway and dynamic (BGP) routing, traffic is spread across multiple VPN tunnels, so adding VPN connections increases aggregate bandwidth. A virtual private gateway does not support ECMP across VPN connections. Peering does not apply to on-premises traffic. VPN tunnels do not support jumbo frames.",
+  "explanation": "With ECMP enabled on a transit gateway and dynamic (BGP) routing, traffic is spread across multiple VPN tunnels, so adding VPN connections increases aggregate bandwidth. A virtual private gateway does not support ECMP across VPN connections. Peering does not apply to on-premises traffic. VPN tunnels do not support jumbo frames. Note: large bandwidth tunnels (up to 5 Gbps each) also exist for VPN connections attached to a transit gateway or Cloud WAN.",
   "refs": [
    "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
-   "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+   "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+   "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-22",
   "kind": "migration",
   "qual": "performance",
   "task": "3.4",
@@ -16789,9 +16550,9 @@
   "id": "q-0652",
   "domain": 4,
   "topic": "cont",
-  "question": "An Amazon ECS service on AWS Fargate runs 20 tasks for a queue-processing workload that tolerates interruptions. The team wants to keep at least 4 tasks on regular Fargate and run the rest on Fargate Spot to lower costs. Which capacity provider strategy is the MOST cost-effective that meets this requirement?",
+  "question": "An Amazon ECS service on AWS Fargate runs 20 tasks for a queue-processing workload that tolerates interruptions. The team wants to keep at least 4 tasks on regular Fargate and run most of the others on Fargate Spot to lower costs. Which capacity provider strategy is the MOST cost-effective that meets this requirement?",
   "options": [
-   "FARGATE with base 4 and weight 0, plus FARGATE_SPOT with weight 1",
+   "FARGATE with base 4 and weight 1, plus FARGATE_SPOT with weight 4",
    "FARGATE with weight 1 and FARGATE_SPOT with weight 1, with no base value",
    "FARGATE_SPOT with base 4 and weight 1, plus FARGATE with weight 0",
    "FARGATE with base 20 and weight 1, plus FARGATE_SPOT with weight 4"
@@ -16799,11 +16560,11 @@
   "answers": [
    0
   ],
-  "explanation": "In a capacity provider strategy, base is the minimum number of tasks placed on a provider and weight splits the remaining tasks. Base 4 on FARGATE keeps 4 regular tasks; weight 0 on FARGATE and weight 1 on FARGATE_SPOT send the other 16 tasks to Spot. Equal weights send half to regular Fargate. A base on Spot puts the guaranteed tasks on interruptible capacity. Base 20 on FARGATE uses no Spot.",
+  "explanation": "In a capacity provider strategy, base is the minimum number of tasks placed on a provider and weight splits the remaining tasks. Base 4 on FARGATE keeps 4 regular tasks; weights 1 and 4 send about 80% of the other 16 tasks to Spot. Equal weights without a base send half of the tasks to regular Fargate. A provider with weight 0 places no tasks, so the base on Spot leaves every task on interruptible capacity. Base 20 on FARGATE uses no Spot.",
   "refs": [
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-22",
   "kind": "config",
   "qual": "cost",
   "task": "4.2",

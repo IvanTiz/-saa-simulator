@@ -1,69 +1,69 @@
 {
  "id": "q-0440",
- "h": "d51fbf49",
- "updated": "2026-12-13",
+ "h": "c2c4ddb5",
+ "updated": "2026-12-22",
  "diff": "base",
- "main": "CloudTrail Lake",
+ "main": "CloudTrail in S3 con Object Lock, più Athena",
  "topics": "Attività API immutabile, 7 anni, interrogabile in SQL",
  "tr": {
-  "q": "Un team di sicurezza deve conservare per 7 anni un registro di tutta l'attività API di AWS in un archivio immutabile, e gli investigatori devono poterlo interrogare con SQL, per esempio trovando ogni azione di un ruolo IAM in un certo mese, senza costruire né mantenere un'infrastruttura di query propria. Quale soluzione soddisfa i requisiti?",
+  "q": "Un team di sicurezza deve conservare per 7 anni un registro di tutta l'attività API di AWS in un archivio immutabile, e gli investigatori devono poterlo interrogare con SQL, per esempio trovando ogni azione di un ruolo IAM in un certo mese, senza gestire server per le query. Quale soluzione soddisfa i requisiti?",
   "o": [
    "Query di CloudWatch Logs Insights sul log group di CloudTrail",
-   "Un event data store di CloudTrail Lake con retention di sette anni",
+   "Un trail di CloudTrail verso S3 con Object Lock, interrogato con Athena",
    "L'event history di CloudTrail nella console di ogni account membro",
    "Le advanced query di AWS Config sull'organizzazione"
   ]
  },
  "ok": {
-  "why": "{1}: CloudTrail Lake raccoglie gli eventi in event data store immutabili e permette query SQL; con l'opzione di prezzo a sette anni gli eventi restano circa 7 anni.",
+  "why": "{1}: il trail consegna l'attività API in un bucket S3; Object Lock in compliance mode impedisce a tutti, root compreso, di modificare o cancellare i log per 7 anni; Athena li interroga in SQL direttamente in S3, senza server.",
   "req": [
    [
     "7 anni",
-    "Retention"
+    "Retention di Object Lock"
    ],
    [
     "Immutabile",
-    "Event data store"
+    "Object Lock, compliance mode"
    ],
    [
     "SQL",
-    "CloudTrail Lake"
+    "Athena"
    ],
    [
-    "Niente infrastruttura",
-    "Gestito"
+    "Niente server",
+    "Athena è serverless"
    ]
   ],
-  "schema": "CloudTrail Lake event data store (7 anni, immutabile)\nSELECT eventName, eventTime FROM <store>\nWHERE userIdentity.arn LIKE '%MyRole%'",
-  "example": "Un investigatore trova in pochi secondi ogni azione di un ruolo nel marzo di due anni prima.",
-  "note": "L'event history copre solo 90 giorni."
+  "schema": "CloudTrail trail → bucket S3 (Object Lock, 7 anni)\n                     ↑\n              Athena (SQL)\nSELECT eventname, eventtime FROM cloudtrail_logs\nWHERE useridentity.arn LIKE '%MyRole%'",
+  "example": "Un investigatore trova con una query ogni azione di un ruolo nel marzo di due anni prima.",
+  "note": "CloudTrail Lake faceva lo stesso in un solo servizio, ma dal 31 maggio 2026 non accetta nuovi clienti."
  },
  "an": {
   "kw": [
    [
     "for 7 years in an immutable store",
     "7 anni, immutabile",
-    "Event data store"
+    "S3 Object Lock"
    ],
    [
     "search it with SQL queries",
     "interrogare con SQL",
-    "CloudTrail Lake"
+    "Athena"
    ],
    [
-    "without building and maintaining their own query infrastructure",
-    "niente infrastruttura propria",
-    "Gestito"
+    "without managing any query servers",
+    "senza gestire server",
+    "Athena, serverless"
    ]
   ],
   "attr": [
-   "**Immutable**: event data store."
+   "**Immutable**: S3 Object Lock."
   ],
   "verbs": "\"Keep ... and search\": archivio interrogabile.",
   "impl": [
    [
-    "CloudTrail Lake",
-    "SQL su eventi"
+    "Object Lock + Athena",
+    "Log immutabili in S3, SQL senza server"
    ],
    [
     "Logs Insights",
@@ -72,9 +72,9 @@
   ],
   "steps": [
    "7 anni.",
-   "Immutabile.",
-   "SQL.",
-   "CloudTrail Lake."
+   "Immutabile: Object Lock.",
+   "SQL: Athena.",
+   "Trail in S3."
   ],
   "matrix": {
    "cols": [
@@ -106,7 +106,7 @@
    "3": "{3} Le advanced query di Config cercano configurazioni, non attività API."
   },
   "deep": {
-   "0": "Non immutabile. **Il punto da ricordare:** API + SQL + anni → CloudTrail Lake.",
+   "0": "Non immutabile. **Il punto da ricordare:** API + SQL + anni → S3 Object Lock + Athena.",
    "2": "Troppo breve. **Il punto da ricordare:** 7 anni.",
    "3": "Altro dato. **Il punto da ricordare:** attività API."
   },
@@ -121,37 +121,33 @@
      "Configurazione e conformità di tutti gli account"
     ],
     [
-     "Security Lake",
-     "Log di sicurezza normalizzati in OCSF, nel tuo S3"
-    ],
-    [
-     "Audit Manager",
-     "Prove raccolte e mappate ai controlli"
-    ],
-    [
      "Artifact",
      "Report di conformità di AWS"
     ],
     [
-     "CloudTrail Lake",
-     "Eventi immutabili interrogabili in SQL"
+     "CloudTrail + Athena",
+     "Log delle API in S3, interrogati in SQL"
     ]
    ]
   }
  },
  "rules": [
-  "**Attività API immutabile per anni, interrogabile in SQL** → CloudTrail Lake."
+  "**Attività API immutabile per anni, interrogabile in SQL** → trail in S3 con Object Lock + Athena."
  ],
- "tree": "Interrogare l'attività API?\n├── Ultimi 90 giorni → event history\n└── Anni, SQL → CloudTrail Lake",
+ "tree": "Interrogare l'attività API?\n├── Ultimi 90 giorni → event history\n└── Anni, SQL → S3 Object Lock + Athena",
  "traps": [
   "**Event history** 90 giorni.",
   "**Config** = configurazioni."
  ],
  "refs": [
   [
-   "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html",
-   "CloudTrail Lake"
+   "https://docs.aws.amazon.com/athena/latest/ug/cloudtrail-logs.html",
+   "Athena sui log di CloudTrail"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+   "S3 Object Lock"
   ]
  ],
- "sum": "API + SQL + anni → CloudTrail Lake\nImmutabile\nEvent history = 90 giorni"
+ "sum": "Trail → S3\nImmutabile → Object Lock\nSQL → Athena\nEvent history = 90 giorni"
 }

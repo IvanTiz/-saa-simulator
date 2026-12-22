@@ -196,7 +196,7 @@ function runTransfer(i) {
     return { result: `Network: ${r2(days)} days`, steps };
   }
   steps.push(`${r2(days)} days exceed the ${limit}-day window. Options: more bandwidth (for example a faster Direct Connect link), or a physical transfer.`);
-  steps.push("AWS Snowball is closed to new customers: do not choose it. AWS Data Transfer Terminal (physical locations where you bring your own storage devices) is available only to Enterprise Support customers.");
+  steps.push("AWS Snowball is closed to new customers: do not choose it.");
   return { result: `Too slow over the network: ${r2(days)} days`, steps };
 }
 

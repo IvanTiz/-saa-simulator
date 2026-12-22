@@ -47,12 +47,17 @@ RETIRED = ["OpsWorks", "QLDB", "Spot block", "Data Pipeline", "Snowball", "Snow 
            "S3 Select", "Glacier Select", "Object Lambda", "Kinesis Data Analytics", "Pinpoint", "Glacier Vault Lock",
            "Application Discovery Service", "Migration Hub", "Timestream for LiveAnalytics",
            # end of support on 2026-10-07 (docs.aws.amazon.com/proton/latest/userguide/proton-end-of-support.html), spec 026
-           "Proton"]
+           "Proton",
+           # checked on AWS docs, 2026-12-22: closed on 2026-05-31 and 2026-04-30; end of support on 2027-03-31
+           "CloudTrail Lake", "Audit Manager", "RDS Custom for Oracle"]
 
 REQUIRED = ("id", "domain", "topic", "question", "options", "answers", "explanation", "refs", "updated", "kind", "qual", "task")
 OPTIONAL = ("origin", "pat")  # origin: adapted open content (spec 025); pat: exam patterns (spec 027); task is required since spec 026
 # Ids of deleted questions (spec 027: out-of-scope answers replaced by new questions). Never reuse them.
-DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519"}
+DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519",
+               # 2026-12-22: the correct answer was a service that the exam guide does not list
+               "q-0379", "q-0389", "q-0412", "q-0428", "q-0438", "q-0439",
+               "q-0472", "q-0510", "q-0526", "q-0628"}
 PAT_WARN = True  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
 PAT_MIN = 0.80
 ORIGINS = ("mit-saa-c03",)
