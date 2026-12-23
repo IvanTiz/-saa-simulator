@@ -27,3 +27,7 @@ Test: `tests/review_test.py`.
 
 ## Domande tolte
 La risposta giusta era un servizio che la guida non elenca: `q-0379` Resilience Hub, `q-0389` MemoryDB, `q-0412` Application Recovery Controller, `q-0428` Cost Optimization Hub, `q-0438` Security Lake, `q-0439` Audit Manager, `q-0472` Verified Access, `q-0510` Cloud WAN, `q-0526` Billing Conductor, `q-0628` Data Transfer Terminal. Tolti anche i richiami in lezioni, pattern, laboratori e tabelle di confronto. Gli id non si riusano.
+
+Secondo gruppo, deciso dall'utente il 23/12/2026: `q-0128` Local Zones, `q-0152` Elastic Disaster Recovery, `q-0188` Timestream, `q-0233` Pricing Calculator, `q-0234` Cost Anomaly Detection, `q-0236` Trusted Advisor, `q-0497` e `q-0511` VPC Lattice, `q-0520` e `q-0679` AppSync. La banca passa a 750 domande.
+- VPC Lattice, AppSync ed Elastic Disaster Recovery non compaiono in nessun'altra domanda come opzione: tolti anche il pattern `p-084`, le schede del glossario `appsync` ed `elastic-disaster-recovery` e i richiami in lezioni, spiegazioni e diagramma `p-117`. Resta solo la citazione di AppSync tra le integrazioni di WAF.
+- Trusted Advisor, Pricing Calculator, Cost Anomaly Detection, Local Zones e Timestream restano come distrattori in altre domande: restano anche le schede e i confronti che spiegano perché sono sbagliati.

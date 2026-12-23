@@ -57,7 +57,10 @@ OPTIONAL = ("origin", "pat")  # origin: adapted open content (spec 025); pat: ex
 DELETED_IDS = {"q-0155", "q-0212", "q-0363", "q-0378", "q-0518", "q-0519",
                # 2026-12-22: the correct answer was a service that the exam guide does not list
                "q-0379", "q-0389", "q-0412", "q-0428", "q-0438", "q-0439",
-               "q-0472", "q-0510", "q-0526", "q-0628"}
+               "q-0472", "q-0510", "q-0526", "q-0628",
+               # 2026-12-23: same reason, second group
+               "q-0128", "q-0152", "q-0188", "q-0233", "q-0234", "q-0236",
+               "q-0497", "q-0511", "q-0520", "q-0679"}
 PAT_WARN = True  # spec 027 T025: warn when fewer than PAT_MIN of the questions have an exam pattern
 PAT_MIN = 0.80
 ORIGINS = ("mit-saa-c03",)

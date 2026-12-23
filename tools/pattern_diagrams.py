@@ -380,8 +380,8 @@ P("p-116", "Lambda performance settings",
   [("ev", "pc", "no cold start"), ("ev", "fn", "", "dashed"), ("rc", "fn", "", "dashed")])
 P("p-117", "API front doors",
   [("u", "Users", "Clients"), ("rest", "APIGateway", "REST API\nusage plans, cache"), ("http", "APIGateway", "HTTP API\ncheaper, JWT"),
-   ("ws", "APIGateway", "WebSocket API"), ("gql", "Appsync", "AppSync GraphQL"), ("fn", "Lambda", "Backend")],
-  [("u", ["rest", "http", "ws", "gql"], ""), (["rest", "http", "ws", "gql"], "fn", "")])
+   ("ws", "APIGateway", "WebSocket API"), ("fn", "Lambda", "Backend")],
+  [("u", ["rest", "http", "ws"], ""), (["rest", "http", "ws"], "fn", "")])
 P("p-123", "Edge and on-premises infrastructure",
   [("u", "Users", "Users in a metro"), ("lz", "LocalZones", "Local Zone"), ("dev", "MobileClient", "5G devices"),
    ("wl", "Wavelength", "Wavelength Zone"), ("dc", "Server", "Data center"), ("op", "Outposts", "Outposts")],
@@ -560,9 +560,6 @@ P("p-083", "Network analysis tools",
   [("ra", "VPC", "Reachability Analyzer\none path"), ("naa", "VPC", "Network Access Analyzer\nunintended access"),
    ("fl", "VPCFlowLogs", "VPC Flow Logs\nreal traffic")],
   [], [("No traffic needed", ["ra", "naa"]), ("Recorded traffic", ["fl"])])
-P("p-084", "VPC Lattice service network",
-  [("c", "EC2", "Client service"), ("sn", "General", "Service network\nauth policy"), ("s1", "Lambda", "Service A"), ("s2", "ECS", "Service B")],
-  [("c", "sn", ""), ("sn", ["s1", "s2"], "target groups")])
 P("p-087", "Route 53 routing policies",
   [("u", "Users", "Users"), ("r53", "Route53", "Route 53\nlatency, geolocation,\nweighted, failover"), ("e1", "ALB", "Region A"), ("e2", "ALB", "Region B")],
   [("u", "r53", "DNS"), ("r53", ["e1", "e2"], "policy decides")])
