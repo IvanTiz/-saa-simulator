@@ -1,0 +1,145 @@
+{
+ "id": "q-0987",
+ "h": "9103e36b",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "ALB con target group gRPC",
+ "topics": "gRPC, livello 7, listener HTTPS",
+ "tr": {
+  "q": "Uno studio di giochi mobile esegue il back end come microservizi su Amazon ECS. Il client del gioco parla con il back end in gRPC su un solo nome di dominio. Le chiamate al servizio di matchmaking e quelle al servizio inventario devono arrivare a target group diversi, in base al servizio e al metodo gRPC della richiesta. TLS deve terminare sul load balancer. Quale configurazione deve scegliere un solutions architect?",
+  "o": [
+   "Un Network Load Balancer con un listener TLS che inoltra ogni connessione a un target group",
+   "Un Application Load Balancer con un listener HTTPS e target group gRPC per ogni servizio",
+   "Un Gateway Load Balancer con un endpoint in ogni subnet e un target group per tutti i servizi",
+   "Un Application Load Balancer con un listener HTTP e funzioni Lambda come target gRPC"
+  ]
+ },
+ "ok": {
+  "why": "{1}: l'ALB interpreta le richieste gRPC e le instrada per package, servizio e metodo. Il listener deve essere HTTPS e i target group usano la versione di protocollo gRPC.",
+  "req": [
+   [
+    "Instradare per servizio e metodo",
+    "ALB, livello 7"
+   ],
+   [
+    "Un solo dominio",
+    "Un listener con più regole"
+   ],
+   [
+    "TLS sul load balancer",
+    "Listener HTTPS"
+   ]
+  ],
+  "schema": "client gRPC → HTTPS 443 → ALB\n  /match.Matchmaking/* → TG matchmaking\n  /shop.Inventory/*    → TG inventario",
+  "example": "Una chiamata a /shop.Inventory/List arriva ai task ECS dell'inventario, senza cambiare dominio.",
+  "note": "L'ALB supporta anche le chiamate gRPC in streaming."
+ },
+ "an": {
+  "kw": [
+   [
+    "based on the gRPC service and method in the request",
+    "in base a servizio e metodo gRPC",
+    "Livello 7"
+   ],
+   [
+    "TLS must end at the load balancer",
+    "TLS termina sul load balancer",
+    "Listener HTTPS"
+   ],
+   [
+    "single domain name",
+    "un solo dominio",
+    "Regole di instradamento"
+   ]
+  ],
+  "attr": [
+   "**Service and method**: il contenuto della richiesta decide la destinazione."
+  ],
+  "verbs": "\"Must reach different target groups\": serve instradamento sul contenuto.",
+  "impl": [
+   [
+    "Livello 4",
+    "Connessioni TCP/TLS"
+   ],
+   [
+    "Livello 7",
+    "Contenuto della richiesta"
+   ]
+  ],
+  "steps": [
+   "Il protocollo è gRPC.",
+   "Si instrada per metodo.",
+   "Serve il livello 7.",
+   "ALB + HTTPS + gRPC."
+  ],
+  "matrix": {
+   "cols": [
+    "Instrada per metodo",
+    "Supporta gRPC"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Passa la connessione"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No: serve HTTPS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il NLB lavora sulle connessioni e non legge il metodo gRPC.",
+   "2": "{2} Il Gateway Load Balancer fa passare il traffico attraverso appliance virtuali.",
+   "3": "{3} I target group gRPC richiedono un listener HTTPS e non ammettono Lambda."
+  },
+  "deep": {
+   "0": "Giusto per TCP/UDP, IP statici e latenza minima. **Il punto da ricordare:** NLB = connessioni.",
+   "2": "Giusto per firewall di terze parti. **Il punto da ricordare:** GWLB = appliance.",
+   "3": "Servizio giusto, configurazione sbagliata. **Il punto da ricordare:** gRPC → HTTPS."
+  },
+  "cmp": {
+   "cols": [
+    "Load balancer",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ALB",
+     "HTTP, HTTPS, gRPC; regole sul contenuto"
+    ],
+    [
+     "NLB",
+     "TCP, UDP, TLS; IP statici"
+    ],
+    [
+     "GWLB",
+     "Appliance di rete"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Instradare gRPC per servizio o metodo** → ALB con listener HTTPS."
+ ],
+ "tree": "Cosa decide la destinazione?\n├── Contenuto della richiesta → ALB\n├── Porta e connessione → NLB\n└── Ispezione con appliance → GWLB",
+ "traps": [
+  "**NLB** non legge il metodo.",
+  "**Listener HTTP** non va bene per gRPC."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html",
+   "Target group e gRPC"
+  ]
+ ],
+ "sum": "gRPC per metodo → ALB\nListener HTTPS\nNiente Lambda come target"
+}

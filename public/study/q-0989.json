@@ -1,0 +1,153 @@
+{
+ "id": "q-0989",
+ "h": "dc3ac663",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Canary release in API Gateway",
+ "topics": "Rilascio graduale, stage, promozione",
+ "tr": {
+  "q": "Un'azienda di viaggi ha una REST API in Amazon API Gateway che le app mobili chiamano a un URL fisso sullo stage prod. Il team vuole rilasciare una nuova versione dell'API al 10% delle richieste, confrontare errori e latenza con la versione attuale, e poi spostare tutto il traffico o tornare indietro. Le app client non devono cambiare. Cosa deve fare un solutions architect?",
+  "o": [
+   "Distribuire la nuova versione in uno stage separato e inviare il nuovo URL al 10% dei client",
+   "Creare uno usage plan per la nuova versione con una quota del 10% delle richieste mensili attuali",
+   "Attivare la cache sullo stage prod e distribuire la nuova versione quando la cache è piena",
+   "Creare una canary release sullo stage prod che riceve il 10% del traffico, poi promuoverla"
+  ]
+ },
+ "ok": {
+  "why": "{3}: la canary riceve una percentuale del traffico dello stage, con log e metriche propri, mentre la versione base serve il resto allo stesso URL. Poi si promuove o si disattiva.",
+  "req": [
+   [
+    "10% delle richieste",
+    "Percentuale della canary"
+   ],
+   [
+    "Confronto tra versioni",
+    "Log e metriche separati"
+   ],
+   [
+    "URL invariato",
+    "Stesso stage prod"
+   ],
+   [
+    "Avanti o indietro",
+    "Promuovi o disattiva"
+   ]
+  ],
+  "schema": "app → URL prod → API Gateway\n   90% → versione base\n   10% → canary (log propri)\nok → promuovi · errori → disattiva",
+  "example": "La canary mostra il doppio degli errori: il team la disattiva e il 90% degli utenti non se n'è accorto.",
+  "note": "La percentuale si può aumentare a passi prima della promozione."
+ },
+ "an": {
+  "kw": [
+   [
+    "to 10% of the requests",
+    "al 10% delle richieste",
+    "Canary"
+   ],
+   [
+    "at a fixed URL on the prod stage",
+    "a un URL fisso sullo stage prod",
+    "Stesso stage"
+   ],
+   [
+    "Client apps must not change",
+    "le app non devono cambiare",
+    "Esclude un nuovo URL"
+   ]
+  ],
+  "attr": [
+   "**Or go back**: serve un ritorno immediato."
+  ],
+  "verbs": "\"Compare\": servono log e metriche separati.",
+  "impl": [
+   [
+    "Stage",
+    "Un ambiente con il suo URL"
+   ],
+   [
+    "Canary",
+    "Una parte del traffico dello stesso stage"
+   ]
+  ],
+  "steps": [
+   "Il traffico va diviso in percentuale.",
+   "L'URL resta uguale.",
+   "Serve il confronto.",
+   "Canary sullo stage prod."
+  ],
+  "matrix": {
+   "cols": [
+    "Divide il traffico",
+    "Client invariati"
+   ],
+   "rows": {
+    "0": [
+     "Solo a mano",
+     "No"
+    ],
+    "1": [
+     "No: limita",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Uno stage separato ha un URL diverso, quindi i client dovrebbero cambiare.",
+   "1": "{1} Uno usage plan imposta quote e throttling per le API key, non divide il traffico tra versioni.",
+   "2": "{2} La cache riduce le chiamate al back end e non serve a provare una versione."
+  },
+  "deep": {
+   "0": "Giusto per separare test e produzione. **Il punto da ricordare:** stage diverso = URL diverso.",
+   "1": "Giusto per clienti con piani diversi. **Il punto da ricordare:** usage plan = limiti.",
+   "2": "Giusta per risposte ripetute. **Il punto da ricordare:** cache = meno chiamate."
+  },
+  "cmp": {
+   "cols": [
+    "Tecnica",
+    "Dove"
+   ],
+   "rows": [
+    [
+     "Canary release",
+     "API Gateway, stesso stage"
+    ],
+    [
+     "Alias con pesi",
+     "Versioni di una funzione Lambda"
+    ],
+    [
+     "Record weighted",
+     "Route 53, endpoint diversi"
+    ],
+    [
+     "Target group con pesi",
+     "Listener di un ALB"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Percentuale di traffico alla nuova versione dell'API, stesso URL** → canary release."
+ ],
+ "tree": "Rilascio graduale: di cosa?\n├── API → canary in API Gateway\n├── Funzione Lambda → alias con pesi\n└── Servizio dietro ALB → target group pesati",
+ "traps": [
+  "**Stage nuovo** = URL nuovo.",
+  "**Usage plan** non divide il traffico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/canary-release.html",
+   "Canary release in API Gateway"
+  ]
+ ],
+ "sum": "Percentuale + stesso URL → canary\nLog separati\nPromuovi o disattiva"
+}

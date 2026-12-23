@@ -1,0 +1,149 @@
+{
+ "id": "q-0991",
+ "h": "87d3344e",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "CloudFront signed cookies",
+ "topics": "Signed cookie e signed URL",
+ "tr": {
+  "q": "Un'azienda di e-learning distribuisce corsi in streaming con una distribuzione Amazon CloudFront. Ogni video è diviso in migliaia di piccoli file, e il player web costruisce da solo gli URL dei segmenti. Solo gli abbonati che hanno fatto l'accesso possono vedere i video, e gli URL esistenti non devono cambiare. Tutti i player girano in browser che supportano i cookie. Come deve limitare l'accesso ai video un solutions architect?",
+  "o": [
+   "Creare un signed URL di CloudFront per ogni segmento e inviare l'elenco al player",
+   "Applicare le restrizioni geografiche di CloudFront ai paesi in cui vivono gli abbonati",
+   "Impostare nel browser, dopo l'accesso, signed cookie di CloudFront per il percorso del corso",
+   "Generare un presigned URL S3 per ogni segmento e saltare la distribuzione CloudFront"
+  ]
+ },
+ "ok": {
+  "why": "{2}: i signed cookie danno accesso a più file riservati senza cambiare gli URL. Il player continua a chiedere i segmenti come prima e il browser invia i cookie.",
+  "req": [
+   [
+    "Migliaia di file per video",
+    "Una policy per percorso"
+   ],
+   [
+    "URL invariati",
+    "L'autorizzazione è nei cookie"
+   ],
+   [
+    "Solo abbonati",
+    "Cookie impostati dopo l'accesso"
+   ]
+  ],
+  "schema": "login → l'app imposta signed cookie\n        (percorso /corsi/42/*)\nplayer → segmento_0001 … 5000\nCloudFront controlla i cookie ✓",
+  "example": "L'abbonato apre il corso 42: i cookie valgono due ore per tutti i segmenti di quel percorso.",
+  "note": "Va anche impedito l'accesso diretto al bucket, con origin access control (OAC)."
+ },
+ "an": {
+  "kw": [
+   [
+    "thousands of small segment files",
+    "migliaia di piccoli file",
+    "Signed cookie"
+   ],
+   [
+    "the existing file URLs must not change",
+    "gli URL non devono cambiare",
+    "Esclude signed URL"
+   ],
+   [
+    "browsers that support cookies",
+    "browser che supportano i cookie",
+    "Requisito rispettato"
+   ]
+  ],
+  "attr": [
+   "**Builds the segment URLs on its own**: il player non può ricevere URL firmati."
+  ],
+  "verbs": "\"Restrict access\": autorizzare chi ha fatto l'accesso.",
+  "impl": [
+   [
+    "Signed URL",
+    "Firma nell'indirizzo, un file"
+   ],
+   [
+    "Signed cookie",
+    "Firma nel cookie, molti file"
+   ]
+  ],
+  "steps": [
+   "I file sono migliaia.",
+   "Gli URL restano.",
+   "I cookie sono supportati.",
+   "Signed cookie."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre molti file",
+    "URL invariati"
+   ],
+   "rows": {
+    "0": [
+     "A fatica",
+     "No"
+    ],
+    "1": [
+     "Sì, ma per paese",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "A fatica",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Bisognerebbe firmare e cambiare migliaia di URL per ogni utente.",
+   "1": "{1} Le restrizioni geografiche bloccano per paese e non riconoscono gli abbonati.",
+   "3": "{3} Cambia ogni URL e perde i vantaggi della CDN."
+  },
+  "deep": {
+   "0": "Giusto per un singolo download o client senza cookie. **Il punto da ricordare:** un file → signed URL.",
+   "1": "Giuste per diritti limitati ad alcuni paesi. **Il punto da ricordare:** geo = dove.",
+   "3": "Giusto per un accesso temporaneo diretto a S3. **Il punto da ricordare:** dietro CloudFront si firma con CloudFront."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Signed cookies",
+     "Molti file, URL invariati"
+    ],
+    [
+     "Signed URLs",
+     "Un file, o client senza cookie"
+    ],
+    [
+     "S3 presigned URL",
+     "Accesso diretto a un oggetto S3"
+    ],
+    [
+     "Geo restriction",
+     "Blocco per paese"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Molti file riservati senza cambiare gli URL** → signed cookies."
+ ],
+ "tree": "Contenuto privato su CloudFront?\n├── Un file o client senza cookie → signed URL\n└── Molti file, URL fissi → signed cookies",
+ "traps": [
+  "**Signed URL** cambia l'indirizzo.",
+  "**Geo restriction** non riconosce gli utenti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html",
+   "Signed URL o signed cookie"
+  ]
+ ],
+ "sum": "Molti file → signed cookies\nUn file → signed URL\nBucket chiuso con OAC"
+}

@@ -1,0 +1,153 @@
+{
+ "id": "q-0988",
+ "h": "b342ec92",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Access log dell'ALB con Athena",
+ "topics": "Access log, flow log, metriche, CloudTrail",
+ "tr": {
+  "q": "Una farmacia online gira dietro un Application Load Balancer. Nelle ultime settimane alcuni utenti hanno ricevuto errori HTTP 502 intermittenti. Il team di supporto deve sapere quali indirizzi IP dei client e quali percorsi sono stati colpiti, e quanto è durata ogni richiesta. Il team eseguirà ogni tanto qualche query SQL per i nuovi incidenti. Quale soluzione soddisfa questi requisiti con il MINOR carico operativo?",
+  "o": [
+   "Attivare i VPC Flow Logs sulle subnet del load balancer e interrogare i record con Athena",
+   "Creare una dashboard CloudWatch con le metriche di errore e latenza del load balancer",
+   "Attivare gli access log del load balancer e interrogare i file in Amazon S3 con Athena",
+   "Inviare gli eventi CloudTrail a un cluster OpenSearch e cercare le richieste fallite"
+  ]
+ },
+ "ok": {
+  "why": "{2}: gli access log registrano per ogni richiesta ora, IP del client, latenze, percorso e risposta, e finiscono in S3. Athena li interroga in SQL senza server.",
+  "req": [
+   [
+    "IP e percorso di ogni richiesta",
+    "Access log dell'ALB"
+   ],
+   [
+    "Query SQL occasionali",
+    "Athena, paghi per query"
+   ],
+   [
+    "Minimo carico operativo",
+    "Nessun cluster"
+   ]
+  ],
+  "schema": "utenti → ALB → access log (.gz) → S3\n                      ↑\n              Athena (SQL)\nWHERE elb_status_code = '502'",
+  "example": "Una query mostra che i 502 arrivano tutti dal percorso /ricette e da richieste oltre i 60 secondi.",
+  "note": "Gli access log sono disattivati per impostazione predefinita: le richieste fatte prima dell'attivazione non si recuperano."
+ },
+ "an": {
+  "kw": [
+   [
+    "which client IP addresses and request paths",
+    "quali IP e quali percorsi",
+    "Access log"
+   ],
+   [
+    "how long each request took",
+    "durata di ogni richiesta",
+    "Latenza per richiesta"
+   ],
+   [
+    "a few SQL queries now and then",
+    "qualche query SQL ogni tanto",
+    "Athena"
+   ]
+  ],
+  "attr": [
+   "**Each request**: serve il dettaglio, non la media."
+  ],
+  "verbs": "\"LEAST operational overhead\": servizi senza server da gestire.",
+  "impl": [
+   [
+    "Access log",
+    "Una riga per richiesta"
+   ],
+   [
+    "Metrica",
+    "Un numero per intervallo di tempo"
+   ]
+  ],
+  "steps": [
+   "Serve il dettaglio HTTP.",
+   "Lo registra il load balancer.",
+   "I log stanno in S3.",
+   "Athena li legge in SQL."
+  ],
+  "matrix": {
+   "cols": [
+    "Dettaglio HTTP per richiesta",
+    "Poco da gestire"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "No: aggregati",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: API di AWS",
+     "No: cluster"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I flow log contengono IP, porte e byte, non percorsi o codici HTTP.",
+   "1": "{1} Le metriche dicono quanti errori ci sono stati, non chi li ha ricevuti.",
+   "3": "{3} CloudTrail registra le chiamate alle API di AWS, non le visite degli utenti."
+  },
+  "deep": {
+   "0": "Giusti per capire se il traffico è accettato o rifiutato. **Il punto da ricordare:** flow log = rete.",
+   "1": "Giusta per allarmi. **Il punto da ricordare:** metriche = quantità.",
+   "3": "Giusto per sapere chi ha cambiato una risorsa. **Il punto da ricordare:** CloudTrail = API di AWS."
+  },
+  "cmp": {
+   "cols": [
+    "Fonte",
+    "Cosa contiene"
+   ],
+   "rows": [
+    [
+     "Access log ALB",
+     "IP, percorso, latenza, codice HTTP"
+    ],
+    [
+     "VPC Flow Logs",
+     "IP, porte, byte, accept/reject"
+    ],
+    [
+     "Metriche CloudWatch",
+     "Valori aggregati"
+    ],
+    [
+     "CloudTrail",
+     "Chiamate API di AWS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Dettaglio di ogni richiesta HTTP al load balancer** → access log + Athena."
+ ],
+ "tree": "Cosa vuoi sapere?\n├── Quali richieste HTTP → access log ALB\n├── Quale traffico IP → flow log\n├── Quanti errori → metriche\n└── Chi ha chiamato AWS → CloudTrail",
+ "traps": [
+  "**Access log**: disattivati per impostazione predefinita.",
+  "**Flow log**: niente percorsi HTTP."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html",
+   "Access log di un ALB"
+  ],
+  [
+   "https://docs.aws.amazon.com/athena/latest/ug/application-load-balancer-logs.html",
+   "Query sui log di un ALB con Athena"
+  ]
+ ],
+ "sum": "Dettaglio HTTP → access log\nSQL su S3 → Athena\nFlow log = rete"
+}
