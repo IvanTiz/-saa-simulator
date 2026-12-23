@@ -14866,8 +14866,8 @@
    "req": "Usare in KMS chiavi generate on-premises, revocabili e ripristinabili.",
    "why": "Chiave KMS con materiale importato (bring your own key).",
    "no": {
-    "1": "La rotazione usa materiale generato da KMS.",
-    "2": "Le multi-Region key usano materiale di KMS.",
+    "1": "La rotazione automatica vale solo per materiale generato da KMS.",
+    "2": "La replica in un'altra Region non porta il tuo materiale: confonde **dove sta** con **chi la genera**.",
     "3": "Le chiavi gestite da AWS non sono tue."
    },
    "rule": "Your own key material in KMS, expirable and removable → KMS imported key material (BYOK).",
@@ -14878,7 +14878,7 @@
     "kms"
    ],
    "h": "4f303fcd",
-   "updated": "2026-12-12"
+   "updated": "2026-12-23"
   },
   "q-0437": {
    "simple": "Con la **validazione DNS** ACM usa un record CNAME per dimostrare il controllo del dominio. Finché il certificato è in uso e il CNAME resta, ACM **rinnova da solo**, senza email a cui rispondere.",
@@ -22750,26 +22750,26 @@
    "updated": "2026-12-12"
   },
   "q-0549": {
-   "simple": "CloudWatch può **condividere una sola dashboard** con fino a cinque indirizzi email: le persone accedono senza account AWS e vedono solo quella dashboard.",
+   "simple": "CloudWatch può **condividere una dashboard** con fino a cinque indirizzi email: le persone accedono con una password, senza account AWS. Attenzione: chi riceve la condivisione può interrogare anche le altre metriche dell'account.",
    "kw": [
     {
      "t": "don't have AWS accounts",
      "m": "niente IAM"
     },
     {
-     "t": "see only that dashboard",
-     "m": "condivisione mirata"
+     "t": "does not want to create AWS credentials",
+     "m": "esclude gli utenti IAM"
     },
     {
      "t": "must not be open to anyone who obtains the link",
      "m": "non pubblica"
     }
    ],
-   "req": "Far vedere una sola dashboard a tre auditor esterni, senza link pubblico.",
+   "req": "Far vedere una dashboard dal vivo a tre auditor esterni, senza credenziali AWS e senza link pubblico.",
    "why": "Condividere la dashboard con le email degli auditor.",
    "no": {
     "1": "La condivisione pubblica la apre a chiunque abbia il link.",
-    "2": "CloudWatchReadOnlyAccess mostra tutto l'account.",
+    "2": "Un utente IAM è una credenziale AWS: confonde **persona esterna** con **utente dell'account**.",
     "3": "Immagini giornaliere non sono una dashboard dal vivo."
    },
    "rule": "Show one CloudWatch dashboard to people without AWS accounts → share by email address.",
@@ -22779,8 +22779,8 @@
    "gl": [
     "cloudwatch"
    ],
-   "h": "48f1dcbb",
-   "updated": "2026-12-12"
+   "h": "3265ab30",
+   "updated": "2026-12-23"
   },
   "q-0570": {
    "simple": "Per far vedere **una sola dashboard** a chi non ha un account AWS, CloudWatch permette di condividerla con il suo **indirizzo email**: accesso in sola lettura, minimo privilegio, nessun utente IAM.",
@@ -25364,6 +25364,338 @@
    ],
    "updated": "2026-12-17",
    "h": "058c9587"
+  },
+  "q-0977": {
+   "simple": "La **network interface** (ENI) è come una SIM: numero e identità stanno sulla scheda, non sul telefono. Se il server si rompe, sposti la ENI **secondaria** sull'istanza di riserva e l'indirizzo privato la segue.",
+   "kw": [
+    {
+     "t": "private IPv4 address",
+     "m": "conta l'indirizzo privato, non quello pubblico"
+    },
+    {
+     "t": "cannot be changed",
+     "m": "i client restano come sono"
+    },
+    {
+     "t": "in the same Availability Zone",
+     "m": "condizione per spostare una ENI"
+    }
+   ],
+   "req": "Portare lo stesso indirizzo IP privato su un'istanza di riserva già pronta.",
+   "why": "La ENI secondaria si stacca e si riattacca a un'altra istanza della stessa AZ, con IP privato e MAC.",
+   "no": {
+    "0": "Il DNS del load balancer va scritto nei dispositivi: confonde **alta disponibilità** con **stesso indirizzo**.",
+    "2": "L'Elastic IP è pubblico: confonde **IP pubblico** con **IP privato**.",
+    "3": "La ENI primaria non si può staccare: confonde **primaria** con **secondaria**."
+   },
+   "rule": "Move a fixed private IP to a standby instance in the same AZ → secondary network interface.",
+   "gl": [
+    "ec2",
+    "vpc"
+   ],
+   "updated": "2026-12-23",
+   "h": "f88c4a07"
+  },
+  "q-0978": {
+   "simple": "Il **warmup** dice ad Auto Scaling: \"questi rinforzi sono in arrivo, aspetta prima di chiamarne altri\". Senza, il gruppo vede ancora CPU alta e continua a ordinare istanze.",
+   "kw": [
+    {
+     "t": "needs 3 minutes to start",
+     "m": "tempo di warmup"
+    },
+    {
+     "t": "keeps adding instances before the first new ones carry any load",
+     "m": "scala troppo, troppo presto"
+    },
+    {
+     "t": "step scaling policy",
+     "m": "usa il warmup"
+    }
+   ],
+   "req": "Evitare che un solo picco faccia partire più istanze del necessario.",
+   "why": "Con il warmup le istanze nuove non entrano nelle metriche finché non sono pronte, e la policy sa che sono in arrivo.",
+   "no": {
+    "0": "Il grace period riguarda gli health check: confonde **non terminare** con **non lanciare troppo**.",
+    "1": "Slow start regola le richieste ai target nuovi: confonde **load balancer** con **Auto Scaling**.",
+    "3": "I picchi non hanno un orario: confonde **prevedibile** con **imprevedibile**."
+   },
+   "rule": "Scale-out adds too many instances while new ones start → set the instance warmup.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling"
+   ],
+   "updated": "2026-12-23",
+   "h": "a281e2b3"
+  },
+  "q-0979": {
+   "simple": "Per tre giorni al mese conviene il **taxi** (On-Demand), non l'abbonamento annuale (Reserved, Savings Plans). Lo **Spot** è l'autostop: costa poco, ma può lasciarti a metà strada, e qui il lavoro ripartirebbe da zero.",
+   "kw": [
+    {
+     "t": "starts again from the beginning and misses the deadline",
+     "m": "non interrompibile: niente Spot"
+    },
+    {
+     "t": "only for those days",
+     "m": "uso breve: niente impegni lunghi"
+    },
+    {
+     "t": "MOST cost-effective",
+     "m": "il più economico tra quelli che rispettano i vincoli"
+    }
+   ],
+   "req": "Capacità extra per tre giorni al mese, senza interruzioni, nel modo **MOST** cost-effective.",
+   "why": "On-Demand si paga al secondo, senza impegno, e non viene interrotto come lo Spot.",
+   "no": {
+    "0": "Un'interruzione fa ripartire tutto: confonde **prezzo più basso** con **soluzione più conveniente**.",
+    "1": "Paghi tutto l'anno per tre giorni al mese: confonde **picco** con **carico stabile**.",
+    "2": "Impegno di tre anni sul picco: confonde **flessibilità** con **nessun impegno**."
+   },
+   "rule": "Short, irregular peak that cannot be interrupted → On-Demand Instances.",
+   "cmp": [
+    "k-018"
+   ],
+   "gl": [
+    "ec2"
+   ],
+   "updated": "2026-12-23",
+   "h": "24e31cb8"
+  },
+  "q-0980": {
+   "simple": "Lo **step scaling** è una tabella a scaglioni: più la CPU supera la soglia, più istanze aggiungi. Il **target tracking** è un termostato: dici la temperatura e decide lui quanto aggiungere.",
+   "kw": [
+    {
+     "t": "add 2 instances when average CPU utilization is between 60% and 75%",
+     "m": "quantità diverse per fascia"
+    },
+    {
+     "t": "keep responding to new alarm breaches",
+     "m": "niente attesa del cooldown"
+    },
+    {
+     "t": "exact numbers",
+     "m": "serve controllo, non automatismo"
+    }
+   ],
+   "req": "Una quantità precisa di istanze per ogni fascia di CPU, senza fermarsi durante i lanci.",
+   "why": "Ogni step adjustment ha una fascia e una quantità, e la policy continua a reagire.",
+   "no": {
+    "0": "Decide da solo quante istanze aggiungere: confonde **valore da mantenere** con **quantità da aggiungere**.",
+    "2": "Ha una sola quantità e aspetta il cooldown: confonde **simple** con **step**.",
+    "3": "Segue l'orologio, non la CPU: confonde **orario** con **metrica**."
+   },
+   "rule": "Different capacity amounts per size of the breach → step scaling policy.",
+   "cmp": [
+    "k-013"
+   ],
+   "gl": [
+    "ec2-auto-scaling",
+    "cloudwatch"
+   ],
+   "updated": "2026-12-23",
+   "h": "8bd7c821"
+  },
+  "q-0981": {
+   "simple": "**Client-side encryption**: chiudi la busta a casa tua e spedisci solo la busta chiusa. Con ogni cifratura **server-side**, SSE-C compresa, consegni la lettera aperta e la busta la chiude AWS.",
+   "kw": [
+    {
+     "t": "must never receive the files in readable form",
+     "m": "cifrare prima dell'upload"
+    },
+    {
+     "t": "must never receive the encryption keys",
+     "m": "esclude SSE-C e materiale importato"
+    },
+    {
+     "t": "not even for the duration of a request",
+     "m": "esclude SSE-C"
+    }
+   ],
+   "req": "AWS non deve vedere mai né i file in chiaro né le chiavi.",
+   "why": "L'applicazione cifra in locale con le chiavi dello studio: S3 riceve solo dati già cifrati.",
+   "no": {
+    "0": "S3 non conserva la chiave ma la riceve a ogni richiesta: confonde **non conservata** con **mai ricevuta**.",
+    "1": "Il materiale importato sta in KMS: confonde **chiave creata da me** con **chiave solo mia**.",
+    "3": "Due strati, ma sempre lato server: confonde **più cifratura** con **chi cifra**."
+   },
+   "rule": "AWS must never see plaintext or keys → client-side encryption.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "updated": "2026-12-23",
+   "h": "96b107bc"
+  },
+  "q-0982": {
+   "simple": "La domanda è: **dove vive la chiave?** Con SSE-S3 e SSE-KMS vive in AWS. Con **SSE-C** la presti a S3 per una richiesta e te la riprendi. Con la cifratura **client-side** non esce mai da casa tua.",
+   "kw": [
+    {
+     "t": "stored only in the hospital's own key management system",
+     "m": "chiave fuori da AWS"
+    },
+    {
+     "t": "must not store it",
+     "m": "SSE-C è ammessa"
+    },
+    {
+     "t": "Choose two",
+     "m": "SSE-C e client-side"
+    }
+   ],
+   "req": "Due opzioni in cui AWS non conserva la chiave.",
+   "why": "SSE-C usa la chiave e poi la scarta; la cifratura client-side non la invia affatto.",
+   "no": {
+    "0": "Le chiavi sono di S3: confonde **cifrato** con **chiave mia**.",
+    "1": "La customer managed key sta in KMS: confonde **controllo della policy** con **custodia della chiave**.",
+    "4": "Chiave creata e custodita da AWS: confonde **AWS managed** con **fornita dal cliente**."
+   },
+   "rule": "Keys stored only outside AWS → SSE-C or client-side encryption.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "updated": "2026-12-23",
+   "h": "237e0099"
+  },
+  "q-0983": {
+   "simple": "Servono **due permessi**: aprire la porta (S3) e aprire la cassaforte (KMS). La chiave **aws/s3** è una cassaforte che AWS apre solo a chi sta nello stesso account. Per condividere serve una **customer managed key**.",
+   "kw": [
+    {
+     "t": "AWS managed key for Amazon S3 (aws/s3)",
+     "m": "non condivisibile tra account"
+    },
+    {
+     "t": "Access Denied",
+     "m": "manca il permesso sulla chiave"
+    },
+    {
+     "t": "in Account B",
+     "m": "accesso cross-account"
+    }
+   ],
+   "req": "Far leggere a un altro account oggetti cifrati con SSE-KMS.",
+   "why": "Con una customer managed key puoi dare al ruolo il permesso kms:Decrypt.",
+   "no": {
+    "0": "La key policy di una AWS managed key non si modifica: confonde **AWS managed** con **customer managed**.",
+    "1": "Bucket Keys riduce le chiamate a KMS: confonde **costo** con **permessi**.",
+    "2": "L'access point non decifra: confonde **accesso al bucket** con **accesso alla chiave**."
+   },
+   "rule": "Cross-account access to SSE-KMS objects → customer managed key, allowed in both accounts.",
+   "cmp": [
+    "k-009"
+   ],
+   "gl": [
+    "s3",
+    "kms"
+   ],
+   "updated": "2026-12-23",
+   "h": "c99f4ef9"
+  },
+  "q-0984": {
+   "simple": "Il **Lambda authorizer** è un buttafuori con le tue istruzioni: guarda il biglietto, telefona a chi l'ha emesso e decide. Gli altri authorizer riconoscono solo biglietti standard.",
+   "kw": [
+    {
+     "t": "opaque token, which is not a JWT",
+     "m": "niente JWT o Cognito authorizer"
+    },
+    {
+     "t": "a partner ID in a header",
+     "m": "più dati della richiesta"
+    },
+    {
+     "t": "Only the company's own token service",
+     "m": "serve codice proprio"
+    }
+   ],
+   "req": "Validare un token proprietario prima che la richiesta arrivi al back end.",
+   "why": "La funzione controlla token e header con il servizio interno e restituisce una policy IAM.",
+   "no": {
+    "1": "Accetta solo token emessi da un user pool: confonde **token qualsiasi** con **token di Cognito**.",
+    "2": "Serve una firma con credenziali AWS: confonde **partner esterno** con **principal IAM**.",
+    "3": "Le API key servono a quote e throttling: confonde **identificare** con **autorizzare**."
+   },
+   "rule": "Custom or non-JWT token on API Gateway → Lambda authorizer.",
+   "cmp": [
+    "k-017"
+   ],
+   "gl": [
+    "api-gateway",
+    "lambda"
+   ],
+   "updated": "2026-12-23",
+   "h": "de966e89"
+  },
+  "q-0985": {
+   "simple": "**CORS** è una regola del **browser**, non di S3: prima di spedire a un altro dominio chiede \"posso?\" (preflight). La regola CORS sul bucket è la risposta. I permessi restano quelli del presigned URL.",
+   "kw": [
+    {
+     "t": "fails during the preflight check",
+     "m": "problema di CORS"
+    },
+    {
+     "t": "work from a command line tool",
+     "m": "permessi e URL sono a posto"
+    },
+    {
+     "t": "PUT request",
+     "m": "il metodo da consentire"
+    }
+   ],
+   "req": "Far passare il controllo del browser senza aprire il bucket.",
+   "why": "La regola CORS indica l'origine del sito e il metodo PUT, quindi il preflight riesce.",
+   "no": {
+    "0": "Apre il bucket a tutti e non risponde al preflight: confonde **permessi** con **CORS**.",
+    "2": "Gli URL funzionano già da riga di comando: confonde **scadenza** con **blocco del browser**.",
+    "3": "GET non corrisponde a un upload: confonde **lettura** con **scrittura**."
+   },
+   "rule": "Browser call to S3 from another domain fails preflight → CORS rule with origin and method.",
+   "gl": [
+    "s3"
+   ],
+   "updated": "2026-12-23",
+   "h": "7fa5ecd6"
+  },
+  "q-0986": {
+   "simple": "La **coda SQS** è la sala d'attesa: tutti entrano subito, e lo sportello (il database) chiama uno alla volta. Senza sala d'attesa, chi trova la fila se ne va.",
+   "kw": [
+    {
+     "t": "the database cannot keep up",
+     "m": "troppe scritture insieme"
+    },
+    {
+     "t": "may be saved a few minutes late",
+     "m": "l'elaborazione asincrona va bene"
+    },
+    {
+     "t": "none may be lost",
+     "m": "serve un buffer durevole"
+    }
+   ],
+   "req": "Assorbire un picco di scritture senza perdere richieste.",
+   "why": "La coda conserva ogni pratica e i worker scrivono al ritmo che il database regge.",
+   "no": {
+    "0": "La standby Multi-AZ non accetta connessioni: confonde **disponibilità** con **capacità di scrittura**.",
+    "1": "Le repliche sono in sola lettura: confonde **scalare le letture** con **scalare le scritture**.",
+    "3": "Più web server, più carico: confonde **collo di bottiglia web** con **collo di bottiglia del database**."
+   },
+   "rule": "Write bursts overload the database, short delay accepted → SQS queue + workers.",
+   "cmp": [
+    "k-002"
+   ],
+   "gl": [
+    "sqs",
+    "rds",
+    "ec2-auto-scaling"
+   ],
+   "updated": "2026-12-23",
+   "h": "147c2499"
   }
  },
  "glossary": {

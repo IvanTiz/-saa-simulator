@@ -1,12 +1,12 @@
 {
  "id": "q-0549",
- "h": "48f1dcbb",
- "updated": "2026-12-13",
+ "h": "3265ab30",
+ "updated": "2026-12-23",
  "diff": "base",
  "main": "Condividere una dashboard CloudWatch via email",
- "topics": "Revisori senza account, solo una dashboard",
+ "topics": "Revisori senza account, dashboard dal vivo",
  "tr": {
-  "q": "I revisori esterni di un'azienda, tre persone senza account AWS, devono vedere una dashboard Amazon CloudWatch con le metriche applicative durante un audit di due mesi. Il team di sicurezza vuole il privilegio minimo: i revisori devono vedere solo quella dashboard, e l'accesso non deve essere aperto a chiunque ottenga il link. Cosa deve fare un solutions architect?",
+  "q": "I revisori esterni di un'azienda, tre persone senza account AWS, devono vedere una dashboard Amazon CloudWatch con le metriche applicative durante un audit di due mesi. Il team di sicurezza non vuole creare credenziali AWS per i revisori, e l'accesso non deve essere aperto a chiunque ottenga il link. I revisori devono vedere sempre dati dal vivo. Cosa deve fare un solutions architect?",
   "o": [
    "Condividere la singola dashboard dalla console CloudWatch con gli indirizzi email dei revisori, così solo loro possono accedere.",
    "Condividere la dashboard in modo pubblico dalla console CloudWatch e mandare il link ai revisori via email.",
@@ -15,24 +15,24 @@
   ]
  },
  "ok": {
-  "why": "{0}: CloudWatch può condividere una singola dashboard con fino a cinque indirizzi email di persone senza account AWS; per l'accesso si creano risorse Amazon Cognito.",
+  "why": "{0}: CloudWatch può condividere una dashboard con fino a cinque indirizzi email di persone senza account AWS; ognuna imposta una password per accedere.",
   "req": [
    [
-    "Senza account AWS",
+    "Senza credenziali AWS",
     "Condivisione via email"
    ],
    [
-    "Solo una dashboard",
-    "Privilegio minimo"
+    "Dati dal vivo",
+    "Dashboard condivisa, non copie"
    ],
    [
     "Non aperto a tutti",
     "Login richiesto"
    ]
   ],
-  "schema": "dashboard \"App\" → condividi con 3 email\n   revisori → login (Cognito) → solo quella dashboard\nlink pubblico ✗",
+  "schema": "dashboard \"App\" → condividi con 3 email\n   revisori → login → dashboard dal vivo\nlink pubblico ✗",
   "example": "Il team condivide la dashboard con tre email. A fine audit revoca la condivisione.",
-  "note": "Il limite è di cinque indirizzi email per condivisione."
+  "note": "Chi riceve la condivisione può interrogare anche tutte le metriche CloudWatch e vedere nomi e tag delle istanze EC2 dell'account: va valutato prima di condividere."
  },
  "an": {
   "kw": [
@@ -42,9 +42,9 @@
     "Email"
    ],
    [
-    "see only that dashboard",
-    "vedere solo quella dashboard",
-    "Condivisione singola"
+    "does not want to create AWS credentials",
+    "non vuole creare credenziali AWS",
+    "Esclude gli utenti IAM"
    ],
    [
     "must not be open to anyone who obtains the link",
@@ -53,7 +53,7 @@
    ]
   ],
   "attr": [
-   "**Least privilege**: una dashboard, non tutto CloudWatch."
+   "**Live data**: esclude le immagini esportate."
   ],
   "verbs": "\"Must view one dashboard\": condivisione mirata.",
   "impl": [
@@ -67,14 +67,14 @@
    ]
   ],
   "steps": [
-   "Esterni.",
-   "Una dashboard.",
-   "Login.",
+   "Persone esterne.",
+   "Niente credenziali AWS.",
+   "Accesso con login.",
    "Condivisione via email."
   ],
   "matrix": {
    "cols": [
-    "Solo quella dashboard",
+    "Senza credenziali AWS",
     "Non pubblico"
    ],
    "rows": {
@@ -87,23 +87,23 @@
      "No"
     ],
     "2": [
-     "No: tutto CloudWatch",
+     "No: utente IAM",
      "Sì"
     ],
     "3": [
-     "Non live",
+     "Sì, ma non dal vivo",
      "Sì"
     ]
    }
   },
   "no": {
    "1": "{1} La condivisione pubblica permette a chiunque abbia il link di vedere la dashboard.",
-   "2": "{2} CloudWatchReadOnlyAccess mostra tutti i dati CloudWatch dell'account.",
+   "2": "{2} Un utente IAM è una credenziale AWS, che il team di sicurezza non vuole creare.",
    "3": "{3} Esportare immagini ogni giorno aggiunge codice e non è una dashboard live."
   },
   "deep": {
    "1": "Troppo aperto. **Il punto da ricordare:** email specifiche.",
-   "2": "Troppo ampio. **Il punto da ricordare:** una dashboard.",
+   "2": "Giusto per persone interne all'account. **Il punto da ricordare:** esterni senza account → condivisione via email.",
    "3": "Fai da te. **Il punto da ricordare:** condivisione nativa."
   },
   "cmp": {
@@ -141,7 +141,7 @@
  "tree": "Condividere una dashboard?\n├── Persone specifiche → email (max 5)\n├── Tutti → pubblica\n└── Molti utenti con SSO → condivisione via SSO",
  "traps": [
   "**Pubblica** = chiunque.",
-  "**ReadOnlyAccess** = tutto."
+  "**Condividere** espone anche le altre metriche dell'account."
  ],
  "refs": [
   [

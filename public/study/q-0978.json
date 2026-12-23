@@ -1,0 +1,157 @@
+{
+ "id": "q-0978",
+ "h": "a281e2b3",
+ "updated": "2026-12-23",
+ "diff": "avanzata",
+ "main": "Instance warmup di Auto Scaling",
+ "topics": "Step scaling, warmup, grace period, slow start",
+ "tr": {
+  "q": "Un sito di notizie gira su istanze EC2 in un Auto Scaling group con una policy di step scaling basata sulla CPU media. L'applicazione impiega 3 minuti ad avviarsi dopo che l'istanza entra in servizio. Durante picchi di traffico imprevedibili il gruppo continua ad aggiungere istanze prima che le prime nuove prendano carico, e poi ne termina molte. L'azienda vuole che il gruppo aggiunga solo la capacità necessaria. Cosa deve fare un solutions architect per risolvere?",
+  "o": [
+   "Aumentare l'health check grace period del gruppo fino al tempo di avvio dell'applicazione",
+   "Attivare lo slow start del target group per il tempo di avvio dell'applicazione",
+   "Impostare l'instance warmup della policy pari al tempo di avvio dell'applicazione",
+   "Sostituire lo step scaling con un'azione pianificata che aggiunge istanze ogni giorno"
+  ]
+ },
+ "ok": {
+  "why": "{2}: fino alla fine del warmup l'istanza nuova non conta nelle metriche aggregate, e lo step scaling tiene conto di quelle in arrivo. Un picco produce un solo aumento di capacità.",
+  "req": [
+   [
+    "Avvio di 3 minuti",
+    "Warmup di 180 secondi"
+   ],
+   [
+    "Solo la capacità necessaria",
+    "Le istanze in arrivo sono considerate"
+   ],
+   [
+    "Picchi imprevedibili",
+    "Lo scaling resta dinamico"
+   ]
+  ],
+  "schema": "CPU alta → +2 istanze\nwarmup 180 s: fuori dalle metriche\nfine warmup → CPU media reale\nancora alta? solo allora altre istanze",
+  "example": "Prima un picco portava il gruppo da 4 a 12 istanze; con il warmup si ferma a 6.",
+  "note": "AWS consiglia di impostare il default instance warmup sul gruppo, così vale per tutte le policy che lo usano."
+ },
+ "an": {
+  "kw": [
+   [
+    "needs 3 minutes to start",
+    "impiega 3 minuti ad avviarsi",
+    "Durata del warmup"
+   ],
+   [
+    "keeps adding instances before the first new ones carry any load",
+    "aggiunge istanze prima che le prime prendano carico",
+    "Manca il warmup"
+   ],
+   [
+    "unpredictable traffic spikes",
+    "picchi imprevedibili",
+    "Esclude le azioni pianificate"
+   ]
+  ],
+  "attr": [
+   "**Only the capacity that it needs**: il problema è l'eccesso, non la lentezza."
+  ],
+  "verbs": "\"Fix this\": correggere la policy, non rifare l'architettura.",
+  "impl": [
+   [
+    "Warmup",
+    "Riguarda le metriche e lo scaling"
+   ],
+   [
+    "Grace period",
+    "Riguarda gli health check"
+   ]
+  ],
+  "steps": [
+   "Il gruppo scala troppo.",
+   "Le istanze nuove non sono ancora pronte.",
+   "La policy non lo sa.",
+   "Imposta il warmup."
+  ],
+  "matrix": {
+   "cols": [
+    "Evita lanci in eccesso",
+    "Adatto a picchi imprevedibili"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Non cambia"
+    ],
+    "1": [
+     "No",
+     "Non cambia"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il grace period evita che un'istanza sia terminata mentre si avvia, ma non ferma i lanci in più.",
+   "1": "{1} Lo slow start aumenta piano le richieste ai target nuovi e non cambia le decisioni di scaling.",
+   "3": "{3} Un'azione pianificata serve per orari noti, qui i picchi sono imprevedibili."
+  },
+  "deep": {
+   "0": "Giusto se le istanze nuove vengono terminate in ciclo. **Il punto da ricordare:** grace period = health check.",
+   "1": "Giusto se le prime richieste vanno in timeout. **Il punto da ricordare:** slow start = load balancer.",
+   "3": "Giusto per picchi a orario fisso. **Il punto da ricordare:** imprevedibile → scaling dinamico."
+  },
+  "cmp": {
+   "cols": [
+    "Impostazione",
+    "Sintomo che risolve"
+   ],
+   "rows": [
+    [
+     "Instance warmup",
+     "Troppe istanze lanciate per un picco"
+    ],
+    [
+     "Health check grace period",
+     "Istanze terminate mentre si avviano"
+    ],
+    [
+     "Slow start (ALB)",
+     "Timeout sulle prime richieste"
+    ],
+    [
+     "Warm pool",
+     "Istanze nuove pronte troppo tardi"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lo scale-out esagera mentre le istanze si avviano** → instance warmup."
+ ],
+ "tree": "Istanze lente ad avviarsi: quale sintomo?\n├── Troppe istanze → warmup\n├── Terminate in ciclo → grace period\n├── Prime richieste lente → slow start\n└── Pronte tardi → warm pool",
+ "traps": [
+  "**Grace period** e **warmup** non sono la stessa cosa.",
+  "**Slow start** non cambia lo scaling."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html",
+   "Step scaling e warmup"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html",
+   "Default instance warmup"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html",
+   "Health check grace period"
+  ]
+ ],
+ "sum": "Troppi lanci → warmup\nTerminate in ciclo → grace period\nPrime richieste lente → slow start"
+}

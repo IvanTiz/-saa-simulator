@@ -1,0 +1,157 @@
+{
+ "id": "q-0980",
+ "h": "8bd7c821",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Step scaling con più scaglioni",
+ "topics": "Step, simple, target tracking, scheduled scaling",
+ "tr": {
+  "q": "Un'azienda di biglietteria esegue la sua API su istanze EC2 in un Auto Scaling group. I test di carico hanno dato numeri precisi: il gruppo deve aggiungere 2 istanze quando la CPU media è tra 60% e 75%, 6 istanze tra 75% e 90%, e 12 istanze sopra il 90%. Il gruppo deve continuare a reagire a nuovi superamenti dell'allarme mentre le istanze precedenti si stanno ancora avviando. Quale configurazione di scaling deve scegliere un solutions architect?",
+  "o": [
+   "Una policy di target tracking che mantiene la CPU media del gruppo al 60%",
+   "Una policy di step scaling con uno step adjustment per ognuna delle tre fasce di CPU",
+   "Una policy di simple scaling con un allarme CloudWatch al 60% e un cooldown breve",
+   "Un'azione pianificata che aggiunge 12 istanze prima di ogni vendita programmata"
+  ]
+ },
+ "ok": {
+  "why": "{1}: ogni step adjustment ha un limite inferiore, uno superiore e una quantità. La policy continua a rispondere ai nuovi superamenti anche durante un'attività di scaling.",
+  "req": [
+   [
+    "2, 6 o 12 istanze per fascia",
+    "Tre step adjustment"
+   ],
+   [
+    "Reagire durante i lanci",
+    "Nessuna attesa del cooldown"
+   ],
+   [
+    "Metrica CPU",
+    "Allarme CloudWatch"
+   ]
+  ],
+  "schema": "CPU 60–75% → +2\nCPU 75–90% → +6\nCPU > 90%  → +12\n(allarme CloudWatch a 60%)",
+  "example": "La CPU sale al 78%: partono 6 istanze. Se arriva al 93% mentre si avviano, la policy reagisce ancora.",
+  "note": "AWS consiglia il target tracking nella maggior parte dei casi; lo step scaling serve quando vuoi più controllo."
+ },
+ "an": {
+  "kw": [
+   [
+    "add 2 instances when average CPU utilization is between 60% and 75%",
+    "aggiungere 2 istanze tra 60% e 75%",
+    "Step adjustment"
+   ],
+   [
+    "keep responding to new alarm breaches",
+    "continuare a reagire ai nuovi superamenti",
+    "Esclude simple scaling"
+   ],
+   [
+    "exact numbers",
+    "numeri precisi",
+    "Esclude target tracking"
+   ]
+  ],
+  "attr": [
+   "**Exact numbers**: le quantità le decide l'azienda."
+  ],
+  "verbs": "\"Must add 2 / 6 / 12\": quantità fisse per fascia.",
+  "impl": [
+   [
+    "Step scaling",
+    "Quantità diverse per fascia"
+   ],
+   [
+    "Target tracking",
+    "Quantità calcolata da AWS"
+   ]
+  ],
+  "steps": [
+   "Le quantità sono fisse.",
+   "Cambiano con la fascia.",
+   "Il gruppo non deve aspettare.",
+   "Step scaling."
+  ],
+  "matrix": {
+   "cols": [
+    "Quantità per fascia",
+    "Reagisce durante i lanci"
+   ],
+   "rows": {
+    "0": [
+     "No: la calcola AWS",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: una sola",
+     "No: cooldown"
+    ],
+    "3": [
+     "No",
+     "No: segue l'orario"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Il target tracking mantiene un valore e sceglie da solo la capacità: non accetta quantità per fascia.",
+   "2": "{2} Il simple scaling ha una sola quantità e aspetta la fine del cooldown.",
+   "3": "{3} Un'azione pianificata segue l'orario e ignora la CPU."
+  },
+  "deep": {
+   "0": "È la scelta predefinita quando basta un valore obiettivo. **Il punto da ricordare:** \"mantieni al 60%\" → target tracking.",
+   "2": "Il tipo più vecchio e lento. **Il punto da ricordare:** una quantità + cooldown = simple.",
+   "3": "Giusta per eventi a orario noto. **Il punto da ricordare:** orario → scheduled."
+  },
+  "cmp": {
+   "cols": [
+    "Policy",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Target tracking",
+     "Mantenere una metrica a un valore"
+    ],
+    [
+     "Step scaling",
+     "Quantità diverse per fascia"
+    ],
+    [
+     "Simple scaling",
+     "Una quantità, con cooldown"
+    ],
+    [
+     "Scheduled",
+     "Orario noto"
+    ],
+    [
+     "Predictive",
+     "Andamento che si ripete"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Quantità diverse a seconda di quanto superi la soglia** → step scaling."
+ ],
+ "tree": "Come deve scalare?\n├── Mantieni un valore → target tracking\n├── Scaglioni precisi → step scaling\n├── A un'ora nota → scheduled\n└── Ciclo ricorrente → predictive",
+ "traps": [
+  "**Target tracking** non accetta scaglioni.",
+  "**Simple scaling** aspetta il cooldown."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html",
+   "Step e simple scaling"
+  ],
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html",
+   "Target tracking"
+  ]
+ ],
+ "sum": "Scaglioni → step scaling\nValore fisso → target tracking\nOrario → scheduled"
+}
