@@ -55,7 +55,7 @@ async def open_app(browser, scheme, seed):
         + "".join(f"localStorage.setItem({json.dumps(k)},{json.dumps(json.dumps(v))});" for k, v in seed.items()) + "}")
     await page.goto(URL)
     await page.wait_for_function("!document.querySelector('#goPrac').disabled")
-    await page.wait_for_function("document.querySelector('#rdD1 [data-act^=\"pats:\"]')")  # learn.json loaded
+    await page.wait_for_function("/riletti \\(\\d/.test(document.querySelector('#rdD1').textContent)")  # learn.json loaded
     return ctx, page, errors
 
 

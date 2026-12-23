@@ -1,7 +1,6 @@
 // SAA-C03 simulator app logic, loaded by index.html as an ES module (docs/specs/015-split-code.md).
 import {diag} from "./diagrams.js";
 import {LABS,labHTML,labBind} from "./labs.js";
-import {SRC,composeFinal} from "./final.js";
 import {LN,setLearn,md,lessonHTML,topicLessonParts,topicSheetHTML,cmpHTML,cmpList,glCardHTML,glSheetHTML,glFilter,faqFilter,summaryBlocks,faqHTML,exportMd,hasGlossary,CATS,CATL,patFilter,patListHTML} from "./learn.js";
 
 const DN=["","Design Secure Architectures","Design Resilient Architectures","Design High-Performing Architectures","Design Cost-Optimized Architectures"];
@@ -16,6 +15,9 @@ const qualStats=qs=>{const o={};for(const q of B){if(!QUALS[q.qual])continue;con
 const kindTag=q=>KINDS[q.kind]?`${KINDS[q.kind]}${QUALS[q.qual]?" · "+QUALS[q.qual]:""}`:"";
 const chooseN=q=>q.answers.length===3?"Choose three":"Choose two";
 let B=[],T={},BY_ID={};
+// final.js is loaded on demand: right after an update an old service worker may not have it, and the app must start anyway.
+let SRC=null,composeFinal=null;
+const finalReq=import("./final.js").then(m=>{SRC=m.SRC;composeFinal=m.composeFinal}).catch(()=>{});
 // Questions are identified by their stable id (docs/specs/001-stable-ids.md), never by index.
 const Q=it=>BY_ID[it.id];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -182,7 +184,7 @@ function home(){
       +(p<70?`<button class="btn ghost" data-kind="${k}">Pratica su questo tipo</button>`:"")}).join("")}</div>`:"";
   // Per requirement qualifier, from saa_q, weakest first: no new storage (specs/031-qualifier-stats/spec.md).
   const qc=qualStats(qs),ql=Object.keys(QUALS).filter(k=>qc[k]?.n>=QMIN).sort((a,b)=>qc[a].c/qc[a].n-qc[b].c/qc[b].n);
-  $("quals").innerHTML=ql.length?`<h3>Qualificatori</h3><p class="note" style="margin:0 0 6px">Quanto rispondi bene quando la domanda chiede una soluzione «MOST cost-effective», «LEAST operational overhead»…</p><div class="weak">${ql.map(k=>{const{c,n,seen,tot}=qc[k],p=Math.round(c/n*100);
+  if($("quals"))$("quals").innerHTML=ql.length?`<h3>Qualificatori</h3><p class="note" style="margin:0 0 6px">Quanto rispondi bene quando la domanda chiede una soluzione «MOST cost-effective», «LEAST operational overhead»…</p><div class="weak">${ql.map(k=>{const{c,n,seen,tot}=qc[k],p=Math.round(c/n*100);
     return `<div class="bar"><div class="l"><span>${QUALS[k]}</span><span>${p}% · ${seen}/${tot} viste</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`
       +(p<70?`<button class="btn ghost" data-qual="${k}">Pratica su questo qualificatore</button>`:"")}).join("")}</div>`:"";
   // Per exam guide task statement, from saa_q: no new storage (spec 026, research R6).
@@ -210,7 +212,7 @@ const PATHS={full:"completo",fast:"fast",ultra:"ultra-fast",light:"ripasso legge
 const pathOf=left=>left===null||left<0?"none":left>28?"full":left>=7?"fast":left>=2?"ultra":left===1?"light":"day";
 // Pre-exam checklist by period (adapted from the MIT study roadmap to the app and to the online exam); state in saa_check.
 const CHECK={
-  w2:["2 settimane prima",[["book","Esame prenotato: controlla data, ora e fuso orario nella conferma"],["id","Documento d'identità valido, con lo stesso nome della prenotazione"],["sys","Esame online: test di sistema di Pearson VUE sul computer e nella stanza che userai"],["weak","Completa i 4 domini del percorso"]]],
+  w2:["2 settimane prima",[["book","Esame prenotato: controlla data, ora e fuso orario nella conferma"],["id","Documento d'identità valido, con lo stesso nome della prenotazione"],["sys","Esame online: test di sistema di Pearson VUE sul computer e nella stanza che userai"],["path","Completa i 4 domini del percorso"]]],
   w1:["1 settimana prima",[["exams","Almeno 2 esami completi a tempo questa settimana"],["wrong","Lista degli errori ripassata ogni giorno"],["cmp","Rileggi i Confronti e la Sintesi del glossario"],["room","Esame online: scrivania sgombra, stanza tranquilla, connessione stabile"]]],
   d1:["Giorno prima",[["light","Solo ripasso leggero: Tips & tricks e glossario, niente argomenti nuovi"],["docs","Documento pronto e orario confermato"],["sleep","Dormi bene: la lucidità vale più di un'ora di studio"]]],
   d0:["Giorno dell'esame",[["early","Collegati o arriva 30 minuti prima per il check-in"],["qual","Leggi la frase finale di ogni domanda: cerca il qualificatore (MOST, LEAST…)"],["flag","Segna le domande dubbie per la revisione e tornaci alla fine"],["all","Rispondi a tutte: una risposta lasciata vuota conta come sbagliata"]]]};
@@ -253,7 +255,8 @@ function domSteps(d,p,qs,w){
   const st=[];
   for(const t of domTopics()[d]){st.push({k:"s:"+t,y:!!p.done["s:"+t],t:"Slide · "+T[t].m,top:t,act:"lesson:"+t});
     st.push({k:"l:"+t,y:!!p.done["l:"+t],t:"Lezione letta",top:t,act:"lesson:"+t})}
-  if(pats.length)st.push({k:"p:"+d,y:!!p.done["p:"+d],t:`Pattern d'esame riletti (${pats.length})`,act:"pats:"+d});
+  // The step stays even without learn.json (slow or missing), so a domain is never completed with patterns not reviewed.
+  st.push({k:"p:"+d,y:!!p.done["p:"+d],t:`Pattern d'esame riletti (${pats.length||"non ancora caricati"})`,act:"pats:"+d});
   st.push({y:cov>=DOM_PASS.seen&&pr!==null&&pr>=DOM_PASS.right,t:`Domande: ${DOM_PASS.seen}% viste e ${DOM_PASS.right}% giuste`,v:`${pr===null?"–":pr+"%"} · ${cov}% viste`,act:"dom:"+d});
   st.push({y:we<=PATH_ERR&&cov>=DOM_PASS.seen,t:`Errori del dominio: al massimo ${PATH_ERR} in lista`,v:`${we} in lista`,act:we?"wrongd:"+d:""});
   st.push({y:ver!==undefined&&ver>=VER_PASS,t:`Verifica: ${VER_N} domande in ${VER_N*2} minuti, almeno ${VER_PASS}%`,v:ver===undefined?"mai fatta":`ultima: ${ver}%`,act:"ver:"+d});
@@ -269,6 +272,10 @@ function stepsHTML(d,st){const out=[],done=new Set();
     out.push(`<li class="${s.y?"y":"n"}"><i aria-hidden="true">${s.y?"✓":"○"}</i>${s.act?`<button class="act" data-act="${s.act}">${esc(s.t)}</button>`:`<span>${esc(s.t)}</span>`}<span>${esc(s.v)}</span></li>`)}
   return out.join("")}
 function ready(){
+  // Dates typed but not saved yet survive a re-render (tick, other date saved, learn.json arrived).
+  const draft=["rdDate","rdEndDate"].map(id=>[id,$(id)]).filter(([,x])=>x&&x.value!==x.defaultValue).map(([id,x])=>[id,x.value]);
+  // "toggle" fires after the change: a stage opened just before this re-render is noted here.
+  $("ready").querySelectorAll("details.pdom").forEach(noteOpen);
   const el=$("ready"),date=LS.get("saa_date",""),today=ymd(),h=LS.get("saa_hist",[]),qs=qState(),w=wrongIds(),p=pathState();
   const has=isDate(date)&&!editDate,left=isDate(date)?dayNum(date)-dayNum(today):null,path=pathOf(left);
   const seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length;
@@ -295,7 +302,7 @@ function ready(){
   const ago=gap===null?"mai fatto":gap===0?"fatto oggi":gap===1?"fatto ieri":`${gap} giorni fa`;
   const go=nx?[`Continua: dominio ${cur} · ${nx.top?T[nx.top].n+" · "+(nx.k[0]==="s"?"slide":"lezione"):nx.t}`,nx.act||"lesson:"+nx.top]
     :[fwk?"Continua: Esame finale":"Continua: esame completo",fwk?"final":"exam"];
-  $("goFinal").classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
+  $("goFinal")?.classList.toggle("pri",fwk);$("goExam").classList.toggle("pri",!fwk);
   const li=l=>l.map(([y,t,v,a])=>`<li class="${y?"y":"n"}"><i aria-hidden="true">${y?"✓":"○"}</i>${a?`<button class="act" data-act="${a}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}<span>${esc(v)}</span></li>`).join("");
   const per=has?periodOf(left):null,cs=checkState();
   const ckl=per?`<h3>Checklist · ${CHECK[per][0]}</h3><ul class="ck ckl" id="rdCheck">${CHECK[per][1].map(([k,t])=>{const id=`${per}.${k}`,on=cs[id]===true;
@@ -319,6 +326,7 @@ function ready(){
     +`<details class="pdom" id="rdFinal" data-d="f" data-o="${open.has("f")?1:0}"${open.has("f")?" open":""}><summary><i aria-hidden="true">${checks.every(c=>c[0])?"✓":"○"}</i><span>Fase finale${has?" · fino all'esame":""}</span><span>${checks.filter(c=>c[0]).length}/${checks.length}</span></summary>`
     +`<p class="note pst" style="margin:0">Dopo i 4 domini: esami completi a tempo fino a raggiungere tutti gli obiettivi.</p><ul class="ck" id="rdChecks">${li(checks)}</ul>`
     +`<ul class="ck" id="rdExam">${li([[gap!==null&&gap<=2,fwk?"Esame finale (65 domande mirate)":"Esame completo (65 domande, 130 minuti)",ago,fwk?"final":"exam"]])}</ul></details></div>${ckl}`;
+  for(const[id,v]of draft)if($(id))$(id).value=v;
   if(has)$("rdEdit").onclick=()=>{editDate=true;ready();$("rdDate").focus()};
   else $("rdSave").onclick=()=>{const v=$("rdDate").value;if(!isDate(v)){$("rdDate").focus();return}LS.set("saa_date",v);editDate=false;ready()};
   if(hasEnd)$("rdEndEdit").onclick=()=>{editEnd=true;ready();$("rdEndDate").focus()};
@@ -327,16 +335,17 @@ function ready(){
     const q=pathState();LS.set("saa_path",{...q,end:v,start:q.start&&q.start<=today?q.start:today});editEnd=false;pOpen=null;ready()};
 }
 // Remembers which stages are open, so a tick does not close the one being read ("toggle" does not bubble).
-$("ready").addEventListener("toggle",e=>{const x=e.target.closest?.("details.pdom");if(!x||x.open===(x.dataset.o==="1"))return;x.dataset.o=x.open?"1":"0";
+function noteOpen(x){if(x.open===(x.dataset.o==="1"))return;x.dataset.o=x.open?"1":"0";
   if(!pOpen)pOpen=new Set([...$("ready").querySelectorAll("details.pdom[open]")].map(z=>z.dataset.d==="f"?"f":+z.dataset.d));
-  const k=x.dataset.d==="f"?"f":+x.dataset.d;if(x.open)pOpen.add(k);else pOpen.delete(k)},true);
+  const k=x.dataset.d==="f"?"f":+x.dataset.d;if(x.open)pOpen.add(k);else pOpen.delete(k)}
+$("ready").addEventListener("toggle",e=>{const x=e.target.closest?.("details.pdom");if(x)noteOpen(x)},true);
 // Plan actions, path ticks and checklist (spec 025, 032): delegated, so they keep working after every re-render.
 $("ready").addEventListener("click",e=>{
   const c=e.target.closest("[data-ck]");if(c){const s=checkState(),k=c.dataset.ck;if(!CHECK_KEYS.has(k))return;if(s[k])delete s[k];else s[k]=true;LS.set("saa_check",s);ready();return}
   const t=e.target.closest("[data-pk]");if(t){const k=t.dataset.pk;if(!isPathKey(k))return;const p=pathState();if(p.done[k])delete p.done[k];else p.done[k]=true;LS.set("saa_path",p);ready();return}
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,i=a.indexOf(":"),kind=i<0?a:a.slice(0,i),arg=i<0?"":a.slice(i+1);
   if(kind==="lesson")sheetFor("top:"+arg,b);
-  else if(kind==="pats"){const ks=domPatterns()[arg]||[];if(ks.length&&!locked())openSheet(`Pattern d'esame · dominio ${arg}`,patListHTML(ks),b)}
+  else if(kind==="pats"){const ks=domPatterns()[arg]||[];if(!locked())openSheet(`Pattern d'esame · dominio ${arg}`,ks.length?patListHTML(ks):`<p class="note">I pattern non sono ancora caricati. Controlla la connessione e riprova tra poco.</p>`,b)}
   else if(kind==="lab")openLab(arg,b);
   else if(kind==="wrongd")startWrong(+arg);
   else if(kind==="ver")startVer(+arg);
@@ -369,7 +378,7 @@ function clearExam(){try{localStorage.removeItem(EX)}catch(e){}}
 // Returns the saved exam, or null if there is none or it no longer matches the bank.
 function loadExam(){const x=LS.get(EX,null);if(x===null)return null;
   const ok=isObj(x)&&x.v===1&&Number.isFinite(x.end)&&(x.dur===undefined||Number.isFinite(x.dur)&&x.dur>0)&&Array.isArray(x.items)&&x.items.length>0&&x.items.every(it=>{
-    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel)||(it.ms!==undefined&&!(Number.isFinite(it.ms)&&it.ms>=0))||(it.s!==undefined&&!Object.hasOwn(SRC,it.s)))return false;const n=q.options.length;
+    const q=isObj(it)&&BY_ID[it.id];if(!q||!Array.isArray(it.o)||!Array.isArray(it.sel)||(it.ms!==undefined&&!(Number.isFinite(it.ms)&&it.ms>=0))||(it.s!==undefined&&SRC&&!Object.prototype.hasOwnProperty.call(SRC,it.s)))return false;const n=q.options.length;
     return it.o.length===n&&new Set(it.o).size===n&&it.o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&it.sel.length<=q.answers.length&&it.sel.every(k=>it.o.includes(k))});
   if(!ok){clearExam();return null}return x}
 const mmss=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
@@ -405,15 +414,18 @@ function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Ripren
 // Sprint: SPRINT_N questions from all domains in SPRINT_MS, like the exam (2 minutes each), unseen ones first.
 function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(q=>q.id)).slice(0,SPRINT_N)),"exam",null,"sprint")}
 // Final-week exam (specs/028-final-week-exam): 65 questions from review, weak points, unseen and the rest, by domain.
-function startFinal(){if(loadExam()){startExam();return}
+function startFinal(){if(loadExam()){startExam();return}if(!composeFinal)return;
   const l=composeFinal({bank:B,qs:qState(),wrong:wrongIds(),topics:LS.get("saa_topic",{}),mix:MIX});
   build(l.map(x=>x.id),"exam",null,"final",Object.fromEntries(l.map(x=>[x.id,x.src])))}
 // Practice on the filters of the "Pratica mirata" card; all=true takes every matching question instead of pN.
-function startPrac(all){const v=k=>$(k).value,d=+v("pDom"),t=v("pTop"),k=v("pKind"),g=v("pTask"),u=v("pQual"),n=all?999:+v("pN");
-  const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)&&(!u||q.qual===u)).map(q=>q.id);if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
+function startPrac(all){const v=k=>$(k).value,d=+v("pDom"),t=v("pTop"),k=v("pKind"),g=v("pTask"),u=$("pQual")?.value||"",n=all?999:+v("pN");
+  const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)&&(!u||q.qual===u)).map(q=>q.id);
+  pracMsg(pool.length?"":"Nessuna domanda con questi filtri: togline uno.");if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
+function pracMsg(t){const m=$("pMsg");if(m){m.textContent=t;m.classList.toggle("hide",!t)}}
 // Sets some practice filters, resets the others and starts the practice (shortcuts from home, atlas and plan).
 const PF={pDom:"0",pTop:"",pKind:"",pTask:"",pQual:""};
-function pracWith(o,all=true){for(const k in PF)$(k).value=o[k]??PF[k];startPrac(all)}
+function pracWith(o,all=true){for(const k in PF)if($(k))$(k).value=o[k]??PF[k];startPrac(all)}
+for(const k in PF)$(k)?.addEventListener("change",()=>pracMsg(""));
 // Practice on one exam guide task statement (spec 026): the other filters are cleared, the domain follows the task.
 function startTask(id){if(locked()||!GT[id])return;pracWith({pDom:id[0],pTask:id})}
 // Domain check (specs/032-domain-path): VER_N questions of one domain, 2 minutes each, least seen first.
@@ -529,13 +541,15 @@ function finish(){
   stamp();S.ti=null;clearInterval(tick);const exam=S.mode==="exam";if(exam){track(S.items);clearExam()}
   const used=exam?Math.min(S.dur,S.dur-Math.max(0,S.end-Date.now())):0;
   const items=exam?S.items:S.items.filter(x=>x.done);
-  const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct),pass=sc>=720;
-  $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?"Superato (stima)":"Non ancora (soglia 720)";$("vd").className="verdict "+(pass?"pass":"fail");
+  const n=items.length,c=items.filter(isRight).length,pct=n?c/n:0,sc=Math.round(100+900*pct);
+  // A domain check passes at VER_PASS %, like its step in the path; everything else uses the exam pass mark.
+  const ver=exam&&S.kind==="dom",pass=ver?Math.round(pct*100)>=VER_PASS:sc>=720;
+  $("sc").textContent=n?sc:"–";$("vd").textContent=!n?"Nessuna risposta verificata":pass?(ver?"Verifica superata":"Superato (stima)"):`Non ancora (soglia ${ver?VER_PASS+"%":720})`;$("vd").className="verdict "+(pass?"pass":"fail");
   // Score on the questions seen for the first time: repeated ones are remembered, so this is the honest number.
   const nw=items.filter(x=>x.nw),nc=nw.filter(isRight).length;
   $("sd").textContent=`${c} corrette su ${n} · ${Math.round(pct*100)}%`+(nw.length&&nw.length<n?` · mai viste prima: ${nc}/${nw.length} (${Math.round(nc/nw.length*100)}%)`:"")+(exam?` · tempo usato ${mmss(used)}`:"");
   slowHTML(items);
-  $("srcs").innerHTML=exam&&S.kind==="final"?srcsHTML(items):"";
+  if($("srcs"))$("srcs").innerHTML=exam&&S.kind==="final"?srcsHTML(items):"";
   $("bars").innerHTML=[1,2,3,4].map(d=>{const its=items.filter(x=>Q(x).domain===d);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);return `<div class="bar"><div class="l"><span>${d} · ${DN[d]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
   const tm={};for(const it of items){const t=Q(it).topic;tm[t]=tm[t]||[0,0];tm[t][1]++;if(isRight(it))tm[t][0]++}
   const wk=Object.entries(tm).filter(([,v])=>v[0]<v[1]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,6);
@@ -547,7 +561,7 @@ function finish(){
   S.items=items;show("res");review();
 }
 // Right answers by source of a final exam (specs/028-final-week-exam, contracts/ui.md §4).
-function srcsHTML(items){
+function srcsHTML(items){if(!SRC)return"";
   const rows=Object.keys(SRC).map(k=>{const its=items.filter(x=>x.src===k);if(!its.length)return"";const ok=its.filter(isRight).length,p=Math.round(ok/its.length*100);
     return `<div class="bar"><div class="l"><span>${SRC[k]}</span><span>${ok}/${its.length} · ${p}%</span></div><div class="t"><i class="${p<70?"lo":""}" style="width:${p}%"></i></div></div>`}).join("");
   return `<h3>Da dove venivano le domande</h3>${items.every(x=>x.src==="u")?`<p class="note" style="margin:0 0 8px">Tutte mai viste: nessun progresso da cui partire.</p>`:""}<div class="weak">${rows}</div>`}
@@ -573,7 +587,7 @@ function atlas(){
   $("tcards").innerHTML=labSec+(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
   +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${labs.filter(l=>l.topic===k).map(l=>`<button class="btn" data-lab="${l.id}">Laboratorio: ${esc(l.title)}</button>`).join("")}</div></section>`}).join("");
 }
-$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;$("goFinal").onclick=startFinal;
+$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;if($("goFinal"))$("goFinal").onclick=startFinal;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
 $("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=()=>startWrong();
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
@@ -610,12 +624,12 @@ function guideSetup(g){
   $("pTask").onchange=()=>{const v=$("pTask").value;if(v)$("pDom").value=v[0]};
   $("pDom").addEventListener("change",()=>{const v=$("pTask").value;if(v&&v[0]!==$("pDom").value)$("pTask").value=""});
 }
-Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json()),guideReq]).then(([b,t,g])=>{
+Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r.json()),guideReq,finalReq]).then(([b,t,g])=>{
   B=b;T=t;BY_ID=Object.fromEntries(B.map(q=>[q.id,q]));migrateLS();try{localStorage.removeItem("saa_cards")}catch{}  /* flashcards removed */
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-  $("pQual").innerHTML+=Object.entries(QUALS).filter(([k])=>B.some(q=>q.qual===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
-  $("goExam").disabled=false;$("goSprint").disabled=false;$("goFinal").disabled=false;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+  if($("pQual"))$("pQual").innerHTML+=Object.entries(QUALS).filter(([k])=>B.some(q=>q.qual===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
+  $("goExam").disabled=false;$("goSprint").disabled=false;if($("goFinal"))$("goFinal").disabled=!composeFinal;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
   studyReq.then(x=>{if(!x||!Array.isArray(x.ids))return;SIDX=new Set(x.ids.filter(id=>typeof id==="string"));

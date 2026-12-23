@@ -1,38 +1,38 @@
 {
  "id": "q-0652",
- "h": "d51ad180",
- "updated": "2026-12-13",
+ "h": "2738e819",
+ "updated": "2026-12-22",
  "diff": "intermedia",
  "main": "Strategia capacity provider con base e weight",
- "topics": "4 task fissi su Fargate, il resto su Spot",
+ "topics": "4 task fissi su Fargate, quasi tutti gli altri su Spot",
  "tr": {
-  "q": "Un servizio Amazon ECS su AWS Fargate esegue 20 task per un carico di elaborazione di code che tollera le interruzioni. Il team vuole tenere almeno 4 task su Fargate normale ed eseguire il resto su Fargate Spot per ridurre i costi. Quale strategia di capacity provider è la PIÙ conveniente che soddisfa il requisito?",
+  "q": "Un servizio Amazon ECS su AWS Fargate esegue 20 task per un carico di elaborazione di code che tollera le interruzioni. Il team vuole tenere almeno 4 task su Fargate normale ed eseguire la maggior parte degli altri su Fargate Spot per ridurre i costi. Quale strategia di capacity provider è la PIÙ conveniente che soddisfa il requisito?",
   "o": [
-   "FARGATE con base 4 e weight 0, più FARGATE_SPOT con weight 1",
+   "FARGATE con base 4 e weight 1, più FARGATE_SPOT con weight 4",
    "FARGATE con weight 1 e FARGATE_SPOT con weight 1, senza base",
    "FARGATE_SPOT con base 4 e weight 1, più FARGATE con weight 0",
    "FARGATE con base 20 e weight 1, più FARGATE_SPOT con weight 4"
   ]
  },
  "ok": {
-  "why": "{0}: base è il numero minimo di task su un provider e weight divide i task restanti. Base 4 su FARGATE tiene 4 task normali; weight 0 su FARGATE e 1 su FARGATE_SPOT mandano gli altri 16 su Spot.",
+  "why": "{0}: base è il numero minimo di task su un provider e weight divide i task restanti. Base 4 su FARGATE tiene 4 task normali; i pesi 1 e 4 mandano circa l'80% degli altri 16 su Spot.",
   "req": [
    [
     "Almeno 4 normali",
     "Base 4 su FARGATE"
    ],
    [
-    "Il resto su Spot",
-    "Weight solo su Spot"
+    "Quasi tutti gli altri su Spot",
+    "Weight 4 contro 1"
    ],
    [
     "Più conveniente",
-    "16 su Spot"
+    "Circa 13 su Spot"
    ]
   ],
-  "schema": "FARGATE: base 4, weight 0 → 4 task\nFARGATE_SPOT: weight 1 → 16 task\ntotale 20",
-  "example": "Con 20 task il servizio ne mette 4 su Fargate e 16 su Fargate Spot; le interruzioni colpiscono solo i 16.",
-  "note": "La base si applica a un solo provider della strategia."
+  "schema": "FARGATE: base 4, weight 1 → 4 + circa 3 task\nFARGATE_SPOT: weight 4 → circa 13 task\ntotale 20",
+  "example": "Con 20 task il servizio ne mette circa 7 su Fargate e 13 su Fargate Spot; le interruzioni colpiscono solo quelli su Spot.",
+  "note": "Un provider con weight 0 non riceve task, secondo la documentazione: per questo qui FARGATE ha weight 1."
  },
  "an": {
   "kw": [
@@ -42,14 +42,14 @@
     "Base"
    ],
    [
-    "run the rest on Fargate Spot",
-    "il resto su Spot",
+    "run most of the others on Fargate Spot",
+    "la maggior parte degli altri su Spot",
     "Weight"
    ],
    [
     "MOST cost-effective",
     "PIÙ conveniente",
-    "Massimo Spot"
+    "Più Spot possibile"
    ]
   ],
   "attr": [
@@ -68,19 +68,19 @@
   ],
   "steps": [
    "Base 4 su FARGATE.",
-   "Weight 0 su FARGATE.",
-   "Weight 1 su Spot.",
-   "4 + 16."
+   "Weight 1 su FARGATE.",
+   "Weight 4 su Spot.",
+   "Circa 7 + 13."
   ],
   "matrix": {
    "cols": [
     "4 task normali",
-    "Il resto su Spot"
+    "Quasi tutti gli altri su Spot"
    ],
    "rows": {
     "0": [
      "Sì",
-     "Sì (16)"
+     "Sì (circa 13)"
     ],
     "1": [
      "No: metà e metà",
@@ -140,7 +140,7 @@
   }
  },
  "rules": [
-  "**N task garantiti, resto su Spot** → FARGATE base N weight 0 + FARGATE_SPOT weight 1."
+  "**N task garantiti, il resto soprattutto su Spot** → FARGATE base N + FARGATE_SPOT con weight più alto."
  ],
  "tree": "Strategia capacity provider?\n├── Minimo garantito → base\n└── Ripartizione del resto → weight",
  "traps": [
@@ -153,5 +153,5 @@
    "Capacity provider Fargate"
   ]
  ],
- "sum": "Base = minimo\nWeight = resto\nBase su FARGATE, weight su Spot"
+ "sum": "Base = minimo\nWeight = resto\nBase su FARGATE, weight alto su Spot"
 }
