@@ -12,6 +12,10 @@ const QUALS={cost:"MOST cost-effective",overhead:"LEAST operational overhead",se
 // Answers (n), right answers (c), seen questions and bank questions per qualifier ("none" is left out).
 const QMIN=5;
 const qualStats=qs=>{const o={};for(const q of B){if(!QUALS[q.qual])continue;const x=o[q.qual]=o[q.qual]||{c:0,n:0,seen:0,tot:0},e=qs[q.id];x.tot++;if(e?.n){x.n+=e.n;x.c+=e.c;x.seen++}}return o};
+// Exam-length questions (specs/037-exam-length-texts): options with at least LONG_W words on average.
+const LONG_W=20,isLong=q=>q.options.reduce((n,o)=>n+o.split(/\s+/).length,0)/q.options.length>=LONG_W;
+// Question text with the closing question in its own paragraph, as in the exam; textContent stays the original text.
+const askHTML=t=>{const m=/^([\s\S]*[.?!]\s+)([^.?!][\s\S]*\?(?:\s*\(Choose \w+\.\))?)$/.exec(t);return m?`${esc(m[1])}<span class="ask">${esc(m[2])}</span>`:esc(t)};
 const kindTag=q=>KINDS[q.kind]?`${KINDS[q.kind]}${QUALS[q.qual]?" · "+QUALS[q.qual]:""}`:"";
 const chooseN=q=>q.answers.length===3?"Choose three":"Choose two";
 let B=[],T={},BY_ID={};
@@ -409,8 +413,8 @@ function askSubmit(){
   const un=S.items.filter(x=>!x.sel.length).length,c=$("rvConf");
   c.innerHTML=`${un?`<b>${un}</b> ${un===1?"domanda senza risposta conta":"domande senza risposta contano"} come ${un===1?"sbagliata":"sbagliate"}. `:""}Dopo la consegna non potrai più cambiare le risposte.<div class="row" style="margin-top:10px"><button class="btn" id="rvNo">Continua la revisione</button><button class="btn pri" id="rvYes">Sì, consegna</button></div>`;
   c.classList.remove("hide");$("rvNo").onclick=()=>c.classList.add("hide");$("rvYes").onclick=finish;c.scrollIntoView({block:"nearest"})}
-function startExam(){if(loadExam()){resumeCard();$("resMsg").textContent="Riprendi o abbandona l'esame in corso prima di iniziarne uno nuovo.";$("resMsg").className="pmsg bad";$("resume").scrollIntoView({block:"nearest"});return}
-  let ids=[];for(const d of[1,2,3,4]){const pool=fresh(B.filter(q=>q.domain===d).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
+function startExam(e,long){if(loadExam()){resumeCard();$("resMsg").textContent="Riprendi o abbandona l'esame in corso prima di iniziarne uno nuovo.";$("resMsg").className="pmsg bad";$("resume").scrollIntoView({block:"nearest"});return}
+  let ids=[];for(const d of[1,2,3,4]){const pool=fresh(B.filter(q=>q.domain===d&&(!long||isLong(q))).map(q=>q.id));ids=ids.concat(pool.slice(0,MIX[d]))}build(shuf(ids),"exam")}
 // Sprint: SPRINT_N questions from all domains in SPRINT_MS, like the exam (2 minutes each), unseen ones first.
 function startSprint(){if(loadExam()){startExam();return}build(shuf(fresh(B.map(q=>q.id)).slice(0,SPRINT_N)),"exam",null,"sprint")}
 // Final-week exam (specs/028-final-week-exam): 65 questions from review, weak points, unseen and the rest, by domain.
@@ -419,7 +423,7 @@ function startFinal(){if(loadExam()){startExam();return}if(!composeFinal)return;
   build(l.map(x=>x.id),"exam",null,"final",Object.fromEntries(l.map(x=>[x.id,x.src])))}
 // Practice on the filters of the "Pratica mirata" card; all=true takes every matching question instead of pN.
 function startPrac(all){const v=k=>$(k).value,d=+v("pDom"),t=v("pTop"),k=v("pKind"),g=v("pTask"),u=$("pQual")?.value||"",n=all?999:+v("pN");
-  const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||q.kind===k)&&(!g||q.task===g)&&(!u||q.qual===u)).map(q=>q.id);
+  const pool=B.filter(q=>(!d||q.domain===d)&&(!t||q.topic===t)&&(!k||(k==="long"?isLong(q):q.kind===k))&&(!g||q.task===g)&&(!u||q.qual===u)).map(q=>q.id);
   pracMsg(pool.length?"":"Nessuna domanda con questi filtri: togline uno.");if(pool.length)build(shuf(fresh(pool).slice(0,n)),"prac")}
 function pracMsg(t){const m=$("pMsg");if(m){m.textContent=t;m.classList.toggle("hide",!t)}}
 // Sets some practice filters, resets the others and starts the practice (shortcuts from home, atlas and plan).
@@ -490,7 +494,7 @@ function render(){
   $("qpos").textContent=`${S.cur+1}/${n}`;$("qDom").textContent=`Dominio ${q.domain} · ${DS[q.domain]}`;$("qMulti").classList.toggle("hide",!multi);$("qMulti").textContent=chooseN(q);
   $("qDom").classList.toggle("hide",S.mode==="exam");  // no hints in the real exam
   $("qTop").textContent=S.mode==="exam"?"":(T[q.topic]?.n||"");$("qTop").classList.toggle("hide",S.mode==="exam");
-  $("qText").textContent=q.question;
+  $("qText").innerHTML=askHTML(q.question);
   const rev=S.mode!=="exam"&&it.done;
   $("qKind").textContent=kindTag(q);$("qKind").classList.toggle("hide",!rev||!kindTag(q));  // never during an exam or sprint
   $("opts").innerHTML=optsHTML(it,rev);
@@ -587,7 +591,7 @@ function atlas(){
   $("tcards").innerHTML=labSec+(cmps.length?`<section class="tcard" id="t-cmp"><h2>Confronti</h2><div class="src">Servizi che l'esame mette uno contro l'altro (spec 023)</div><div class="row">${cmps.map(c=>`<button class="btn lnk" data-sh="cmp:${c}">${esc(LN.compare[c].t)}</button>`).join("")}</div></section>`:"")
   +keys.map(k=>{const x=T[k],[la,lb]=topicLessonParts(k);return `<section class="tcard" id="t-${k}"><h2>${esc(x.n)}</h2><div class="src">Architecting on AWS course guide: ${esc(x.m)}</div>${anyL?`<p class="note lcov">Mini-lezioni: ${lc[k]||0} su ${cnt[k]||0} domande</p>`:""}${la}${diag(k)}${lb}<ul>${x.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="links">${x.l.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn pri" data-top="${k}">Pratica su questo argomento · ${cnt[k]||0} domande</button>${labs.filter(l=>l.topic===k).map(l=>`<button class="btn" data-lab="${l.id}">Laboratorio: ${esc(l.title)}</button>`).join("")}</div></section>`}).join("");
 }
-$("goExam").onclick=startExam;$("goSprint").onclick=startSprint;if($("goFinal"))$("goFinal").onclick=startFinal;
+$("goExam").onclick=startExam;if($("goLong"))$("goLong").onclick=()=>startExam(null,true);$("goSprint").onclick=startSprint;if($("goFinal"))$("goFinal").onclick=startFinal;
 $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("filt").value="a";review();const x=$("rv-"+b.dataset.slow);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})};
 $("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=()=>startWrong();
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
@@ -629,7 +633,7 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   $("pTop").innerHTML+=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join("");
   $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   if($("pQual"))$("pQual").innerHTML+=Object.entries(QUALS).filter(([k])=>B.some(q=>q.qual===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
-  $("goExam").disabled=false;$("goSprint").disabled=false;if($("goFinal"))$("goFinal").disabled=!composeFinal;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
+  $("goExam").disabled=false;if($("goLong"))$("goLong").disabled=false;$("goSprint").disabled=false;if($("goFinal"))$("goFinal").disabled=!composeFinal;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
   learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home")ready();  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
   studyReq.then(x=>{if(!x||!Array.isArray(x.ids))return;SIDX=new Set(x.ids.filter(id=>typeof id==="string"));

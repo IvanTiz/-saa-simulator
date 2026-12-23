@@ -1,0 +1,158 @@
+{
+ "id": "q-0996",
+ "h": "74ba6925",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "S3, SQS e Lambda per elaborare file",
+ "topics": "Disaccoppiamento, stateless, dead-letter queue",
+ "tr": {
+  "q": "Un museo digitalizza il suo archivio e carica migliaia di pagine ad alta risoluzione in un bucket Amazon S3, a ondate irregolari. Una funzione AWS Lambda deve creare un PDF ricercabile da ogni pagina e salvarlo in un secondo bucket. Nessuna pagina può andare persa se la funzione fallisce per un po', e i componenti devono essere durevoli e non tenere stato sui server. Quale combinazione di azioni deve adottare un solutions architect? (Scegline due.)",
+  "o": [
+   "Configurare il bucket per inviare gli eventi di creazione oggetti a una coda Amazon SQS standard",
+   "Pianificare ogni ora la funzione Lambda per elencare il bucket e tenere in memoria i nomi elaborati",
+   "Configurare la coda SQS come event source della funzione, con una dead-letter queue",
+   "Avviare un'istanza EC2 che legge la coda, annota i nomi in un file locale e chiama Lambda",
+   "Inviare gli eventi di creazione oggetti a un topic Amazon SNS che avvisa per email il team"
+  ]
+ },
+ "ok": {
+  "why": "{0} e {2}: la coda conserva un messaggio per ogni pagina e Lambda la usa come event source. Se l'elaborazione fallisce, il messaggio torna visibile e dopo più tentativi va nella dead-letter queue.",
+  "req": [
+   [
+    "Nessuna pagina persa",
+    "Messaggi durevoli in SQS"
+   ],
+   [
+    "Ondate irregolari",
+    "La coda assorbe i picchi"
+   ],
+   [
+    "Nessuno stato sui server",
+    "SQS e Lambda gestiti"
+   ],
+   [
+    "Errori ripetuti",
+    "Dead-letter queue"
+   ]
+  ],
+  "schema": "upload → S3 → evento → coda SQS\n                      ↓\n                   Lambda → bucket PDF\nerrori ripetuti → dead-letter queue",
+  "example": "Un errore blocca la funzione per un'ora: 800 messaggi aspettano in coda e poi vengono elaborati.",
+  "note": "Le notifiche S3 dirette supportano solo code SQS standard, non FIFO."
+ },
+ "an": {
+  "kw": [
+   [
+    "No page may be lost if the function fails for a while",
+    "nessuna pagina persa se la funzione fallisce",
+    "Coda durevole"
+   ],
+   [
+    "in irregular bursts",
+    "a ondate irregolari",
+    "Disaccoppiamento"
+   ],
+   [
+    "keep no state on servers",
+    "nessuno stato sui server",
+    "Esclude EC2 con file locale"
+   ]
+  ],
+  "attr": [
+   "**Durable**: il messaggio deve sopravvivere a un errore."
+  ],
+  "verbs": "\"Combination of actions\": le due scelte formano una sola catena.",
+  "impl": [
+   [
+    "Stateless",
+    "Lo stato sta fuori dal calcolo"
+   ],
+   [
+    "Dead-letter queue",
+    "Raccoglie i messaggi che falliscono sempre"
+   ]
+  ],
+  "steps": [
+   "S3 deve segnalare ogni upload.",
+   "Il segnale deve essere durevole.",
+   "Lambda legge dalla coda.",
+   "Gli errori vanno nella DLQ."
+  ],
+  "matrix": {
+   "cols": [
+    "Non perde eventi",
+    "Senza stato"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No: memoria"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Dipende dall'istanza",
+     "No: file locale"
+    ],
+    "4": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} La memoria della funzione sparisce con il suo ambiente di esecuzione.",
+   "3": "{3} L'istanza EC2 va gestita e il file locale è uno stato che si può perdere.",
+   "4": "{4} L'email avvisa le persone, ma nessuno elabora le pagine in automatico."
+  },
+  "deep": {
+   "1": "Un controllo pianificato va bene per attività periodiche. **Il punto da ricordare:** upload = evento.",
+   "3": "Lambda legge già la coda da sola. **Il punto da ricordare:** niente EC2 in mezzo.",
+   "4": "SNS va bene per avvisi e fan-out. **Il punto da ricordare:** email ≠ elaborazione."
+  },
+  "cmp": {
+   "cols": [
+    "Esigenza",
+    "Servizio"
+   ],
+   "rows": [
+    [
+     "Conservare lavoro da fare",
+     "SQS"
+    ],
+    [
+     "Avvisare più destinatari",
+     "SNS"
+    ],
+    [
+     "Regole su molti tipi di evento",
+     "EventBridge"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Elaborare upload S3 senza perdere eventi** → S3 + SQS + Lambda."
+ ],
+ "tree": "Arriva un file in S3\n├── Elaborazione affidabile → SQS → Lambda\n├── Più destinatari → SNS\n└── Filtri e molti target → EventBridge",
+ "traps": [
+  "**Memoria di Lambda** non è un archivio.",
+  "**File su EC2** è stato."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+   "Notifiche di eventi S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html",
+   "Lambda con Amazon SQS"
+  ]
+ ],
+ "sum": "S3 → SQS → Lambda\nMessaggio fallito → torna in coda\nTroppi errori → DLQ"
+}
