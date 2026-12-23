@@ -62,7 +62,7 @@ async def run(browser, scheme, failures):
     # Filter by type, then by type + topic.
     ctx, page, errors = await open_app(browser, scheme)
     opts = await js(page, "[...document.querySelectorAll('#pKind option')].map(o=>o.value)")
-    if set(o for o in opts if o) != {q["kind"] for q in BANK}:
+    if set(o for o in opts if o) != {q["kind"] for q in BANK} | {"long"}:  # "long": exam-length texts, spec 037
         fail(f"#pKind options {opts}")
     h = await js(page, "document.querySelector('#pKind').getBoundingClientRect().height")
     if h < 44:

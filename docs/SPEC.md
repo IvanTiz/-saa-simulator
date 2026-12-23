@@ -157,6 +157,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Review di conformità con gli esempi ufficiali AWS: 10 domande sui concetti mancanti e 2 correzioni (760 domande). → `docs/specs/034-exam-gap-questions.md`
 - [x] Lacune emerse dai set di pratica: 9 domande originali e opzioni più realistiche in 6 domande (769 domande). → `docs/specs/035-practice-gap-questions.md`
 - [x] Opzioni in forma d'esame (azioni complete e parallele) in 181 domande e `q-0996` (770 domande). → `docs/specs/036-realistic-options.md`
+- [x] Esame e pratica con testi lunghi come all'esame: 65 domande con opzioni in più passaggi, domanda finale in un paragrafo a sé. → `docs/specs/037-exam-length-texts.md`
 - [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
 - [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
 - [x] ~~Flashcard requisito → servizio~~ (spec 021), poi tolte su richiesta dell'utente (12/12/2026).
