@@ -1,0 +1,157 @@
+{
+ "id": "q-0995",
+ "h": "310833bf",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Task ECS avviato da un evento S3",
+ "topics": "EventBridge, Fargate, limite di Lambda",
+ "tr": {
+  "q": "Uno studio di architettura carica grandi modelli 3D in un bucket Amazon S3 alcune volte al giorno. Ogni nuovo modello deve essere convertito da un programma in container che dura circa 45 minuti e richiede 8 vCPU. La conversione deve partire da sola dopo ogni upload, e lo studio non vuole pagare calcolo quando non c'è nulla da convertire. Quale soluzione soddisfa questi requisiti?",
+  "o": [
+   "Invocare una funzione AWS Lambda con l'immagine del container da una notifica di evento S3",
+   "Inviare gli eventi del bucket ad Amazon EventBridge e avviare un task Amazon ECS su Fargate",
+   "Eseguire un servizio Amazon ECS con un task che elenca ogni minuto i nuovi oggetti del bucket",
+   "Configurare una notifica di evento S3 con il cluster Amazon ECS come destinazione diretta"
+  ]
+ },
+ "ok": {
+  "why": "{1}: S3 invia gli eventi a EventBridge, e una regola avvia un task ECS su Fargate con 8 vCPU. Il task finisce la conversione e si ferma.",
+  "req": [
+   [
+    "45 minuti e 8 vCPU",
+    "Task ECS su Fargate"
+   ],
+   [
+    "Avvio automatico",
+    "Evento S3 → regola EventBridge"
+   ],
+   [
+    "Nessun costo a vuoto",
+    "Il task si ferma alla fine"
+   ]
+  ],
+  "schema": "upload → S3 → EventBridge (regola)\n             → ECS RunTask (Fargate)\n             → 45 min → risultato in S3\nfine → il task si ferma",
+  "example": "Tre modelli caricati al mattino avviano tre task in parallelo; nel pomeriggio non gira nulla.",
+  "note": "L'invio degli eventi a EventBridge va attivato sul bucket."
+ },
+ "an": {
+  "kw": [
+   [
+    "runs for about 45 minutes",
+    "dura circa 45 minuti",
+    "Esclude Lambda"
+   ],
+   [
+    "start automatically after each upload",
+    "parte da sola dopo ogni upload",
+    "Evento"
+   ],
+   [
+    "when there is nothing to convert",
+    "quando non c'è nulla da convertire",
+    "Esclude il servizio sempre acceso"
+   ]
+  ],
+  "attr": [
+   "**A few times a day**: il calcolo serve di rado."
+  ],
+  "verbs": "\"Must start automatically\": architettura a eventi.",
+  "impl": [
+   [
+    "Servizio ECS",
+    "Tiene sempre attivi N task"
+   ],
+   [
+    "Task ECS a richiesta",
+    "Parte, lavora, si ferma"
+   ]
+  ],
+  "steps": [
+   "Il lavoro è lungo.",
+   "Lambda è esclusa.",
+   "Serve un avvio a evento.",
+   "EventBridge + ECS task."
+  ],
+  "matrix": {
+   "cols": [
+    "Regge 45 minuti",
+    "Nessun costo a vuoto"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Non possibile",
+     "Non possibile"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una conversione di 45 minuti supera il timeout massimo di Lambda.",
+   "2": "{2} Un servizio ECS tiene un task sempre acceso, quindi si paga anche a vuoto.",
+   "3": "{3} Le notifiche S3 vanno a SNS, SQS, Lambda o EventBridge, non a un cluster ECS."
+  },
+  "deep": {
+   "0": "Giusta per elaborazioni brevi. **Il punto da ricordare:** lavoro lungo → container.",
+   "2": "Giusto per un carico continuo. **Il punto da ricordare:** di rado → task a richiesta.",
+   "3": "Manca il pezzo in mezzo. **Il punto da ricordare:** S3 → EventBridge → ECS."
+  },
+  "cmp": {
+   "cols": [
+    "Durata del lavoro",
+    "Scelta"
+   ],
+   "rows": [
+    [
+     "Pochi minuti",
+     "Lambda da evento S3"
+    ],
+    [
+     "Decine di minuti, a eventi",
+     "Task ECS su Fargate da EventBridge"
+    ],
+    [
+     "Molti job in coda",
+     "AWS Batch"
+    ],
+    [
+     "Continuo",
+     "Servizio ECS"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Container lungo a ogni upload, senza costi a vuoto** → EventBridge + task ECS su Fargate."
+ ],
+ "tree": "Elaborare ogni nuovo oggetto S3?\n├── Breve → Lambda\n├── Lungo → EventBridge → task ECS\n└── Migliaia in coda → AWS Batch",
+ "traps": [
+  "**Lambda** ha un timeout massimo.",
+  "**ECS** non riceve notifiche S3 dirette."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html",
+   "Eventi S3 in EventBridge"
+  ],
+  [
+   "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-targets.html",
+   "Target di EventBridge"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
+   "Notifiche di eventi S3"
+  ]
+ ],
+ "sum": "Lavoro lungo → container\nS3 → EventBridge → ECS task\nServizio = sempre acceso"
+}

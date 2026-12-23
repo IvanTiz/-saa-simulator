@@ -1,0 +1,145 @@
+{
+ "id": "q-0992",
+ "h": "c21c24c4",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "RDS Enhanced Monitoring",
+ "topics": "Metriche del sistema operativo e metriche CloudWatch",
+ "tr": {
+  "q": "L'utilizzo della CPU di un'istanza DB Amazon RDS for PostgreSQL è spesso vicino al 100%, anche se il numero di query non è cambiato. Il team del database vuole vedere quanta CPU e memoria usa ogni processo del sistema operativo sull'istanza DB, compresi i processi di gestione di RDS. Il team non ha accesso all'host. Cosa deve consigliare un solutions architect?",
+  "o": [
+   "Installare il CloudWatch agent sull'istanza DB con Systems Manager e raccogliere i dati dei processi",
+   "Attivare Enhanced Monitoring per l'istanza DB e controllare l'elenco dei processi",
+   "Creare un allarme CloudWatch sulla metrica CPUUtilization e inviarlo al team",
+   "Pubblicare il log PostgreSQL dell'istanza DB in CloudWatch Logs e cercare le query lente"
+  ]
+ },
+ "ok": {
+  "why": "{1}: Enhanced Monitoring raccoglie i dati da un agent sull'istanza DB, quindi mostra le metriche del sistema operativo e i singoli processi.",
+  "req": [
+   [
+    "CPU e memoria per processo",
+    "Agent sull'istanza DB"
+   ],
+   [
+    "Nessun accesso all'host",
+    "Funzione gestita da RDS"
+   ],
+   [
+    "Processi RDS inclusi",
+    "Elenco dei processi"
+   ]
+  ],
+  "schema": "CloudWatch: hypervisor → CPU 98%\nEnhanced Monitoring: agent → processi\n  postgres 41%\n  processi RDS 52%",
+  "example": "L'elenco mostra che metà della CPU va ai processi di gestione durante un backup.",
+  "note": "I dati finiscono in CloudWatch Logs, con conservazione predefinita di 30 giorni."
+ },
+ "an": {
+  "kw": [
+   [
+    "each operating system process",
+    "ogni processo del sistema operativo",
+    "Enhanced Monitoring"
+   ],
+   [
+    "The team has no access to the host",
+    "nessun accesso all'host",
+    "Esclude agent installati a mano"
+   ],
+   [
+    "the number of queries has not changed",
+    "il numero di query non è cambiato",
+    "La causa può essere fuori dalle query"
+   ]
+  ],
+  "attr": [
+   "**Including the RDS management processes**: non bastano i dati del database."
+  ],
+  "verbs": "\"Wants to see\": serve visibilità, non un avviso.",
+  "impl": [
+   [
+    "Metriche CloudWatch",
+    "Dall'hypervisor"
+   ],
+   [
+    "Enhanced Monitoring",
+    "Da un agent sull'istanza"
+   ]
+  ],
+  "steps": [
+   "Serve il dettaglio per processo.",
+   "L'host è gestito da AWS.",
+   "L'agent di RDS è già lì.",
+   "Enhanced Monitoring."
+  ],
+  "matrix": {
+   "cols": [
+    "Mostra i processi",
+    "Possibile su RDS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: un valore",
+     "Sì"
+    ],
+    "3": [
+     "No: solo query",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Su un'istanza RDS non si può installare software: l'host è gestito da AWS.",
+   "2": "{2} CPUUtilization è un solo valore per l'istanza e un allarme non spiega la causa.",
+   "3": "{3} Il log del database mostra le query, non i processi del sistema operativo."
+  },
+  "deep": {
+   "0": "Giusto per istanze EC2. **Il punto da ricordare:** RDS = niente accesso all'host.",
+   "2": "Giusto per essere avvisati. **Il punto da ricordare:** allarme = quando, non perché.",
+   "3": "Giusto per trovare query lente. **Il punto da ricordare:** query ≠ processi."
+  },
+  "cmp": {
+   "cols": [
+    "Strumento",
+    "Cosa mostra"
+   ],
+   "rows": [
+    [
+     "Metriche CloudWatch",
+     "CPU, storage e connessioni dell'istanza"
+    ],
+    [
+     "Enhanced Monitoring",
+     "Sistema operativo e processi"
+    ],
+    [
+     "Log del database",
+     "Query ed errori del motore"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**CPU e memoria per processo su RDS** → Enhanced Monitoring."
+ ],
+ "tree": "RDS lento: cosa vuoi vedere?\n├── Valori generali → metriche CloudWatch\n├── Processi del sistema → Enhanced Monitoring\n└── Query → log del database",
+ "traps": [
+  "**CloudWatch agent** non si installa su RDS.",
+  "**CPUUtilization** è un valore unico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Monitoring.OS.overview.html",
+   "Enhanced Monitoring in RDS"
+  ]
+ ],
+ "sum": "Processi su RDS → Enhanced Monitoring\nCloudWatch = hypervisor\nDati in CloudWatch Logs"
+}

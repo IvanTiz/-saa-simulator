@@ -1,0 +1,149 @@
+{
+ "id": "q-0993",
+ "h": "7efd7565",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Snapshot Redshift in un'altra Region",
+ "topics": "Disaster recovery di un data warehouse",
+ "tr": {
+  "q": "Un gruppo retail tiene lo storico delle vendite in un cluster Amazon Redshift provisioned in eu-west-1. Il cluster è cifrato con una customer managed key KMS. Se l'intera Region diventa indisponibile, il gruppo deve poter ricostruire il data warehouse in eu-central-1 e può accettare la perdita di diverse ore di dati. Quale soluzione soddisfa questi requisiti con il MINOR carico operativo?",
+  "o": [
+   "Aumentare i nodi del cluster e convertirlo in una distribuzione Multi-AZ in eu-west-1",
+   "Pianificare uno script che esporta tutte le tabelle in Amazon S3 e copia i file in eu-central-1",
+   "Tenere un secondo cluster in eu-central-1 e caricare ogni lotto di vendite in entrambi i cluster",
+   "Attivare la copia degli snapshot verso eu-central-1 con un grant per una chiave KMS in quella Region"
+  ]
+ },
+ "ok": {
+  "why": "{3}: Redshift copia da solo i nuovi snapshot in eu-central-1, da cui si ripristina un cluster. Il grant permette a Redshift di usare una chiave KMS nella Region di destinazione.",
+  "req": [
+   [
+    "Guasto dell'intera Region",
+    "Snapshot in eu-central-1"
+   ],
+   [
+    "Ore di perdita accettate",
+    "RPO pari all'intervallo degli snapshot"
+   ],
+   [
+    "Cluster cifrato",
+    "Snapshot copy grant"
+   ],
+   [
+    "Minimo carico operativo",
+    "Copia automatica"
+   ]
+  ],
+  "schema": "eu-west-1: cluster → snapshot (KMS A)\n        ↓ copia automatica\neu-central-1: snapshot (KMS B, grant)\ndisastro → ripristina un cluster",
+  "example": "Dopo un'interruzione il team ripristina dall'ultimo snapshot, vecchio di cinque ore.",
+  "note": "Gli snapshot automatici copiati si conservano per sette giorni, salvo una durata diversa."
+ },
+ "an": {
+  "kw": [
+   [
+    "the whole Region becomes unavailable",
+    "l'intera Region non è disponibile",
+    "Serve un'altra Region"
+   ],
+   [
+    "can accept the loss of several hours of data",
+    "perdita di diverse ore accettata",
+    "Bastano gli snapshot"
+   ],
+   [
+    "encrypted with a customer managed KMS key",
+    "cifrato con customer managed key",
+    "Serve il grant"
+   ]
+  ],
+  "attr": [
+   "**Several hours**: RPO largo, niente repliche continue."
+  ],
+  "verbs": "\"LEAST operational overhead\": funzione integrata, non script.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "Stessa Region"
+   ],
+   [
+    "Snapshot copy",
+    "Altra Region"
+   ]
+  ],
+  "steps": [
+   "Il guasto è regionale.",
+   "L'RPO è di ore.",
+   "La chiave KMS è regionale.",
+   "Copia degli snapshot + grant."
+  ],
+  "matrix": {
+   "cols": [
+    "Copre il guasto della Region",
+    "Poco lavoro"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Una distribuzione Multi-AZ resta in eu-west-1.",
+   "1": "{1} Lo script va scritto, controllato e mantenuto, e non salva la configurazione del cluster.",
+   "2": "{2} Un secondo cluster è sempre acceso e raddoppia il processo di caricamento."
+  },
+  "deep": {
+   "0": "Giusto per il guasto di una AZ. **Il punto da ricordare:** Multi-AZ ≠ multi-Region.",
+   "1": "Utile per condividere dati in S3. **Il punto da ricordare:** preferisci la funzione integrata.",
+   "2": "Giusto con un RPO di minuti. **Il punto da ricordare:** l'RPO decide quanto spendere."
+  },
+  "cmp": {
+   "cols": [
+    "Guasto",
+    "Soluzione Redshift"
+   ],
+   "rows": [
+    [
+     "Nodo",
+     "Sostituzione automatica"
+    ],
+    [
+     "Availability Zone",
+     "Multi-AZ o relocation"
+    ],
+    [
+     "Region",
+     "Copia degli snapshot in un'altra Region"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Redshift ricostruibile in un'altra Region** → cross-Region snapshot copy."
+ ],
+ "tree": "Cosa può guastarsi?\n├── Una AZ → Multi-AZ\n└── Una Region\n    ├── RPO ore → copia snapshot\n    └── RPO minuti → secondo cluster",
+ "traps": [
+  "**Multi-AZ** non copre la Region.",
+  "**Cluster cifrato**: serve il grant KMS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/redshift/latest/mgmt/cross-region-snapshot-copy.html",
+   "Copia degli snapshot Redshift in un'altra Region"
+  ]
+ ],
+ "sum": "Altra Region → snapshot copy\nKMS → grant\nRPO in ore"
+}

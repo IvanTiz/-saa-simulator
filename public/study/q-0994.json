@@ -1,0 +1,153 @@
+{
+ "id": "q-0994",
+ "h": "634f0610",
+ "updated": "2026-12-23",
+ "diff": "avanzata",
+ "main": "CreationPolicy e cfn-signal",
+ "topics": "Attesa della configurazione in CloudFormation",
+ "tr": {
+  "q": "Un team crea un server applicativo con un template AWS CloudFormation. Lo script di user data impiega 8 minuti per installare il software, ma CloudFormation segna l'istanza EC2 come completa appena è in esecuzione. Le risorse successive dello stack chiamano l'applicazione e falliscono. Lo stack deve proseguire solo dopo l'installazione del software. Cosa deve aggiungere al template un solutions architect?",
+  "o": [
+   "Un attributo CreationPolicy sull'istanza e una chiamata cfn-signal alla fine dello script",
+   "Un attributo DependsOn sulle risorse successive che fa riferimento all'istanza del server",
+   "Un attributo DeletionPolicy con valore Retain sull'istanza del server",
+   "Una stack policy che nega gli aggiornamenti dell'istanza finché l'installazione non è finita"
+  ]
+ },
+ "ok": {
+  "why": "{0}: con CreationPolicy la risorsa diventa CREATE_COMPLETE solo quando arriva il segnale di successo. Lo script lo invia con cfn-signal a installazione finita.",
+  "req": [
+   [
+    "Aspettare il software",
+    "Segnale dallo script"
+   ],
+   [
+    "8 minuti di installazione",
+    "Timeout più lungo, per esempio PT15M"
+   ],
+   [
+    "Risorse successive in ordine",
+    "Partono dopo CREATE_COMPLETE"
+   ]
+  ],
+  "schema": "istanza running → script (8 min)\n  → cfn-signal → CloudFormation\n  → CREATE_COMPLETE\n  → risorse successive",
+  "example": "Con un timeout di 15 minuti lo stack aspetta il segnale; se lo script fallisce, la creazione fallisce subito.",
+  "note": "Il timeout predefinito è di 5 minuti: qui va alzato, perché l'installazione ne richiede 8."
+ },
+ "an": {
+  "kw": [
+   [
+    "as soon as it is running",
+    "appena è in esecuzione",
+    "Complete prima del software"
+   ],
+   [
+    "only after the software is installed",
+    "solo dopo l'installazione",
+    "CreationPolicy"
+   ],
+   [
+    "needs 8 minutes to install the software",
+    "8 minuti per installare",
+    "Timeout"
+   ]
+  ],
+  "attr": [
+   "**Next resources … fail**: è un problema di tempi."
+  ],
+  "verbs": "\"Must continue only after\": serve una condizione di attesa.",
+  "impl": [
+   [
+    "Running",
+    "L'istanza è accesa"
+   ],
+   [
+    "Configurata",
+    "Lo script ha finito"
+   ]
+  ],
+  "steps": [
+   "L'istanza è complete troppo presto.",
+   "L'ordine non basta.",
+   "Serve un segnale.",
+   "CreationPolicy + cfn-signal."
+  ],
+  "matrix": {
+   "cols": [
+    "Aspetta il software",
+    "Agisce alla creazione"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo l'istanza",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "No"
+    ],
+    "3": [
+     "No",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} DependsOn aspetta che l'istanza sia complete, cosa che avviene prima della fine dello script.",
+   "2": "{2} DeletionPolicy decide cosa succede quando la risorsa viene tolta dallo stack.",
+   "3": "{3} Una stack policy protegge le risorse durante gli aggiornamenti."
+  },
+  "deep": {
+   "1": "Giusto per l'ordine tra risorse. **Il punto da ricordare:** DependsOn + CreationPolicy lavorano insieme.",
+   "2": "Giusta per non perdere un database. **Il punto da ricordare:** Deletion = fine vita.",
+   "3": "Giusta contro modifiche accidentali. **Il punto da ricordare:** stack policy = aggiornamenti."
+  },
+  "cmp": {
+   "cols": [
+    "Attributo",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "CreationPolicy",
+     "Aspettare un segnale alla creazione"
+    ],
+    [
+     "DependsOn",
+     "Ordine tra risorse"
+    ],
+    [
+     "DeletionPolicy",
+     "Conservare o fare snapshot alla cancellazione"
+    ],
+    [
+     "UpdatePolicy",
+     "Come aggiornare un Auto Scaling group"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Lo stack deve aspettare la configurazione del software** → CreationPolicy + cfn-signal."
+ ],
+ "tree": "Problema nello stack?\n├── Software non pronto → CreationPolicy\n├── Ordine sbagliato → DependsOn\n└── Dati persi alla cancellazione → DeletionPolicy",
+ "traps": [
+  "**DependsOn** non aspetta lo script.",
+  "**Timeout** predefinito: 5 minuti."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-creationpolicy.html",
+   "Attributo CreationPolicy"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-dependson.html",
+   "Attributo DependsOn"
+  ]
+ ],
+ "sum": "Aspetta il software → CreationPolicy\nSegnale → cfn-signal\nOrdine → DependsOn"
+}

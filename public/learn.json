@@ -2787,8 +2787,8 @@
     "outposts",
     "local-zones"
    ],
-   "h": "ac6a686e",
-   "updated": "2026-12-11"
+   "h": "ddbaf364",
+   "updated": "2026-12-23"
   },
   "q-0145": {
    "simple": "Se dietro c'è un servizio fragile, metti una coda davanti: le richieste aspettano in fila e un numero limitato di worker le passa al servizio esterno al ritmo che regge.",
@@ -2951,8 +2951,8 @@
    "gl": [
     "ec2"
    ],
-   "h": "da38d5bd",
-   "updated": "2026-12-11"
+   "h": "8b824527",
+   "updated": "2026-12-23"
   },
   "q-0174": {
    "simple": "Un volume creato da snapshot scarica i blocchi da S3 **la prima volta** che li leggi, per questo all'inizio è lento. **Fast Snapshot Restore** consegna il volume già tutto pronto.",
@@ -16265,8 +16265,8 @@
    "gl": [
     "route53"
    ],
-   "h": "06f2c50b",
-   "updated": "2026-12-12"
+   "h": "7ad0c862",
+   "updated": "2026-12-23"
   },
   "q-0082": {
    "simple": "Il trasferimento dati **da un'origine AWS a CloudFront è gratuito**, e CloudFront consegna dalla cache vicino al cliente. Costi di uscita più bassi e download più veloci.",
@@ -17710,8 +17710,8 @@
    "gl": [
     "documentdb"
    ],
-   "h": "ed7b74e3",
-   "updated": "2026-12-12"
+   "h": "0a3419a2",
+   "updated": "2026-12-23"
   },
   "q-0388": {
    "simple": "**Keyspaces** è Cassandra **serverless** e gestito: si continua a usare CQL e i driver esistenti, le tabelle scalano da sole e si paga l'uso.",
@@ -18941,8 +18941,8 @@
    "gl": [
     "ec2"
    ],
-   "h": "a73dda46",
-   "updated": "2026-12-12"
+   "h": "7c5d3f6d",
+   "updated": "2026-12-23"
   },
   "q-0165": {
    "simple": "Le istanze di **accelerated computing** (P, G, Trn, Inf) hanno GPU o chip dedicati: servono per addestrare modelli di deep learning, inferenza e grafica.",
@@ -21764,8 +21764,8 @@
    "gl": [
     "vpc"
    ],
-   "h": "7da0661a",
-   "updated": "2026-12-12"
+   "h": "e990c537",
+   "updated": "2026-12-23"
   },
   "q-0268": {
    "simple": "A un VPC esistente si possono associare **CIDR IPv4 secondari** e creare nuove subnet al loro interno, senza toccare le risorse già in funzione.",
@@ -25696,6 +25696,300 @@
    ],
    "updated": "2026-12-23",
    "h": "147c2499"
+  },
+  "q-0987": {
+   "simple": "L'**ALB** legge la richiesta come un centralinista che chiede \"con chi vuole parlare?\". Il **NLB** passa la telefonata senza ascoltare. Per smistare per servizio gRPC serve chi ascolta.",
+   "kw": [
+    {
+     "t": "based on the gRPC service and method",
+     "m": "serve un load balancer di livello 7"
+    },
+    {
+     "t": "gRPC over a single domain name",
+     "m": "un solo listener, più target group"
+    },
+    {
+     "t": "TLS must end at the load balancer",
+     "m": "listener HTTPS"
+    }
+   ],
+   "req": "Smistare chiamate gRPC per servizio e metodo, con TLS sul load balancer.",
+   "why": "L'ALB capisce gRPC e instrada per package, servizio e metodo, con listener HTTPS.",
+   "no": {
+    "0": "Il NLB vede connessioni, non metodi: confonde **livello 4** con **livello 7**.",
+    "2": "Il GWLB serve per appliance di rete: confonde **ispezionare** con **instradare**.",
+    "3": "gRPC vuole HTTPS e non supporta Lambda: confonde **HTTP** con **gRPC**."
+   },
+   "rule": "Route gRPC calls by service or method → ALB, HTTPS listener, gRPC target groups.",
+   "gl": [
+    "elb",
+    "ecs"
+   ],
+   "cmp": [
+    "k-013"
+   ],
+   "updated": "2026-12-23",
+   "h": "9103e36b"
+  },
+  "q-0988": {
+   "simple": "Gli **access log** dell'ALB sono il registro delle visite: chi è venuto, dove è andato, quanto ha aspettato. Le **metriche** sono solo il totale dei visitatori. **Athena** legge il registro in SQL.",
+   "kw": [
+    {
+     "t": "client IP addresses and request paths",
+     "m": "dettaglio della singola richiesta"
+    },
+    {
+     "t": "a few SQL queries now and then",
+     "m": "Athena, senza server"
+    },
+    {
+     "t": "LEAST operational overhead",
+     "m": "niente cluster"
+    }
+   ],
+   "req": "Trovare le singole richieste fallite, con il **LEAST** operational overhead.",
+   "why": "Gli access log hanno IP, percorso, latenza e risposta di ogni richiesta; Athena li interroga da S3.",
+   "no": {
+    "0": "I flow log vedono pacchetti, non percorsi HTTP: confonde **rete** con **richieste web**.",
+    "1": "Le metriche sono aggregate: confonde **quanti errori** con **quali richieste**.",
+    "3": "CloudTrail registra le API di AWS: confonde **chiamate AWS** con **visite al sito**."
+   },
+   "rule": "Per-request details of an ALB → access logs in S3 + Athena.",
+   "gl": [
+    "elb",
+    "athena",
+    "s3"
+   ],
+   "cmp": [
+    "k-001"
+   ],
+   "updated": "2026-12-23",
+   "h": "b342ec92"
+  },
+  "q-0989": {
+   "simple": "La **canary release** è l'assaggio in cucina: prima lo prova il 10% dei clienti, poi, se va bene, il piatto entra nel menu per tutti. L'indirizzo del ristorante non cambia.",
+   "kw": [
+    {
+     "t": "10% of the requests",
+     "m": "percentuale di traffico"
+    },
+    {
+     "t": "Client apps must not change",
+     "m": "stesso stage e stesso URL"
+    },
+    {
+     "t": "move all the traffic to it or go back",
+     "m": "promuovi o disattiva"
+    }
+   ],
+   "req": "Provare una nuova versione dell'API su una parte del traffico, senza toccare i client.",
+   "why": "La canary usa lo stesso stage, ha log e metriche separati e si promuove con un'operazione.",
+   "no": {
+    "0": "Un altro stage ha un altro URL: confonde **stage** con **canary**.",
+    "1": "Lo usage plan limita, non divide il traffico: confonde **quota** con **percentuale**.",
+    "2": "La cache riduce le chiamate: confonde **prestazioni** con **rilascio graduale**."
+   },
+   "rule": "Release an API version to a percentage of traffic, same URL → API Gateway canary release.",
+   "gl": [
+    "api-gateway"
+   ],
+   "updated": "2026-12-23",
+   "h": "dc3ac663"
+  },
+  "q-0990": {
+   "simple": "L'**endpoint** RDS è il nome in rubrica; con il failover cambia il numero dietro il nome. L'applicazione si era scritta il numero su un foglietto e continuava a chiamare quello vecchio.",
+   "kw": [
+    {
+     "t": "keeps the IP address in memory",
+     "m": "cache DNS troppo lunga"
+    },
+    {
+     "t": "Multi-AZ DB instance",
+     "m": "l'endpoint resta, l'IP cambia"
+    },
+    {
+     "t": "until the team restarted it",
+     "m": "il riavvio rifà la ricerca DNS"
+    }
+   ],
+   "req": "Far seguire all'applicazione il failover senza riavvio.",
+   "why": "Con un TTL breve l'applicazione ritrova il nuovo indirizzo e riapre le connessioni.",
+   "no": {
+    "1": "RDS non si gestisce con Elastic IP: confonde **EC2** con **RDS**.",
+    "2": "La read replica è in sola lettura: confonde **replica** con **standby**.",
+    "3": "Aspettare non cambia l'indirizzo: confonde **lento** con **sbagliato**."
+   },
+   "rule": "App keeps failing after an RDS failover → use the endpoint name with a short DNS TTL and reconnect.",
+   "gl": [
+    "rds"
+   ],
+   "updated": "2026-12-23",
+   "h": "20ca8175"
+  },
+  "q-0991": {
+   "simple": "Il **signed URL** è un biglietto per una sola porta. Il **signed cookie** è il braccialetto del villaggio: lo metti una volta e apre tutte le porte della zona.",
+   "kw": [
+    {
+     "t": "thousands of small segment files",
+     "m": "molti file insieme"
+    },
+    {
+     "t": "the existing file URLs must not change",
+     "m": "esclude URL firmati"
+    },
+    {
+     "t": "browsers that support cookies",
+     "m": "i cookie si possono usare"
+    }
+   ],
+   "req": "Limitare agli abbonati l'accesso a molti file senza cambiare gli URL.",
+   "why": "I signed cookie danno accesso a tutti i file di un percorso e lasciano gli URL come sono.",
+   "no": {
+    "0": "Migliaia di URL da firmare e cambiare: confonde **un file** con **molti file**.",
+    "1": "Il paese non dice chi è abbonato: confonde **dove** con **chi**.",
+    "3": "Cambia gli URL e salta la CDN: confonde **S3** con **CloudFront**."
+   },
+   "rule": "Many private files, URLs unchanged → CloudFront signed cookies.",
+   "gl": [
+    "cloudfront"
+   ],
+   "updated": "2026-12-23",
+   "h": "87d3344e"
+  },
+  "q-0992": {
+   "simple": "**CloudWatch** guarda il contatore della luce fuori casa: sa quanto consumi. **Enhanced Monitoring** è un tecnico dentro casa: ti dice quale elettrodomestico consuma.",
+   "kw": [
+    {
+     "t": "each operating system process",
+     "m": "dettaglio dall'interno"
+    },
+    {
+     "t": "no access to the host",
+     "m": "niente agent da installare"
+    },
+    {
+     "t": "CPU and memory",
+     "m": "metriche del sistema operativo"
+    }
+   ],
+   "req": "Vedere CPU e memoria per processo su un database gestito.",
+   "why": "Enhanced Monitoring usa un agent già presente sull'istanza DB e mostra i processi.",
+   "no": {
+    "0": "Su RDS non si installa software: confonde **EC2** con **RDS**.",
+    "2": "Un valore solo per tutta l'istanza: confonde **quanto** con **chi**.",
+    "3": "Mostra le query, non i processi: confonde **database** con **sistema operativo**."
+   },
+   "rule": "OS process metrics of an RDS instance → RDS Enhanced Monitoring.",
+   "gl": [
+    "rds",
+    "cloudwatch"
+   ],
+   "cmp": [
+    "k-001"
+   ],
+   "updated": "2026-12-23",
+   "h": "c21c24c4"
+  },
+  "q-0993": {
+   "simple": "È la fotocopia dell'archivio tenuta in un'altra città: Redshift la spedisce da solo a ogni snapshot. Se la sede brucia, ricostruisci dall'ultima copia.",
+   "kw": [
+    {
+     "t": "the whole Region becomes unavailable",
+     "m": "serve un'altra Region"
+    },
+    {
+     "t": "the loss of several hours of data",
+     "m": "bastano gli snapshot"
+    },
+    {
+     "t": "encrypted with a customer managed KMS key",
+     "m": "serve un grant nella Region di destinazione"
+    }
+   ],
+   "req": "Ricostruire il data warehouse in un'altra Region con il **LEAST** operational overhead.",
+   "why": "La copia degli snapshot è automatica; il grant permette di cifrarli nella Region di destinazione.",
+   "no": {
+    "0": "Multi-AZ resta nella stessa Region: confonde **guasto di una AZ** con **guasto di una Region**.",
+    "1": "Uno script va scritto e mantenuto: confonde **possibile** con **meno lavoro**.",
+    "2": "Due cluster sempre accesi: confonde **active/active** con **backup**."
+   },
+   "rule": "Redshift DR in another Region, hours of data loss accepted → cross-Region snapshot copy.",
+   "gl": [
+    "redshift",
+    "kms"
+   ],
+   "cmp": [
+    "k-004"
+   ],
+   "updated": "2026-12-23",
+   "h": "7efd7565"
+  },
+  "q-0994": {
+   "simple": "CloudFormation considera pronta la casa appena ci sono i muri. **CreationPolicy** gli dice: \"aspetta la telefonata dell'idraulico\". La telefonata è **cfn-signal**.",
+   "kw": [
+    {
+     "t": "as soon as it is running",
+     "m": "complete non vuol dire pronta"
+    },
+    {
+     "t": "only after the software is installed",
+     "m": "serve un segnale dallo script"
+    },
+    {
+     "t": "8 minutes to install",
+     "m": "timeout da impostare"
+    }
+   ],
+   "req": "Far aspettare lo stack finché il software è installato.",
+   "why": "CreationPolicy blocca lo stato complete finché lo script non invia cfn-signal.",
+   "no": {
+    "1": "Aspetta solo che l'istanza sia complete: confonde **ordine** con **software pronto**.",
+    "2": "Riguarda la cancellazione: confonde **creare** con **eliminare**.",
+    "3": "Riguarda gli aggiornamenti: confonde **protezione** con **attesa**."
+   },
+   "rule": "Stack must wait for software setup on EC2 → CreationPolicy + cfn-signal.",
+   "gl": [
+    "cloudformation",
+    "ec2"
+   ],
+   "updated": "2026-12-23",
+   "h": "634f0610"
+  },
+  "q-0995": {
+   "simple": "**EventBridge** è il campanello: arriva un file, suona, e parte un operaio (il task **ECS**) che lavora 45 minuti e poi va a casa. Nessuno resta a guardare la porta.",
+   "kw": [
+    {
+     "t": "runs for about 45 minutes",
+     "m": "troppo per Lambda"
+    },
+    {
+     "t": "start automatically after each upload",
+     "m": "evento S3"
+    },
+    {
+     "t": "does not want to pay for compute when there is nothing to convert",
+     "m": "task avviato solo quando serve"
+    }
+   ],
+   "req": "Avviare un container lungo a ogni upload, senza costi a vuoto.",
+   "why": "S3 invia l'evento a EventBridge, che avvia un task Fargate; finita la conversione il task si ferma.",
+   "no": {
+    "0": "45 minuti superano il timeout di Lambda: confonde **evento breve** con **lavoro lungo**.",
+    "2": "Il task resta sempre acceso: confonde **servizio** con **task a richiesta**.",
+    "3": "ECS non è una destinazione delle notifiche S3: confonde **notifica S3** con **target EventBridge**."
+   },
+   "rule": "Long container job per S3 upload, no idle cost → S3 event → EventBridge → ECS task on Fargate.",
+   "gl": [
+    "ecs",
+    "fargate",
+    "eventbridge",
+    "s3"
+   ],
+   "cmp": [
+    "k-002"
+   ],
+   "updated": "2026-12-23",
+   "h": "310833bf"
   }
  },
  "glossary": {

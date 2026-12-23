@@ -1,0 +1,145 @@
+{
+ "id": "q-0990",
+ "h": "20ca8175",
+ "updated": "2026-12-23",
+ "diff": "avanzata",
+ "main": "Failover RDS e cache DNS",
+ "topics": "Multi-AZ, endpoint, TTL della JVM",
+ "tr": {
+  "q": "Un'applicazione Java su EC2 usa un'istanza DB Multi-AZ di Amazon RDS for MySQL. Durante un test di failover il database è tornato disponibile dopo circa 90 secondi, ma l'applicazione ha continuato a dare errori di connessione per un'ora, finché il team non l'ha riavviata. L'applicazione cerca l'endpoint del DB una sola volta all'avvio e tiene l'indirizzo IP in memoria. Cosa deve fare un solutions architect per risolvere il problema?",
+  "o": [
+   "Impostare un tempo di cache DNS breve nell'applicazione e aprire nuove connessioni dopo un errore",
+   "Associare un Elastic IP all'istanza DB e usarlo nella stringa di connessione",
+   "Creare una read replica in un'altra Availability Zone e collegare l'applicazione a quella",
+   "Aumentare il timeout di connessione dell'applicazione, così aspetta il vecchio indirizzo"
+  ]
+ },
+ "ok": {
+  "why": "{0}: al failover RDS aggiorna il record DNS dell'endpoint verso la standby. Con un TTL breve l'applicazione risolve di nuovo il nome, trova il nuovo IP e riapre le connessioni.",
+  "req": [
+   [
+    "Seguire il failover",
+    "Usare il nome dell'endpoint"
+   ],
+   [
+    "Niente IP vecchio",
+    "TTL DNS breve"
+   ],
+   [
+    "Niente riavvio",
+    "Riapertura delle connessioni"
+   ]
+  ],
+  "schema": "mydb.xxxx.rds → 10.0.1.20 (primaria)\nfailover: 60–120 secondi\nmydb.xxxx.rds → 10.0.2.31 (standby)\napp con IP in cache → ✗",
+  "example": "Con TTL a 30 secondi, al test successivo gli errori durano meno di due minuti.",
+  "note": "Per la JVM AWS consiglia un TTL non superiore a 60 secondi (networkaddress.cache.ttl)."
+ },
+ "an": {
+  "kw": [
+   [
+    "looks up the DB endpoint once at startup",
+    "cerca l'endpoint una sola volta",
+    "Cache DNS"
+   ],
+   [
+    "keeps the IP address in memory",
+    "tiene l'IP in memoria",
+    "IP vecchio dopo il failover"
+   ],
+   [
+    "available again after about 90 seconds",
+    "disponibile dopo circa 90 secondi",
+    "RDS ha funzionato"
+   ]
+  ],
+  "attr": [
+   "**About 90 seconds**: il failover è nella norma, il problema è nell'applicazione."
+  ],
+  "verbs": "\"Fix this problem\": cercare perché serve il riavvio.",
+  "impl": [
+   [
+    "Endpoint",
+    "Nome DNS che non cambia"
+   ],
+   [
+    "Indirizzo IP",
+    "Cambia al failover"
+   ]
+  ],
+  "steps": [
+   "RDS è tornato su in tempo.",
+   "L'applicazione usa l'IP vecchio.",
+   "Il riavvio rifà la ricerca DNS.",
+   "TTL breve + riconnessione."
+  ],
+  "matrix": {
+   "cols": [
+    "Trova il nuovo indirizzo",
+    "Applicabile"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No",
+     "No"
+    ],
+    "2": [
+     "No: altro endpoint",
+     "Solo letture"
+    ],
+    "3": [
+     "No",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Non si sposta un Elastic IP su un'istanza DB RDS per il failover: si usa l'endpoint DNS.",
+   "2": "{2} Una read replica è in sola lettura e ha un endpoint proprio.",
+   "3": "{3} Un timeout più lungo aspetta soltanto un indirizzo non più in uso."
+  },
+  "deep": {
+   "1": "È la tecnica per istanze EC2. **Il punto da ricordare:** RDS = nome, non IP.",
+   "2": "Giusta per scalare le letture. **Il punto da ricordare:** replica ≠ standby.",
+   "3": "Peggiora l'attesa degli utenti. **Il punto da ricordare:** prima l'indirizzo giusto."
+  },
+  "cmp": {
+   "cols": [
+    "Sintomo dopo il failover",
+    "Causa"
+   ],
+   "rows": [
+    [
+     "Errori fino al riavvio",
+     "IP in cache"
+    ],
+    [
+     "Errori per 1–2 minuti",
+     "Failover normale"
+    ],
+    [
+     "Troppe connessioni alla ripresa",
+     "Serve RDS Proxy"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Errori che continuano dopo un failover RDS** → endpoint DNS con TTL breve e riconnessione."
+ ],
+ "tree": "Errori dopo il failover?\n├── 1–2 minuti → normale\n└── Fino al riavvio → IP in cache\n    └── TTL breve + riconnessione",
+ "traps": [
+  "**Mai l'IP** nella stringa di connessione.",
+  "**Read replica** non è la standby."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html",
+   "Failover Multi-AZ in RDS"
+  ]
+ ],
+ "sum": "Failover: cambia il DNS\nTTL ≤ 60 secondi\nRiapri le connessioni"
+}
