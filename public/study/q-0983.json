@@ -1,0 +1,149 @@
+{
+ "id": "q-0983",
+ "h": "c99f4ef9",
+ "updated": "2026-12-23",
+ "diff": "avanzata",
+ "main": "SSE-KMS tra account diversi",
+ "topics": "AWS managed key, customer managed key, cross-account",
+ "tr": {
+  "q": "Un ruolo di analisi nell'Account B deve leggere report da un bucket S3 nell'Account A. La bucket policy permette al ruolo di chiamare s3:GetObject, e la IAM policy del ruolo permette la stessa azione. Gli oggetti sono cifrati con SSE-KMS e la AWS managed key per Amazon S3 (aws/s3). Ogni download fallisce con un errore Access Denied. Cosa deve fare un solutions architect per risolvere?",
+  "o": [
+   "Modificare la key policy della chiave aws/s3 per permettere kms:Decrypt al ruolo nell'Account B",
+   "Attivare S3 Bucket Keys sul bucket, così il ruolo non ha più bisogno di accedere alla chiave KMS",
+   "Creare un access point S3 cross-account nell'Account A e far scaricare il ruolo da lì",
+   "Cifrare di nuovo gli oggetti con una customer managed key e permettere al ruolo di usarla"
+  ]
+ },
+ "ok": {
+  "why": "{3}: una AWS managed key non si può condividere tra account. Con una customer managed key la key policy nell'Account A e la IAM policy nell'Account B permettono kms:Decrypt al ruolo.",
+  "req": [
+   [
+    "Lettura da un altro account",
+    "Bucket policy e IAM policy, già presenti"
+   ],
+   [
+    "Oggetti SSE-KMS",
+    "Serve anche kms:Decrypt"
+   ],
+   [
+    "Chiave condivisibile",
+    "Customer managed key"
+   ]
+  ],
+  "schema": "ruolo B → S3 (bucket policy ✓)\n       → KMS aws/s3 ✗ Access Denied\nsoluzione: customer managed key\nkey policy (A) + IAM policy (B) ✓",
+  "example": "Il team copia gli oggetti su se stessi con la nuova chiave e aggiunge il ruolo alla key policy: i download ripartono.",
+  "note": "Cambiare la cifratura predefinita del bucket vale solo per gli oggetti nuovi: quelli esistenti vanno copiati di nuovo."
+ },
+ "an": {
+  "kw": [
+   [
+    "AWS managed key for Amazon S3 (aws/s3)",
+    "AWS managed key di S3",
+    "Non condivisibile"
+   ],
+   [
+    "fails with an Access Denied error",
+    "fallisce con Access Denied",
+    "Manca il permesso KMS"
+   ],
+   [
+    "The bucket policy allows the role",
+    "la bucket policy permette il ruolo",
+    "S3 è già a posto"
+   ]
+  ],
+  "attr": [
+   "**Every download**: non è un errore casuale, manca un permesso."
+  ],
+  "verbs": "\"Fix the access\": trovare il permesso che manca.",
+  "impl": [
+   [
+    "AWS managed key",
+    "Key policy fissa, solo lo stesso account"
+   ],
+   [
+    "Customer managed key",
+    "Key policy modificabile"
+   ]
+  ],
+  "steps": [
+   "I permessi S3 ci sono.",
+   "L'oggetto è cifrato con KMS.",
+   "aws/s3 non si condivide.",
+   "Serve una customer managed key."
+  ],
+  "matrix": {
+   "cols": [
+    "Possibile",
+    "Dà accesso alla chiave"
+   ],
+   "rows": {
+    "0": [
+     "No: policy non modificabile",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} La key policy di una AWS managed key si può vedere ma non modificare.",
+   "1": "{1} S3 Bucket Keys riduce le richieste a KMS, ma i permessi sulla chiave servono ancora.",
+   "2": "{2} Un access point cambia il percorso verso il bucket, non chi può decifrare."
+  },
+  "deep": {
+   "0": "Idea giusta, chiave sbagliata. **Il punto da ricordare:** key policy modificabile = customer managed.",
+   "1": "Giusta per ridurre i costi di KMS. **Il punto da ricordare:** Bucket Keys = costo.",
+   "2": "Giusta per dividere l'accesso tra molti team. **Il punto da ricordare:** access point ≠ decifratura."
+  },
+  "cmp": {
+   "cols": [
+    "Risorsa cifrata",
+    "Per condividerla con un altro account"
+   ],
+   "rows": [
+    [
+     "Oggetti S3",
+     "Customer managed key + key policy"
+    ],
+    [
+     "Snapshot EBS",
+     "Copia con customer managed key"
+    ],
+    [
+     "Secret",
+     "Customer managed key + resource policy"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Oggetti SSE-KMS letti da un altro account** → customer managed key con permessi in entrambi gli account."
+ ],
+ "tree": "Access Denied cross-account su S3?\n├── Bucket policy o IAM mancanti → aggiungile\n└── SSE-KMS\n    ├── aws/s3 → passa a customer managed\n    └── customer managed → controlla la key policy",
+ "traps": [
+  "**Bucket policy corretta** non basta con SSE-KMS.",
+  "**aws/s3** non si condivide."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS in S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html",
+   "Uso di una chiave KMS da altri account"
+  ]
+ ],
+ "sum": "SSE-KMS = permesso S3 + permesso KMS\naws/s3 non si condivide\nCross-account → customer managed key"
+}

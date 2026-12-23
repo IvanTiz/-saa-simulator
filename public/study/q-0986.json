@@ -1,0 +1,153 @@
+{
+ "id": "q-0986",
+ "h": "147c2499",
+ "updated": "2026-12-23",
+ "diff": "base",
+ "main": "Coda SQS davanti al database",
+ "topics": "Disaccoppiamento, picchi di scrittura, worker",
+ "tr": {
+  "q": "Una compagnia di assicurazioni riceve le denunce di danni con un livello web su istanze EC2 in un Auto Scaling group. Il livello web scrive ogni denuncia direttamente in un database Amazon RDS for PostgreSQL. Dopo una grande tempesta arrivano decine di migliaia di denunce in un'ora, il database non riesce a stare al passo e alcune denunce vanno perse. Le denunce si possono salvare con qualche minuto di ritardo, ma nessuna può andare persa. Quale soluzione soddisfa questi requisiti?",
+  "o": [
+   "Convertire il database in Multi-AZ e inviare parte delle scritture all'istanza standby",
+   "Aggiungere diverse read replica e inviare le nuove denunce agli endpoint delle repliche",
+   "Inviare le denunce a una coda Amazon SQS e farle scrivere nel database da istanze worker",
+   "Abbassare la soglia di scaling del livello web, così più istanze scrivono in parallelo"
+  ]
+ },
+ "ok": {
+  "why": "{2}: la coda conserva ogni denuncia appena arriva, e i worker scrivono al ritmo sostenibile per il database. Il picco allunga la coda ma non perde nulla.",
+  "req": [
+   [
+    "Nessuna denuncia persa",
+    "Messaggi conservati nella coda"
+   ],
+   [
+    "Ritardo di minuti accettato",
+    "Scrittura asincrona"
+   ],
+   [
+    "Database sotto pressione",
+    "I worker regolano il ritmo"
+   ]
+  ],
+  "schema": "web (ASG) → coda SQS → worker (ASG)\n                       → RDS\npicco: la coda si allunga\nil database lavora a ritmo costante",
+  "example": "In un'ora arrivano 40.000 denunce; i worker ne scrivono 20.000 all'ora e la coda si svuota nell'ora dopo.",
+  "note": "I worker cancellano il messaggio solo dopo la scrittura riuscita; la scrittura deve essere idempotente, perché una coda standard può consegnare un messaggio più volte."
+ },
+ "an": {
+  "kw": [
+   [
+    "the database cannot keep up",
+    "il database non sta al passo",
+    "Collo di bottiglia in scrittura"
+   ],
+   [
+    "may be saved a few minutes late",
+    "salvate con qualche minuto di ritardo",
+    "Asincrono"
+   ],
+   [
+    "none may be lost",
+    "nessuna persa",
+    "Buffer durevole"
+   ]
+  ],
+  "attr": [
+   "**Within an hour**: un picco, non un carico stabile."
+  ],
+  "verbs": "\"None may be lost\": prima conservare, poi elaborare.",
+  "impl": [
+   [
+    "Multi-AZ",
+    "Disponibilità, non più scritture"
+   ],
+   [
+    "Read replica",
+    "Solo letture"
+   ]
+  ],
+  "steps": [
+   "Il limite è nelle scritture.",
+   "Il ritardo è accettato.",
+   "Serve un buffer durevole.",
+   "SQS + worker."
+  ],
+  "matrix": {
+   "cols": [
+    "Assorbe le scritture",
+    "Nessuna perdita"
+   ],
+   "rows": {
+    "0": [
+     "No: standby senza connessioni",
+     "No"
+    ],
+    "1": [
+     "No: sola lettura",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No: peggiora",
+     "No"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} L'istanza standby di un'istanza DB Multi-AZ non accetta connessioni.",
+   "1": "{1} Le read replica sono in sola lettura.",
+   "3": "{3} Più istanze web mandano ancora più scritture a un database già saturo."
+  },
+  "deep": {
+   "0": "Giusta per sopravvivere al guasto di una AZ. **Il punto da ricordare:** Multi-AZ = disponibilità.",
+   "1": "Giusta per report e letture pesanti. **Il punto da ricordare:** read replica = letture.",
+   "3": "Giusta se il limite fosse la CPU del livello web. **Il punto da ricordare:** scala il collo di bottiglia."
+  },
+  "cmp": {
+   "cols": [
+    "Problema del database",
+    "Soluzione"
+   ],
+   "rows": [
+    [
+     "Picchi di scritture, ritardo accettato",
+     "SQS + worker"
+    ],
+    [
+     "Troppe letture",
+     "Read replica o cache"
+    ],
+    [
+     "Troppe connessioni",
+     "RDS Proxy"
+    ],
+    [
+     "Guasto di una AZ",
+     "Multi-AZ"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picchi di scritture che il database non regge, con ritardo accettato** → coda SQS + worker."
+ ],
+ "tree": "Database in affanno?\n├── Scritture a picchi → SQS + worker\n├── Letture → read replica / cache\n└── Connessioni → RDS Proxy",
+ "traps": [
+  "**Multi-AZ** non aggiunge capacità di scrittura.",
+  "**Più web server** peggiorano il problema."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
+   "Scaling basato su una coda SQS"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
+   "Amazon SQS"
+  ]
+ ],
+ "sum": "Picco di scritture → SQS\nI worker regolano il ritmo\nMulti-AZ = disponibilità"
+}

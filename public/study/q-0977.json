@@ -1,0 +1,153 @@
+{
+ "id": "q-0977",
+ "h": "f88c4a07",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Failover con una ENI secondaria",
+ "topics": "Network interface, IP privato fisso, istanza di riserva",
+ "tr": {
+  "q": "Un'azienda esegue un server di licenze su un'istanza Amazon EC2. Centinaia di dispositivi di fabbrica si collegano al server con il suo indirizzo IPv4 privato, scritto nel firmware e non modificabile. Un'istanza di riserva con lo stesso software è pronta nella stessa Availability Zone. Se l'istanza attiva si guasta, il traffico deve arrivare alla riserva in pochi minuti, allo stesso indirizzo. Quale soluzione soddisfa questi requisiti?",
+  "o": [
+   "Mettere le due istanze dietro un Network Load Balancer e indirizzare i dispositivi al suo nome DNS",
+   "Assegnare l'indirizzo a una network interface secondaria e spostarla sulla riserva in caso di guasto",
+   "Associare un Elastic IP all'istanza attiva e riassegnarlo alla riserva in caso di guasto",
+   "Staccare la network interface primaria dell'istanza guasta e attaccarla alla riserva"
+  ]
+ },
+ "ok": {
+  "why": "{1}: una ENI secondaria si stacca e si attacca a un'altra istanza della stessa AZ, e porta con sé IP privato, Elastic IP e MAC. I dispositivi continuano a usare lo stesso indirizzo.",
+  "req": [
+   [
+    "Stesso IP privato",
+    "L'indirizzo appartiene alla ENI"
+   ],
+   [
+    "Client non modificabili",
+    "Nessun cambio di DNS o di route table"
+   ],
+   [
+    "Failover in minuti",
+    "Riserva già pronta nella stessa AZ"
+   ]
+  ],
+  "schema": "dispositivi → 10.0.1.50 (ENI secondaria)\nprima: ENI → istanza attiva\nguasto: stacca e riattacca\ndopo: ENI → istanza di riserva",
+  "example": "Uno script lanciato da un allarme stacca la ENI 10.0.1.50 e la attacca alla riserva: i dispositivi si ricollegano da soli.",
+  "note": "C'è una breve perdita di connessione durante lo spostamento. La soluzione protegge dal guasto dell'istanza, non da quello dell'intera AZ."
+ },
+ "an": {
+  "kw": [
+   [
+    "private IPv4 address",
+    "indirizzo IPv4 privato",
+    "Esclude l'Elastic IP"
+   ],
+   [
+    "fixed in their firmware and cannot be changed",
+    "scritto nel firmware e non modificabile",
+    "Esclude un nuovo nome DNS"
+   ],
+   [
+    "in the same Availability Zone",
+    "nella stessa AZ",
+    "La ENI si può spostare"
+   ]
+  ],
+  "attr": [
+   "**Same address**: l'indirizzo si sposta, non si sostituisce."
+  ],
+  "verbs": "\"Must reach the standby instance\": serve un failover dell'indirizzo.",
+  "impl": [
+   [
+    "ENI primaria",
+    "Nasce con l'istanza, non si stacca"
+   ],
+   [
+    "ENI secondaria",
+    "Si sposta tra istanze della stessa AZ"
+   ]
+  ],
+  "steps": [
+   "L'indirizzo è privato e fisso.",
+   "I client non cambiano.",
+   "La riserva è nella stessa AZ.",
+   "Si sposta la ENI secondaria."
+  ],
+  "matrix": {
+   "cols": [
+    "Stesso IP privato",
+    "Client invariati"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No: è pubblico",
+     "No"
+    ],
+    "3": [
+     "Impossibile",
+     "Impossibile"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} I dispositivi dovrebbero usare un nome DNS, ma il loro indirizzo non si può cambiare.",
+   "2": "{2} L'Elastic IP è un indirizzo pubblico: i dispositivi usano quello privato.",
+   "3": "{3} La network interface primaria non si può staccare da un'istanza."
+  },
+  "deep": {
+   "0": "Ottimo quando i client usano un nome DNS. **Il punto da ricordare:** client con IP fisso → sposta l'indirizzo.",
+   "2": "Funziona per client che arrivano da internet. **Il punto da ricordare:** Elastic IP = IPv4 pubblico.",
+   "3": "Giusta l'idea, sbagliata l'interfaccia. **Il punto da ricordare:** si sposta solo la secondaria."
+  },
+  "cmp": {
+   "cols": [
+    "Cosa si sposta",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "ENI secondaria",
+     "Stesso IP privato e MAC, stessa AZ"
+    ],
+    [
+     "Elastic IP",
+     "Stesso IP pubblico, anche in un'altra AZ della Region"
+    ],
+    [
+     "Record DNS con failover",
+     "Client che usano un nome"
+    ],
+    [
+     "Load balancer",
+     "Più istanze attive insieme"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**IP privato fisso da portare su una riserva nella stessa AZ** → ENI secondaria."
+ ],
+ "tree": "Come arrivano i client?\n├── IP privato fisso → ENI secondaria\n├── IP pubblico fisso → Elastic IP\n└── Nome DNS → load balancer / Route 53",
+ "traps": [
+  "**ENI primaria**: non si stacca.",
+  "**Elastic IP**: è pubblico."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/scenarios-enis.html",
+   "Scenari per le network interface"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html",
+   "Elastic network interface"
+  ]
+ ],
+ "sum": "IP privato fisso → ENI secondaria\nStessa AZ\nLa primaria non si stacca"
+}

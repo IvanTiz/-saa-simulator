@@ -1,0 +1,153 @@
+{
+ "id": "q-0984",
+ "h": "de966e89",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Lambda authorizer di API Gateway",
+ "topics": "Autorizzazione di una REST API con token proprietario",
+ "tr": {
+  "q": "Un'azienda di logistica espone ai partner commerciali una REST API con Amazon API Gateway. Ogni richiesta porta un token opaco, che non è un JWT, e l'ID del partner in un header. Solo il servizio di token dell'azienda può dire se il token è valido per quel partner. Le richieste non valide devono essere respinte prima di arrivare alle funzioni Lambda di back end. Quale metodo di autorizzazione deve usare un solutions architect?",
+  "o": [
+   "Un Lambda authorizer che controlla token e ID del partner e restituisce una policy IAM",
+   "Un authorizer con user pool di Amazon Cognito che valida il token nell'header",
+   "Autorizzazione IAM, con ogni richiesta dei partner firmata con Signature Version 4",
+   "API key e usage plan, con una chiave e una quota separate per ogni partner"
+  ]
+ },
+ "ok": {
+  "why": "{0}: API Gateway passa alla funzione token e header, la funzione interroga il servizio interno e restituisce una policy IAM che API Gateway valuta prima di chiamare il back end.",
+  "req": [
+   [
+    "Token non JWT",
+    "Codice di validazione proprio"
+   ],
+   [
+    "Token + ID partner",
+    "Authorizer di tipo REQUEST"
+   ],
+   [
+    "Blocco prima del back end",
+    "Policy valutata da API Gateway"
+   ]
+  ],
+  "schema": "partner → API Gateway\n  → Lambda authorizer → token service\n  ← policy IAM: Allow / Deny\nAllow → Lambda di back end",
+  "example": "Il partner 42 invia un token scaduto: l'authorizer restituisce Deny e il back end non viene mai chiamato.",
+  "note": "Si può attivare la cache delle policy, per non chiamare la funzione a ogni richiesta."
+ },
+ "an": {
+  "kw": [
+   [
+    "opaque token, which is not a JWT",
+    "token opaco, non JWT",
+    "Esclude gli authorizer standard"
+   ],
+   [
+    "Only the company's own token service can say whether the token is valid",
+    "solo il servizio interno sa se è valido",
+    "Serve codice"
+   ],
+   [
+    "rejected before they reach the back-end",
+    "respinte prima del back end",
+    "Authorizer, non controllo nell'applicazione"
+   ]
+  ],
+  "attr": [
+   "**Opaque**: dal token da solo non si ricava nulla."
+  ],
+  "verbs": "\"Must be rejected before\": il controllo sta in API Gateway.",
+  "impl": [
+   [
+    "TOKEN authorizer",
+    "Legge un solo bearer token"
+   ],
+   [
+    "REQUEST authorizer",
+    "Legge header, query string e altro"
+   ]
+  ],
+  "steps": [
+   "Il token è proprietario.",
+   "Va chiesto a un servizio interno.",
+   "Serve codice prima del back end.",
+   "Lambda authorizer."
+  ],
+  "matrix": {
+   "cols": [
+    "Valida il token proprietario",
+    "Blocca prima del back end"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "Sì"
+    ],
+    "1": [
+     "No: solo Cognito",
+     "Sì"
+    ],
+    "2": [
+     "No: firma AWS",
+     "Sì"
+    ],
+    "3": [
+     "No: solo API key",
+     "Non autorizza"
+    ]
+   }
+  },
+  "no": {
+   "1": "{1} Un authorizer Cognito accetta solo token emessi da un user pool.",
+   "2": "{2} L'autorizzazione IAM richiede credenziali AWS e richieste firmate, non il token esistente.",
+   "3": "{3} API key e usage plan servono per identificare e limitare i client, non per autorizzarli."
+  },
+  "deep": {
+   "1": "Giusto se gli utenti accedono con Cognito. **Il punto da ricordare:** token di user pool → Cognito authorizer.",
+   "2": "Giusto tra servizi o account AWS. **Il punto da ricordare:** chiamante con ruolo IAM → IAM authorization.",
+   "3": "Giuste per quote per cliente. **Il punto da ricordare:** API key ≠ sicurezza."
+  },
+  "cmp": {
+   "cols": [
+    "Metodo",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "Lambda authorizer",
+     "Token o regole proprie"
+    ],
+    [
+     "Cognito authorizer",
+     "Utenti di un user pool"
+    ],
+    [
+     "JWT authorizer (HTTP API)",
+     "JWT di un identity provider"
+    ],
+    [
+     "IAM (SigV4)",
+     "Chiamanti con credenziali AWS"
+    ],
+    [
+     "API key + usage plan",
+     "Quote e throttling, non autorizzazione"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Token proprietario o logica di autorizzazione propria** → Lambda authorizer."
+ ],
+ "tree": "Chi emette il token?\n├── Cognito user pool → Cognito authorizer\n├── IdP con JWT → JWT authorizer (HTTP API)\n├── AWS (IAM) → SigV4\n└── Sistema proprio → Lambda authorizer",
+ "traps": [
+  "**API key** non è autorizzazione.",
+  "**JWT authorizer** non legge token opachi."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html",
+   "Lambda authorizer"
+  ]
+ ],
+ "sum": "Token proprio → Lambda authorizer\nCognito → Cognito authorizer\nAPI key → quote"
+}

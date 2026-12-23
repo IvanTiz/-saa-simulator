@@ -1,0 +1,162 @@
+{
+ "id": "q-0981",
+ "h": "96b107bc",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "Cifratura lato client",
+ "topics": "Client-side, SSE-C, SSE-KMS, DSSE-KMS",
+ "tr": {
+  "q": "Uno studio legale vuole archiviare i fascicoli in Amazon S3. Il contratto con i clienti stabilisce che AWS non deve mai ricevere i file in forma leggibile e non deve mai ricevere le chiavi di cifratura, nemmeno per la durata di una richiesta. Lo studio crea e conserva già le chiavi nel proprio ufficio. L'applicazione di upload è scritta in Java e si può modificare. Quale approccio di cifratura soddisfa questi requisiti?",
+  "o": [
+   "Usare SSE-C e inviare la chiave dello studio con ogni richiesta di upload e download su HTTPS",
+   "Usare SSE-KMS con una customer managed key che contiene il materiale importato dallo studio",
+   "Cifrare i file nell'applicazione con le chiavi dello studio prima di caricarli in S3",
+   "Usare la cifratura server-side a doppio strato (DSSE-KMS) con una key policy limitata allo studio"
+  ]
+ },
+ "ok": {
+  "why": "{2}: l'applicazione cifra i file in locale, S3 riceve oggetti già cifrati e non partecipa a cifratura o decifratura. Le chiavi restano in ufficio.",
+  "req": [
+   [
+    "File mai leggibili da AWS",
+    "Cifratura prima dell'upload"
+   ],
+   [
+    "Chiavi mai inviate",
+    "Restano nell'applicazione e in ufficio"
+   ],
+   [
+    "Applicazione modificabile",
+    "Si aggiunge la cifratura nel codice"
+   ]
+  ],
+  "schema": "ufficio: file + chiave → file cifrato\nHTTPS → S3: riceve solo dati cifrati\ndownload → decifra l'applicazione",
+  "example": "Il programma Java cifra il fascicolo con la chiave dell'ufficio e poi lo carica: in S3 c'è solo testo cifrato.",
+  "note": "La responsabilità è tutta tua: se perdi la chiave, i file non si recuperano."
+ },
+ "an": {
+  "kw": [
+   [
+    "must never receive the files in readable form",
+    "mai i file in forma leggibile",
+    "Lato client"
+   ],
+   [
+    "not even for the duration of a request",
+    "nemmeno per una richiesta",
+    "Esclude SSE-C"
+   ],
+   [
+    "can be changed",
+    "si può modificare",
+    "La cifratura nel codice è possibile"
+   ]
+  ],
+  "attr": [
+   "**Never**: nessuna eccezione, nemmeno in transito nel servizio."
+  ],
+  "verbs": "\"Must never receive\": conta cosa arriva ad AWS, non cosa conserva.",
+  "impl": [
+   [
+    "Server-side",
+    "S3 riceve il file in chiaro e lo cifra"
+   ],
+   [
+    "Client-side",
+    "S3 riceve il file già cifrato"
+   ]
+  ],
+  "steps": [
+   "AWS non può vedere i file.",
+   "AWS non può ricevere le chiavi.",
+   "Ogni SSE è esclusa.",
+   "Cifra l'applicazione."
+  ],
+  "matrix": {
+   "cols": [
+    "File mai in chiaro ad AWS",
+    "Chiave mai ad AWS"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No: la invia"
+    ],
+    "1": [
+     "No",
+     "No: è in KMS"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "No",
+     "No: è in KMS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Con SSE-C S3 non conserva la chiave, ma la riceve a ogni richiesta insieme al file in chiaro.",
+   "1": "{1} Il materiale importato viene custodito in KMS e la cifratura la fa S3.",
+   "3": "{3} Due strati di cifratura, ma sempre lato server."
+  },
+  "deep": {
+   "0": "Giusta se la chiave non deve essere *conservata* da AWS. **Il punto da ricordare:** conservare ≠ ricevere.",
+   "1": "Giusta se vuoi generare tu il materiale ma usare KMS. **Il punto da ricordare:** BYOK = la chiave entra in KMS.",
+   "3": "Giusta per norme che chiedono due strati. **Il punto da ricordare:** DSSE = due strati lato server."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Chi cifra",
+    "Chi tiene la chiave"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "S3",
+     "AWS"
+    ],
+    [
+     "SSE-KMS",
+     "S3",
+     "KMS, con policy tua"
+    ],
+    [
+     "SSE-C",
+     "S3",
+     "Tu, inviata a ogni richiesta"
+    ],
+    [
+     "Client-side",
+     "La tua applicazione",
+     "Solo tu"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**AWS non deve vedere né dati né chiavi** → client-side encryption."
+ ],
+ "tree": "Cosa può ricevere AWS?\n├── Dati e chiave gestita → SSE-KMS\n├── Dati e chiave, senza conservarla → SSE-C\n└── Niente in chiaro → client-side",
+ "traps": [
+  "**SSE-C**: la chiave passa da AWS a ogni richiesta.",
+  "**Materiale importato**: sta in KMS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html",
+   "Cifratura lato client"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html",
+   "SSE-C"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS"
+  ]
+ ],
+ "sum": "Niente in chiaro ad AWS → client-side\nChiave non conservata → SSE-C\nChiave in KMS → SSE-KMS"
+}

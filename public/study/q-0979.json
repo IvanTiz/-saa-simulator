@@ -1,0 +1,157 @@
+{
+ "id": "q-0979",
+ "h": "24e31cb8",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "On-Demand per un picco non interrompibile",
+ "topics": "Opzioni di acquisto EC2, Spot, Reserved, Savings Plans",
+ "tr": {
+  "q": "Un'azienda di paghe esegue ogni notte un job di elaborazione su istanze EC2 coperte da Reserved Instances. Negli ultimi tre giorni di ogni mese il job ha bisogno del doppio delle istanze per finire prima delle 06:00. Se un'istanza si ferma durante l'esecuzione, tutto il job riparte dall'inizio e supera la scadenza. La capacità extra serve solo in quei giorni. Quale soluzione è la PIÙ conveniente?",
+  "o": [
+   "Usare istanze Spot da più pool negli ultimi tre giorni di ogni mese",
+   "Acquistare altre Reserved Instances per un anno per coprire la capacità di fine mese",
+   "Acquistare un Compute Savings Plan di tre anni dimensionato sulla capacità di fine mese",
+   "Usare istanze On-Demand per la capacità extra negli ultimi tre giorni di ogni mese"
+  ]
+ },
+ "ok": {
+  "why": "{3}: On-Demand si paga al secondo e senza impegni, ed è l'opzione consigliata da AWS per carichi brevi e irregolari che non si possono interrompere.",
+  "req": [
+   [
+    "Solo tre giorni al mese",
+    "Nessun impegno a lungo termine"
+   ],
+   [
+    "Job non interrompibile",
+    "Niente Spot"
+   ],
+   [
+    "Costo minimo",
+    "Paghi solo i secondi usati"
+   ]
+  ],
+  "schema": "base ogni notte → Reserved Instances\nultimi 3 giorni → + On-Demand\nfine del job → istanze terminate",
+  "example": "Con 20 istanze di base, a fine mese se ne aggiungono altre 20 On-Demand per tre notti, poi si spengono.",
+  "note": "Se il job salvasse checkpoint e potesse riprendere, Spot diventerebbe la scelta più economica."
+ },
+ "an": {
+  "kw": [
+   [
+    "the whole job starts again from the beginning and misses the deadline",
+    "tutto il job riparte e supera la scadenza",
+    "Esclude Spot"
+   ],
+   [
+    "only for those days",
+    "solo in quei giorni",
+    "Esclude impegni di 1 o 3 anni"
+   ],
+   [
+    "MOST cost-effective",
+    "più conveniente",
+    "Tra le opzioni che rispettano i vincoli"
+   ]
+  ],
+  "attr": [
+   "**Last three days of each month**: circa il 10% del tempo."
+  ],
+  "verbs": "\"MOST cost-effective\": prima i vincoli, poi il prezzo.",
+  "impl": [
+   [
+    "Spot",
+    "Può essere interrotta con due minuti di preavviso"
+   ],
+   [
+    "Reserved / Savings Plans",
+    "Impegno di uno o tre anni"
+   ]
+  ],
+  "steps": [
+   "Il picco dura tre giorni.",
+   "Il job non si può interrompere.",
+   "Spot è esclusa, gli impegni sprecano.",
+   "Resta On-Demand."
+  ],
+  "matrix": {
+   "cols": [
+    "Senza interruzioni",
+    "Paghi solo il picco"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "Sì"
+    ],
+    "1": [
+     "Sì",
+     "No"
+    ],
+    "2": [
+     "Sì",
+     "No"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Spot costa meno ma può essere interrotta, e il job ripartirebbe da zero.",
+   "1": "{1} Un anno di impegno per capacità usata tre giorni al mese.",
+   "2": "{2} Tre anni di spesa oraria impegnata sul picco, quasi sempre inutilizzata."
+  },
+  "deep": {
+   "0": "Più pool riducono il rischio, non lo eliminano. **Il punto da ricordare:** Spot solo se puoi interrompere.",
+   "1": "Ottime per la base notturna. **Il punto da ricordare:** impegno → carico stabile.",
+   "2": "Flessibile sul tipo di istanza, non sulla durata. **Il punto da ricordare:** anche il Savings Plan è un impegno."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Quando"
+   ],
+   "rows": [
+    [
+     "On-Demand",
+     "Breve, irregolare, non interrompibile"
+    ],
+    [
+     "Spot",
+     "Interrompibile, tollera i guasti"
+    ],
+    [
+     "Reserved Instances",
+     "Uso stabile per 1 o 3 anni"
+    ],
+    [
+     "Savings Plans",
+     "Spesa stabile, famiglia o servizio flessibili"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Picco breve che non si può interrompere** → On-Demand."
+ ],
+ "tree": "Che carico è?\n├── Stabile tutto l'anno → Savings Plans / RI\n├── Interrompibile → Spot\n└── Breve e non interrompibile → On-Demand",
+ "traps": [
+  "**Spot** è la più economica solo se puoi ripartire.",
+  "**Reserved** sul picco = spreco."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-on-demand-instances.html",
+   "On-Demand Instances"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html",
+   "Spot Instances"
+  ],
+  [
+   "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html",
+   "Reserved Instances"
+  ]
+ ],
+ "sum": "Breve e non interrompibile → On-Demand\nInterrompibile → Spot\nStabile → Savings Plans / RI"
+}

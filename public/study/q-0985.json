@@ -1,0 +1,149 @@
+{
+ "id": "q-0985",
+ "h": "7fa5ecd6",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "CORS per upload dal browser",
+ "topics": "Presigned URL, preflight, metodo PUT",
+ "tr": {
+  "q": "Un sito immobiliare su https://app.example.com permette agli agenti di caricare foto dal browser direttamente in un bucket S3. Il back end dà alla pagina un presigned URL per ogni richiesta PUT. Gli upload con gli stessi presigned URL funzionano da uno strumento a riga di comando, ma nel browser ogni upload fallisce durante il controllo preflight. Il bucket deve restare privato. Cosa deve fare un solutions architect per risolvere?",
+  "o": [
+   "Aggiungere alla bucket policy un permesso s3:PutObject per tutti sul prefisso delle foto",
+   "Aggiungere al bucket una regola CORS che consente l'origine del sito e il metodo PUT",
+   "Generare i presigned URL con una scadenza più lunga e con credenziali temporanee",
+   "Aggiungere al bucket una regola CORS che consente l'origine del sito e il metodo GET"
+  ]
+ },
+ "ok": {
+  "why": "{1}: S3 risponde al preflight cercando una regola CORS che corrisponda a origine, metodo e header. Con l'origine del sito e PUT il browser prosegue, e il presigned URL continua a decidere chi può caricare.",
+  "req": [
+   [
+    "Upload dal browser",
+    "Regola CORS con PUT"
+   ],
+   [
+    "Solo dal sito",
+    "AllowedOrigins = https://app.example.com"
+   ],
+   [
+    "Bucket privato",
+    "Resta il presigned URL"
+   ]
+  ],
+  "schema": "browser → OPTIONS (preflight) → S3\nS3: origine + PUT in una regola CORS?\nsì → browser invia PUT con URL firmato\nno → il browser blocca",
+  "example": "Con AllowedOrigins https://app.example.com e AllowedMethods PUT le foto si caricano al primo tentativo.",
+  "note": "Se il browser invia header particolari, vanno consentiti in AllowedHeaders."
+ },
+ "an": {
+  "kw": [
+   [
+    "work from a command line tool",
+    "funzionano da riga di comando",
+    "I permessi ci sono"
+   ],
+   [
+    "fails during the preflight check",
+    "fallisce durante il preflight",
+    "CORS"
+   ],
+   [
+    "The bucket must stay private",
+    "il bucket deve restare privato",
+    "Esclude la policy pubblica"
+   ]
+  ],
+  "attr": [
+   "**In the browser**: solo il browser applica CORS."
+  ],
+  "verbs": "\"Fix the uploads\": agire su ciò che cambia tra browser e riga di comando.",
+  "impl": [
+   [
+    "CORS",
+    "Dice al browser quali origini e metodi sono ammessi"
+   ],
+   [
+    "Presigned URL",
+    "Dà il permesso di scrivere l'oggetto"
+   ]
+  ],
+  "steps": [
+   "L'URL funziona fuori dal browser.",
+   "Il browser fallisce nel preflight.",
+   "Manca una regola CORS.",
+   "Origine del sito + PUT."
+  ],
+  "matrix": {
+   "cols": [
+    "Risolve il preflight",
+    "Bucket privato"
+   ],
+   "rows": {
+    "0": [
+     "No",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "Sì"
+    ],
+    "2": [
+     "No",
+     "Sì"
+    ],
+    "3": [
+     "No: metodo sbagliato",
+     "Sì"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Rende il bucket scrivibile da chiunque e non risponde al preflight.",
+   "2": "{2} Gli stessi URL funzionano da riga di comando: la scadenza non c'entra.",
+   "3": "{3} La regola deve corrispondere al metodo della richiesta, che è PUT."
+  },
+  "deep": {
+   "0": "Risolve il problema sbagliato. **Il punto da ricordare:** CORS non dà permessi e una policy non sostituisce CORS.",
+   "2": "Giusta se l'errore fosse \"Request has expired\". **Il punto da ricordare:** leggi quale controllo fallisce.",
+   "3": "Giusta per leggere file dal browser. **Il punto da ricordare:** GET per leggere, PUT per caricare."
+  },
+  "cmp": {
+   "cols": [
+    "Meccanismo",
+    "A cosa serve"
+   ],
+   "rows": [
+    [
+     "CORS",
+     "Il browser può chiamare un altro dominio"
+    ],
+    [
+     "Bucket policy",
+     "Chi può accedere al bucket"
+    ],
+    [
+     "Presigned URL",
+     "Accesso temporaneo a un oggetto"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Il browser blocca una chiamata a S3 da un altro dominio** → regola CORS con origine e metodo giusti."
+ ],
+ "tree": "La chiamata a S3 fallisce?\n├── Anche da riga di comando → permessi o URL\n└── Solo nel browser → CORS\n    ├── legge → GET\n    └── carica → PUT",
+ "traps": [
+  "**CORS** non concede permessi.",
+  "**Il metodo** nella regola deve corrispondere."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html",
+   "CORS in S3"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManageCorsUsing.html",
+   "Elementi di una configurazione CORS"
+  ]
+ ],
+ "sum": "Solo nel browser → CORS\nOrigine + metodo\nPermessi: presigned URL"
+}

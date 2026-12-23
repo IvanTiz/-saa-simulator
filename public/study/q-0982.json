@@ -1,0 +1,162 @@
+{
+ "id": "q-0982",
+ "h": "237e0099",
+ "updated": "2026-12-23",
+ "diff": "intermedia",
+ "main": "SSE-C e client-side con chiavi on premises",
+ "topics": "Dove è conservata la chiave di S3",
+ "tr": {
+  "q": "Un ospedale vuole conservare immagini mediche in Amazon S3. La sua policy richiede la cifratura a riposo di ogni immagine, con chiavi conservate solo nel sistema di gestione delle chiavi dell'ospedale. AWS può usare una chiave mentre gestisce una richiesta, ma non deve conservarla. Un solutions architect deve elencare le opzioni di cifratura conformi alla policy. Quali opzioni soddisfano questi requisiti? (Scegline due.)",
+  "o": [
+   "Cifratura server-side con chiavi gestite da Amazon S3 (SSE-S3)",
+   "Cifratura server-side con una customer managed key in AWS KMS (SSE-KMS)",
+   "Cifratura server-side con chiavi fornite dall'ospedale (SSE-C)",
+   "Cifratura client-side con chiavi del sistema dell'ospedale",
+   "Cifratura server-side con la AWS managed key per Amazon S3"
+  ]
+ },
+ "ok": {
+  "why": "{2}: S3 usa la chiave ricevuta nella richiesta HTTPS e non la conserva. {3}: l'applicazione cifra prima dell'upload e la chiave resta in ospedale.",
+  "req": [
+   [
+    "Cifratura a riposo",
+    "Entrambe cifrano ogni immagine"
+   ],
+   [
+    "Chiave non conservata da AWS",
+    "SSE-C la scarta, client-side non la invia"
+   ],
+   [
+    "Chiavi nel sistema dell'ospedale",
+    "L'applicazione le legge da lì"
+   ]
+  ],
+  "schema": "SSE-C: file + chiave → S3 cifra\n       S3 scarta la chiave\nclient-side: app cifra → S3 riceve\n       solo dati cifrati",
+  "example": "Il visore delle immagini chiede la chiave al sistema dell'ospedale e la invia a S3 con la GET, oppure decifra in locale.",
+  "note": "Da aprile 2026 SSE-C è disattivata per impostazione predefinita nei bucket nuovi: va prima consentita nella configurazione di cifratura del bucket."
+ },
+ "an": {
+  "kw": [
+   [
+    "stored only in the hospital's own key management system",
+    "conservate solo nel sistema dell'ospedale",
+    "Chiavi fuori da AWS"
+   ],
+   [
+    "may use a key while it handles a request",
+    "può usare la chiave durante una richiesta",
+    "SSE-C è ammessa"
+   ],
+   [
+    "encryption at rest for every image",
+    "cifratura a riposo di ogni immagine",
+    "Requisito di base"
+   ]
+  ],
+  "attr": [
+   "**Only**: nessuna copia della chiave in AWS."
+  ],
+  "verbs": "\"Comply with the policy\": verifica ogni opzione da sola.",
+  "impl": [
+   [
+    "Customer managed key",
+    "La controlli tu, ma sta in KMS"
+   ],
+   [
+    "Customer-provided key",
+    "La fornisci tu a ogni richiesta"
+   ]
+  ],
+  "steps": [
+   "Dove sta la chiave?",
+   "SSE-S3 e KMS: in AWS.",
+   "SSE-C: solo durante la richiesta.",
+   "Client-side: mai."
+  ],
+  "matrix": {
+   "cols": [
+    "Cifra a riposo",
+    "Chiave non conservata da AWS"
+   ],
+   "rows": {
+    "0": [
+     "Sì",
+     "No"
+    ],
+    "1": [
+     "Sì",
+     "No: è in KMS"
+    ],
+    "2": [
+     "Sì",
+     "Sì"
+    ],
+    "3": [
+     "Sì",
+     "Sì"
+    ],
+    "4": [
+     "Sì",
+     "No: è in KMS"
+    ]
+   }
+  },
+  "no": {
+   "0": "{0} Le chiavi le crea e le conserva S3.",
+   "1": "{1} La customer managed key la controlli tu, ma è conservata in KMS.",
+   "4": "{4} La AWS managed key è creata e conservata da AWS."
+  },
+  "deep": {
+   "0": "Va bene quando non ci sono requisiti sulle chiavi. **Il punto da ricordare:** SSE-S3 = gestisce tutto S3.",
+   "1": "Il nome inganna. **Il punto da ricordare:** customer *managed* ≠ customer *provided*.",
+   "4": "Meno controllo della precedente. **Il punto da ricordare:** AWS managed = nessuna key policy modificabile."
+  },
+  "cmp": {
+   "cols": [
+    "Opzione",
+    "Dove sta la chiave"
+   ],
+   "rows": [
+    [
+     "SSE-S3",
+     "In S3"
+    ],
+    [
+     "SSE-KMS",
+     "In KMS"
+    ],
+    [
+     "SSE-C",
+     "Da te; S3 la usa e la scarta"
+    ],
+    [
+     "Client-side",
+     "Da te; non viene inviata"
+    ]
+   ]
+  }
+ },
+ "rules": [
+  "**Chiavi conservate solo fuori da AWS** → SSE-C o client-side encryption."
+ ],
+ "tree": "La chiave può stare in AWS?\n├── Sì → SSE-S3 / SSE-KMS\n└── No\n    ├── Può passare nella richiesta → SSE-C\n    └── Non può uscire → client-side",
+ "traps": [
+  "**Customer managed** non vuol dire **customer provided**.",
+  "**SSE-C** richiede HTTPS."
+ ],
+ "refs": [
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html",
+   "SSE-C"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html",
+   "Cifratura lato client"
+  ],
+  [
+   "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+   "SSE-KMS"
+  ]
+ ],
+ "sum": "Chiave fuori da AWS → SSE-C o client-side\nSSE-KMS: chiave in KMS\nSSE-C: HTTPS e chiave a ogni richiesta"
+}
