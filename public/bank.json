@@ -18322,11 +18322,11 @@
   "topic": "dr",
   "question": "A company protects a critical order system with a pilot light strategy in a second AWS Region. The production Region runs an Auto Scaling group of 20 EC2 instances behind an ALB and an Amazon RDS for PostgreSQL database. An auditor asks which resources must already exist in the recovery Region before any disaster happens. Which resources match a pilot light design? (Choose two.)",
   "options": [
-   "A cross-Region read replica that continuously receives the production data",
-   "A CloudFormation template and current AMIs for the app tier, with no instances running",
-   "A scaled-down Auto Scaling group that already serves a small share of live traffic",
-   "A full-size copy of the app tier that receives half of the traffic through Amazon Route 53",
-   "Only daily database snapshots copied to the Region, with no database running there"
+   "A cross-Region read replica of the RDS database in the recovery Region that continuously receives the changes from production, so that current data is available there when a disaster starts.",
+   "A CloudFormation template and current AMIs for the application tier in the recovery Region, without any running instances, so that the tier can be created quickly when a disaster starts.",
+   "A scaled-down Auto Scaling group in the recovery Region with a few instances behind an ALB that already serves a small share of the live traffic from the users every day.",
+   "A full-size copy of the application tier in the recovery Region that receives half of the traffic through Amazon Route 53, so that no scaling is needed after a disaster.",
+   "Only the daily snapshots of the database, which are copied to the recovery Region and restored to a new DB instance there after a disaster, without a running database before."
   ],
   "answers": [
    0,
@@ -18336,7 +18336,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "2.2",
@@ -18350,10 +18350,10 @@
   "topic": "dr",
   "question": "A company uses a pilot light strategy for its web application in a second AWS Region. In the last failover test, launching and scaling the application tier took almost 3 hours. The business now requires an RTO of 15 minutes and an RPO of seconds. Running two full production copies at all times is too expensive. Which disaster recovery strategy meets the new targets MOST cost-effectively?",
   "options": [
-   "Warm standby with a scaled-down copy that scales out when failover starts",
-   "Keep the pilot light and pre-bake larger AMIs so that new instances boot faster",
-   "Multi-site active/active with full capacity running in both Regions",
-   "Backup and restore with AWS Backup copies sent to the second Region"
+   "Use a warm standby strategy with a scaled-down but complete copy of the application in the second Region. Replicate the data continuously, and scale out the running instances when a failover starts.",
+   "Keep the pilot light strategy and prepare larger AMIs that contain all of the software. Launch the application tier from these images during a failover, so that the new instances start more quickly.",
+   "Use a multi-site active/active strategy with the full production capacity in both of the Regions. Divide the users between them with Route 53, so that no scaling is needed during a failover.",
+   "Use a backup and restore strategy with AWS Backup copies in the second Region. Create a backup every 15 minutes, and restore the database and the application tier from it during a failover."
   ],
   "answers": [
    0
@@ -18362,7 +18362,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "2.2",
@@ -18376,10 +18376,10 @@
   "topic": "dr",
   "question": "A trading platform serves customers in the United States and Europe from two AWS Regions. The business cannot accept even a few minutes of downtime if a Region fails, and almost no data loss. During normal operation both Regions must serve their local users to keep latency low. Cost is a lower priority than these targets. Which disaster recovery strategy meets these requirements?",
   "options": [
-   "Multi-site active/active with the workload serving users in both Regions",
-   "Warm standby with a scaled-down copy of the platform in the European Region",
-   "Pilot light with a replicated database and the application tier switched off",
-   "Backup and restore with hourly cross-Region copies of every database"
+   "Use a multi-site active/active strategy in which both Regions serve their local users all the time. Replicate the data between the Regions, and send all users to the healthy Region after a failure.",
+   "Use a warm standby strategy with a scaled-down copy of the platform in the European Region. Serve all users from the United States, and scale out the copy when the first Region fails.",
+   "Use a pilot light strategy with a replicated database in the European Region. Keep the application tier there switched off to save cost, and start it from current AMIs when the first Region fails.",
+   "Use a backup and restore strategy with hourly copies of every database in the European Region. Keep the templates of the platform there, and create all resources again when the first Region fails."
   ],
   "answers": [
    0
@@ -18388,7 +18388,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.2",
@@ -18429,10 +18429,10 @@
   "topic": "mon",
   "question": "An e-commerce checkout runs as eight microservices on Amazon ECS behind an Application Load Balancer. About 2% of checkout requests fail with HTTP 500 errors, but every service reports only a few errors of its own. The team must find which downstream call fails first and see how the services depend on each other. What should a solutions architect recommend?",
   "options": [
-   "Instrument the services to send traces to AWS X-Ray and use the trace map",
-   "Turn on CloudWatch Container Insights and compare CPU use of each service",
-   "Enable VPC Flow Logs on the task subnets and search for rejected traffic",
-   "Create CloudTrail data events and look for failed API calls in the account"
+   "Instrument the eight services to send trace data to AWS X-Ray. Use the trace map to see the dependencies, and open the traces of failed requests to find the first call with an error.",
+   "Turn on CloudWatch Container Insights for the ECS cluster and all of its services. Compare the CPU and memory utilization of each service, and select the one with the highest values during the errors.",
+   "Enable VPC Flow Logs for the subnets in which the tasks are running. Search the records for rejected traffic between the services, and use the IP addresses to draw a map of the dependencies.",
+   "Create an AWS CloudTrail trail with data events for the whole account. Search the log files for failed API calls at the time of the errors, and find the service that sent them."
   ],
   "answers": [
    0
@@ -18442,7 +18442,7 @@
    "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
    "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "2.2",
@@ -18456,10 +18456,10 @@
   "topic": "mon",
   "question": "A serverless API uses Amazon API Gateway and AWS Lambda functions that call Amazon DynamoDB. Users report that some requests are slow, but nobody can tell whether the time is spent in API Gateway, in the function code, or in DynamoDB. The team wants per-request timings for each component without writing a logging framework. Which approach meets this need with the LEAST operational overhead?",
   "options": [
-   "Enable X-Ray tracing on the API stage and active tracing on the functions",
-   "Log a request ID and timestamps in every function and query them in Logs Insights",
-   "Create CloudWatch Synthetics canaries that call the API every minute",
-   "Turn on CloudWatch Lambda Insights to collect duration metrics per function"
+   "Enable AWS X-Ray tracing on the stage of the API and active tracing on the Lambda functions. Open the trace of a slow request to see the time that each component has used.",
+   "Write a request ID and several timestamps to the log in every Lambda function. Combine the entries of each request with CloudWatch Logs Insights queries, and calculate the time for every component from them.",
+   "Create Amazon CloudWatch Synthetics canaries that call the API every minute from outside. Compare the response times of the canaries over the day, and create an alarm when a call takes too long.",
+   "Turn on Amazon CloudWatch Lambda Insights for all of the functions in the application. Compare the duration, the memory and the CPU time of each function, and look for the highest values during slow requests."
   ],
   "answers": [
    0
@@ -18469,7 +18469,7 @@
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-xray.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "overhead",
   "task": "2.2",
@@ -18483,10 +18483,10 @@
   "topic": "data",
   "question": "A news website publishes about 400 articles each day. The company wants an audio version of every article so that readers can listen on their phones. The audio must sound natural, be stored in Amazon S3, and be created automatically when an article is published. The team has no machine learning experience. Which service should produce the audio with the LEAST operational overhead?",
   "options": [
-   "Amazon Polly, called from a Lambda function when an article is published",
-   "Amazon Transcribe, called from a Lambda function when an article is published",
-   "A text-to-speech model trained and hosted on Amazon SageMaker AI endpoints",
-   "Amazon Lex, with one bot intent that reads each new article aloud"
+   "Create a Lambda function that starts when an article is published and sends the text to Amazon Polly. Let Amazon Polly store the audio file with a natural voice in the S3 bucket.",
+   "Create a Lambda function that starts when an article is published and sends the text to Amazon Transcribe. Let Amazon Transcribe store the audio file in the S3 bucket with the selected language.",
+   "Train a text-to-speech model in Amazon SageMaker AI and host it on a real-time endpoint. Send the text of each new article to the endpoint, and store the audio file in the S3 bucket.",
+   "Create an Amazon Lex bot with one intent that reads an article aloud. Add the text of each new article as the response of the intent, and record the answers for the S3 bucket."
   ],
   "answers": [
    0
@@ -18496,7 +18496,7 @@
    "https://docs.aws.amazon.com/polly/latest/dg/what-is.html",
    "https://docs.aws.amazon.com/polly/latest/dg/asynchronous.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "overhead",
   "task": "2.1",
@@ -18510,11 +18510,11 @@
   "topic": "data",
   "question": "A software company receives support tickets in 12 languages. Its support agents read only English. Every ticket must be shown to the agents in English, and tickets with a negative tone must move to the top of the queue. The company wants managed services and no custom machine learning models. Which combination of services meets these requirements with the LEAST operational overhead? (Choose two.)",
   "options": [
-   "Amazon Translate to turn each ticket into English text",
-   "Amazon Comprehend to detect the sentiment of each ticket",
-   "Amazon Textract to read the text of each ticket",
-   "Amazon Transcribe to convert each ticket into English",
-   "Amazon Rekognition to classify the tone and mood of each ticket"
+   "Send the text of each ticket to Amazon Translate when it arrives. Let the service detect the source language automatically, and show the English translation to the support agents.",
+   "Send the text of each ticket to the sentiment analysis of Amazon Comprehend. Move the tickets with a negative result to the top of the queue of the support agents.",
+   "Send each of the tickets to Amazon Textract when it arrives. Let the service extract the text in every language, and show the extracted English text to the support agents.",
+   "Send each of the tickets to Amazon Transcribe when it arrives. Select English as the output language of the job, and show the result to the support agents in the queue.",
+   "Send each of the tickets to Amazon Rekognition when it arrives. Use its detection of emotions to find the tone of the text, and move the negative tickets to the top."
   ],
   "answers": [
    0,
@@ -18525,7 +18525,7 @@
    "https://docs.aws.amazon.com/translate/latest/dg/what-is.html",
    "https://docs.aws.amazon.com/comprehend/latest/dg/how-sentiment.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "overhead",
   "task": "2.1",
@@ -18539,10 +18539,10 @@
   "topic": "mon",
   "question": "A company runs hundreds of EC2 instances and several RDS DB instances. Last month AWS scheduled an instance retirement, and the team noticed it only after the instance stopped. The team must be told automatically about AWS scheduled changes and service events that affect its own resources, and must start a runbook that moves the affected workload. Which solution meets these requirements?",
   "options": [
-   "An EventBridge rule on AWS Health events that starts the runbook automation",
-   "A CloudWatch alarm on StatusCheckFailed for each instance that notifies the team",
-   "An AWS Config rule that checks the instance state and notifies through SNS",
-   "A weekly AWS Trusted Advisor report that is emailed to the operations team"
+   "Create an Amazon EventBridge rule that matches the AWS Health events for the account. Notify the team through Amazon SNS, and start a Systems Manager Automation runbook that moves the affected workload.",
+   "Create a CloudWatch alarm on the StatusCheckFailed metric for each of the EC2 instances. Notify the team through Amazon SNS when an alarm starts, and let an engineer run the runbook for this instance.",
+   "Create an AWS Config rule that checks the state of all instances and databases every hour. Notify the team through Amazon SNS when a resource has stopped, and start the runbook as a remediation action.",
+   "Turn on the weekly email with the results of AWS Trusted Advisor for the operations team. Let an engineer search the report for affected resources, and start the runbook when one of them is found."
   ],
   "answers": [
    0
@@ -18552,7 +18552,7 @@
    "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html",
    "https://docs.aws.amazon.com/health/latest/ug/cloudwatch-events-health.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.2",
@@ -18566,10 +18566,10 @@
   "topic": "mon",
   "question": "A platform team runs 30 Amazon EKS clusters. Container metrics are stored in Amazon Managed Service for Prometheus, and the load balancer and database metrics are in Amazon CloudWatch. Operators want shared dashboards and alerts that combine both sources, with sign-in through AWS IAM Identity Center. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "An Amazon Managed Grafana workspace with both data sources added",
-   "Open source Grafana on EC2 instances in an Auto Scaling group",
-   "Amazon Quick dashboards built on Athena queries of exported metrics",
-   "OpenSearch Dashboards on an OpenSearch domain loaded with the metrics"
+   "Create an Amazon Managed Grafana workspace with sign-in through AWS IAM Identity Center. Add Amazon Managed Service for Prometheus and Amazon CloudWatch as data sources for the shared dashboards and alerts.",
+   "Install open source Grafana on EC2 instances in an Auto Scaling group behind a load balancer. Add both services as data sources, and connect the sign-in page to AWS IAM Identity Center with SAML.",
+   "Export the metrics of both services to an Amazon S3 bucket every few minutes. Query the files with Amazon Athena, and build the shared dashboards and alerts for the operators in Amazon Quick.",
+   "Create an Amazon OpenSearch Service domain and load the metrics of both services into it with a pipeline. Build the shared dashboards in OpenSearch Dashboards, and add monitors for the alerts of the operators."
   ],
   "answers": [
    0
@@ -18579,7 +18579,7 @@
    "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html",
    "https://docs.aws.amazon.com/grafana/latest/userguide/AMP-adding-AWS-config.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "overhead",
   "task": "2.2"
@@ -18590,10 +18590,10 @@
   "topic": "dr",
   "question": "A company keeps a warm standby of its application in us-west-2, with an Auto Scaling group of 4 instances. Production in us-east-1 runs 120 large instances. During a failover test, the standby group could not grow past 30 instances, and the activity history shows launch failures for exceeding the vCPU limit. What should a solutions architect do before the next test?",
   "options": [
-   "Request an increase of the EC2 vCPU quota in us-west-2 to cover production size",
-   "Raise the maximum capacity of the Auto Scaling group in us-west-2 to 120",
-   "Copy the latest AMI to us-west-2 again and update the launch template",
-   "Switch the standby group to Spot Instances so that the vCPU limit no longer applies"
+   "Open Service Quotas and request a higher EC2 vCPU quota for the instance family in us-west-2. Choose a value that covers the size of production, because the quotas are separate for each Region.",
+   "Raise the maximum capacity of the Auto Scaling group in us-west-2 from its current value to 120 instances. The group can then launch as many instances as production without any other change in the account.",
+   "Copy the latest AMI from us-east-1 to us-west-2 again and create a new version of the launch template. The launches then no longer fail, because both Regions use the same image and instance type.",
+   "Change the launch template of the standby group so that it requests Spot Instances in us-west-2. The vCPU limit then no longer applies, because it is valid only for On-Demand Instances in the account."
   ],
   "answers": [
    0
@@ -18604,7 +18604,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html",
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "2.2",
@@ -18618,10 +18618,10 @@
   "topic": "elb",
   "question": "A web application runs in an Auto Scaling group across three Availability Zones behind an Application Load Balancer, with an RDS Multi-AZ database. A single EC2 instance in one AZ runs a stateless worker that reads jobs from an SQS queue. If that AZ fails, no jobs are processed. Which change removes this single point of failure and keeps the worker highly available at the lowest cost?",
   "options": [
-   "Put the worker in an Auto Scaling group across three AZs with a minimum and maximum of 1",
-   "Move the worker to a larger instance type with more vCPUs in the same AZ",
-   "Run a second worker in another AZ only after a CloudWatch alarm reports that the AZ is down",
-   "Take hourly EBS snapshots of the worker so it can be restored in another AZ"
+   "Run the worker in an Auto Scaling group across three Availability Zones with a minimum and a maximum of 1. The group then launches a new worker in another zone when the current one fails.",
+   "Move the worker to a larger instance type with more vCPUs in the same Availability Zone. The worker then processes the waiting jobs faster, so that a short failure of the zone has less effect.",
+   "Create a CloudWatch alarm that reports when the Availability Zone of the worker is down. Let an engineer launch a second worker in another zone after the alarm, and terminate it when the zone returns.",
+   "Create a snapshot of the EBS volume of the worker every hour. Restore the latest snapshot as a new volume in another Availability Zone after a failure, and launch a new worker instance with it."
   ],
   "answers": [
    0
@@ -18630,7 +18630,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "available",
   "task": "2.2",
@@ -18644,10 +18644,10 @@
   "topic": "db",
   "question": "A company runs an order database on Amazon RDS for MySQL with 500 GiB of General Purpose SSD storage. Data growth is hard to predict: some months add 5 GiB, others add 120 GiB after a marketing campaign. Today the team provisions 2 TiB in advance to avoid running out of space, and most of it stays empty. Which approach is the MOST cost-effective?",
   "options": [
-   "Enable RDS Storage Auto Scaling with a maximum storage threshold",
-   "Keep 2 TiB provisioned and switch the volume to Provisioned IOPS SSD",
-   "Create a read replica and move half of the tables to the new replica",
-   "Schedule a Lambda function that adds 100 GiB of storage every month"
+   "Enable RDS Storage Auto Scaling for the DB instance and set a maximum storage threshold. RDS then adds storage automatically when the free space is low, and the company pays only for the allocated size.",
+   "Keep the 2 TiB of provisioned storage and change the volume type to Provisioned IOPS SSD. The database then uses the storage more efficiently, so that the empty space no longer matters for the bill.",
+   "Create a read replica of the DB instance and move half of the tables to the replica. Each of the two instances then needs only half of the storage, and both can grow independently.",
+   "Create a Lambda function that adds 100 GiB of storage to the DB instance every month. Start it with an Amazon EventBridge schedule, so that the database always has enough free space for new data."
   ],
   "answers": [
    0
@@ -18656,7 +18656,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.1",
@@ -18696,10 +18696,10 @@
   "topic": "files",
   "question": "Twelve Linux EC2 instances in two Availability Zones share a folder of design files over NFS. Today a self-managed NFS server on EC2 uses a 10 TiB EBS volume, but only 3 TiB is in use and the amount changes every week. The company wants to stop managing the server and pay only for the data it stores. Which storage service is the MOST cost-effective fit?",
   "options": [
-   "Amazon EFS, which grows and shrinks automatically as files change",
-   "A larger EBS volume with Multi-Attach shared by all twelve instances",
-   "Amazon S3 mounted on each instance through a custom FUSE file system",
-   "An instance store volume on each instance, synchronized every hour"
+   "Create an Amazon EFS file system with a mount target in each Availability Zone and move the files to it. It grows and shrinks automatically, and the company pays only for the stored data.",
+   "Create a larger EBS volume with Multi-Attach enabled and attach it to all twelve instances. Remove the NFS server, and let every instance read and write the files directly on the shared volume.",
+   "Create an Amazon S3 bucket and mount it on each instance with a custom FUSE file system. Move the files to the bucket, and pay only for the objects that the instances have stored.",
+   "Use the instance store volumes of the twelve instances for the design files. Synchronize the folders with a script every hour, so that no EBS volume and no NFS server are needed any more."
   ],
   "answers": [
    0
@@ -18709,7 +18709,7 @@
    "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "cost",
   "task": "4.1",
@@ -18723,10 +18723,10 @@
   "topic": "s3",
   "question": "A weather institute keeps 40 TB of historical forecasts in an Amazon S3 bucket and lets partner organizations download them with their own AWS accounts. Downloads have become expensive for the institute, so it enables Requester Pays on the bucket. The finance team asks which charges the institute will still pay after the change. Which statement is correct?",
   "options": [
-   "The institute still pays for storage; partners pay for their requests and downloads",
-   "The institute pays nothing; partners pay for storage, requests and all data downloads",
-   "The institute pays for downloads; partners pay only for the requests they send",
-   "The institute pays for requests; partners pay for storage of what they download"
+   "The institute still pays for the storage of the 40 TB in the bucket, while the partners pay for their own requests and for the data that they download from it.",
+   "The institute no longer pays anything for the bucket, because the partners share the price of the storage and also pay for their own requests and for all data downloads.",
+   "The institute still pays for the storage and for all data downloads from the bucket, while the partners pay only a small amount for the requests that they send to it.",
+   "The institute still pays for all of the requests to the bucket, while each partner pays for the storage of the objects that this partner has downloaded during the last month."
   ],
   "answers": [
    0
@@ -18735,7 +18735,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "4.1",
@@ -18749,10 +18749,10 @@
   "topic": "s3",
   "question": "A company enabled Requester Pays on an S3 bucket that partners use to download large datasets. The bucket policy grants the partner accounts s3:GetObject. Since the change, every download by the partners fails with HTTP 403 Forbidden, while the company's own users can still read the objects. What must the partners do to download the data again?",
   "options": [
-   "Add the request-payer parameter to each request to accept the charges",
-   "Ask the company to make the bucket public so downloads are anonymous",
-   "Ask the company to turn off S3 Block Public Access on the whole account",
-   "Download through an S3 access point owned by the company account"
+   "The partners must add the request-payer parameter to each of their requests, for example the x-amz-request-payer header. With it they confirm that they accept the charges for the request and the download.",
+   "The partners must ask the company to allow public read access in the bucket policy. They can then send anonymous requests, for which Amazon S3 does not have to find an account that pays.",
+   "The partners must ask the company to turn off S3 Block Public Access for the whole account. Requests from other accounts are otherwise public requests, which this setting rejects with the error 403 Forbidden.",
+   "The partners must download the objects through an S3 access point in the company account. The access point then accepts the charges for all of them, so that their requests do not need any change."
   ],
   "answers": [
    0
@@ -18762,7 +18762,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ObjectsinRequesterPaysBuckets.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "4.1",
@@ -18776,10 +18776,10 @@
   "topic": "cost",
   "question": "A company has 15 AWS accounts, each billed separately. Account A bought Reserved Instances for m6i instances, but its workload shrank and the reservations are only 40% used. Accounts B and C run the same instance type in the same Region at On-Demand prices. The company wants to use the unused discount with the fewest changes. Which solution is MOST cost-effective?",
   "options": [
-   "Join all accounts to AWS Organizations with consolidated billing",
-   "Sell the Reserved Instances in the RI Marketplace and buy new ones in B and C",
-   "Move the workloads of accounts B and C into account A with new deployments",
-   "Buy Compute Savings Plans in accounts B and C for their On-Demand usage"
+   "Join all 15 accounts to one organization in AWS Organizations with consolidated billing. Keep the sharing of Reserved Instances turned on, so that the unused discount applies to the matching instances in accounts B and C.",
+   "Sell the unused Reserved Instances of account A in the Reserved Instance Marketplace. Buy new Reserved Instances in accounts B and C with the money, and choose the same instance type and Region for them.",
+   "Move the workloads of accounts B and C to account A with new deployments. Launch the same instance type there, so that the instances of all three teams use the Reserved Instances of this account.",
+   "Buy Compute Savings Plans in accounts B and C for their current On-Demand usage. Keep the Reserved Instances in account A until the end of their term, and do not renew them after that."
   ],
   "answers": [
    0
@@ -18789,7 +18789,7 @@
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html",
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.2",
@@ -18803,10 +18803,10 @@
   "topic": "cost",
   "question": "A company with 25 accounts in AWS Organizations receives one consolidated bill. Every resource has a CostCenter tag, but in the billing reports the costs still cannot be split by cost center. A member account administrator says the tag does not appear in the list of cost allocation tags of that account. What should the company do so that costs can be grouped by the CostCenter tag?",
   "options": [
-   "Activate the CostCenter cost allocation tag in the management account and group the bill by tag",
-   "Activate the CostCenter tag in each member account through an SCP that allows the activation",
-   "Create one AWS Budget per member account with a filter on the CostCenter tag",
-   "Add the CostCenter tag again to every resource with Tag Editor in all accounts"
+   "Activate CostCenter as a cost allocation tag in the management account of the organization. Then group the consolidated bill of all accounts by this tag in AWS Cost Explorer.",
+   "Activate CostCenter as a cost allocation tag in each of the member accounts. Attach an SCP to the organization root first, so that the administrators of these accounts are allowed to activate the tag.",
+   "Create a cost budget in AWS Budgets for each member account with a filter on the CostCenter tag. Add up the values of the budgets every month, and use them to divide the bill.",
+   "Open Tag Editor in every account and add the CostCenter tag to all of the resources again. The tag then appears in the billing reports, because AWS reads it when a tag changes."
   ],
   "answers": [
    0
@@ -18816,7 +18816,7 @@
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html",
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "4.2",
@@ -18830,10 +18830,10 @@
   "topic": "ec2",
   "question": "A team of 30 analysts uses EC2 instances as remote workstations during office hours. Each analyst keeps large datasets and open notebooks in memory, and rebuilding that state after a restart takes 40 minutes. The instances run all night only to keep the state. The root volumes are encrypted EBS volumes and each instance has 32 GiB of memory. Which approach reduces cost the MOST while keeping the in-memory state?",
   "options": [
-   "Hibernate the instances every evening and start them each morning",
-   "Stop the instances every evening and reload the state with a script",
-   "Move the instances to Spot Instances and keep them running at night",
-   "Reboot the instances every evening to free memory and save power"
+   "Hibernate the instances every evening and start them again in the morning. The content of the memory is saved to the encrypted root volume, and no compute charges arise during the night.",
+   "Stop the instances every evening and start them again in the morning before the office hours. Run a script at each start that loads the datasets and opens the notebooks of the analyst again.",
+   "Replace the workstations with Spot Instances of the same type and keep them running at night. The lower price reduces the cost of every hour, while the notebooks stay open in the memory.",
+   "Reboot the instances every evening with a schedule and keep them attached to their root volumes. The memory is then free during the night, so that the instances use less power and cost less."
   ],
   "answers": [
    0
@@ -18843,7 +18843,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.2",
@@ -18857,10 +18857,10 @@
   "topic": "conn",
   "question": "A company has 40 VPCs connected through a transit gateway. Each VPC runs its own pair of third-party firewall appliances on EC2 to inspect traffic between VPCs and to the internet. The appliances are poorly used, and licenses for 80 instances are expensive. Which design reduces cost the MOST while still inspecting all traffic?",
   "options": [
-   "A central inspection VPC with the appliances behind a Gateway Load Balancer",
-   "One Network Load Balancer in each VPC in front of a single appliance",
-   "Security groups and network ACLs in each VPC instead of the firewall appliances",
-   "VPC peering between all VPCs so that traffic bypasses the appliances"
+   "Create a central inspection VPC with a small fleet of the appliances behind a Gateway Load Balancer. Route the traffic of all VPCs through it with the transit gateway, and remove the other appliances.",
+   "Create a Network Load Balancer in each of the 40 VPCs in front of one single appliance. Remove the second appliance of every pair, and let the load balancer check the health of the first.",
+   "Remove the firewall appliances from all VPCs and use security groups and network ACLs instead. Allow only the required ports between the VPCs, and review the rules with AWS Config every month.",
+   "Create VPC peering connections between all of the 40 VPCs and remove the transit gateway. The traffic between the VPCs then no longer passes through the appliances, so that smaller instances are enough."
   ],
   "answers": [
    0
@@ -18870,7 +18870,7 @@
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
    "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.2",
@@ -18884,11 +18884,11 @@
   "topic": "elb",
   "question": "A company is moving two workloads to AWS. The first is a web application whose requests must be routed by URL path to different groups of containers. The second requires all traffic that enters the VPC to pass through a fleet of third-party intrusion prevention appliances that must stay transparent to the traffic. Which load balancers should the company use? (Choose two.)",
   "options": [
-   "An Application Load Balancer for the web application",
-   "A Gateway Load Balancer for the intrusion prevention fleet",
-   "A Network Load Balancer for path-based routing of the web requests",
-   "An Application Load Balancer for the intrusion prevention fleet",
-   "A Classic Load Balancer for both workloads to reduce cost"
+   "Use an Application Load Balancer for the web application. Create listener rules with path conditions that forward the requests to a separate target group for each group of containers.",
+   "Use a Gateway Load Balancer for the intrusion prevention appliances. Route the incoming traffic through its endpoints, so that the appliances inspect the packets without a change to them.",
+   "Use a Network Load Balancer for the web application. Create listener rules for the URL paths, and forward the requests to a separate target group for each group of containers.",
+   "Use an Application Load Balancer for the intrusion prevention appliances. Register them as targets, and let them forward the inspected HTTP requests with the original client address to the servers.",
+   "Use one Classic Load Balancer for both of the workloads to reduce the cost. Create separate listeners for the containers and the appliances, and register both groups with this load balancer."
   ],
   "answers": [
    0,
@@ -18899,7 +18899,7 @@
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html",
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "4.2",
@@ -18914,10 +18914,10 @@
   "topic": "vpc",
   "question": "A small development VPC has four EC2 instances in a private subnet. They download operating system updates from the internet about once a week, a few hundred MB in total. The environment is used only by developers, and an outage of a few hours is acceptable. The team can manage one more instance. Which option gives the instances outbound internet access MOST cost-effectively?",
   "options": [
-   "A NAT instance on a small EC2 instance in a public subnet",
-   "A NAT gateway in each Availability Zone of the VPC",
-   "An internet gateway route in the private subnet's route table",
-   "A gateway VPC endpoint for the operating system update sites"
+   "Launch a small EC2 instance as a NAT instance in a public subnet and turn off its source/destination check. Point the default route of the private subnet to this instance.",
+   "Create a NAT gateway in a public subnet of each Availability Zone of the VPC. Point the default route of each private subnet to the NAT gateway in the same zone.",
+   "Attach an internet gateway to the VPC and add a default route to it in the private subnet. Keep the instances without public IP addresses, and allow outbound HTTPS in their security group.",
+   "Create a gateway VPC endpoint for the update sites of the operating system. Add it to the route table of the private subnet, because gateway endpoints have no hourly charge and no data charge."
   ],
   "answers": [
    0
@@ -18927,7 +18927,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.4"
@@ -18938,10 +18938,10 @@
   "topic": "vpc",
   "question": "To cut costs in a test VPC, a team replaced its NAT gateway with a NAT instance launched from an Amazon Linux AMI in a public subnet. The team configured IP forwarding and masquerading on the instance and pointed the private route table to it. Instances in the private subnet still cannot reach the internet. The NAT instance has a public IP and its security group allows the traffic. What is the MOST likely cause?",
   "options": [
-   "The source/destination check is still enabled on the NAT instance",
-   "The private subnet needs its own route to the internet gateway",
-   "A NAT instance must run in the same subnet as the private instances",
-   "The private instances need public IP addresses to use a NAT instance"
+   "The source/destination check is still enabled on the NAT instance. EC2 then drops the packets that are neither from nor for the instance itself, so that it cannot forward the traffic of others.",
+   "The private route table does not contain a route to the internet gateway of the VPC. A NAT instance translates only the addresses, so that the private subnet also needs its own path to the internet.",
+   "The NAT instance does not run in the same subnet as the private instances. A route table can point only to an instance in its own subnet, so that the packets never reach the NAT instance.",
+   "The private instances do not have public IP addresses. The NAT instance uses the public address of each instance for the connection, so that the responses from the internet cannot find their way back to it."
   ],
   "answers": [
    0
@@ -18950,7 +18950,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_NAT_Instance.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "4.4"
@@ -18961,10 +18961,10 @@
   "topic": "wa",
   "question": "A company is moving a customer portal from its data center to Amazon EC2 instances running Linux. During a security review, the auditors ask how the work is split under the AWS shared responsibility model. The company wants to update its own security checklist with only the tasks that remain its job. Which task is the company's responsibility?",
   "options": [
-   "Applying security patches to the guest operating system of the instances",
-   "Patching the hypervisor that runs the instances on the physical hosts",
-   "Replacing failed disks in the hosts that store the EBS volume data",
-   "Controlling physical access to the data centers in each Availability Zone"
+   "The company must apply the security patches to the guest operating system of its EC2 instances, and it must also keep the software of the customer portal up to date.",
+   "The company must apply the security patches to the hypervisor under its EC2 instances, and it must plan a maintenance window for the physical hosts on which the portal is running.",
+   "The company must replace the failed disks in the storage servers behind its EBS volumes, and it must destroy the old disks so that nobody can read the data of the customers.",
+   "The company must control the physical access to the data centers in each of its Availability Zones, and it must review the list of visitors together with the auditors every year."
   ],
   "answers": [
    0
@@ -18974,7 +18974,7 @@
    "https://aws.amazon.com/compliance/shared-responsibility-model/",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "1.1",
@@ -18988,11 +18988,11 @@
   "topic": "db",
   "question": "A company runs MySQL on self-managed EC2 instances and plans to move to Amazon RDS for MySQL. The security officer wants to know which tasks AWS will take over under the shared responsibility model after the move. Everything that stays with the company will be added to its internal controls. Which tasks become the responsibility of AWS? (Choose two.)",
   "options": [
-   "Patching the operating system of the database hosts",
-   "Installing minor version updates of the MySQL engine",
-   "Managing the database users and their privileges",
-   "Choosing which security groups can reach the database",
-   "Deciding whether the data at rest is encrypted with KMS"
+   "AWS installs the patches for the operating system of the database hosts, because the company has no access to this operating system in Amazon RDS for MySQL.",
+   "AWS installs the minor version updates of the MySQL engine during the maintenance window, when automatic minor version upgrades are turned on for the DB instance.",
+   "AWS manages the users inside the MySQL database and their privileges, because the company has no access to the operating system of the hosts in Amazon RDS.",
+   "AWS chooses the security groups that can reach the database on port 3306, because the network of a managed database belongs to the service and not to the company.",
+   "AWS decides if the data at rest is encrypted with AWS KMS and which key is used, because the storage of a managed database belongs to the service."
   ],
   "answers": [
    0,
@@ -19004,7 +19004,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html",
    "https://aws.amazon.com/compliance/shared-responsibility-model/"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "1.1",
@@ -19018,10 +19018,10 @@
   "topic": "msg",
   "question": "A company is rewriting a batch application that runs on EC2 instances as AWS Lambda functions that use a managed runtime. Its compliance team must list the security tasks that the company will still own under the shared responsibility model. Which task remains the company's responsibility after the move to Lambda?",
   "options": [
-   "Securing the function code, its dependencies and the execution role's permissions",
-   "Applying security patches to the operating system of the hosts that run the functions",
-   "Updating the managed language runtime when a security fix is released",
-   "Adding servers when many functions must run at the same time"
+   "The company must secure the code of the functions and the libraries that it packages with them, and it must limit the permissions of the execution role to the required actions.",
+   "The company must apply the security patches to the operating system of the hosts that run the functions, and it must plan a maintenance window for them in each month.",
+   "The company must install the security fixes for the managed language runtime when they are released, and it must restart all of the functions after each of these updates.",
+   "The company must add servers to the Lambda service when many functions run at the same time, and it must remove them again when the batch application is complete."
   ],
   "answers": [
    0
@@ -19031,7 +19031,7 @@
    "https://docs.aws.amazon.com/lambda/latest/dg/lambda-security.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/runtimes-update.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "1.1",
@@ -19072,10 +19072,10 @@
   "topic": "iam",
   "question": "An administrator creates an IAM role for a reporting job and attaches only a permissions boundary that allows s3:GetObject on the reports bucket. No identity-based policy is attached to the role, and the bucket policy does not name the role. The job assumes the role and tries to read a report from the bucket in the same account. What is the result?",
   "options": [
-   "The request is denied, because a boundary does not grant permissions on its own",
-   "The request is allowed, because the permissions boundary allows s3:GetObject",
-   "The request is allowed, because a role in the same account can read the account's buckets",
-   "The request is denied only if an SCP also limits the s3:GetObject action"
+   "The request is denied, because a permissions boundary only sets the maximum permissions of the role, and neither an identity-based policy nor the bucket policy grants the access to the report.",
+   "The request is allowed, because the permissions boundary contains an Allow statement for s3:GetObject on the bucket, and an Allow in any policy of the role is enough within the same account.",
+   "The request is allowed, because the role and the bucket belong to the same account, and a role can read all of the buckets of its own account without an additional policy.",
+   "The request is denied only if an SCP of the organization also limits s3:GetObject, because a permissions boundary has no effect on a role until an SCP is attached to the account."
   ],
   "answers": [
    0
@@ -19084,7 +19084,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "1.1",
