@@ -16595,11 +16595,11 @@
   "topic": "mon",
   "question": "A company keeps 200 Linux servers in its data center while it migrates to AWS over the next year. The operations team wants to patch these servers and collect their memory and disk metrics in Amazon CloudWatch with the same tools it uses for EC2, with the LEAST operational overhead. Which combination of steps meets these requirements? (Choose two.)",
   "options": [
-   "Register the servers as managed nodes with a Systems Manager hybrid activation",
-   "Install the CloudWatch agent on the servers and configure it through Systems Manager",
-   "Create an IAM user for every server and store its access keys on the server",
-   "Set up an Amazon Inspector scan of the data center through a VPN connection",
-   "Deploy a Prometheus server on EC2 that scrapes every server over the internet"
+   "Create a hybrid activation in AWS Systems Manager and register the servers as managed nodes. Patch them with Patch Manager and the same patch baselines as the EC2 instances.",
+   "Install the Amazon CloudWatch agent on the servers with Systems Manager Run Command. Store its configuration in Parameter Store, and collect the memory and disk metrics of all servers.",
+   "Create an IAM user for each server and store its access keys in a local file. Let a script on the server install the patches and send the metrics to Amazon CloudWatch.",
+   "Create a VPN connection to the data center and add the servers to Amazon Inspector. Let it scan the servers every day, install the missing patches and collect the metrics.",
+   "Launch a Prometheus server on an EC2 instance in a public subnet. Let it collect the metrics of every server over the internet, and send the values to Amazon CloudWatch."
   ],
   "answers": [
    0,
@@ -16610,7 +16610,7 @@
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html",
    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "overhead",
   "task": "2.2",
@@ -16651,12 +16651,12 @@
   "topic": "s3",
   "question": "A company stores financial records in an Amazon S3 bucket. After a ransomware incident at a partner, the security team wants to make sure that records can always be recovered if they are overwritten, deleted by mistake, or deleted by an attacker who has taken over an administrator account in the production AWS account. Which combination of measures meets these requirements? (Choose three.)",
   "options": [
-   "Enable S3 Versioning on the bucket",
-   "Use S3 Object Lock in compliance mode with a retention period",
-   "Replicate the objects to a bucket in a separate backup account",
-   "Encrypt the objects with SSE-KMS and a customer managed key",
-   "Enable S3 Transfer Acceleration for the bucket",
-   "Move the objects to S3 Intelligent-Tiering after 30 days"
+   "Enable S3 Versioning on the bucket with the financial records. An overwritten or deleted object can then be recovered from its previous version, which stays in the bucket.",
+   "Turn on S3 Object Lock in compliance mode with a suitable retention period. No user, not even an administrator, can then delete a protected version before this period ends.",
+   "Replicate the objects to a bucket in a separate AWS account that is used only for backups. An attacker with access to the production account then cannot reach these copies.",
+   "Encrypt the objects with SSE-KMS and a customer managed key in the production account. An attacker without access to the key can then no longer delete or overwrite the records.",
+   "Enable S3 Transfer Acceleration for the bucket and use its endpoint for all uploads. The records are then also stored at the edge locations, from where they can be recovered later.",
+   "Move the objects to S3 Intelligent-Tiering with a lifecycle rule after 30 days. The storage class then keeps an additional copy of each record in one of its archive tiers."
   ],
   "answers": [
    0,
@@ -16669,7 +16669,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.3",
@@ -16684,10 +16684,10 @@
   "topic": "vpc",
   "question": "A private subnet's route table has these routes: 10.0.0.0/16 to local, 0.0.0.0/0 to a NAT gateway, and the prefix list of Amazon S3 in the Region (pl-xxxx) to a gateway VPC endpoint. An instance in the subnet downloads an object from a bucket in the same Region. Which path does the traffic take?",
   "options": [
-   "Through the gateway VPC endpoint, because the prefix list route is more specific than 0.0.0.0/0",
-   "Through the NAT gateway, because default routes always have priority over endpoint routes",
-   "Through the NAT gateway first and then through the endpoint, as both routes apply in sequence",
-   "Through the local route, because Amazon S3 addresses are inside the VPC CIDR block"
+   "The traffic goes through the gateway VPC endpoint, because the prefix list of Amazon S3 is a more specific destination than 0.0.0.0/0, and the most specific matching route is always used.",
+   "The traffic goes through the NAT gateway, because the default route 0.0.0.0/0 matches every address and has priority over the routes that point to VPC endpoints in the same route table.",
+   "The traffic goes through the NAT gateway first and then through the gateway VPC endpoint, because both routes match the address of the bucket and are applied one after the other.",
+   "The traffic uses the local route, because a gateway VPC endpoint gives the bucket a private IP address from the CIDR block of the VPC, and the local route always has priority."
   ],
   "answers": [
    0
@@ -16697,7 +16697,7 @@
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "3.4",
@@ -16711,10 +16711,10 @@
   "topic": "vpc",
   "question": "A team is carving subnets out of a VPC with the CIDR block 10.20.0.0/16. Each subnet must provide at least 100 usable IP addresses for EC2 instances, and the team wants to keep as much address space free as possible for future subnets. Which subnet size is the smallest that meets the requirement?",
   "options": [
-   "/25, which provides 128 addresses of which 123 are usable",
-   "/26, which provides 64 addresses of which 59 are usable",
-   "/24, which provides 256 addresses of which 251 are usable",
-   "/27, which provides 32 addresses of which 27 are usable"
+   "Use a /25 subnet, which contains 128 addresses. AWS reserves five of them in every subnet, so that 123 usable addresses remain, which is enough with the smallest possible block.",
+   "Use a /26 subnet, which contains 64 addresses. AWS reserves five of them in every subnet, so that 59 usable addresses remain, and the instances can share them with a NAT gateway.",
+   "Use a /24 subnet, which contains 256 addresses. AWS reserves five of them in every subnet, so that 251 usable addresses remain, and each subnet has enough space for a later growth.",
+   "Use a /27 subnet, which contains 32 addresses. AWS reserves five of them in every subnet, so that 27 usable addresses remain, and most of the VPC stays free for new subnets."
   ],
   "answers": [
    0
@@ -16723,7 +16723,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "3.4",
@@ -16737,10 +16737,10 @@
   "topic": "files",
   "question": "A content management system runs on EC2 instances in three Availability Zones and shares uploaded files through Amazon EFS. To reduce costs, a developer proposes moving the files to an EFS One Zone file system in the first Availability Zone. The business requires that the site keeps working and keeps all files if an Availability Zone fails. Which storage choice keeps the site highly available?",
   "options": [
-   "Keep an EFS Regional file system with mount targets in all three AZs",
-   "Use EFS One Zone in the first AZ and take daily AWS Backup copies",
-   "Use EFS One Zone in each AZ and synchronize the three with DataSync",
-   "Move the files to EBS Multi-Attach io2 volumes in the three AZs"
+   "Keep the files on an EFS Regional file system with a mount target in each of the three zones. The data is stored across several zones, so the site survives a zone failure.",
+   "Move the files to an EFS One Zone file system in the first Availability Zone. Create a copy every day with AWS Backup, and restore it in another zone when the first one fails.",
+   "Create an EFS One Zone file system in each of the three Availability Zones. Synchronize the files between them with AWS DataSync, and let each instance use the file system in its own zone.",
+   "Move the files to EBS io2 volumes with Multi-Attach enabled. Attach the same volumes to the instances in all three Availability Zones, and install a cluster file system on the instances."
   ],
   "answers": [
    0
@@ -16750,7 +16750,7 @@
    "https://docs.aws.amazon.com/efs/latest/ug/features.html",
    "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "available",
   "task": "2.2",
@@ -16764,11 +16764,11 @@
   "topic": "db",
   "question": "A company is migrating a self-managed MySQL database from its data center to Amazon Aurora MySQL with AWS DMS, using a full load followed by ongoing replication until cutover. The full load works, but the change data capture (CDC) task fails to start on the source. Which source settings must be in place for CDC from MySQL? (Choose two.)",
   "options": [
-   "Binary logging enabled on the source database",
-   "The binlog_format parameter set to ROW",
-   "The source database placed behind a Network Load Balancer",
-   "The general query log enabled on the source database",
-   "Multi-AZ enabled on the target Aurora cluster before the full load"
+   "Enable binary logging on the MySQL source database and keep the log files long enough. AWS DMS reads these files to find the changes that happen during and after the full load.",
+   "Set the binlog_format parameter of the MySQL source database to ROW. The binary log then contains the changed values of every row, which AWS DMS needs for the ongoing replication.",
+   "Place the MySQL source database behind a Network Load Balancer with a TCP listener. AWS DMS then has a static address, which it needs for the connection during the ongoing replication.",
+   "Enable the general query log on the MySQL source database and write it to a table. AWS DMS then reads the SQL statements from this table and runs them on the target.",
+   "Add an Aurora Replica in another Availability Zone to the target cluster before the full load. AWS DMS then sends the ongoing changes to the replica, while the writer receives the full load."
   ],
   "answers": [
    0,
@@ -16779,7 +16779,7 @@
    "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.MySQL.html",
    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "task": "2.2",
@@ -16793,12 +16793,12 @@
   "topic": "cost",
   "question": "ECS tasks in private subnets pull container images from Amazon ECR in the same Region. All traffic leaves through a NAT gateway, and NAT data processing charges for image pulls are high. The company wants to reduce costs and keep the subnets private, with no internet path for the pulls. Which combination of VPC endpoints is needed? (Choose three.)",
   "options": [
-   "An interface endpoint for com.amazonaws.region.ecr.api",
-   "An interface endpoint for com.amazonaws.region.ecr.dkr",
-   "A gateway endpoint for Amazon S3 in the subnets' route tables",
-   "A gateway endpoint for Amazon DynamoDB in the subnets' route tables",
-   "An interface endpoint for AWS Systems Manager in each subnet used by the tasks",
-   "An egress-only internet gateway attached to the VPC for the image layer downloads"
+   "Create an interface VPC endpoint for com.amazonaws.region.ecr.api in the private subnets. The tasks use it for the calls to the Amazon ECR API, for example to receive an authorization token.",
+   "Create an interface VPC endpoint for com.amazonaws.region.ecr.dkr in the private subnets. The tasks use it for the Docker Registry commands, for example to pull the manifest of an image.",
+   "Create a gateway VPC endpoint for Amazon S3 and add it to the route tables of the private subnets. The tasks use it for the image layers, which Amazon ECR stores in S3.",
+   "Create a gateway VPC endpoint for Amazon DynamoDB and add it to the route tables of the private subnets. The tasks use it for the image tags, which Amazon ECR stores in a table.",
+   "Create an interface VPC endpoint for AWS Systems Manager in each of the private subnets. The tasks use it for the image pulls, because the agent of Amazon ECS runs as a managed node.",
+   "Attach an egress-only internet gateway to the VPC and add a route to it in the private subnets. The tasks use it for the image layers, because it blocks all incoming connections."
   ],
   "answers": [
    0,
@@ -16810,7 +16810,7 @@
    "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html",
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.4",
@@ -16825,11 +16825,11 @@
   "topic": "data",
   "question": "A company runs nightly Spark jobs on Amazon EMR. The jobs can be retried if some capacity disappears, but the cluster's HDFS data and the primary node must not be lost during a run. The company wants the MOST cost-effective cluster configuration. Which combination of choices meets these requirements? (Choose two.)",
   "options": [
-   "Run the primary node and the core nodes on On-Demand Instances",
-   "Run the task nodes, which add compute only, on Spot Instances",
-   "Run all nodes, including the primary node, on Spot Instances",
-   "Run the core nodes on Spot and the task nodes on On-Demand",
-   "Run every node on Dedicated Hosts so that no capacity is lost"
+   "Run the primary node and the core nodes of the cluster on On-Demand Instances. They manage the cluster and store the HDFS data, so that they must not be interrupted during a run.",
+   "Run the task nodes of the cluster on Spot Instances. They add only compute capacity and store no HDFS data, so that Spark can repeat their work when they are interrupted.",
+   "Run all of the nodes, including the primary node, on Spot Instances with several instance types. The jobs can be retried, so that an interruption of any node does not have a lasting effect.",
+   "Run the core nodes on Spot Instances and the task nodes on On-Demand Instances. The task nodes do most of the computing, so that they need the instances that are never interrupted.",
+   "Run every node of the cluster on Dedicated Hosts in one Availability Zone. The hosts are reserved for the company, so that no capacity is lost while one of the jobs is running."
   ],
   "answers": [
    0,
@@ -16840,7 +16840,7 @@
    "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.2",
@@ -16854,11 +16854,11 @@
   "topic": "data",
   "question": "An AWS Glue ETL job runs every hour over an S3 prefix that receives new JSON files continuously. Each run reprocesses all files since the beginning, so run time and cost keep growing, and analysts query the output with Amazon Athena. Which combination of changes will reduce costs the MOST? (Choose two.)",
   "options": [
-   "Enable job bookmarks on the Glue job so that each run processes only new files",
-   "Write the output as partitioned Apache Parquet files for the Athena queries",
-   "Increase the number of Glue workers so that each run finishes sooner",
-   "Convert the job into a Python shell job that reads the files one by one",
-   "Copy all files to a new prefix before each run so the job sees a clean set"
+   "Enable job bookmarks for the AWS Glue job with the S3 prefix as its source. Glue then remembers the files that are already processed, and each run reads only the new ones.",
+   "Write the output of the job as Apache Parquet files that are partitioned by date. Athena then scans only the columns and the partitions that the queries of the analysts need.",
+   "Increase the number of workers for the AWS Glue job and choose a larger worker type. Each run then finishes sooner, so that the company pays for fewer minutes in every hour.",
+   "Convert the job into a Python shell job with a small amount of capacity. Let the script read all of the files one after the other, so that the price of each run is lower.",
+   "Copy all of the files to a new prefix before each run of the job. Let the job read this clean set of files, and delete the prefix after the run is complete."
   ],
   "answers": [
    0,
@@ -16869,7 +16869,7 @@
    "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html",
    "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.1",
@@ -16884,10 +16884,10 @@
   "topic": "db",
   "question": "An Aurora PostgreSQL cluster runs an I/O-intensive order processing workload. The monthly bill shows that I/O charges are more than half of the total Aurora cost and vary a lot with traffic. The company wants lower and more predictable database costs without changing the application. What is the MOST cost-effective change?",
   "options": [
-   "Switch the cluster storage configuration to Aurora I/O-Optimized",
-   "Move the database to Amazon RDS for PostgreSQL on io2 Block Express",
-   "Add Aurora Replicas so that read I/O is spread across more instances",
-   "Enable Aurora Serverless v2 so that capacity scales down at night"
+   "Change the storage configuration of the cluster from Aurora Standard to Aurora I/O-Optimized. The company then pays no separate charges for read and write I/O, so that the bill is easier to predict.",
+   "Migrate the database to Amazon RDS for PostgreSQL with io2 Block Express volumes. Provision the IOPS for the highest traffic, so that the company pays the same amount for the I/O every month.",
+   "Add two Aurora Replicas to the cluster and use the reader endpoint for the queries. The read I/O is then spread over more instances, so that each of them causes lower charges.",
+   "Change the instances of the cluster to Aurora Serverless v2 with a low minimum capacity. The capacity then scales down at night, so that the charges for I/O go down as well."
   ],
   "answers": [
    0
@@ -16897,7 +16897,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html",
    "https://aws.amazon.com/rds/aurora/pricing/"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.3",
@@ -16911,10 +16911,10 @@
   "topic": "s3",
   "question": "A bucket has one S3 Lifecycle rule whose filter is an And of the prefix logs/ and the tag retention=short, with an expiration action after 30 days. Which objects does the rule delete after 30 days?",
   "options": [
-   "Objects whose key starts with logs/ and that also have the tag retention=short",
-   "All objects under logs/, and also any object in the bucket with the tag retention=short",
-   "Only objects under logs/ that have no tags at all, because tags disable the prefix",
-   "All objects in the bucket, because the expiration action ignores the rule filter"
+   "The rule deletes only the objects whose key starts with logs/ and that also have the tag retention=short, because an And filter requires that all of its conditions are true.",
+   "The rule deletes all objects under logs/ and also every other object with the tag retention=short, because each condition of an And filter selects its own group of objects in the bucket.",
+   "The rule deletes only the objects under logs/ that have no tags at all, because a tag in the filter turns off the prefix condition for every object that has a tag.",
+   "The rule deletes all of the objects in the bucket, because the filter applies only to transitions between storage classes, while an expiration action is always valid for the whole bucket."
   ],
   "answers": [
    0
@@ -16924,7 +16924,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "4.1",
@@ -16938,10 +16938,10 @@
   "topic": "iam",
   "question": "To control costs, a company attaches this SCP to its development OU: {\"Effect\": \"Deny\", \"Action\": \"ec2:RunInstances\", \"Resource\": \"arn:aws:ec2:*:*:instance/*\", \"Condition\": {\"StringNotEquals\": {\"ec2:InstanceType\": [\"t3.micro\", \"t3.small\"]}}}. The FullAWSAccess policy is still attached. What happens when a developer with administrator permissions launches an m5.large instance in a development account?",
   "options": [
-   "The launch is denied because the instance type is not in the allowed list",
-   "The launch succeeds because the developer's administrator policy allows it",
-   "The launch succeeds because SCPs do not apply to EC2 resource ARNs",
-   "The launch is denied only if the developer also has a permissions boundary"
+   "The launch is denied, because m5.large is not one of the two instance types in the condition, and an explicit deny in an SCP also applies to users with administrator permissions.",
+   "The launch succeeds, because the identity-based policy of the developer allows all actions, and an explicit allow for an administrator in the account has priority over an SCP of the organization.",
+   "The launch succeeds, because an SCP can limit only complete services, and AWS Organizations ignores a statement that contains the ARN of EC2 instances or a condition on the instance type.",
+   "The launch is denied only if the developer also has a permissions boundary, because an SCP has no effect on a user until a boundary connects this user with the organization."
   ],
   "answers": [
    0
@@ -16951,7 +16951,7 @@
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "4.2",
@@ -16965,11 +16965,11 @@
   "topic": "sgnacl",
   "question": "A company routes all traffic between 30 spoke VPCs and to the internet through an inspection VPC that contains AWS Network Firewall endpoints in two Availability Zones, connected with AWS Transit Gateway. Some connections that cross Availability Zones are dropped because the transit gateway route tables send the return traffic through a different firewall endpoint than the request. Which combination of steps fixes this? (Choose two.)",
   "options": [
-   "Enable appliance mode on the transit gateway attachment of the inspection VPC",
-   "Keep the transit gateway route tables that send spoke traffic to the inspection VPC",
-   "Remove the Network Firewall endpoint from the second Availability Zone",
-   "Replace the transit gateway with VPC peering between each spoke and the inspection VPC",
-   "Turn off the stateful rule groups so the firewall no longer tracks connections"
+   "Enable appliance mode on the transit gateway attachment of the inspection VPC. The transit gateway then uses the same Availability Zone for both directions of a connection, so that one endpoint sees all packets.",
+   "Keep the transit gateway route tables that send the traffic of the spoke VPCs to the inspection VPC. All connections then still pass through the firewall endpoints before they reach their destination.",
+   "Remove the Network Firewall endpoint in the second Availability Zone of the inspection VPC. Both directions of each connection then use the only remaining endpoint, and no packet is dropped by the firewall.",
+   "Replace the transit gateway with a VPC peering connection between each spoke VPC and the inspection VPC. The spoke VPCs then reach each other through the firewall over a direct and symmetric path.",
+   "Turn off the stateful rule groups in the firewall policy and use only stateless rules. The endpoints then no longer track connections, so that the return traffic can use a different endpoint."
   ],
   "answers": [
    0,
@@ -16980,7 +16980,7 @@
    "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-appliance-scenario.html",
    "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "1.2",
@@ -16994,10 +16994,10 @@
   "topic": "sgnacl",
   "question": "Instances in private subnets download packages from the internet through a NAT gateway. The security team wants outbound HTTPS to be allowed only to a list of approved package repository domains, such as a specific vendor's update site, and every other outbound connection blocked. Security groups and network ACLs cannot filter by domain name. What should a solutions architect use?",
   "options": [
-   "AWS Network Firewall with a stateful domain list rule group",
-   "AWS WAF web ACL attached to the NAT gateway of the VPC",
-   "Route 53 Resolver query logging for the private subnets",
-   "Amazon GuardDuty findings with an automatic Lambda block"
+   "Deploy AWS Network Firewall in the VPC and route the outbound traffic through its endpoints. Add a stateful domain list rule group that allows HTTPS only to the approved repository domains.",
+   "Create an AWS WAF web ACL and attach it to the NAT gateway of the VPC. Add a string match rule for the host header that allows only the approved repository domains.",
+   "Turn on Route 53 Resolver query logging for the VPC with the private subnets. Compare the DNS names in the logs with the approved domains, and block the connections to all others.",
+   "Enable Amazon GuardDuty for the account and create an EventBridge rule for its findings. Let a Lambda function block the IP address of each domain that is not on the approved list."
   ],
   "answers": [
    0
@@ -17006,7 +17006,7 @@
   "refs": [
    "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.2",
@@ -17020,11 +17020,11 @@
   "topic": "sec",
   "question": "A ticketing website on Amazon CloudFront sells only to customers in two countries. During sales, bots from other countries and individual IP addresses send thousands of requests per minute and slow down the origin. The company wants to block traffic from other countries and limit how many requests a single IP can send. Which combination of AWS WAF rules should be added? (Choose two.)",
   "options": [
-   "A geographic match rule that blocks requests from all other countries",
-   "A rate-based rule that limits the number of requests from each IP address",
-   "A size constraint rule that blocks request bodies larger than 8 KB",
-   "An IP set rule that allows only the IP addresses of known customers",
-   "A SQL injection rule group that inspects the query string of each request"
+   "Add a geographic match rule to the web ACL of the distribution. Block all of the requests that come from a country other than the two countries of the customers.",
+   "Add a rate-based rule to the web ACL of the distribution. Block an IP address for as long as it sends more requests than the limit within the evaluation window.",
+   "Add a size constraint rule to the web ACL of the distribution. Block every request with a body larger than 8 KB, so that the bots can send less data to the origin.",
+   "Add an IP set with the addresses of all known customers to the web ACL. Allow only these addresses during the sales, and update the set when a new customer registers.",
+   "Add the managed SQL injection rule group to the web ACL of the distribution. Inspect the query string of every request, and block the bots when it contains a suspicious pattern."
   ],
   "answers": [
    0,
@@ -17035,7 +17035,7 @@
    "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html",
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.2",
@@ -17049,11 +17049,11 @@
   "topic": "sec",
   "question": "A company with 120 AWS accounts in AWS Organizations wants Amazon GuardDuty enabled in every account, including accounts created in the future, with all findings visible to the security team in a single security account. Which combination of steps meets these requirements with the LEAST operational overhead? (Choose two.)",
   "options": [
-   "Designate the security account as the GuardDuty delegated administrator",
-   "Turn on auto-enable for all new and existing member accounts",
-   "Enable GuardDuty manually in each account and invite it as a member",
-   "Send findings from each account to an S3 bucket and query them with Athena",
-   "Create a Lambda function that enables GuardDuty in new accounts nightly"
+   "Designate the security account as the GuardDuty delegated administrator from the management account of the organization. The security team can then see the findings of all member accounts in one place.",
+   "Turn on the auto-enable setting for all member accounts in the GuardDuty configuration of the organization. GuardDuty is then active in the existing accounts and in every account that is created later.",
+   "Enable GuardDuty manually in each of the 120 accounts and invite them as members. Accept each invitation in the member account, and repeat these steps for every account that is created later.",
+   "Export the findings of each account to an Amazon S3 bucket in the security account. Define a table for the files, and let the security team query the findings with Amazon Athena.",
+   "Create a Lambda function that lists the accounts of the organization every night. Let it assume a role in each new account, enable GuardDuty there, and send a report to the security team."
   ],
   "answers": [
    0,
@@ -17064,7 +17064,7 @@
    "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "overhead",
   "task": "1.2",
@@ -17079,10 +17079,10 @@
   "topic": "edge",
   "question": "A CloudFront distribution uses a cache policy with a minimum TTL of 0 seconds, a default TTL of 1 day and a maximum TTL of 1 year. The origin returns the product price API responses with the header Cache-Control: max-age=60. How long does CloudFront cache these responses at the edge?",
   "options": [
-   "60 seconds, because the origin's max-age is within the minimum and maximum TTL",
-   "1 day, because the default TTL always overrides the origin's Cache-Control header",
-   "1 year, because CloudFront uses the maximum TTL when a header is present",
-   "0 seconds, because API responses are never cached when a cache policy exists"
+   "CloudFront caches the responses for 60 seconds, because the origin sends a max-age value, and this value lies between the minimum TTL and the maximum TTL of the cache policy.",
+   "CloudFront caches the responses for 1 day, because the default TTL of a cache policy always replaces the Cache-Control header of the origin when the minimum TTL is 0 seconds.",
+   "CloudFront caches the responses for 1 year, because it uses the maximum TTL of the cache policy for each response that contains a Cache-Control header from the origin of the distribution.",
+   "CloudFront does not cache the responses at all, because they come from an API, and a minimum TTL of 0 seconds turns off the cache for all of the dynamic content."
   ],
   "answers": [
    0
@@ -17092,7 +17092,7 @@
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html",
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "3.4",
@@ -17106,10 +17106,10 @@
   "topic": "iac",
   "question": "A team deploys a web application with AWS Elastic Beanstalk. A bad release last month took the site down while an in-place deployment was rolled back instance by instance. The team wants to test a new version on a full copy of production and be able to return to the previous version as quickly as possible. What should the team use?",
   "options": [
-   "A blue/green deployment with a separate environment and a swap of environment URLs",
-   "An all-at-once deployment policy with a CloudWatch alarm that pages the team",
-   "A rolling deployment policy with a batch size of one instance at a time",
-   "A manual snapshot of the EC2 instances before each in-place deployment"
+   "Use a blue/green deployment with a separate Elastic Beanstalk environment for the new version. Test it there, swap the environment URLs, and swap them back when the new version has a problem.",
+   "Use the all-at-once deployment policy for the current Elastic Beanstalk environment. Create a CloudWatch alarm for the errors, and deploy the previous version again when the alarm notifies the team.",
+   "Use the rolling deployment policy with a batch size of one instance for the current environment. Check each updated instance, and stop the deployment when one of them shows errors to the users.",
+   "Create a manual snapshot of each EC2 instance before every deployment to the current environment. Restore the instances from their snapshots when the new version has a problem, and register them again."
   ],
   "answers": [
    0
@@ -17119,7 +17119,7 @@
    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html",
    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "fastest",
   "task": "2.2",
@@ -17133,10 +17133,10 @@
   "topic": "db",
   "question": "A company replicates its on-premises Oracle database to Amazon RDS with AWS DMS, using ongoing replication for several weeks before cutover. An outage of the replication instance's Availability Zone last week stopped the replication for hours. The company wants the replication to be highly available during the migration. What should a solutions architect do?",
   "options": [
-   "Use a Multi-AZ replication instance for the DMS task",
-   "Create a second DMS task on another instance in the same AZ",
-   "Take hourly snapshots of the replication instance volume",
-   "Run the DMS replication instance on an EC2 Spot Instance"
+   "Change the AWS DMS replication instance to a Multi-AZ deployment. DMS then keeps a synchronous standby in another Availability Zone and continues the replication there after a failure.",
+   "Create a second DMS task on another replication instance in the same Availability Zone. Start it with the same table mappings, and use it when the first replication instance stops.",
+   "Create a snapshot of the volume of the replication instance every hour. Restore it as a new replication instance in another Availability Zone, and start the task again after a failure.",
+   "Run the DMS replication instance on an EC2 Spot Instance with a persistent request. Let EC2 start a new instance in another Availability Zone when the first one is interrupted."
   ],
   "answers": [
    0
@@ -17145,7 +17145,7 @@
   "refs": [
    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "available",
   "task": "2.2",
@@ -17159,10 +17159,10 @@
   "topic": "db",
   "question": "A company plans to migrate 60 on-premises Oracle databases with many stored procedures to Amazon Aurora PostgreSQL. Before committing to a schedule, the architects need to know for each database how much code can be converted automatically and how much effort the manual work will take. What should they do first?",
   "options": [
-   "Run a DMS Schema Conversion (or AWS SCT) assessment report for each database",
-   "Start DMS full-load tasks for all databases and count the failed tables",
-   "Restore each database to Amazon RDS for Oracle and compare execution plans",
-   "Use AWS Application Migration Service to replicate the database servers"
+   "Create an assessment report for each database with DMS Schema Conversion or AWS SCT. It shows how much code can be converted automatically and how complex the remaining manual work is.",
+   "Start an AWS DMS full load task to Aurora PostgreSQL for each of the databases. Count the tables that fail, and use this number to estimate the work for the stored procedures.",
+   "Restore a backup of each database to Amazon RDS for Oracle. Compare the execution plans of the stored procedures there, and use the slow ones to estimate the work for the migration.",
+   "Replicate the database servers to Amazon EC2 with AWS Application Migration Service. Launch test instances for each of them, and count the procedures that do not run on the new servers."
   ],
   "answers": [
    0
@@ -17172,7 +17172,7 @@
    "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "task": "2.1",
@@ -17212,11 +17212,11 @@
   "topic": "ddb",
   "question": "A company runs a self-managed MongoDB replica set in its data center for a product catalog. It wants to move the catalog to a managed AWS database that keeps MongoDB API compatibility, with minimal downtime and the LEAST operational overhead during the migration. Which combination of steps should a solutions architect recommend? (Choose two.)",
   "options": [
-   "Create an Amazon DocumentDB cluster as the target database",
-   "Use AWS DMS with full load and ongoing replication from MongoDB",
-   "Install MongoDB on EC2 instances and copy the data with mongodump",
-   "Rewrite the application to use DynamoDB and import the JSON exports",
-   "Use AWS DataSync to copy the MongoDB data files to an EFS file system"
+   "Create an Amazon DocumentDB cluster as the target for the product catalog. It is a managed service with MongoDB compatibility, so that the application can keep its current drivers.",
+   "Create an AWS DMS task with a full load and ongoing replication from the MongoDB replica set. Switch the application to the new database when both contain the same data.",
+   "Install MongoDB as a replica set on EC2 instances in three Availability Zones. Export the catalog with mongodump, and restore the files on the new servers during a maintenance window.",
+   "Rewrite the application so that it uses the Amazon DynamoDB API for the catalog. Export the documents as JSON files to Amazon S3, and import them into a new DynamoDB table.",
+   "Copy the MongoDB data files to an Amazon EFS file system with AWS DataSync. Let the managed database use this file system as its storage, and repeat the copy until the cutover."
   ],
   "answers": [
    0,
@@ -17227,7 +17227,7 @@
    "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html",
    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "overhead",
   "task": "3.3",
@@ -17242,11 +17242,11 @@
   "topic": "msg",
   "question": "A company runs 40 cron jobs on two on-premises Linux servers. Each job runs for less than five minutes and calls internal HTTP APIs that are now hosted on AWS. The company wants to retire the servers and run the jobs on schedule in AWS with the least operational overhead and lowest cost. Which combination of steps should a solutions architect recommend? (Choose two.)",
   "options": [
-   "Create Amazon EventBridge Scheduler schedules with the jobs' cron expressions",
-   "Package each job as an AWS Lambda function that the schedules invoke",
-   "Launch an EC2 instance with crontab and move the job scripts to it",
-   "Run an Amazon ECS service on Fargate that sleeps between scheduled runs",
-   "Use AWS Step Functions Standard workflows that wait in a loop for each run"
+   "Create a schedule in Amazon EventBridge Scheduler for each of the 40 jobs. Use the existing cron expressions, and let each schedule start its job at the same time as today.",
+   "Package each of the jobs as an AWS Lambda function that the schedules invoke. Connect the functions to the VPC, so that they can call the internal HTTP APIs.",
+   "Launch one EC2 instance in the VPC and copy the job scripts to it. Add the existing cron expressions to its crontab, and patch the operating system of the instance every month.",
+   "Run the jobs in an Amazon ECS service on AWS Fargate with one task for each job. Let every task sleep between its scheduled runs, and start again at the next planned time.",
+   "Create an AWS Step Functions Standard workflow for each of the 40 jobs. Let the workflow wait in a loop until the next planned time, and then call the internal HTTP API."
   ],
   "answers": [
    0,
@@ -17257,7 +17257,7 @@
    "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "overhead",
   "task": "4.2",
@@ -17298,10 +17298,10 @@
   "topic": "iam",
   "question": "A company runs Windows workloads joined to AWS Managed Microsoft AD in eu-west-1. It is deploying the same workloads in eu-central-1 and wants directory authentication to stay highly available and local to each Region, even if eu-west-1 becomes unavailable, using the same domain. What should a solutions architect do?",
   "options": [
-   "Use multi-Region replication of AWS Managed Microsoft AD (Enterprise Edition) to eu-central-1",
-   "Create a second, separate AWS Managed Microsoft AD in eu-central-1 with a new domain name",
-   "Deploy AD Connector in eu-central-1 that points to the directory in eu-west-1",
-   "Take daily snapshots of the directory and restore them in eu-central-1 when needed"
+   "Use the Enterprise Edition of AWS Managed Microsoft AD and add eu-central-1 as a replicated Region. The same domain then has its own domain controllers in both of the Regions.",
+   "Create a second AWS Managed Microsoft AD directory in eu-central-1 with a new domain name. Create a trust between the two directories, and copy the users to the new domain.",
+   "Create an AD Connector in eu-central-1 that points to the directory in eu-west-1. Join the new workloads to the domain through the connector, which forwards their requests to the first Region.",
+   "Create a snapshot of the directory in eu-west-1 every day and copy it to eu-central-1. Restore the latest snapshot there as a new directory when the first Region becomes unavailable."
   ],
   "answers": [
    0
@@ -17310,7 +17310,7 @@
   "refs": [
    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "available",
   "task": "2.2",
@@ -17324,10 +17324,10 @@
   "topic": "iam",
   "question": "A role used by a reporting job has this IAM policy: one statement allows s3:ListBucket on arn:aws:s3:::reports, and a second statement allows s3:GetObject on arn:aws:s3:::reports. The job can list the objects in the bucket but every download fails with AccessDenied. There is no bucket policy. What is the cause?",
   "options": [
-   "s3:GetObject must name the object ARN arn:aws:s3:::reports/*",
-   "s3:ListBucket must also be granted on every object in the bucket so that downloads succeed",
-   "The role needs s3:GetBucketLocation before it can read any object from the bucket",
-   "A bucket policy is mandatory for roles, so the role cannot read objects without one"
+   "The s3:GetObject action applies to objects, but the policy names only the bucket. The resource of this statement must be arn:aws:s3:::reports/* to include the objects in the bucket.",
+   "The s3:ListBucket action applies only to the bucket, but a download lists the object first. The policy must also allow s3:ListBucket for arn:aws:s3:::reports/* before a download can succeed.",
+   "The role cannot find the Region of the bucket without an additional permission. The policy must also allow s3:GetBucketLocation for the bucket before the job can read any of the objects.",
+   "A role can read objects only when the bucket policy allows it as well. The owner must add a bucket policy that names the role as a principal, even in the same account."
   ],
   "answers": [
    0
@@ -17337,7 +17337,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "1.1",
@@ -17351,11 +17351,11 @@
   "topic": "sgnacl",
   "question": "A three-tier application uses these security group rules: the web security group allows inbound TCP 443 from 0.0.0.0/0; the app security group allows inbound TCP 8080 from the web security group; the database security group allows inbound TCP 3306 from the app security group. All groups keep the default outbound rule. Which statements are correct? (Choose two.)",
   "options": [
-   "Only instances in the web security group can reach the app tier on port 8080",
-   "Responses from the database to the app tier are allowed without any extra rule",
-   "The database needs an outbound rule to the app security group so responses can return",
-   "Instances in the web tier can open connections directly to the database on port 3306",
-   "Changing a web instance's IP address requires an update of the app security group rule"
+   "Among the instances of the application, only those in the web security group can reach the app tier on port 8080, because the rule names this security group as its source.",
+   "The responses of the database to the app tier are allowed without an additional rule, because security groups are stateful and remember the connections that an inbound rule has allowed.",
+   "The database security group needs an outbound rule for the app security group, because the responses to the queries are new connections that are checked separately in the other direction.",
+   "The instances in the web tier can open connections to the database on port 3306, because the permissions of the web security group are passed on through the app security group.",
+   "A change of the private IP address of a web instance requires an update of the app security group rule, because the rule stores the addresses of the instances at its creation."
   ],
   "answers": [
    0,
@@ -17366,7 +17366,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "1.2",
@@ -17381,11 +17381,11 @@
   "topic": "sec",
   "question": "A compliance rule says every object uploaded to a bucket must be encrypted with SSE-KMS using one specific customer managed key, and uploads that try to use any other KMS key must be rejected. Applications sometimes upload without encryption headers, and the team can change the bucket settings and the bucket policy. Which combination of configurations meets these requirements? (Choose two.)",
   "options": [
-   "Set default bucket encryption to SSE-KMS with the required key",
-   "Add a bucket policy that denies PutObject naming another KMS key",
-   "Enable S3 Object Lock in governance mode on the bucket",
-   "Turn on S3 Versioning so that unencrypted versions are kept",
-   "Require MFA in the bucket policy for every PutObject call to the bucket"
+   "Set the default encryption of the bucket to SSE-KMS with the required customer managed key. Uploads without encryption headers are then encrypted with this key automatically.",
+   "Add a statement to the bucket policy that denies s3:PutObject when the request names another KMS key. Use a condition on the s3:x-amz-server-side-encryption-aws-kms-key-id key for the comparison.",
+   "Enable S3 Object Lock in governance mode with a default retention period for the bucket. New objects are then locked with the required key, and no application can select another one.",
+   "Turn on S3 Versioning for the bucket and keep all versions of the objects. An upload with the wrong key then creates a new version, which the team can delete later.",
+   "Add a statement to the bucket policy that requires MFA for each s3:PutObject call. Only trusted users can then upload objects, and they always select the required customer managed key."
   ],
   "answers": [
    0,
@@ -17396,7 +17396,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "1.3",
@@ -17411,10 +17411,10 @@
   "topic": "conn",
   "question": "A team tries to create a VPC peering connection between VPC A with CIDR 10.0.0.0/16 and VPC B with CIDR 10.0.128.0/17 in the same account, so that applications can call each other privately. The request cannot be completed. What is the reason?",
   "options": [
-   "The CIDR blocks overlap, and VPC peering requires non-overlapping CIDRs",
-   "Peering needs both VPCs to use the same /16 size, so VPC B must be resized first",
-   "VPC peering works only across accounts, so both VPCs cannot be in one account",
-   "Peering requires an internet gateway attached to each of the two VPCs first"
+   "The CIDR block of VPC B is a part of the CIDR block of VPC A. VPC peering is not possible between two VPCs whose IPv4 CIDR blocks overlap.",
+   "The two VPCs have different sizes, a /16 and a /17 block. VPC peering is possible only after VPC B has been changed to the same size as VPC A.",
+   "The two VPCs belong to the same AWS account. VPC peering connects only VPCs of different accounts, so that the company needs a transit gateway for two VPCs in one account.",
+   "The two VPCs have no internet gateway for the connection. VPC peering sends the encrypted traffic over the internet, so that each VPC needs an attached internet gateway first."
   ],
   "answers": [
    0
@@ -17423,7 +17423,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "2.2",

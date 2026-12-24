@@ -1,17 +1,17 @@
 {
  "id": "q-0689",
- "h": "855dda5a",
- "updated": "2026-12-13",
+ "h": "7bf5e6d1",
+ "updated": "2026-12-24",
  "diff": "base",
  "main": "s3:GetObject richiede l'ARN degli oggetti (bucket/*)",
  "topics": "Risorse a livello di bucket e a livello di oggetto nelle policy S3",
  "tr": {
   "q": "Un ruolo usato da un job di report ha questa IAM policy: un'istruzione permette s3:ListBucket su arn:aws:s3:::reports, e una seconda permette s3:GetObject su arn:aws:s3:::reports. Il job riesce a elencare gli oggetti del bucket ma ogni download fallisce con AccessDenied. Non c'è una bucket policy. Qual è la causa?",
   "o": [
-   "s3:GetObject deve indicare l'ARN degli oggetti arn:aws:s3:::reports/*",
-   "s3:ListBucket va concesso anche su ogni oggetto del bucket perché i download riescano",
-   "Il ruolo ha bisogno di s3:GetBucketLocation prima di poter leggere oggetti dal bucket",
-   "Una bucket policy è obbligatoria per i ruoli, quindi senza il ruolo non può leggere oggetti"
+   "L'azione s3:GetObject si applica agli oggetti, ma la policy indica solo il bucket. La risorsa di questo statement deve essere arn:aws:s3:::reports/* per includere gli oggetti nel bucket.",
+   "L'azione s3:ListBucket si applica solo al bucket, ma un download elenca prima l'oggetto. La policy deve permettere s3:ListBucket anche per arn:aws:s3:::reports/* prima che un download possa riuscire.",
+   "Il ruolo non può trovare la Regione del bucket senza un permesso aggiuntivo. La policy deve permettere anche s3:GetBucketLocation per il bucket prima che il job possa leggere gli oggetti.",
+   "Un ruolo può leggere oggetti solo quando lo permette anche la bucket policy. Il proprietario deve aggiungere una bucket policy che indica il ruolo come principal, anche nello stesso account."
   ]
  },
  "ok": {
