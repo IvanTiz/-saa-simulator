@@ -1,17 +1,17 @@
 {
  "id": "q-0582",
- "h": "cda3aa92",
- "updated": "2026-12-13",
+ "h": "95a16ee1",
+ "updated": "2026-12-24",
  "diff": "intermedia",
  "main": "Priorità con due code SQS",
  "topics": "SQS non ha priorità: una coda per livello",
  "tr": {
   "q": "Un servizio di fotoritocco esegue worker su Amazon EC2. Gli utenti caricano foto su Amazon S3, e poi un messaggio di job viene mandato ad Amazon SQS. Il servizio ha due piani. I job dei clienti paganti devono sempre essere elaborati prima di quelli degli utenti gratuiti. I job gratuiti devono comunque girare quando non ci sono job paganti in attesa. Quale design soddisfa i requisiti?",
   "o": [
-   "Usare due code standard e far leggere ai worker prima la coda dei paganti",
-   "Usare una coda FIFO con un message group ID separato per i job paganti",
-   "Usare una coda standard con un ritardo di 60 secondi sui messaggi degli utenti gratuiti",
-   "Usare due code FIFO con il long polling attivo solo sulla coda dei paganti"
+   "Creare una coda standard per i job a pagamento e un'altra per quelli gratuiti. Lasciare che i worker interroghino prima la coda a pagamento e leggano quella gratuita solo quando la prima è vuota.",
+   "Creare una sola coda FIFO per tutti i job con un message group ID separato per quelli a pagamento. Lasciare che i worker ricevano i messaggi, perché Amazon SQS consegna sempre per primo il gruppo a pagamento.",
+   "Creare una sola coda standard per tutti i job e aggiungere un ritardo di 60 secondi ai messaggi degli utenti gratuiti. Lasciare che i worker elaborino i job a pagamento in questo tempo, prima che compaiano gli altri.",
+   "Creare due code FIFO e attivare il long polling solo per la coda a pagamento. Lasciare che i worker leggano entrambe le code insieme, perché il long polling dà ai messaggi di una coda una priorità più alta."
   ]
  },
  "ok": {

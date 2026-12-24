@@ -12,6 +12,7 @@ rules, summaries and glossary facts. Markup: only **bold** and `code`, no HTML.
 """
 import hashlib
 import re
+from functools import lru_cache
 from collections import Counter
 from pathlib import Path
 
@@ -61,6 +62,12 @@ GLOSSARY_CANDIDATES = [
 
 
 PAT_ID = re.compile(r"^p-\d{3}$")
+
+
+@lru_cache(maxsize=None)  # re keeps only 512 patterns: the glossary has more terms, so it recompiled them
+def term_re(term):
+    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(term) + r"(?![A-Za-z0-9])", re.I)
+
 PAT_GROUPS = ("security", "resilience", "performance", "cost", "networking", "data")
 
 
@@ -403,7 +410,7 @@ def check(learn, bank_by_id, topics, diagram_topics, retired, valid_ref, valid_d
         terms.extend(t.lower() for t in ts if len(t) >= 2)
 
     def mentions(text_, term):
-        return re.search(r"(?<![A-Za-z0-9])" + re.escape(term) + r"(?![A-Za-z0-9])", text_, re.I) is not None
+        return term_re(term).search(text_) is not None
 
     # SC-011: share of the questions whose correct answer cites a service (a card term or a known candidate name)
     # that is covered by a card; answers that name no service (pillars, settings, numbers) are not counted.

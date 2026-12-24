@@ -1,19 +1,19 @@
 {
  "id": "q-0696",
- "h": "90e5de73",
- "updated": "2026-12-13",
+ "h": "ad9dddb7",
+ "updated": "2026-12-24",
  "diff": "intermedia",
  "main": "Difesa in profondità contro SSRF sui metadati",
  "topics": "IMDSv2, hop limit 1 e ruolo minimo",
  "tr": {
   "q": "Un penetration test ha trovato che un'applicazione web su EC2 ha una falla SSRF (server-side request forgery) che potrebbe servire a leggere il servizio di metadati e rubare le credenziali del ruolo dell'istanza. Il team sta correggendo il codice ma vuole una difesa in profondità sulle istanze. Quale combinazione di misure riduce il rischio? (Scegline tre.)",
   "o": [
-   "Richiedere IMDSv2 (token di sessione) sulle istanze",
-   "Impostare l'hop limit della risposta dei metadati a 1",
-   "Dare al ruolo dell'istanza solo i permessi necessari",
-   "Mettere access key a lungo termine nello user data invece di un ruolo",
-   "Disattivare il servizio di metadati e tenere il ruolo",
-   "Permettere l'indirizzo dei metadati solo nel security group"
+   "Richiedere IMDSv2 su tutte le istanze e disattivare IMDSv1. Una richiesta delle credenziali richiede poi un token di sessione, che una semplice richiesta SSRF non può ottenere.",
+   "Impostare a 1 l'hop limit per le risposte dei metadati su tutte le istanze. La risposta con il token di sessione non può poi andare oltre l'istanza verso un altro dispositivo di rete.",
+   "Dare al ruolo delle istanze solo i permessi richiesti dall'applicazione. Le credenziali rubate si possono poi usare solo per poche azioni, il che limita i danni di un attacco.",
+   "Rimuovere il ruolo dalle istanze e mettere access key a lungo termine nello user data. Il servizio di metadati non contiene poi più le credenziali di un ruolo che un attaccante potrebbe rubare.",
+   "Disattivare l'instance metadata service su tutte le istanze e mantenere il ruolo collegato. L'AWS SDK riceve poi le credenziali del ruolo direttamente da AWS STS senza i metadati.",
+   "Aggiungere al security group delle istanze una regola in uscita per l'indirizzo 169.254.169.254. Permettere questo indirizzo solo agli amministratori, così che l'applicazione web non possa inviarvi richieste."
   ]
  },
  "ok": {

@@ -1,18 +1,18 @@
 {
  "id": "q-0694",
- "h": "980c3b3d",
- "updated": "2026-12-13",
+ "h": "9631f7ef",
+ "updated": "2026-12-24",
  "diff": "base",
  "main": "Requisiti dell'attributo TTL",
  "topics": "Number in epoch secondi e cancellazione non immediata",
  "tr": {
   "q": "Una tabella DynamoDB conserva sessioni utente con Time to Live attivo sull'attributo expiresAt. Gli sviluppatori salvano expiresAt come stringa ISO 8601, per esempio 2026-12-31T10:00:00Z, e le sessioni scadute non vengono mai cancellate. Cosa devono cambiare gli sviluppatori? (Scegline due.)",
   "o": [
-   "Salvare expiresAt come Number in epoch Unix in secondi",
-   "Aspettarsi la cancellazione in background, non esattamente alla scadenza",
-   "Passare la tabella a capacità provisioned perché le cancellazioni TTL possano girare",
-   "Aggiungere un global secondary index su expiresAt per avviare le cancellazioni",
-   "Attivare DynamoDB Streams, perché TTL funziona solo se esiste uno stream"
+   "Salvare l'attributo expiresAt come Number che contiene l'ora di scadenza in formato Unix epoch in secondi. DynamoDB ignora gli item il cui attributo TTL ha un altro tipo di dato, come una stringa.",
+   "Prevedere che DynamoDB cancelli le sessioni scadute in background, di solito entro pochi giorni. Filtrare gli item scaduti nell'applicazione, perché possono ancora comparire nei risultati di lettura.",
+   "Passare la tabella da on-demand a provisioned capacity mode con capacità di scrittura sufficiente. Il Time to Live richiede write capacity unit riservate, perché ogni cancellazione di una sessione scaduta è una normale scrittura.",
+   "Creare per la tabella un global secondary index con expiresAt come partition key. Il Time to Live legge questo indice ogni minuto, perché non può trovare le sessioni scadute nella tabella stessa.",
+   "Abilitare DynamoDB Streams per la tabella con la vecchia immagine di ogni item. Il Time to Live funziona solo quando esiste uno stream, perché le cancellazioni sono scritte prima in questo stream."
   ]
  },
  "ok": {

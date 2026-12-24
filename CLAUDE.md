@@ -20,7 +20,7 @@ public/study/        spiegazioni di studio, un file q-NNNN.json per domanda, pi�
 public/diagrams/     diagrammi dei 148 pattern d'esame con icone AWS (p-NNN.png), generati da tools/pattern_diagrams.py (spec 027)
 public/learn.js      lezioni Feynman, confronti, glossario ed export Markdown (modulo ES, solo rendering; spec 023)
 public/learn.json    lezioni per argomento, 18 confronti, mini-lezioni per domanda, 110 schede del glossario, 27 FAQ, 148 pattern d'esame (spec 023, 025, 026, 027)
-public/bank.json     banca domande (770; crescita a blocchi, spec 005 … 019, 024, 025, 026, 029, 034, 035, 036), formato in docs/SPEC.md
+public/bank.json     banca domande (770; crescita a blocchi, spec 005 … 019, 024, 025, 026, 029, 034, 035, 036; opzioni lunghe spec 037, 038), formato in docs/SPEC.md
 public/guide.json    exam guide SAA-C03 in inglese: 14 task statement, concetti con soglia, servizi in scope con stato (spec 026)
 public/topics.json   22 argomenti: nome, pagine della dispensa, punti chiave, link alla doc AWS
 public/sw.js         service worker (PWA, spec 008): network-first con timeout, uso offline

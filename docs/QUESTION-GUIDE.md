@@ -15,6 +15,7 @@ Le domande devono assomigliare a quelle dell'esame SAA-C03 e insegnare qualcosa 
 - **Qualificatori espliciti** quando servono: *MOST cost-effective*, *LEAST operational overhead*, *MOST secure*, *highest availability*. Sono loro a decidere tra due risposte tecnicamente valide.
 - **Una sola risposta difendibile.** Se due opzioni sono entrambe corrette, aggiungi un vincolo allo scenario.
 - **Distrattori reali:** ogni opzione sbagliata è un servizio o una configurazione **che esiste**, usata nel posto sbagliato (es. Vault Lock in governance invece che compliance, AWS RAM per condividere tra Region). Mai funzionalità inventate.
+- **Opzioni lunghe come all'esame (spec 037 e 038):** 20–36 parole in due o tre passaggi ("Create … . Configure … , and …"), in inglese e nella traduzione `tr.o`. Restano corte solo le domande su nomi di principi, numeri o stati.
 - **Opzioni di lunghezza e tono simili.** La giusta non deve essere la più lunga, la più precisa o l'unica con il nome del servizio completo. `validate.py` lo misura (spec 002):
   - **R1** (risposta singola): WARN se la giusta supera di oltre 1,2 volte la più lunga delle sbagliate.
   - **R2** ("Choose two"): WARN se la più corta delle due giuste supera di oltre 1,2 volte la più lunga delle sbagliate.
