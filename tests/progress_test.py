@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 URL = "http://localhost:8791/index.html"
 BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
 IDS = [q["id"] for q in BANK]
-KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check", "saa_path")
+KEYS = ("saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check", "saa_path", "saa_note")
 
 SAMPLE = {
     "saa_ver": 2,
@@ -28,10 +28,11 @@ SAMPLE = {
     "saa_check": {"w2.book": True, "w1.exams": True},  # spec 025: pre-exam checklist
     # spec 032: domain path (end date, ticks, last domain checks)
     "saa_path": {"end": "2026-12-22", "start": "2026-12-01", "done": {"s:iam": True, "p:1": True}, "v": {"1": 80}},
+    "saa_note": {"q-0004": {"t": "NLB → L4\n    └── IP statici", "d": "2026-12-05"}},
 }
-OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": [], "saa_q": {}, "saa_date": "", "saa_check": {}, "saa_path": {"end": "", "start": "", "done": {}, "v": {}}}
+OTHER = {"saa_ver": 2, "saa_wrong": [IDS[0]], "saa_topic": {}, "saa_hist": [], "saa_q": {}, "saa_date": "", "saa_check": {}, "saa_path": {"end": "", "start": "", "done": {}, "v": {}}, "saa_note": {}}
 # A file exported before spec 018 has no saa_q (nor saa_date, spec 020): it is still accepted, they become empty.
-LEGACY = {k: v for k, v in SAMPLE.items() if k not in ("saa_q", "saa_date", "saa_check", "saa_path")}
+LEGACY = {k: v for k, v in SAMPLE.items() if k not in ("saa_q", "saa_date", "saa_check", "saa_path", "saa_note")}
 
 
 def wrap(data, **over):
@@ -139,7 +140,8 @@ async def run(failures, errors, tmp) -> None:
         await page.set_input_files("#impFile", str(legacy))
         await page.wait_for_selector("#impConf:not(.hide) #iYes")
         await page.tap("#iYes")
-        if await stored(page) != {**LEGACY, "saa_q": {}, "saa_date": "", "saa_check": {}, "saa_path": {"end": "", "start": "", "done": {}, "v": {}}}:
+        if await stored(page) != {**LEGACY, "saa_q": {}, "saa_date": "", "saa_check": {}, "saa_path": {"end": "", "start": "", "done": {}, "v": {}},
+                                       "saa_note": {i: {"t": "", "d": ""} for i in LEGACY["saa_wrong"]}}:
             failures.append(f"legacy import: unexpected localStorage {await stored(page)}")
         await ctx.close()
 

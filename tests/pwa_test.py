@@ -71,8 +71,8 @@ async def main() -> int:
         if missing:
             failures.append(f"not in the offline cache: {missing}")
         names = await page.evaluate("caches.keys()")
-        if "saa-v9" not in names:  # spec 028: final.js joined the shell
-            failures.append(f"cache saa-v9 missing, found {names}")
+        if "saa-v10" not in names:  # spec 028: final.js joined the shell
+            failures.append(f"cache saa-v10 missing, found {names}")
 
         # 3. Online, fresh data wins over a stale cached copy (network-first)
         await page.evaluate("""async () => {

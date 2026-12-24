@@ -3,7 +3,7 @@
 
 Called by tools/validate.py through check(). On its own:
   python3 tools/study_check.py           check every file and print the progress line
-  python3 tools/study_check.py --index   rewrite public/study/index.json from the files present, then check
+  python3 tools/study_check.py --index   rewrite public/study/index.json and schema.json from the files present, then check
 """
 import json
 import re
@@ -19,6 +19,7 @@ from learn_check import fingerprint  # noqa: E402  same fingerprint as the mini-
 ROOT = Path(__file__).resolve().parent.parent
 STUDY = ROOT / "public" / "study"
 INDEX = STUDY / "index.json"
+SCHEMA = STUDY / "schema.json"  # {id: [main service, decision tree]} for "Il mio schema" (spec 039)
 FILE = re.compile(r"^q-\d{4}\.json$")
 STUDY_REQUIRED = True  # spec 027 T056: every question must have a study explanation (FR-020)
 REF_HOSTS = ("docs.aws.amazon.com", "aws.amazon.com")
@@ -198,15 +199,23 @@ def files():
     return sorted(p.name for p in STUDY.glob("q-*.json") if FILE.match(p.name)) if STUDY.exists() else []
 
 
+def schema_data(docs):
+    """docs: {id: study explanation}. The two short texts the app proposes for the user's review schema."""
+    return {"format": 1, "q": {qid: [x["main"], x["tree"]] for qid, x in sorted(docs.items())}}
+
+
 def write_index():
     ids = [f[:-5] for f in files()]
+    docs = {i: json.loads((STUDY / f"{i}.json").read_text(encoding="utf-8")) for i in ids}
+    SCHEMA.write_text(json.dumps(schema_data(docs), ensure_ascii=False, separators=(",", ":")) + "\n",
+                      encoding="utf-8", newline="\n")
     INDEX.write_text(json.dumps({"n": len(ids), "ids": ids}) + "\n", encoding="utf-8", newline="\n")
     return ids
 
 
 def check(questions):
     """questions: {id: question} of bank.json. Returns (errors, warnings, info lines)."""
-    E, W = [], []
+    E, W, docs = [], [], {}
     present = files()
     for name in present:
         qid = name[:-5]
@@ -219,6 +228,8 @@ def check(questions):
             E.append(f"study/{name}: invalid JSON ({e})")
             continue
         e, w = check_one(x, questions[qid], name)
+        if isinstance(x, dict) and _s(x.get("main")) and _s(x.get("tree")):
+            docs[qid] = x
         E += e
         W += w
     ids = [f[:-5] for f in present]
@@ -228,6 +239,12 @@ def check(questions):
         idx = None
     if not (isinstance(idx, dict) and idx.get("ids") == ids and idx.get("n") == len(ids)):
         E.append("study/index.json: does not match the files present (then: python3 tools/study_check.py --index)")
+    try:
+        sch = json.loads(SCHEMA.read_text(encoding="utf-8")) if SCHEMA.exists() else None
+    except ValueError:
+        sch = None
+    if sch != schema_data(docs):
+        E.append("study/schema.json: does not match the explanations (then: python3 tools/study_check.py --index)")
     missing = sorted(q for q in questions if q not in ids)
     if missing and STUDY_REQUIRED:
         E.append(f"study: question(s) without a study explanation (FR-020): {', '.join(missing)}")
