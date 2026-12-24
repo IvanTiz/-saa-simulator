@@ -7741,10 +7741,10 @@
   "topic": "db",
   "question": "A healthcare company stores patient records in Amazon RDS for PostgreSQL. Several internal applications connect to it. A new compliance rule requires every client connection to the database to be encrypted in transit, and connections that do not use SSL/TLS must be rejected by the database itself. What should be configured?",
   "options": [
-   "Set rds.force_ssl to 1 in the DB parameter group",
-   "Enable encryption at rest with a KMS key",
-   "Allow only port 5432 in the security group",
-   "Enable IAM database authentication"
+   "Set the rds.force_ssl parameter to 1 in the DB parameter group of the instance, so that the database rejects every connection that does not use SSL/TLS.",
+   "Enable encryption at rest for the instance with a customer managed KMS key, so that the data is also encrypted while it travels to the applications.",
+   "Allow only TCP port 5432 in the security group of the instance, so that the connections that do not use the encrypted PostgreSQL port are rejected.",
+   "Enable IAM database authentication for the instance, so that all of the clients must request a token and can no longer open a connection in clear text."
   ],
   "answers": [
    0
@@ -7753,7 +7753,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -7767,10 +7767,10 @@
   "topic": "conn",
   "question": "Instances in a VPC access Amazon S3 through a gateway VPC endpoint. The instances process confidential customer data. To reduce the risk of data exfiltration, the security team requires that, through this endpoint, the instances can access only the company's own buckets and no other bucket in AWS. What should be configured?",
   "options": [
-   "A route table entry for each allowed bucket ARN",
-   "A security group attached to the gateway endpoint",
-   "A VPC endpoint policy allowing only those buckets",
-   "A NAT gateway that filters bucket names"
+   "Add an entry for the ARN of each allowed bucket to the route tables of the subnets, and remove the entry for the prefix list of Amazon S3.",
+   "Attach a security group to the gateway endpoint, and add outbound rules that allow the connections only to the names of the buckets that the company owns.",
+   "Attach a VPC endpoint policy to the gateway endpoint that allows S3 actions only on the ARNs of the company's own buckets and their objects.",
+   "Create a NAT gateway for the S3 traffic of the instances, and configure it to filter the requests by the bucket name in the URL of each request."
   ],
   "answers": [
    2
@@ -7779,7 +7779,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -7793,10 +7793,10 @@
   "topic": "edge",
   "question": "A company serves its website through an Amazon CloudFront distribution with a custom domain and an ACM certificate. Some users still type http:// URLs, and the security team requires all traffic between viewers and CloudFront to be encrypted. Users must not see an error; they must be sent to HTTPS automatically. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Set the viewer protocol policy to Redirect HTTP to HTTPS",
-   "Set the origin protocol policy of the distribution to HTTPS only",
-   "Associate a Lambda@Edge function with the origin response event",
-   "Enable field-level encryption on the distribution for all requests"
+   "Set the viewer protocol policy of the cache behaviors to Redirect HTTP to HTTPS, so that CloudFront answers each http:// request with a redirect to the https:// URL.",
+   "Set the origin protocol policy of the distribution to HTTPS only, so that CloudFront uses an encrypted connection each time that it forwards a request from a user.",
+   "Create a Lambda@Edge function and associate it with the origin response event, so that it changes the links in each page from http:// to https:// for the users.",
+   "Enable field-level encryption on the distribution for all of the requests, so that the data of the users is encrypted even when they type an http:// URL."
   ],
   "answers": [
    0
@@ -7805,7 +7805,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -7819,10 +7819,10 @@
   "topic": "mon",
   "question": "A law firm that must comply with strict confidentiality rules stores sensitive documents in an Amazon S3 bucket. Auditors require a record of every GetObject and DeleteObject call on this bucket, including who made each call and when. The firm already has a CloudTrail trail with default settings. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable CloudTrail data events for the bucket on the existing trail",
-   "Enable S3 Storage Lens with advanced metrics for the bucket",
-   "Enable CloudTrail management events for write operations on the trail",
-   "Enable Amazon Macie automated sensitive data discovery for the bucket"
+   "Turn on data events for the bucket in the existing CloudTrail trail. Include read and write events, so that the trail records every object-level call with its caller and time.",
+   "Turn on S3 Storage Lens with advanced metrics for the bucket. Export the metrics every day, so that the auditors can see how often each document was read or deleted.",
+   "Turn on management events for write operations in the existing CloudTrail trail. Filter the events by the bucket name, so that the auditors see the calls on each document.",
+   "Turn on Amazon Macie automated sensitive data discovery for the bucket. Export the findings, so that the auditors can see who opened or deleted each of the sensitive documents."
   ],
   "answers": [
    0
@@ -7831,7 +7831,7 @@
   "refs": [
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -7845,10 +7845,10 @@
   "topic": "s3",
   "question": "A document-processing platform stores files in an Amazon S3 bucket encrypted with SSE-KMS and a customer managed key. The platform makes millions of PUT and GET requests per day, and AWS KMS request charges have become a large part of the monthly bill. Security requires the objects to stay encrypted with the same KMS key. How can these costs be reduced?",
   "options": [
-   "Change the default encryption of the bucket from SSE-KMS to SSE-C",
-   "Enable an S3 Bucket Key for SSE-KMS encryption on the bucket",
-   "Create a separate customer managed key for each new object",
-   "Disable the automatic rotation of the customer managed key"
+   "Change the default encryption of the bucket from SSE-KMS to SSE-C. Let the platform send its own key with each request, so that Amazon S3 no longer calls AWS KMS.",
+   "Enable an S3 Bucket Key for the SSE-KMS encryption of the bucket. Amazon S3 then uses a bucket-level key for the objects and sends fewer requests to AWS KMS.",
+   "Create a separate customer managed key for each new object in the bucket. Spread the requests across many keys, so that no single key exceeds the free usage of AWS KMS.",
+   "Disable the automatic rotation of the customer managed key. Keep the same key material for all of the objects, so that AWS KMS does not charge for older key versions."
   ],
   "answers": [
    1
@@ -7857,7 +7857,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -7871,10 +7871,10 @@
   "topic": "s3",
   "question": "A data team exports temporary datasets to Amazon S3 and transitions them immediately to S3 Glacier Deep Archive to save money. Each dataset is deleted after 30 days. After a few months, the S3 bill is much higher than the team's estimate, which was based only on the Deep Archive storage price. What explains the extra cost?",
   "options": [
-   "Deep Archive charges a fee for every PUT request",
-   "Deep Archive has a 180-day minimum storage duration charge",
-   "Deleted objects stay billed until the bucket is emptied",
-   "Deep Archive requires S3 Versioning to be enabled"
+   "S3 Glacier Deep Archive charges a fee for every PUT request, and this fee for a temporary dataset is always higher than the storage price of S3 Standard for a full year.",
+   "S3 Glacier Deep Archive has a minimum storage duration of 180 days, so each dataset that is deleted after 30 days is still charged for the remaining days.",
+   "Amazon S3 continues to charge for deleted objects until the whole bucket is empty, so all of the datasets from the previous months are still included in the current bill.",
+   "S3 Glacier Deep Archive requires S3 Versioning on the bucket, so a hidden copy of each deleted dataset remains in S3 Standard and is charged at the higher price."
   ],
   "answers": [
    1
@@ -7883,7 +7883,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -7897,10 +7897,10 @@
   "topic": "db",
   "question": "A development team uses an Amazon Aurora PostgreSQL database only a few hours per week, at unpredictable times, mostly for testing new features. The team wants to stop paying for database compute when nobody is using it, but nobody should have to start or stop the database manually. What should be used?",
   "options": [
-   "An Aurora provisioned instance of the smallest class",
-   "Aurora Serverless v2 with a minimum capacity of 0 ACUs",
-   "An Aurora Replica that is promoted when needed",
-   "RDS Reserved Instances for the cluster"
+   "Create an Aurora provisioned cluster with one instance of the smallest class. Keep it running at all times, so that the database is ready whenever a developer starts a test.",
+   "Create an Aurora Serverless v2 cluster with a minimum capacity of 0 ACUs. Let the database pause after a period of inactivity, and resume at the next connection.",
+   "Create an Aurora Replica in another Availability Zone and stop the writer instance. Promote the replica when a developer needs the database, and delete it at the end of the test.",
+   "Purchase RDS Reserved Instances with a 1-year term for the current cluster. Use the lower hourly rate to reduce the compute cost of the hours in which nobody runs a test."
   ],
   "answers": [
    1
@@ -7909,7 +7909,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.3",
@@ -7923,10 +7923,10 @@
   "topic": "data",
   "question": "A company is replacing an old on-premises reporting server. A small analytics team runs complex SQL reports on a data warehouse only a few times per week, usually before management meetings. The company wants to pay only when queries are running and does not want to size, pause or manage any cluster capacity. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Amazon Redshift provisioned cluster and buy reserved nodes for it",
-   "Create an Amazon Redshift Serverless workgroup and run the reports on it",
-   "Create a large Amazon RDS for PostgreSQL instance and run the reports on it",
-   "Create an Amazon EMR cluster on Amazon EC2 and keep it running for reports"
+   "Create an Amazon Redshift provisioned cluster and purchase reserved nodes for it. Load the data every night, and resize the cluster before each of the management meetings.",
+   "Create an Amazon Redshift Serverless workgroup and namespace. Load the data into it, and pay for the compute capacity only while the reports are running.",
+   "Create a large Amazon RDS for PostgreSQL instance with provisioned IOPS storage. Run the reports on it, and stop the instance manually when the last report of the week has finished.",
+   "Create an Amazon EMR cluster on EC2 instances with Apache Hive and Apache Spark. Keep the cluster running, so that the analysts can start their reports at any time of the week."
   ],
   "answers": [
    1
@@ -7935,7 +7935,7 @@
   "refs": [
    "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "4.3",
@@ -7949,10 +7949,10 @@
   "topic": "cost",
   "question": "A cost review of a company's AWS bill finds a growing line item for public IPv4 addresses across EC2 instances, load balancers and NAT gateways. The team lead believes that public IPv4 addresses attached to running resources are free and that only unused Elastic IP addresses are charged. Which statement about public IPv4 address pricing is correct?",
   "options": [
-   "Only idle Elastic IP addresses are charged",
-   "Public IPv4 addresses are charged hourly, in use or idle",
-   "Public IPv4 addresses are free with an internet gateway",
-   "Only addresses on EC2 instances are charged"
+   "AWS charges only for Elastic IP addresses that are not associated with a running resource, so the company can remove the charges by associating each of them with an instance.",
+   "AWS charges an hourly price for every public IPv4 address, whether it is in use or idle, so the company should remove the addresses that it does not need.",
+   "Public IPv4 addresses are free of charge in a VPC that has an internet gateway, so the company should attach an internet gateway to each VPC in the bill.",
+   "AWS charges only for the public IPv4 addresses of EC2 instances, so the addresses of the load balancers and the NAT gateways cannot be part of the growing line item."
   ],
   "answers": [
    1
@@ -7961,7 +7961,7 @@
   "refs": [
    "https://aws.amazon.com/vpc/pricing/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "4.4"
@@ -7972,10 +7972,10 @@
   "topic": "ddb",
   "question": "An e-commerce company stores orders in an Amazon DynamoDB table that uses the order date (YYYY-MM-DD) as the partition key. Orders are written as they arrive. On busy sales days, almost all writes target the same key, and requests are throttled even though the table's total provisioned capacity is sufficient. What should be done?",
   "options": [
-   "A high-cardinality key, such as the order ID",
-   "Increase the table's provisioned capacity",
-   "Add a DAX cluster in front of the table",
-   "Create a local secondary index on the date"
+   "Use a partition key with many distinct values, such as the order ID. Keep the order date in another attribute, so that the writes are spread across the partitions.",
+   "Keep the order date as the partition key and double the provisioned write capacity of the table. Return to the previous value when the sales day is over.",
+   "Keep the order date as the partition key and create a DAX cluster in front of the table. Send the new orders through the cluster, so that it absorbs the writes.",
+   "Keep the order date as the partition key and create a local secondary index on the same date. Send half of the orders to the index during the sales days."
   ],
   "answers": [
    0
@@ -7984,7 +7984,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -7998,10 +7998,10 @@
   "topic": "sec",
   "question": "An IAM policy attached to a role grants kms:Decrypt on a customer managed KMS key, but every Decrypt call from the role is denied. The key was created with a custom key policy that lists only the key administrators and no other principals or statements. What is the MOST likely cause?",
   "options": [
-   "The key policy doesn't let IAM policies grant access",
-   "KMS keys can be used only by the account root user",
-   "Automatic key rotation is turned off for this key",
-   "The role also needs an SCP that allows kms:Decrypt"
+   "The key policy has no statement that allows the account to use IAM policies for the key, so the permission in the IAM policy of the role has no effect.",
+   "Only the root user of the account can use a customer managed KMS key, so the role must first assume the root user before it calls the Decrypt operation.",
+   "Automatic rotation is turned off for the key, so the key material has expired and AWS KMS denies every Decrypt call until the first rotation has been completed.",
+   "The role has no service control policy that allows kms:Decrypt, because an SCP must grant the permission for the key before the IAM policy of the role becomes active."
   ],
   "answers": [
    0
@@ -8010,7 +8010,7 @@
   "refs": [
    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -8024,10 +8024,10 @@
   "topic": "iam",
   "question": "A retailer that sells through its own website is launching a new mobile app for customers in several countries. The app needs its own user directory with sign-up, sign-in, password recovery and optional multi-factor authentication. The company does not want to run or patch any authentication servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an IAM user with a console password for each of the customers",
-   "Create an Amazon Cognito user pool and connect the mobile app to it",
-   "Create users in AWS IAM Identity Center and assign them to the app",
-   "Create an AWS Directory Service for Microsoft AD directory for the customers"
+   "Create an IAM user with a console password for each of the customers. Attach a policy that allows only the actions of the app, and turn on MFA for the users.",
+   "Create an Amazon Cognito user pool for the customers. Use its sign-up, sign-in and password recovery flows in the app, and turn on optional multi-factor authentication.",
+   "Enable AWS IAM Identity Center and create a user for each of the customers. Assign the users to the mobile app, and let them sign in through the AWS access portal.",
+   "Create an AWS Directory Service for Microsoft Active Directory directory. Add each of the customers as a domain user, and let the app authenticate them over LDAP."
   ],
   "answers": [
    1
@@ -8036,7 +8036,7 @@
   "refs": [
    "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -8050,10 +8050,10 @@
   "topic": "s3",
   "question": "A logistics company owns a bucket where dozens of partner companies, each with its own AWS account, upload shipment files. Some uploaded objects are owned by the uploading accounts, so the company's bucket policy does not apply to them and the company cannot share or protect them consistently. The company wants to own every object automatically. What should be configured?",
   "options": [
-   "S3 Object Ownership set to Bucket owner enforced",
-   "An ACL granting FULL_CONTROL on every object",
-   "S3 Versioning with MFA Delete on the bucket",
-   "S3 Object Lock in governance mode"
+   "Set S3 Object Ownership of the bucket to Bucket owner enforced, so that ACLs are disabled and the company automatically owns every object that a partner uploads.",
+   "Ask each partner to add an ACL that grants FULL_CONTROL to the company on every object, and run a script that finds the objects without this ACL.",
+   "Turn on S3 Versioning with MFA Delete for the bucket, so that the company becomes the owner of the previous versions when a partner replaces an object.",
+   "Turn on S3 Object Lock in governance mode for the bucket, so that the partners lose the ownership of an object while its retention period is active."
   ],
   "answers": [
    0
@@ -8062,7 +8062,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3"
@@ -8073,10 +8073,10 @@
   "topic": "sec",
   "question": "A company is subject to strict network monitoring requirements. The company's security team operates an intrusion detection appliance on Amazon EC2. It must receive a copy of the full network packets, not just metadata, from selected application instances, for content inspection and threat monitoring, without changing the applications or installing agents on the instances. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Send the VPC Flow Logs of the instances to Amazon CloudWatch Logs",
-   "Create VPC Traffic Mirroring sessions that target the appliance",
-   "Send AWS CloudTrail data events for the instances to the appliance",
-   "Send the Amazon GuardDuty findings for the instances to the appliance"
+   "Enable VPC Flow Logs for the network interfaces of the instances. Send the records to Amazon CloudWatch Logs, and let the appliance read the content of the packets from the log group.",
+   "Create a traffic mirror target for the appliance and a mirror filter. Create VPC Traffic Mirroring sessions for the network interfaces of the selected application instances.",
+   "Enable AWS CloudTrail data events for the selected instances. Deliver the events to an Amazon S3 bucket, and let the appliance download the files with the network packets every minute.",
+   "Enable Amazon GuardDuty for the account of the selected instances. Send the findings to the appliance through Amazon EventBridge, so that it can inspect the packets behind each of the findings."
   ],
   "answers": [
    1
@@ -8085,7 +8085,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2"
@@ -8096,10 +8096,10 @@
   "topic": "sec",
   "question": "Amazon GuardDuty reported unusual API calls from an IAM role in a production account. The security team wants to analyze the related activity, see how the role, IP addresses and resources are connected over time, and find the root cause, without building its own log analysis pipeline. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Investigate the finding and the role's activity in Amazon Detective",
-   "Scan the resources that the role used with Amazon Inspector",
-   "Review the security checks for the account in AWS Trusted Advisor",
-   "Download the security reports for the account from AWS Artifact"
+   "Open the finding in Amazon Detective. Use the behavior graph to review the API activity of the role, and follow its connections to the IP addresses and the resources.",
+   "Start an Amazon Inspector scan of the resources that the role has used. Review the vulnerabilities, and treat the one with the highest score as the root cause.",
+   "Open the security checks for the account in AWS Trusted Advisor. Review the warnings about IAM, and compare them with the time of the unusual API calls.",
+   "Download the security reports for the account from AWS Artifact. Search them for the name of the role, and list the IP addresses that have used it."
   ],
   "answers": [
    0
@@ -8108,7 +8108,7 @@
   "refs": [
    "https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2"
@@ -8119,10 +8119,10 @@
   "topic": "sec",
   "question": "A company is applying for a contract with a large customer. The company's auditor is completing a vendor risk assessment of the company's cloud provider and asks for AWS's own SOC 2 report and the PCI DSS attestation of compliance. The compliance team needs to download these documents today, without opening a support case. Where can the company get them?",
   "options": [
-   "In AWS Artifact, by downloading the reports from the console",
-   "In AWS Audit Manager, by creating an assessment for each standard",
-   "In AWS Security Hub, by exporting the results of the PCI DSS standard",
-   "In AWS Config, by deploying a conformance pack for PCI DSS"
+   "Open AWS Artifact in the console and accept the agreement for each report if required. Download the SOC 2 report and the PCI DSS attestation of compliance directly.",
+   "Open AWS Audit Manager and create an assessment for each of the two standards. Wait until the evidence is collected, and download the assessment reports for the auditor.",
+   "Open AWS Security Hub and turn on the PCI DSS standard for the account. Wait for the first results, and export the score and the findings for the auditor.",
+   "Open AWS Config and deploy the conformance pack for PCI DSS in the account. Wait for the evaluation of the rules, and export the compliance results for the auditor."
   ],
   "answers": [
    0
@@ -8131,7 +8131,7 @@
   "refs": [
    "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3"
@@ -8142,10 +8142,10 @@
   "topic": "ddb",
   "question": "A company is launching a new customer-facing application. The company is preparing for a security audit. A compliance checklist asks how encryption at rest was enabled for a new Amazon DynamoDB table that stores customer names and addresses, and which action the team took to turn it on. Which statement about DynamoDB encryption at rest is correct?",
   "options": [
-   "Encryption at rest must be enabled when creating the table",
-   "All DynamoDB table data is always encrypted at rest",
-   "Only tables with a customer managed key are encrypted",
-   "Encryption at rest requires a DAX cluster"
+   "Encryption at rest is optional and must be turned on when the table is created, so the team must create a new table if it forgot to select the setting.",
+   "Encryption at rest is always on for all DynamoDB tables and cannot be turned off, so the team can only choose which type of KMS key is used.",
+   "Encryption at rest applies only to tables that use a customer managed key, so a table with the default settings stores the names and addresses in clear text.",
+   "Encryption at rest requires a DynamoDB Accelerator (DAX) cluster in front of the table, so the team must send all of the writes through the cluster to encrypt the items."
   ],
   "answers": [
    1
@@ -8154,7 +8154,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/EncryptionAtRest.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "1.3"
@@ -8165,10 +8165,10 @@
   "topic": "msg",
   "question": "A team is deploying a new AWS Lambda function that writes order items to an Amazon DynamoDB table in the same account. The security team requires least-privilege permissions and forbids long-term credentials in code, environment variables or configuration files. What is the recommended way to give the function permission to write to the table?",
   "options": [
-   "Store an IAM user's access keys in environment variables",
-   "Grant dynamodb:PutItem in the function's execution role",
-   "Add a resource-based policy to the DynamoDB table only",
-   "Run the function in a VPC with a DynamoDB endpoint"
+   "Create an IAM user that can write to the table. Store its access keys in encrypted environment variables of the function, and rotate the keys every 90 days.",
+   "Create an execution role for the function. Allow the dynamodb:PutItem action on the ARN of the table in the role, and let the AWS SDK use its temporary credentials.",
+   "Create a function without any permissions in its execution role. Add a resource-based policy to the table that allows every Lambda function in the account to write items.",
+   "Attach the function to private subnets of a VPC. Create a gateway endpoint for DynamoDB, so that the requests from this network are allowed to write to the table."
   ],
   "answers": [
    1
@@ -8177,7 +8177,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -8191,10 +8191,10 @@
   "topic": "iac",
   "question": "A company runs dozens of microservices in several environments. Several applications need encrypted configuration values, such as service endpoints and account identifiers, stored centrally in a hierarchy and read at runtime. The values change rarely, automatic rotation is not needed, and the company wants the lowest possible cost. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the values as Parameter Store SecureString parameters",
-   "Store the values as Secrets Manager secrets with automatic rotation",
-   "Store the values in an encrypted S3 object that the applications read at boot",
-   "Store the values as environment variables in the AMI of each application"
+   "Store the values as standard SecureString parameters in AWS Systems Manager Parameter Store. Organize them by path, and allow each application to read only its own part of the hierarchy.",
+   "Store the values as secrets in AWS Secrets Manager. Use the path as the name of each secret, and turn on automatic rotation with an AWS Lambda function for all of them.",
+   "Store the values in one encrypted object in an Amazon S3 bucket. Let the applications download the object at boot, and restart all of them each time that a value changes.",
+   "Store the values as environment variables in the AMI of each application. Encrypt the snapshots of the AMI, and build a new image for every environment when a value changes."
   ],
   "answers": [
    0
@@ -8203,7 +8203,7 @@
   "refs": [
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "1.2",
@@ -8217,10 +8217,10 @@
   "topic": "msg",
   "question": "A company is building an internal REST API on Amazon API Gateway for its HR applications, which run on EC2 instances in a VPC. The API must be callable only from applications running inside the company VPC, and it must never be reachable from the internet, even if someone obtains valid credentials. What should be used?",
   "options": [
-   "An edge-optimized API with a WAF IP rule",
-   "A Regional API with a usage plan and API keys",
-   "A private API reached through an interface VPC endpoint",
-   "A Regional API behind a CloudFront distribution"
+   "Create an edge-optimized REST API and associate an AWS WAF web ACL with it. Add an IP set rule that allows only the public addresses of the company's NAT gateways.",
+   "Create a Regional REST API with a usage plan. Give an API key only to the HR applications in the VPC, and reject the requests that do not contain a valid key.",
+   "Create a private REST API and an interface VPC endpoint for API Gateway in the VPC. Allow only this endpoint in the resource policy of the API.",
+   "Create a Regional REST API behind an Amazon CloudFront distribution. Add a secret header in CloudFront, and allow only the requests that contain this header in the API."
   ],
   "answers": [
    2
@@ -8229,7 +8229,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -8243,10 +8243,10 @@
   "topic": "edge",
   "question": "A team requested a public ACM certificate for www.example.com in eu-west-1, where the rest of its infrastructure runs. When the team tries to add www.example.com as an alternate domain name on its Amazon CloudFront distribution, the certificate does not appear in the list of available certificates. What should the team do?",
   "options": [
-   "Request or import the certificate in us-east-1",
-   "Wait for the certificate to replicate to all Regions",
-   "Upload the certificate to the S3 origin bucket",
-   "Use an ALB in eu-west-1 to terminate HTTPS"
+   "Request the public certificate again in ACM in the us-east-1 Region, or import it there. Select this certificate in the settings of the CloudFront distribution when it is issued.",
+   "Keep the certificate in eu-west-1 and wait up to 24 hours. ACM replicates each public certificate to all Regions, and then it appears in the settings of the distribution.",
+   "Export the certificate from eu-west-1 and upload it to the S3 origin bucket. Give CloudFront read access to the file, and enter its URL in the settings of the distribution.",
+   "Create an Application Load Balancer in eu-west-1 that uses the certificate. Set the load balancer as the origin, so that it terminates the HTTPS connections of the CloudFront viewers."
   ],
   "answers": [
    0
@@ -8255,7 +8255,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -8269,10 +8269,10 @@
   "topic": "iam",
   "question": "A company attaches a service control policy (SCP) that denies s3:DeleteBucket to the root of its organization. Later, an administrator in the management account deletes a bucket in that account without any error, while the same action fails in member accounts. The security team asks why the SCP did not block the action. Why?",
   "options": [
-   "SCPs apply only to IAM users, not to roles",
-   "SCPs never restrict the management account",
-   "The SCP must also be attached to each IAM user",
-   "SCPs take 24 hours to propagate to all accounts"
+   "SCPs apply only to IAM users and not to IAM roles, and the administrator had assumed a role in the management account before the bucket was deleted.",
+   "SCPs do not affect users or roles in the management account, even when the SCP is attached to the root of the organization, so the deletion was allowed.",
+   "An SCP must be attached to each IAM user as well as to the root of the organization, and nobody had attached it to the user of the administrator.",
+   "A new SCP needs 24 hours before it reaches all of the accounts, and the management account is always the last account in which the policy becomes active."
   ],
   "answers": [
    1
@@ -8281,7 +8281,7 @@
   "refs": [
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -8295,10 +8295,10 @@
   "topic": "ec2",
   "question": "After a penetration test, the security team reports that a server-side request forgery (SSRF) flaw in a web application running on Amazon EC2 could be used to read the instance role credentials from the instance metadata service. Fixing the application will take months. What should be done now to reduce this risk?",
   "options": [
-   "Require IMDSv2 (session tokens) on the instances",
-   "Move the instances to a private subnet",
-   "Disable the instance profile on the instances",
-   "Allow only port 443 in the security group"
+   "Change the metadata options of the instances to require IMDSv2, so that every metadata request needs a session token that a simple SSRF request cannot obtain.",
+   "Move the instances to a private subnet behind a load balancer, so that a request from the internet can no longer reach the metadata address of an instance.",
+   "Remove the instance profile from all of the instances, so that the metadata service no longer returns credentials and the application continues to work without an IAM role.",
+   "Allow only inbound TCP port 443 in the security group of the instances, so that a request to the metadata service on port 80 is blocked by the group."
   ],
   "answers": [
    0
@@ -8308,7 +8308,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
    "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -8322,10 +8322,10 @@
   "topic": "msg",
   "question": "A downstream consumer of an Amazon SQS standard queue will be offline for up to 10 days during a planned data center migration. Producers will keep sending messages during that time, and no message may be lost. The queue was created with default settings. What should be done before the migration?",
   "options": [
-   "Increase the message retention period to 14 days",
-   "Increase the visibility timeout to 12 hours",
-   "Enable long polling with a 20-second wait time",
-   "Add a dead-letter queue with maxReceiveCount 1"
+   "Increase the message retention period of the queue from the default of 4 days to 14 days, so that the messages are still available when the consumer returns.",
+   "Increase the visibility timeout of the queue to its maximum of 12 hours, so that the messages stay hidden and are not deleted while the consumer is offline.",
+   "Enable long polling on the queue with a wait time of 20 seconds, so that the queue holds each message until the consumer is online and asks for it.",
+   "Add a dead-letter queue with a maxReceiveCount of 1, so that all of the new messages move to the second queue while the consumer cannot receive them."
   ],
   "answers": [
    0
@@ -8334,7 +8334,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -8345,10 +8345,10 @@
   "topic": "dr",
   "question": "A company takes the security of its backups very seriously. The company backs up all its workloads with AWS Backup in its production account. The security team fears that a compromised administrator account could delete both the production data and its backups at the same time. What adds the MOST protection for the backups?",
   "options": [
-   "Copy recovery points to a vault in a separate backup account",
-   "Back up more frequently to the same vault",
-   "Store backups in the same account in another Region",
-   "Tag all recovery points as protected"
+   "Copy the recovery points to a backup vault in a separate AWS account that is used only for backups. Give the administrators of the production account no access to it.",
+   "Create a second backup plan that runs every hour and uses the same vault. Keep more recovery points, so that an attacker needs more time to delete all of them.",
+   "Copy the recovery points to a backup vault in another AWS Region of the same account. Use a different KMS key there, and keep the same administrators for both Regions.",
+   "Add a tag with the value protected to all of the recovery points. Ask the administrators to check the tag, and to delete only the recovery points that do not have it."
   ],
   "answers": [
    0
@@ -8357,7 +8357,7 @@
   "refs": [
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "secure",
   "kind": "qualifier",
   "task": "2.2",
@@ -8371,10 +8371,10 @@
   "topic": "ebs",
   "question": "A company runs several business applications on Amazon EC2. The company plans its disaster recovery strategy for applications that use standard (single-AZ) Amazon EBS volumes. The architect must explain to management what protection a single EBS volume gives on its own, before deciding on snapshots. Which statement about the durability of a standard EBS volume is correct?",
   "options": [
-   "Its data is replicated across three Regions",
-   "Its data is replicated within its Availability Zone",
-   "Its data is stored on a single physical disk",
-   "Its data survives the loss of its whole AZ"
+   "The data of the volume is replicated across three AWS Regions, so the volume remains available without snapshots even when a complete Region has an outage.",
+   "The data of the volume is replicated within its Availability Zone, so it survives the failure of a hardware component but not the loss of the whole zone.",
+   "The data of the volume is stored on a single physical disk, so the failure of this one disk always destroys the volume unless a snapshot exists.",
+   "The data of the volume is copied to every Availability Zone of the Region, so an instance in another zone can attach the volume after its own zone is lost."
   ],
   "answers": [
    1
@@ -8384,7 +8384,7 @@
    "https://aws.amazon.com/ebs/features/",
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "2.2"
@@ -8395,10 +8395,10 @@
   "topic": "msg",
   "question": "An AWS Step Functions workflow calls a third-party shipping API that sometimes fails with transient errors and recovers after a short time. The workflow should retry automatically, waiting longer after each failed attempt, and fail only after several attempts. The team does not want to write custom retry code. What should be configured?",
   "options": [
-   "A Retry field with an exponential BackoffRate",
-   "A Wait state that always waits for 10 minutes",
-   "A Parallel state that calls the API twice",
-   "An Express workflow instead of Standard"
+   "Add a Retry field to the Task state for the transient errors. Set the interval, the maximum number of attempts and a BackoffRate that increases the wait time.",
+   "Add a Wait state of 10 minutes before the Task state that calls the API. Let every execution wait for this time, so that the API has recovered before the call.",
+   "Add a Parallel state with two branches that call the API at the same time. Continue the workflow with the first successful response, and fail it when both calls fail.",
+   "Change the workflow type from Standard to Express. Let Step Functions run the failed executions again automatically, because Express workflows use at-least-once execution for every state in the workflow."
   ],
   "answers": [
    0
@@ -8407,7 +8407,7 @@
   "refs": [
    "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -8421,10 +8421,10 @@
   "topic": "cont",
   "question": "A team deploys a new version of an Amazon ECS service, but the new tasks fail at startup, and the deployment keeps launching failing tasks for an hour. The team wants ECS to detect such a failed deployment and return to the last working version automatically. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable the deployment circuit breaker with rollback for the service",
-   "Configure service auto scaling with a target for the average CPU",
-   "Add the Fargate Spot capacity provider to the strategy of the service",
-   "Enable Container Insights on the cluster and review the task metrics"
+   "Enable the deployment circuit breaker with the rollback option for the service, so that Amazon ECS stops a failed deployment and returns to the last completed one.",
+   "Configure service auto scaling with a target for the average CPU utilization, so that Amazon ECS removes the failing tasks and adds tasks of the previous version.",
+   "Add the Fargate Spot capacity provider to the strategy of the service, so that the failing tasks are interrupted automatically and replaced with tasks of the working version.",
+   "Enable CloudWatch Container Insights on the cluster, so that Amazon ECS compares the metrics of both versions and selects the version with the lower number of failed tasks."
   ],
   "answers": [
    0
@@ -8433,7 +8433,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -8444,10 +8444,10 @@
   "topic": "ddb",
   "question": "A web application stores the sessions of thousands of signed-in users in an Amazon ElastiCache for Valkey cluster. If the primary node or its Availability Zone fails, a replica must take over automatically so that users stay signed in, with minimal downtime and no manual action. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable Multi-AZ with automatic failover for the replication group",
-   "Move the primary node to a larger node type with more memory",
-   "Schedule automatic daily backups of the cluster to Amazon S3",
-   "Place the primary node and its replicas in the same Availability Zone"
+   "Enable Multi-AZ with automatic failover for the replication group. Place at least one replica in another Availability Zone, and connect the application to the primary endpoint.",
+   "Move the primary node to a larger node type with more memory. Reserve part of the memory for the sessions, so that the node does not fail when many users sign in.",
+   "Schedule automatic backups of the cluster to Amazon S3 every day. Create a new cluster from the latest backup when the primary node fails, and change the endpoint in the application.",
+   "Place the primary node and all of its replicas in the same Availability Zone. Reduce the replication lag between the nodes, so that a replica always has the latest sessions."
   ],
   "answers": [
    0
@@ -8456,7 +8456,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -8470,10 +8470,10 @@
   "topic": "s3",
   "question": "A global e-commerce company serves product images and user uploads from S3 buckets in us-east-1 and eu-west-1, kept in sync with replication. Applications should use one global endpoint, and during a Regional disruption the operations team must be able to shift S3 request traffic to the other Region within minutes. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an S3 Multi-Region Access Point and use its failover controls",
-   "Enable S3 Transfer Acceleration on both of the buckets and use its endpoints",
-   "Create a Route 53 alias record for each bucket and switch between them",
-   "Create a CloudFront distribution with origin failover between the buckets"
+   "Create an S3 Multi-Region Access Point for the two buckets. Use its global endpoint in the applications, and shift the traffic with its failover controls during a disruption.",
+   "Enable S3 Transfer Acceleration on both of the buckets. Use the accelerate endpoint of the first bucket in the applications, and change to the endpoint of the second bucket during a disruption.",
+   "Create an Amazon Route 53 alias record for each of the two buckets. Use one custom domain name in the applications, and switch the record to the other bucket during a disruption.",
+   "Create an Amazon CloudFront distribution with an origin group for the two buckets. Use the distribution for the downloads and the uploads, and let origin failover move both of them."
   ],
   "answers": [
    0
@@ -8482,7 +8482,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
