@@ -9268,10 +9268,10 @@
   "topic": "msg",
   "question": "A company wants an Amazon S3 bucket to invoke an AWS Lambda function each time a new object is uploaded. The function already has an execution role that allows it to read objects from the bucket. When the team configures the event notification, Amazon S3 reports that it does not have permission to invoke the function. What should a solutions architect do to fix the problem while following least privilege?",
   "options": [
-   "Add lambda:InvokeFunction to the function's execution role",
-   "Add a bucket policy that allows lambda:InvokeFunction for the function",
-   "Grant s3:PutBucketNotification to the team's IAM role",
-   "Add a statement for S3 to the function's resource-based policy"
+   "Add the lambda:InvokeFunction action to the execution role of the function, and limit the statement to the ARN of the bucket that sends the events.",
+   "Add a statement to the bucket policy that allows lambda:InvokeFunction on the ARN of the function, with the Amazon S3 service as the principal.",
+   "Add the s3:PutBucketNotification action to the IAM role of the team, and configure the event notification again with the new permission on the bucket.",
+   "Add a statement to the resource-based policy of the function that allows Amazon S3 to invoke it, with the ARN of the bucket as a condition."
   ],
   "answers": [
    3
@@ -9280,7 +9280,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "secure",
   "kind": "qualifier",
   "task": "1.1",
@@ -9294,10 +9294,10 @@
   "topic": "sec",
   "question": "A company encrypts archived data with an AWS KMS customer managed key. The company plans to retire the key, but the compliance team requires that the decision can be reversed for at least four weeks in case some data still depends on the key. After that period the key must be removed permanently. What should a solutions architect do?",
   "options": [
-   "Schedule key deletion with a 30-day waiting period",
-   "Schedule key deletion with a 7-day waiting period",
-   "Delete the key at once and keep a record of its key ID",
-   "Turn off automatic key rotation, then delete the key"
+   "Schedule the deletion of the key with a waiting period of 30 days. Cancel the deletion during this period if some data still depends on the key.",
+   "Schedule the deletion of the key with a waiting period of 7 days. Ask the compliance team to check all of the archived data before the period ends.",
+   "Delete the key immediately and keep a record of its key ID. Ask AWS Support to restore the key from this ID if some data still depends on it.",
+   "Turn off the automatic rotation of the key and wait for four weeks. Delete the key after that, because a key without rotation can always be restored later."
   ],
   "answers": [
    0
@@ -9306,7 +9306,7 @@
   "refs": [
    "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3"
@@ -9317,10 +9317,10 @@
   "topic": "iam",
   "question": "A company runs batch servers in its on-premises data center that upload reports to Amazon S3. Today the servers use IAM user access keys stored in configuration files, and an audit flags these long-term credentials. The company already operates a private certificate authority that issues X.509 certificates to every server. Which solution removes the long-term credentials with the LEAST operational overhead?",
   "options": [
-   "IAM Roles Anywhere with the company CA as a trust anchor",
-   "A script that rotates the IAM user access keys every 30 days",
-   "Amazon Cognito identity pools with the CA as an identity provider",
-   "AWS Secrets Manager storing the access keys with rotation"
+   "Register the company CA as a trust anchor in IAM Roles Anywhere. Let the servers use their X.509 certificates to obtain temporary credentials for an IAM role.",
+   "Create a script that rotates the access keys of the IAM users every 30 days. Copy the new keys to the configuration files on all of the servers.",
+   "Create an Amazon Cognito identity pool with the company CA as an identity provider. Let each server sign in with its certificate and exchange the token for AWS credentials.",
+   "Store the access keys of the IAM users in AWS Secrets Manager with automatic rotation. Let each server read the current keys from the secret before it uploads a report."
   ],
   "answers": [
    0
@@ -9329,7 +9329,7 @@
   "refs": [
    "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "1.1",
@@ -9343,10 +9343,10 @@
   "topic": "mon",
   "question": "A company uses AWS Config to evaluate its Amazon S3 buckets with a managed rule that checks whether server access logging is enabled. Developers often create buckets without logging, and the security team fixes each bucket by hand. The team wants noncompliant buckets to be fixed automatically after they are detected, without any custom servers to maintain. Which solution meets these requirements?",
   "options": [
-   "AWS Trusted Advisor checks that the team reviews every week",
-   "Automatic remediation using an SSM Automation document",
-   "A CloudTrail trail that records each CreateBucket call",
-   "Amazon Inspector scans of the buckets, with findings in Security Hub"
+   "Turn on the S3 checks of AWS Trusted Advisor for the account. Review the results every week, and enable server access logging on each of the buckets in the list.",
+   "Add automatic remediation to the AWS Config rule. Select an AWS Systems Manager Automation document that enables server access logging on each noncompliant bucket.",
+   "Create an AWS CloudTrail trail that records each CreateBucket call. Deliver the events to the security team, and let the trail turn on logging for every new bucket.",
+   "Scan all of the buckets with Amazon Inspector every day. Send the findings to AWS Security Hub, and close each finding after a developer has enabled logging on the bucket."
   ],
   "answers": [
    1
@@ -9356,7 +9356,7 @@
    "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html",
    "https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -9370,10 +9370,10 @@
   "topic": "iam",
   "question": "A company uses AWS Organizations with 200 member accounts. The security team must ensure that Amazon S3 buckets in the member accounts cannot be accessed by principals outside the organization, even if a developer writes a bucket policy that grants access to an external account. The control must be managed centrally and apply to current and future buckets. Which solution meets these requirements?",
   "options": [
-   "A service control policy (SCP) attached to the organization root",
-   "A resource control policy (RCP) attached to the organization root",
-   "IAM Access Analyzer with an alert for each external access finding",
-   "S3 Block Public Access turned on in every member account"
+   "Create a service control policy (SCP) that denies S3 actions to principals outside the organization. Attach it to the organization root, so that it applies to every member account.",
+   "Create a resource control policy (RCP) that denies S3 access when aws:PrincipalOrgID does not match the organization. Attach it to the organization root, with an exception for AWS services.",
+   "Create an IAM Access Analyzer with the organization as the zone of trust. Send an alert for each external access finding, and ask the developer to correct the bucket policy.",
+   "Turn on S3 Block Public Access at the account level in every member account. Deny changes to this setting, so that no external account can be added to a bucket policy."
   ],
   "answers": [
    1
@@ -9382,7 +9382,7 @@
   "refs": [
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -9396,10 +9396,10 @@
   "topic": "s3",
   "question": "A company stores financial reports in an Amazon S3 bucket. Each report must be protected from deletion or overwrite for 3 years. However, a small group of compliance administrators must be able to delete a report early when a legal review requires it, while other users, including the developers who manage the bucket, must be blocked. Which configuration meets these requirements?",
   "options": [
-   "Object Lock in compliance mode, with an exception for the admins",
-   "An S3 Lifecycle rule that blocks every deletion during the first 3 years",
-   "Object Lock in governance mode, with bypass rights only for admins",
-   "S3 Versioning with MFA delete required on the admins' devices"
+   "Enable S3 Object Lock in compliance mode with a retention period of 3 years. Add an exception for the compliance administrators, so that they can delete a report early.",
+   "Create an S3 Lifecycle rule that blocks every deletion during the first 3 years. Allow only the compliance administrators to change the rule when a legal review requires it.",
+   "Enable S3 Object Lock in governance mode with a retention period of 3 years. Grant s3:BypassGovernanceRetention only to the compliance administrators, so that they can delete a report early.",
+   "Enable S3 Versioning with MFA delete on the bucket for 3 years. Give the MFA device to the compliance administrators, so that other users can only overwrite the reports."
   ],
   "answers": [
    2
@@ -9408,7 +9408,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -9422,10 +9422,10 @@
   "topic": "sec",
   "question": "A government contractor stores sensitive files in Amazon S3. A new regulation requires that data at rest is protected with two independent layers of encryption, and the company must keep control of its encryption keys in AWS KMS. The company wants a managed, server-side solution and does not want to maintain client-side encryption libraries. Which option meets these requirements?",
   "options": [
-   "SSE-KMS with a customer managed key and S3 Bucket Keys turned on",
-   "SSE-S3 default encryption with S3 Object Lock enabled",
-   "Dual-layer server-side encryption with KMS keys (DSSE-KMS)",
-   "SSE-C with keys supplied in every upload request"
+   "Use SSE-KMS with a customer managed key for all uploads. Turn on S3 Bucket Keys, so that a second key at the bucket level adds another layer of encryption.",
+   "Use SSE-S3 as the default encryption of the bucket. Enable S3 Object Lock in compliance mode, so that the locked objects are protected with a second independent layer.",
+   "Use dual-layer server-side encryption with AWS KMS keys (DSSE-KMS) for the bucket. Select a customer managed key, and require this encryption type in the bucket policy.",
+   "Use SSE-C and supply an encryption key in every upload request. Store the keys in an on-premises system, so that Amazon S3 and the company each encrypt the object once."
   ],
   "answers": [
    2
@@ -9434,7 +9434,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -9448,10 +9448,10 @@
   "topic": "sgnacl",
   "question": "A company runs application servers in a VPC in eu-west-1 and a MySQL database in a VPC in us-east-1. The two VPCs are connected with an active VPC peering connection. The database security group must allow MySQL traffic only from the application servers. A solutions architect tries to add an inbound rule that references the application's security group ID, but the rule is rejected. What should the architect do?",
   "options": [
-   "Prefix the security group ID with the account number of the VPC",
-   "Allow TCP 3306 from the CIDR block of the application VPC",
-   "Add the security group reference to the database subnet's NACL",
-   "Update both peering route tables, then retry the reference"
+   "Add the account number of the application VPC before the security group ID in the inbound rule, so that the database security group can find the group in the other Region.",
+   "Add an inbound rule to the database security group that allows TCP port 3306 from the CIDR block of the application VPC or of its application subnets.",
+   "Add an inbound rule to the network ACL of the database subnet that references the application security group, and allow all inbound traffic in the database security group.",
+   "Add the routes for the peering connection to the route tables of both VPCs again, and then create the inbound rule with the same security group reference."
   ],
   "answers": [
    1
@@ -9460,7 +9460,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-security-groups.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -9474,10 +9474,10 @@
   "topic": "msg",
   "question": "A media company stores 3 million image files in an Amazon S3 bucket. Each file must be processed by an AWS Lambda function that creates thumbnails, and the whole job must finish within a few hours. The team wants a managed orchestration that processes many files in parallel, tracks failures for each file, and needs no custom queue management code. Which solution meets these requirements?",
   "options": [
-   "A Step Functions workflow with a Map state in Inline mode",
-   "A single Lambda function that loops over every object key in the bucket",
-   "A Step Functions workflow with a Map state in Distributed mode",
-   "An EventBridge rule that runs the function once every minute"
+   "Create an AWS Step Functions workflow with a Map state in Inline mode. Pass the list of all object keys as the input, and run the Lambda function for each key.",
+   "Create one Lambda function that lists all of the object keys in the bucket. Process the images in a loop, and write the names of the failed files to a log.",
+   "Create an AWS Step Functions workflow with a Map state in Distributed mode. Read the objects directly from the bucket, and run the Lambda function in parallel child workflow executions.",
+   "Create an Amazon EventBridge rule that invokes the Lambda function once every minute. Let each invocation process the next group of files, and save its position in a DynamoDB table."
   ],
   "answers": [
    2
@@ -9487,7 +9487,7 @@
    "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html",
    "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -9501,10 +9501,10 @@
   "topic": "elb",
   "question": "A company runs an application on an Amazon EC2 Auto Scaling group. Each new instance runs a 12-minute initialization script that loads large data files before it can serve traffic, so sudden traffic spikes cause slow responses until new instances are ready. The company wants faster scale-out without keeping extra running instances all the time, and wants to keep costs low. What should a solutions architect do?",
   "options": [
-   "Raise the desired capacity to cover peak traffic all day long",
-   "Add a warm pool of pre-initialized instances in the Stopped state",
-   "Replace the On-Demand Instances with Spot to launch them faster",
-   "Increase the health check grace period to 12 minutes"
+   "Raise the desired capacity of the Auto Scaling group to the level of the peak traffic. Keep all of these instances running, so that no initialization is needed during a spike.",
+   "Add a warm pool to the Auto Scaling group. Keep instances that have already completed the initialization in the Stopped state, and let the group start them when it scales out.",
+   "Replace the On-Demand Instances of the Auto Scaling group with Spot Instances. Use several instance types, so that new instances start faster and cost less during a sudden traffic spike.",
+   "Increase the health check grace period of the Auto Scaling group to 12 minutes. Keep the current scaling policy, so that the new instances have enough time to load the data files."
   ],
   "answers": [
    1
@@ -9513,7 +9513,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -9527,10 +9527,10 @@
   "topic": "ddb",
   "question": "An e-commerce company stores orders in an Amazon DynamoDB table. Whenever an order item is inserted or modified, a loyalty points service must be updated within seconds. The order service must not be changed to call the loyalty service directly, so that the two services stay decoupled and can fail independently. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "A scheduled Lambda function that scans the table every minute",
-   "An export of the table to Amazon S3 that a job processes hourly",
-   "A global secondary index that the loyalty service queries every few seconds",
-   "DynamoDB Streams on the table, with a Lambda function as trigger"
+   "Create a scheduled Lambda function that scans the whole table every minute. Compare the items with the previous scan, and send the differences to the loyalty points service.",
+   "Export the table to an Amazon S3 bucket every hour. Create a job that reads the new export, and updates the loyalty points for each order that was added or modified.",
+   "Create a global secondary index with the modification time as the sort key. Let the loyalty points service query the index every few seconds, and process the items that it returns.",
+   "Enable DynamoDB Streams on the table. Configure the stream as the trigger of an AWS Lambda function that updates the loyalty points service for each inserted or modified item."
   ],
   "answers": [
    3
@@ -9539,7 +9539,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.Lambda.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.1",
@@ -9553,10 +9553,10 @@
   "topic": "msg",
   "question": "A trading company publishes price updates that must be delivered to three independent subscriber services, and each service reads its updates from its own Amazon SQS queue. For each financial instrument, updates must be processed in the exact order in which they were published, and duplicate messages must not be delivered. Which solution meets these requirements?",
   "options": [
-   "An SNS FIFO topic that fans out to three SQS FIFO queues",
-   "An SNS standard topic that fans out to three SQS standard queues",
-   "One SQS FIFO queue that all three services poll at the same time",
-   "Amazon Data Firehose delivering to three separate S3 buckets"
+   "Publish the updates to an Amazon SNS FIFO topic with the instrument as the message group ID. Subscribe one Amazon SQS FIFO queue for each of the three services.",
+   "Publish the updates to an Amazon SNS standard topic with the instrument as a message attribute. Subscribe one Amazon SQS standard queue for each service, and sort the messages by time.",
+   "Send the updates to one Amazon SQS FIFO queue with the instrument as the message group ID. Let all three services poll this queue, and delete each message after the first read.",
+   "Send the updates to Amazon Data Firehose with the instrument as a dynamic partition key. Deliver them to three separate Amazon S3 buckets, and let each service read the files from its bucket."
   ],
   "answers": [
    0
@@ -9566,7 +9566,7 @@
    "https://docs.aws.amazon.com/sns/latest/dg/fifo-message-delivery.html",
    "https://docs.aws.amazon.com/sns/latest/dg/fifo-example-use-case.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -9581,10 +9581,10 @@
   "topic": "db",
   "question": "A company runs an application against an Amazon RDS for PostgreSQL Multi-AZ DB instance. During a recent failover, the application servers kept connecting to the old primary because of cached DNS records, and users saw errors for more than a minute. The company wants to reduce failover time without changing the database engine or rewriting the application's connection logic. What should a solutions architect do?",
   "options": [
-   "Connect the application through Amazon RDS Proxy",
-   "Add a cross-Region read replica to fail over to instead",
-   "Move the standby to a larger DB instance class",
-   "Turn off automated backups during business hours"
+   "Create an Amazon RDS Proxy for the database and connect the application to the proxy endpoint. The proxy connects to the new primary after a failover without waiting for DNS.",
+   "Create a cross-Region read replica of the database and connect the application to it after a failure. The replica can take over the writes without a change of the DNS record.",
+   "Move the standby to a larger DB instance class and keep the current endpoint. The larger instance can complete the recovery faster, and the clients then find the new primary sooner.",
+   "Turn off the automated backups of the database during business hours and keep the current endpoint. The standby then has less work, and a failover during the day takes less time."
   ],
   "answers": [
    0
@@ -9593,7 +9593,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-planning.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -9607,10 +9607,10 @@
   "topic": "s3",
   "question": "A company enables S3 Cross-Region Replication from a bucket in us-east-1 to a bucket in eu-west-1 for disaster recovery. New objects now replicate as expected, but the 40 million objects that were already in the bucket before the replication rule was created have not been copied. The company wants these objects replicated with the least effort. What should a solutions architect do?",
   "options": [
-   "Recreate the rule with S3 Replication Time Control enabled",
-   "Suspend and enable S3 Versioning again on the source bucket",
-   "Run an S3 Batch Replication job for the existing objects",
-   "Turn on S3 Transfer Acceleration for the destination bucket"
+   "Delete the replication rule and create it again with S3 Replication Time Control enabled. Amazon S3 then copies the existing objects within 15 minutes, before it replicates the new ones.",
+   "Suspend S3 Versioning on the source bucket and enable it again. Every existing object then receives a new version ID, and the current replication rule copies it as a new object.",
+   "Create an S3 Batch Replication job for the source bucket with the current replication configuration. The job replicates the objects that were stored before the rule was created.",
+   "Turn on S3 Transfer Acceleration for the destination bucket and keep the current rule. Amazon S3 then has enough bandwidth between the Regions to replicate the older objects as well."
   ],
   "answers": [
    2
@@ -9619,7 +9619,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "2.2",
@@ -9633,10 +9633,10 @@
   "topic": "ddb",
   "question": "A gaming company uses Amazon ElastiCache for Valkey as a session store for players, in us-east-1. The company is adding a disaster recovery plan: if the Region fails, a copy of the cache in us-west-2 must be promoted so that it accepts writes. In normal operation, players in the west must also get low-latency reads from that copy. Which solution meets these requirements?",
   "options": [
-   "Multi-AZ with automatic failover turned on for the existing cluster",
-   "Daily ElastiCache backups copied to a bucket in us-west-2",
-   "A DAX cluster in us-west-2 in front of the existing cache",
-   "An ElastiCache Global Datastore with a cluster in us-west-2"
+   "Turn on Multi-AZ with automatic failover for the existing cluster. Place the replicas in different Availability Zones, and let the players in the west read from the reader endpoint.",
+   "Create a backup of the cluster every day and copy it to a bucket in us-west-2. Restore the latest backup to a new cluster when the primary Region fails.",
+   "Create a DynamoDB Accelerator (DAX) cluster in us-west-2 in front of the existing cache. Let the players in the west read from DAX, and send the writes to it during a failure.",
+   "Create an ElastiCache Global Datastore with a secondary cluster in us-west-2. Let the players in the west read from this cluster, and promote it to primary when us-east-1 fails."
   ],
   "answers": [
    3
@@ -9645,7 +9645,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Redis-Global-Datastore.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -9659,10 +9659,10 @@
   "topic": "data",
   "question": "A marketing team wants to analyze customer opportunity records from Salesforce together with web logs that are already stored in Amazon S3. Every night the latest Salesforce records must be copied to an S3 bucket. The team has no developers and wants a fully managed integration, configured without code, that runs on a schedule. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an AWS DataSync task that copies the records every night",
-   "Create an Amazon AppFlow flow that runs on a nightly schedule",
-   "Create an AWS Transfer Family server and let Salesforce upload files to it",
-   "Create an Amazon Data Firehose stream and send the records to it"
+   "Install an AWS DataSync agent and create a location for the Salesforce account. Create a task that copies the changed records to the S3 bucket every night.",
+   "Create a connection to Salesforce in Amazon AppFlow. Create a flow with the S3 bucket as the destination, and run it every night on a schedule.",
+   "Create an AWS Transfer Family server with an SFTP endpoint for the S3 bucket. Ask Salesforce to upload a file with the latest records to this endpoint every night.",
+   "Create an Amazon Data Firehose stream with the S3 bucket as the destination. Select Salesforce as the source, and let the stream collect the latest records every night."
   ],
   "answers": [
    1
@@ -9671,7 +9671,7 @@
   "refs": [
    "https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -9685,10 +9685,10 @@
   "topic": "db",
   "question": "A company runs a content management application that stores JSON documents in a self-managed MongoDB cluster on Amazon EC2 instances. Patching, backups and scaling take too much of the team's time. The company wants a fully managed database service that is compatible with MongoDB, so that the application code and drivers can stay mostly unchanged. What should a solutions architect recommend?",
   "options": [
-   "Migrate the documents to Amazon DynamoDB tables with on-demand capacity",
-   "Migrate the documents to Amazon Keyspaces with a table for each collection",
-   "Migrate the cluster to Amazon DocumentDB and keep the current drivers",
-   "Migrate the documents to DynamoDB global tables in two AWS Regions"
+   "Migrate the documents to Amazon DynamoDB tables with on-demand capacity. Use the document ID as the partition key, and keep the MongoDB drivers of the application for the queries.",
+   "Migrate the documents to Amazon Keyspaces with one table for each collection. Change the connection string of the application, and keep the queries that it sends to MongoDB today.",
+   "Migrate the cluster to Amazon DocumentDB (with MongoDB compatibility). Test the queries of the application, change the connection string, and continue to use the current drivers.",
+   "Migrate the documents to Amazon DynamoDB global tables in two AWS Regions. Let the application write to the nearest Region, and use the MongoDB drivers with the regional endpoints."
   ],
   "answers": [
    2
@@ -9697,7 +9697,7 @@
   "refs": [
    "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -9711,10 +9711,10 @@
   "topic": "db",
   "question": "A company runs an Apache Cassandra cluster on premises for an IoT application. The operations team spends a lot of time on node repairs, scaling and patching. The company wants to move the workload to AWS, keep using Cassandra Query Language (CQL) and its existing drivers, and pay only for the resources it uses without managing any servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Migrate the data to an Amazon DocumentDB cluster with two instances",
-   "Migrate the data to an Amazon Timestream database with two tables",
-   "Migrate the data to Amazon Keyspaces tables in on-demand mode",
-   "Run Cassandra on Amazon EC2 instances in Auto Scaling groups"
+   "Migrate the data to an Amazon DocumentDB cluster with two instances. Store each Cassandra row as a JSON document, and keep the current CQL drivers in the application.",
+   "Migrate the data to an Amazon Timestream database with one table for each device type. Store the measurements as time series, and send the current CQL queries to the new endpoint.",
+   "Migrate the data to Amazon Keyspaces (for Apache Cassandra) tables in on-demand capacity mode. Point the current drivers to the new endpoint, and continue to use CQL.",
+   "Install Apache Cassandra on Amazon EC2 instances in an Auto Scaling group. Replicate the data across three Availability Zones, and let the group replace the nodes that need a repair."
   ],
   "answers": [
    2
@@ -9723,7 +9723,7 @@
   "refs": [
    "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "3.3",
@@ -9737,10 +9737,10 @@
   "topic": "ebs",
   "question": "A company runs a clustered Linux application on two Amazon EC2 instances built on the Nitro System in the same Availability Zone. The application uses a cluster-aware file system and requires both instances to have concurrent read and write access to the same block storage volume, with high and consistent IOPS. Which storage option meets these requirements?",
   "options": [
-   "One gp3 volume attached to both instances",
-   "One io2 volume with Multi-Attach enabled",
-   "An S3 bucket mounted on both instances",
-   "Instance store volumes mirrored over the network"
+   "Create a gp3 volume with the maximum provisioned IOPS. Attach the volume to both of the instances, and mount the cluster-aware file system on each of them.",
+   "Create an io2 volume with provisioned IOPS and enable EBS Multi-Attach. Attach the volume to both of the instances, and mount the cluster-aware file system on them.",
+   "Create an Amazon S3 bucket in the same Region as the instances. Mount the bucket on both of them with Mountpoint for Amazon S3, and use it as a shared disk.",
+   "Choose instance types with local NVMe instance store volumes. Mirror the volumes of the two instances over the network, and let each instance write to its own local copy."
   ],
   "answers": [
    1
@@ -9749,7 +9749,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1"
@@ -9760,10 +9760,10 @@
   "topic": "data",
   "question": "An insurance company receives thousands of scanned claim forms as PDF files every day. Staff copy names, policy numbers and values from tables into a database by hand, which is slow and error-prone. The company wants to extract printed text, handwriting, form fields and tables automatically, without building or training machine learning models. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Analyze the claim forms with the label detection of Amazon Rekognition",
-   "Analyze the claim forms with the entity detection of Amazon Comprehend",
-   "Analyze the claim forms with the document analysis of Amazon Textract",
-   "Analyze the claim forms with a batch job of Amazon Transcribe"
+   "Convert each page of the claim forms to an image and send it to Amazon Rekognition. Use label detection to find the names, the policy numbers and the tables.",
+   "Send the scanned claim forms to Amazon Comprehend in a batch job. Use entity detection to read the pages, and to return the names, the policy numbers and the values.",
+   "Send the scanned claim forms to Amazon Textract and use its document analysis. Extract the text, the handwriting, the form fields and the tables, and store them in the database.",
+   "Send the scanned claim forms to Amazon Transcribe in a batch job. Use a custom vocabulary with the policy terms, and store the text that the service returns in the database."
   ],
   "answers": [
    2
@@ -9772,7 +9772,7 @@
   "refs": [
    "https://docs.aws.amazon.com/textract/latest/dg/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.5",
@@ -9786,10 +9786,10 @@
   "topic": "data",
   "question": "A retail company collects thousands of written product reviews every day. The product team wants to know whether each review is positive, negative, neutral or mixed, and which products, brands and places the reviews mention. The company does not want to hire data scientists or train custom models. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Process the reviews with the text detection of Amazon Textract",
-   "Process the reviews with batch translation in Amazon Translate",
-   "Process the reviews with sentiment and entity analysis in Amazon Comprehend",
-   "Process the reviews with neural voices in Amazon Polly and score the audio"
+   "Send the reviews to Amazon Textract and use its text detection. Read the confidence score of each line, and use it to decide whether the review is positive or negative.",
+   "Send the reviews to Amazon Translate in a batch translation job. Translate all of them into English, and use a custom terminology list to find the products, the brands and the places.",
+   "Send the reviews to Amazon Comprehend in batch jobs. Use sentiment analysis to classify each review, and entity recognition to find the products, the brands and the places.",
+   "Send the reviews to Amazon Polly and create an audio file for each of them. Use a neural voice, and score the tone of the audio to find the negative reviews."
   ],
   "answers": [
    2
@@ -9798,7 +9798,7 @@
   "refs": [
    "https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -9812,10 +9812,10 @@
   "topic": "vpc",
   "question": "A company connects an AWS Lambda function to its VPC so that the function can query an Amazon RDS database in private subnets. The function must also call a third-party payment API on the internet. After the change, every API call times out. The function uses the private subnets; the VPC also has public subnets and an internet gateway. What should a solutions architect do?",
   "options": [
-   "Attach the function to the public subnets of the VPC instead",
-   "Route the private subnets through a NAT gateway in a public subnet",
-   "Create an interface VPC endpoint for the payment provider's API",
-   "Add a 0.0.0.0/0 route to the internet gateway in the private subnets"
+   "Attach the function to the public subnets of the VPC instead of the private subnets. Use the existing route to the internet gateway for the calls to the payment API.",
+   "Create a NAT gateway in a public subnet. Add a default route to the NAT gateway in the route tables of the private subnets that the function uses.",
+   "Create an interface VPC endpoint for the API of the payment provider. Place it in the private subnets, and allow HTTPS from the security group of the function.",
+   "Add a default route to the internet gateway in the route tables of the private subnets. Keep the function in these subnets, and allow outbound HTTPS in its security group."
   ],
   "answers": [
    1
@@ -9825,7 +9825,7 @@
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.4",
@@ -9839,10 +9839,10 @@
   "topic": "ec2",
   "question": "A company runs a large video rendering job on Spot Instances through EC2 Fleet, across many instance types and Availability Zones. Each interruption forces frames to be rendered again, which wastes time, but cost is still the main concern. The team wants the Spot allocation strategy that AWS recommends to balance a low price with a low chance of interruption. Which strategy should be used?",
   "options": [
-   "The lowest-price strategy across many Spot pools",
-   "The diversified strategy across all Spot pools",
-   "The price-capacity-optimized strategy",
-   "The prioritized strategy for the On-Demand capacity"
+   "Use the lowest-price strategy across many instance types, so that EC2 Fleet always launches the cheapest Spot Instances, even when their pools have little spare capacity.",
+   "Use the diversified strategy across all Spot pools, so that EC2 Fleet spreads the instances evenly and only a small part of them is interrupted at the same time.",
+   "Use the price-capacity-optimized strategy, so that EC2 Fleet selects the Spot pools with the most available capacity and then the lowest price among these pools.",
+   "Use the prioritized strategy for the On-Demand capacity, so that EC2 Fleet launches the instance types in the order that the team prefers and avoids most of the interruptions."
   ],
   "answers": [
    2
@@ -9851,7 +9851,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-fleet-allocation-strategy.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -9865,10 +9865,10 @@
   "topic": "s3",
   "question": "A company keeps 400 TB of old video footage in the S3 Glacier Flexible Retrieval storage class. A production team needs 20 TB of this footage restored for a project that starts in three days, so a retrieval time of several hours is acceptable. The company wants to restore the data at the lowest possible cost. Which retrieval option should be used?",
   "options": [
-   "Expedited retrievals with purchased provisioned capacity",
-   "Standard retrievals that finish within several hours",
-   "Bulk retrievals that are started at least a day in advance",
-   "Expedited retrievals that are started on the last day"
+   "Purchase provisioned capacity and use Expedited retrievals for all of the footage. The data is available within minutes, so the team can start the restore on the first day of the project.",
+   "Use Standard retrievals for all of the footage and start them two days before the project. The restore finishes within several hours, and it is the default option of the storage class.",
+   "Use Bulk retrievals for all of the footage and start them at least a day before the project. The restore typically finishes within 5 to 12 hours.",
+   "Use Expedited retrievals for all of the footage and start them on the last day. The files are restored just before the project, so the temporary copies are stored for less time."
   ],
   "answers": [
    2
@@ -9877,7 +9877,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -9891,10 +9891,10 @@
   "topic": "conn",
   "question": "A company has two VPCs in the same AWS Region whose application servers exchange about 300 TB of data every month. No other VPCs or on-premises networks need to connect, and the company does not need transitive routing. The finance team wants the private connection between the two VPCs that has the lowest cost. Which option should a solutions architect choose?",
   "options": [
-   "A transit gateway with both VPCs attached",
-   "A VPC peering connection between the VPCs",
-   "A Site-to-Site VPN between the two VPCs",
-   "Traffic through NAT gateways and the internet"
+   "Create a transit gateway and attach both of the VPCs to it. Add routes to the transit gateway in each VPC, and use one route table for all of the traffic.",
+   "Create a VPC peering connection between the two VPCs. Add a route to the peering connection in the route tables of each VPC, and allow the traffic in the security groups.",
+   "Create an AWS Site-to-Site VPN connection between the two VPCs. Use a virtual private gateway in one VPC and a VPN appliance on Amazon EC2 in the other one.",
+   "Create a NAT gateway in each VPC and send the traffic through the internet gateways. Allow only the Elastic IP addresses of the NAT gateways in the security groups of the servers."
   ],
   "answers": [
    1
@@ -9904,7 +9904,7 @@
    "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
    "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "migration",
   "task": "4.4",
@@ -9918,10 +9918,10 @@
   "topic": "ddb",
   "question": "A company runs an Amazon DynamoDB table in provisioned capacity mode with the Standard table class. For a full year the table has used a steady 20,000 RCUs and 5,000 WCUs around the clock, and the load is expected to stay at this level for the coming years. How can the company reduce the cost of the table's throughput the MOST?",
   "options": [
-   "Switch the table from provisioned capacity to on-demand capacity mode",
-   "Purchase DynamoDB reserved capacity for the steady throughput",
-   "Switch the table from the Standard to the Standard-IA table class",
-   "Enable auto scaling on the table with a target utilization of 70%"
+   "Switch the table from provisioned capacity to on-demand capacity mode. Pay only for the requests that the application sends, and remove the need to plan the throughput.",
+   "Purchase DynamoDB reserved capacity for the 20,000 RCUs and 5,000 WCUs. Keep the table in provisioned capacity mode, and commit to a term of 1 or 3 years.",
+   "Switch the table from the Standard to the Standard-IA table class. Keep the provisioned capacity at the same level, and pay a lower price for the data in the table.",
+   "Enable auto scaling for the read and write capacity of the table. Set the target utilization to 70%, and let DynamoDB reduce the capacity when the load is lower."
   ],
   "answers": [
    1
@@ -9930,7 +9930,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/reserved-capacity.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.3",
@@ -9944,10 +9944,10 @@
   "topic": "files",
   "question": "A company stores research data on an Amazon EFS file system that uses Elastic throughput. Most files are read often during their first month, rarely during the next quarter, and after that only a few times a year or less, but all files must stay available on the same file system. Which configuration reduces storage cost the MOST?",
   "options": [
-   "Lifecycle management to EFS Infrequent Access only",
-   "Lifecycle management to EFS IA, then to EFS Archive",
-   "Switching the file system to Provisioned throughput",
-   "Copying old files to S3 Glacier Deep Archive with DataSync"
+   "Turn on lifecycle management for the file system. Move the files to EFS Infrequent Access after 30 days without access, and keep them in this storage class for all of the later years.",
+   "Turn on lifecycle management for the file system. Move the files to EFS Infrequent Access after 30 days without access, and then to EFS Archive after 90 days without access.",
+   "Switch the file system from Elastic to Provisioned throughput. Choose a low throughput value, so that the company pays less for the files that are read only a few times a year.",
+   "Create an AWS DataSync task that copies the old files to S3 Glacier Deep Archive. Delete the files from the file system after the copy, and restore them when a researcher needs them."
   ],
   "answers": [
    1
@@ -9956,7 +9956,7 @@
   "refs": [
    "https://docs.aws.amazon.com/efs/latest/ug/features.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -9970,10 +9970,10 @@
   "topic": "ec2",
   "question": "A company runs a steady fleet of m7g instances in eu-west-1 for its core application, 24 hours a day. It is certain that it will keep the same instance family in the same Region for the next three years, although instance sizes may change. The company wants the largest possible discount from a Savings Plan. Which option should it buy?",
   "options": [
-   "Compute Savings Plans with the same hourly commitment",
-   "EC2 Instance Savings Plans for m7g in eu-west-1",
-   "Database Savings Plans for the application fleet",
-   "On-Demand Capacity Reservations for the fleet"
+   "Purchase Compute Savings Plans with a 3-year term for the same hourly commitment. Let the discount apply to any instance family, Region and compute service that the company uses later.",
+   "Purchase EC2 Instance Savings Plans with a 3-year term for the m7g family in eu-west-1. Change the instance sizes when necessary, because the discount applies to every size in the family.",
+   "Purchase Database Savings Plans for the hourly spend of the application fleet. Let the discount apply to the m7g instances, because the managed database services use the same instance family in this Region.",
+   "Create On-Demand Capacity Reservations for all of the m7g instances in eu-west-1. Keep the reservations for the next three years, so that the company receives a discount for the reserved capacity."
   ],
   "answers": [
    1
@@ -9982,7 +9982,7 @@
   "refs": [
    "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -9996,10 +9996,10 @@
   "topic": "data",
   "question": "A company uses a provisioned Amazon Redshift cluster for reports that analysts run only during business hours on weekdays. The cluster is idle every night and at weekends. The company does not want to delete and recreate the cluster, and all of its data must be preserved. How can the company reduce the cost of the cluster with the LEAST effort?",
   "options": [
-   "Purchase Reserved Nodes for the cluster",
-   "Schedule pause and resume actions for the cluster",
-   "Move the nightly data to Redshift Spectrum tables",
-   "Resize the cluster to a single node every evening"
+   "Purchase Reserved Nodes for the cluster with a 1-year term. Keep the cluster running at all times, and use the lower hourly rate to reduce the cost of the idle hours.",
+   "Create scheduled actions that pause the cluster every evening and resume it every weekday morning. Pay only for the storage of the cluster while it is paused.",
+   "Move the tables to Amazon S3 every night and query them with Redshift Spectrum. Keep the cluster available for the external tables, and load the data again on the next weekday morning.",
+   "Resize the cluster to a single node every evening and to its full size every morning. Create a script that starts both operations, and checks that all of the data is still available."
   ],
   "answers": [
    1
@@ -10008,7 +10008,7 @@
   "refs": [
    "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.3",
@@ -10022,10 +10022,10 @@
   "topic": "sec",
   "question": "A company runs dozens of internal microservices on Amazon EC2 and Amazon EKS. The security team requires TLS between all services, using certificates from the company's own certificate authority hierarchy that is never exposed to the internet. Operating an on-premises CA has become costly and hard to maintain. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Public certificates from AWS Certificate Manager for each service",
-   "AWS Private CA with a root and a subordinate CA for the services",
-   "Self-signed certificates generated by each service at startup",
-   "An open-source CA running on an Amazon EC2 Auto Scaling group"
+   "Request a public certificate from AWS Certificate Manager for each of the services. Validate the internal domain names with DNS records, and let ACM renew the certificates every year.",
+   "Create a root CA and a subordinate CA in AWS Private CA. Issue the certificates of the services from the subordinate CA, and distribute the root certificate to all of the clients.",
+   "Let each service generate a self-signed certificate when it starts. Store the certificates in an Amazon S3 bucket, and let the other services download and trust them before the first connection.",
+   "Install an open-source CA on Amazon EC2 instances in an Auto Scaling group. Store its private key on an encrypted EBS volume, and issue the certificates of the services with a script."
   ],
   "answers": [
    1
@@ -10034,7 +10034,7 @@
   "refs": [
    "https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "1.3"
