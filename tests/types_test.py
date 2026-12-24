@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 ROOT = Path(__file__).resolve().parent.parent
 BANK = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
@@ -84,7 +86,7 @@ async def run(browser, scheme, failures):
                 fail(f"type tag after Verifica: {tag!r}")
         if await js(page, "document.querySelector('#next').disabled"):
             break
-        await page.tap("#next")
+        await tap_next(page)
     await page.tap("#quit")
     topic = next(q["topic"] for q in BANK if q["kind"] == "migration")
     await page.select_option("#pKind", "migration")
@@ -105,7 +107,7 @@ async def run(browser, scheme, failures):
         if not await js(page, "document.querySelector('#qKind').classList.contains('hide')"):
             fail("type tag visible during the sprint")
         await page.tap("#opts .opt >> nth=0")
-        await page.tap("#next")
+        await tap_next(page)
     await page.tap("#rvSubmit")
     await page.tap("#rvYes")
     await page.select_option("#filt", "a")
@@ -128,7 +130,7 @@ async def run(browser, scheme, failures):
         for _ in range(9):  # the unseen question is in the session, in a shuffled position
             if q["id"] == q3["id"]:
                 break
-            await page.tap("#next")
+            await tap_next(page)
             q = await current(page)
         if q["id"] != q3["id"]:
             fail(f"choose three: {q3['id']} not found in the session")

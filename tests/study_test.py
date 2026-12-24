@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
 MIX = {1: 20, 2: 17, 3: 15, 4: 13}
@@ -101,7 +103,7 @@ async def run(browser, scheme, failures):
     if not await js(page, "document.querySelector('#flag').disabled"):
         fail("flag still active after Verifica in practice")
     # Next question: wrong answer.
-    await page.tap("#next")
+    await tap_next(page)
     qid2, right2, wrong2 = await current(page)
     await answer(page, wrong2[:len(right2)])
     st = await state(page)
@@ -127,7 +129,7 @@ async def run(browser, scheme, failures):
             _, r, _ = await current(page)
             await answer(page, r)
             if i < n - 1:
-                await page.tap("#next")
+                await tap_next(page)
         await page.tap("#finish")
         await page.tap("#cYes")
         return (await state(page))["w"]
@@ -157,7 +159,7 @@ async def run(browser, scheme, failures):
         _, r, _ = await current(page)
         await answer(page, r)
         if i < 9:
-            await page.tap("#next")
+            await tap_next(page)
     await page.tap("#finish")
     await page.tap("#cYes")
     sd = await page.text_content("#sd")

@@ -1,31 +1,39 @@
-// "Il mio schema" (docs/specs/039-study-flow.md): text of the review schema built from the user's mistakes,
-// and update of the user's own .txt file on a computer. Pure functions first, file access at the end.
-const START="===== SCHEMA DAGLI ERRORI (sezione scritta dal simulatore: modifica le voci nell'app) =====";
-const END="===== FINE SCHEMA DAGLI ERRORI =====";
-const plain=s=>String(s||"").replace(/\*\*|`/g,"").trim();
+// "La mia mappa" (docs/specs/040-concept-map.md): concept map of the weak topics, as text, and update of the
+// user's own .txt file on a computer (spec 039). Pure functions first, file access at the end.
+const START="===== MAPPA DI RIPASSO (sezione scritta dal simulatore: modifica le voci nell'app) =====";
+const END="===== FINE MAPPA DI RIPASSO =====";
+// Markers of spec 039: a section written with them is replaced by the map.
+const OLD_START="===== SCHEMA DAGLI ERRORI (sezione scritta dal simulatore: modifica le voci nell'app) =====";
+const OLD_END="===== FINE SCHEMA DAGLI ERRORI =====";
 
-// Proposed entry of a question, in the user's own style: requirement → service, decision tree, exam rule.
-// m = mini-lesson (learn.json), d = [main service, decision tree] (study/schema.json); both may be missing.
-export function proposal(q,m,d){
-  const out=[plain(m?.req)||q.question.split(/(?<=[.?!])\s+/).pop()];
-  if(d?.[0])out.push("    └── "+plain(d[0]));
-  if(d?.[1])out.push("",d[1].trimEnd());
-  if(m?.rule)out.push("","Exam → "+plain(m.rule));
-  return out.join("\n")}
+// Weakness of a topic: open = questions still in the review list, c right answers out of n given.
+export function level(open,c,n){const p=n>=3?c/n:null;
+  return open>=4||(open&&p!==null&&p<.6)?3:open||(p!==null&&p<.7)?2:1}
+export const LEVEL={3:"●●● debole",2:"●● da rinforzare",1:"● a posto"};
+export function topicInfo(t){return [LEVEL[t.level],t.open?`${t.open} ${t.open===1?"errore aperto":"errori aperti"}`:"",t.n>=3?`${Math.round(t.c/t.n*100)}% giuste`:""].filter(Boolean).join(" · ")}
 
-// groups = [[topic name, [entry text, ...]], ...]
-export function schemaText(groups,day){
-  const n=groups.reduce((a,g)=>a+g[1].length,0),out=[START,`Aggiornato il ${day} · ${n} ${n===1?"voce":"voci"}`,""];
-  for(const[name,list]of groups){out.push(name,"");for(const t of list)out.push(...t.split(/\r?\n/).map(l=>l?"\t"+l:""),"","")}
+// topics = [{name, level, open, c, n, branches: [{name, one, leaves: [{cue, note, ok}], conf: [], rel: []}]}]
+export function mapText(topics,day){
+  const n=topics.reduce((a,t)=>a+t.branches.reduce((b,x)=>b+x.leaves.length,0),0);
+  const out=[START,`Aggiornata il ${day} · ${n} ${n===1?"concetto":"concetti"} · prima gli argomenti più deboli`,""];
+  topics.forEach((t,i)=>{out.push(`${i+1}. ${t.name.toUpperCase()}   ${topicInfo(t)}`);
+    t.branches.forEach((b,j)=>{const last=j===t.branches.length-1,pre=last?"    ":"│   ";
+      out.push("│",(last?"└── ":"├── ")+b.name+(b.one?` ─ ${b.one}`:""));
+      const kids=b.leaves.map(l=>[(l.ok?"✓ ":"")+l.cue].concat(l.note?l.note.split(/\r?\n/).filter(x=>x.trim()).map((x,k)=>(k?"  ":"✎ ")+x):[]));
+      if(b.conf.length)kids.push(["NON CONFONDERE CON: "+b.conf.join(", ")]);
+      if(b.rel.length)kids.push(["COLLEGATO A: "+b.rel.join(", ")]);
+      kids.forEach((ls,k)=>{const end=k===kids.length-1;ls.forEach((l,x)=>out.push(pre+(x?(end?"    ":"│   "):end?"└── ":"├── ")+l))})});
+    out.push("","")});
   return out.join("\n").trimEnd()+"\n\n"+END}
 
 // Replaces only the simulator's section, or appends it; everything the user wrote stays byte for byte.
 export function mergeInto(text,block){
   const eol=text.includes("\r\n")||!text.includes("\n")?"\r\n":"\n",b=block.replace(/\r?\n/g,eol);
-  const s=text.indexOf(START),e=text.indexOf(END);
-  if(s<0&&e<0)return text?text+eol+eol+eol+b+eol:b+eol;
-  if(s<0||e<s||text.indexOf(START,s+1)>=0||text.indexOf(END,e+1)>=0)throw new Error("nel file la sezione del simulatore è incompleta o ripetuta: cancellala e riprova");
-  return text.slice(0,s)+b+text.slice(e+END.length)}
+  const at=ms=>ms.flatMap(m=>{const r=[];for(let i=text.indexOf(m);i>=0;i=text.indexOf(m,i+1))r.push([i,m.length]);return r});
+  const s=at([START,OLD_START]),e=at([END,OLD_END]);
+  if(!s.length&&!e.length)return text?text+eol+eol+eol+b+eol:b+eol;
+  if(s.length!==1||e.length!==1||e[0][0]<s[0][0])throw new Error("nel file la sezione del simulatore è incompleta o ripetuta: cancellala e riprova");
+  return text.slice(0,s[0][0])+b+text.slice(e[0][0]+e[0][1])}
 
 /* ---------- the user's file: File System Access API, Chrome and Edge on a computer ---------- */
 export const canLink=()=>typeof window.showOpenFilePicker==="function";

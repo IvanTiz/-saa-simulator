@@ -1,5 +1,7 @@
 # 039 — Flusso di pratica e "Il mio schema" (24/12/2026)
 
+> "Il mio schema" è stato sostituito dalla mappa della spec 040; restano valide le parti su pratica e file `.txt`.
+
 ## Perché
 La review dell'interfaccia ha trovato cinque ostacoli nella pratica. L'utente vuole inoltre che ogni domanda sbagliata alimenti il suo schema mentale per il ripasso finale, tenuto in un file `.txt` sul PC.
 

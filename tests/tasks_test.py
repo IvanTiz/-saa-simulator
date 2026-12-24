@@ -18,6 +18,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 ROOT = Path(__file__).resolve().parent.parent
 BANK = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
@@ -85,7 +87,7 @@ async def run(browser, scheme, failures):
         await page.tap("#check")
         if await js(page, "document.querySelector('#next').disabled"):
             break
-        await page.tap("#next")
+        await tap_next(page)
     if await js(page, "document.documentElement.scrollWidth > 360"):
         fail("horizontal scroll in practice")
     failures.extend(f"[{scheme}] page error {e}" for e in errors)
