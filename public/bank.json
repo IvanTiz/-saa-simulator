@@ -13676,10 +13676,10 @@
   "topic": "data",
   "question": "A logistics company stores shipment tracking events as CSV files in Amazon S3, organized by date prefix. A few times a month, auditors run simple ad hoc SQL queries on these files to check specific shipments. The company wants no servers or clusters to manage, no step that loads the data into another system, and to pay only when the auditors actually run queries. Which service fits best?",
   "options": [
-   "Amazon Athena with a table defined over the S3 prefix",
-   "Amazon RDS for PostgreSQL with the files loaded every night",
-   "A persistent Amazon EMR cluster that runs Apache Hive queries",
-   "Amazon OpenSearch Service with the files imported as documents"
+   "Define a table for the date prefixes in the AWS Glue Data Catalog. Let the auditors query the files directly in the bucket with Amazon Athena, and pay for the data that each query scans.",
+   "Create an Amazon RDS for PostgreSQL database and load the new files into it every night. Let the auditors run their SQL queries on the database, and stop the instance between two audits.",
+   "Create a persistent Amazon EMR cluster with Apache Hive and connect it to the bucket. Let the auditors run their SQL queries on the cluster, and use small instances to reduce the cost.",
+   "Create an Amazon OpenSearch Service domain and import the files as documents every night. Let the auditors search for the shipments with SQL queries, and delete the index at the end of each month."
   ],
   "answers": [
    0
@@ -13688,7 +13688,7 @@
   "refs": [
    "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -13702,10 +13702,10 @@
   "topic": "s3",
   "question": "A holding company runs 40 AWS accounts in AWS Organizations and creates new accounts every few months. A bucket in a central account holds shared compliance templates. Every account in the organization, including accounts that are added later, must be able to read the templates, and no principal outside the organization may read them. The solution must need as little ongoing upkeep as possible. What should the architect do?",
   "options": [
-   "List every account ID in the bucket policy and update it when accounts change",
-   "Add an aws:PrincipalOrgID condition to the bucket policy that allows reads",
-   "Create IAM users in the central account for every team that needs the templates",
-   "Generate S3 presigned URLs every week and send them to each account's team"
+   "List the ID of every account in the Principal element of the bucket policy. Allow read access for these accounts, and update the policy each time that an account is created or closed.",
+   "Add a statement to the bucket policy that allows read access with an aws:PrincipalOrgID condition. Use the ID of the organization, so that every current and future account is included automatically.",
+   "Create an IAM user in the central account for every team that needs the templates. Allow read access to the bucket for these users, and rotate their access keys every 90 days.",
+   "Generate S3 presigned URLs for all of the templates every week with a script. Send the URLs to the team of each account, and repeat this step when a template or an account is new."
   ],
   "answers": [
    1
@@ -13714,7 +13714,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -13754,10 +13754,10 @@
   "topic": "files",
   "question": "A photo-sharing application runs on two EC2 instances in different Availability Zones behind an Application Load Balancer. Each instance saves uploaded photos to its own local disk, so users see a different gallery depending on which instance answers the request. The application needs one consistent view of the photos, must stay available if an Availability Zone fails, and must keep scaling out. Which highly available design should the architect recommend?",
   "options": [
-   "Enable sticky sessions on the load balancer so users stay on one instance",
-   "Sync the upload folders between the instances every 5 minutes with cron",
-   "Move the application to a single larger instance with a bigger EBS volume",
-   "Mount an Amazon EFS file system on all instances and store uploads there"
+   "Enable sticky sessions on the target group of the load balancer. Keep the photos on the local disks, so that each user always returns to the instance that stores the user's own photos.",
+   "Create a cron job on each instance that synchronizes the upload folders every 5 minutes. Copy the new photos to all of the other instances, and add each new instance to the job.",
+   "Move the application to one larger instance with a bigger EBS volume for the photos. Take a snapshot of the volume every hour, and restore it in the other Availability Zone after a failure.",
+   "Create an Amazon EFS file system with a mount target in each Availability Zone. Mount it on all of the instances, move the existing photos to it, and store the new uploads there."
   ],
   "answers": [
    3
@@ -13766,7 +13766,7 @@
   "refs": [
    "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.2",
@@ -13780,10 +13780,10 @@
   "topic": "files",
   "question": "A broadcaster keeps a 120 TB archive of video footage on an on-premises NFS file server, and the archive no longer changes. The 100 Mbps internet link is already saturated by daily operations, but the data center has a 10 Gbps AWS Direct Connect connection with plenty of unused capacity. The archive must reach Amazon S3 quickly, with integrity checks and without affecting the internet link. Which option should be used?",
   "options": [
-   "AWS DataSync with a VPC service endpoint, sending data over Direct Connect",
-   "S3 Transfer Acceleration with multipart uploads over the internet link",
-   "S3 multipart uploads with the AWS CLI over the internet link, run overnight",
-   "AWS Snowball Edge devices shipped from the data center to an AWS Region"
+   "Deploy an AWS DataSync agent and create a VPC endpoint for DataSync. Send the data to Amazon S3 over the Direct Connect connection, and let DataSync verify the integrity of the files.",
+   "Enable S3 Transfer Acceleration on the bucket and use multipart uploads. Send the data over the internet link to the nearest edge location, and compare the checksums of the files at the end.",
+   "Create a script that uploads the files with the AWS CLI and multipart uploads. Run it over the internet link only at night, and continue on the next night until all files are complete.",
+   "Order several AWS Snowball Edge devices and copy the files to them in the data center. Ship the devices to an AWS Region, and verify the objects after they are imported to Amazon S3."
   ],
   "answers": [
    0
@@ -13794,7 +13794,7 @@
    "https://docs.aws.amazon.com/datasync/latest/userguide/how-datasync-transfer-works.html",
    "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.1",
@@ -13914,10 +13914,10 @@
   "topic": "edge",
   "question": "A brand sells limited-edition sneakers through a website that releases one product every week. Each release brings huge, short traffic spikes from customers around the world, and pages must load with low latency. Between releases, traffic is very low. The team is small, wants to pay little while the site is idle, and does not want to patch or scale servers. Which architecture fits best?",
   "options": [
-   "EC2 Auto Scaling behind an Application Load Balancer, with Amazon Aurora MySQL",
-   "An Amazon EKS cluster with managed node groups and Amazon RDS for MySQL",
-   "A static site on S3 with CloudFront, plus API Gateway, Lambda and DynamoDB",
-   "One large EC2 instance with an Elastic IP address and a local MySQL database"
+   "Run the website on EC2 instances in an Auto Scaling group behind an Application Load Balancer. Store the orders in Amazon Aurora MySQL, and add instances with scheduled scaling before each release.",
+   "Run the website as containers on an Amazon EKS cluster with managed node groups. Store the orders in Amazon RDS for MySQL, and add more nodes to the cluster before each release starts.",
+   "Host the static pages in Amazon S3 and deliver them with Amazon CloudFront. Process the orders with Amazon API Gateway and AWS Lambda, and store them in Amazon DynamoDB with on-demand capacity.",
+   "Run the website on one large EC2 instance with an Elastic IP address. Store the orders in a local MySQL database, and change to an even larger instance type on the day of the release."
   ],
   "answers": [
    2
@@ -13927,7 +13927,7 @@
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -13941,10 +13941,10 @@
   "topic": "s3",
   "question": "A research lab stores large genome datasets in Amazon S3. Some datasets are read daily for months, others are never touched again, and access patterns change as projects start and end, so nobody can predict them. The data must survive the loss of an Availability Zone, and storage costs must stay low without any retrieval fees when a researcher opens an old dataset. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the datasets in S3 One Zone-Infrequent Access",
-   "Store the datasets in S3 Glacier Flexible Retrieval",
-   "Store the datasets in the S3 Standard storage class",
-   "Store the datasets in the S3 Intelligent-Tiering class"
+   "Store the datasets in S3 One Zone-Infrequent Access. Keep all of them in this storage class, because its storage price is lower and the researchers can open a dataset within milliseconds at any time.",
+   "Store the datasets in S3 Glacier Flexible Retrieval. Use bulk retrievals when a researcher opens an old dataset, and keep the restored copy available until the end of the current research project.",
+   "Store the datasets in the S3 Standard storage class. Keep all of them in this class for the whole time, because it has no retrieval fees and stores the data in several Availability Zones.",
+   "Store the datasets in the S3 Intelligent-Tiering storage class. Let Amazon S3 move each object between the access tiers when its access pattern changes, without any retrieval fees for the researchers."
   ],
   "answers": [
    3
@@ -13953,7 +13953,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -13994,10 +13994,10 @@
   "topic": "cost",
   "question": "A company's Amazon RDS costs rose sharply this quarter, and nobody knows why. The finance team wants to compare the costs of the last three months by DB instance class and find out which databases changed, as quickly as possible and without building any new reporting pipeline or loading data anywhere. What should the architect use?",
   "options": [
-   "Cost Explorer, filtered on Amazon RDS and grouped by instance type",
-   "AWS Data Exports to S3, loaded into Amazon Redshift for SQL analysis",
-   "An AWS Budgets cost budget for Amazon RDS with an alert at current spend",
-   "The cost optimization checks in AWS Trusted Advisor for idle RDS instances"
+   "Open AWS Cost Explorer and filter the costs of the last three months on Amazon RDS. Group them by instance type, and compare the months to find the change.",
+   "Create an export with AWS Data Exports and deliver it to Amazon S3. Load the files into an Amazon Redshift cluster, and let the finance team compare the months with SQL queries.",
+   "Create a cost budget for Amazon RDS in AWS Budgets with the current spend as the limit. Add an alert for the finance team, and use it to find the databases that changed.",
+   "Open the cost optimization checks in AWS Trusted Advisor for the account. Review the idle RDS instances in the list, and compare them with the instances on the last three monthly bills."
   ],
   "answers": [
    0
@@ -14007,7 +14007,7 @@
    "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-filtering.html",
    "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "4.3",
@@ -14021,10 +14021,10 @@
   "topic": "msg",
   "question": "An IoT ingestion API built on Amazon API Gateway, AWS Lambda, and Amazon RDS for MySQL works well under normal load. During bursts from thousands of devices, the functions open too many database connections, and the database reaches its connection limit and starts throttling. The devices don't need an immediate write confirmation. The team wants to smooth the load with as few changes as possible. Which change should the architect make?",
   "options": [
-   "Increase the RDS instance size and raise the Lambda concurrency limit",
-   "Add an Amazon SNS topic between an ingest function and a writer function",
-   "Add an SQS queue between an ingest function and a writer with limited concurrency",
-   "Replace the Lambda functions with a fleet of EC2 instances behind an ALB"
+   "Move the database to a larger RDS instance class with a higher connection limit. Raise the Lambda concurrency limit as well, so that the functions can process every request of a burst immediately.",
+   "Split the function into an ingest function and a writer function with an SNS topic between them. Let the topic invoke the writer for each message, so that the devices receive a faster response.",
+   "Split the function into an ingest function and a writer function with an SQS queue between them. Limit the concurrency of the writer, so that it opens only a few database connections.",
+   "Replace the Lambda functions with EC2 instances in an Auto Scaling group behind an ALB. Keep a connection pool on each instance, so that the devices can write to the database without a delay."
   ],
   "answers": [
    2
@@ -14033,7 +14033,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -14047,10 +14047,10 @@
   "topic": "mon",
   "question": "A company stores sensitive data in hundreds of Amazon S3 buckets that must be encrypted with the company's AWS KMS keys. The security team must be alerted whenever someone allows public read access to a bucket or changes its default encryption away from AWS KMS, and auditors require a history of every configuration change to each bucket. The team wants AWS managed checks, not custom code. Which service should be enabled?",
   "options": [
-   "Amazon Inspector with continuous scanning of the account's resources",
-   "AWS Config with managed rules for public read access and KMS encryption",
-   "AWS Trusted Advisor with its Amazon S3 bucket permissions check",
-   "VPC Flow Logs sent to CloudWatch Logs with metric filters and alarms"
+   "Enable Amazon Inspector with continuous scanning for the account. Let it scan the settings of the buckets for public access and encryption, and keep its findings as the configuration history for the auditors.",
+   "Enable AWS Config recording for the S3 buckets. Add the managed rules for public read access and KMS default encryption, and send a notification to the security team when a bucket is noncompliant.",
+   "Enable the Amazon S3 bucket permissions check in AWS Trusted Advisor. Send a weekly email to the security team, and keep these emails as the history of the configuration changes for the auditors.",
+   "Enable VPC Flow Logs and send them to a log group in CloudWatch Logs. Create metric filters for the requests to the buckets, and add an alarm for each change of the encryption settings."
   ],
   "answers": [
    1
@@ -14061,7 +14061,7 @@
    "https://docs.aws.amazon.com/config/latest/developerguide/s3-bucket-public-read-prohibited.html",
    "https://docs.aws.amazon.com/config/latest/developerguide/s3-default-encryption-kms.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14075,10 +14075,10 @@
   "topic": "mon",
   "question": "An external consultant who has no AWS account must review one Amazon CloudWatch dashboard once a week to give feedback on application performance. The consultant needs read-only access to that dashboard only. Access must follow the principle of least privilege and require minimal setup and maintenance from the company's small operations team. What should the architect do?",
   "options": [
-   "Share the dashboard from the CloudWatch console with the consultant's email address",
-   "Create an IAM user with CloudWatchReadOnlyAccess and send the credentials",
-   "Give the consultant the sign-in details of an existing administrator IAM user",
-   "Run an Amazon WorkSpaces desktop that stays signed in to the AWS console"
+   "Share the one dashboard from the CloudWatch console with the email address of the consultant. Let the consultant sign in with a password for this dashboard, and stop sharing it when the work ends.",
+   "Create an IAM user for the consultant and attach the CloudWatchReadOnlyAccess managed policy. Send the console password to the consultant, and ask for a new password after 90 days of access.",
+   "Give the consultant the sign-in details of an existing IAM user with administrator access. Ask the consultant to open only this dashboard, and review the sign-in events in AWS CloudTrail every week.",
+   "Create an Amazon WorkSpaces desktop for the consultant and sign in to the AWS console on it. Keep this session open all the time, so that the consultant can review the dashboard every week."
   ],
   "answers": [
    0
@@ -14087,7 +14087,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-dashboard-sharing.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "secure",
   "kind": "qualifier",
   "task": "1.3"
@@ -14098,10 +14098,10 @@
   "topic": "iam",
   "question": "A retailer has 15 accounts in AWS Organizations. Employees should sign in once and reach every account with their existing identities and groups from two on-premises Active Directory forests. The on-premises AD must remain the authoritative source for users and groups, so no user may be recreated in AWS. Which solution meets these requirements?",
   "options": [
-   "Create IAM users in each account that mirror the AD users and groups",
-   "Federate each account with its own Amazon Cognito user pool",
-   "Enable IAM Identity Center with its built-in directory and recreate users by hand",
-   "Enable IAM Identity Center with AWS Managed Microsoft AD and two-way trusts to on-premises AD"
+   "Create IAM users and groups in each of the 15 accounts that mirror the users and groups in Active Directory. Update them with a script every night when the directory has changed.",
+   "Create an Amazon Cognito user pool in each of the 15 accounts. Federate every user pool with the two forests, and let the employees sign in to the account with their existing passwords.",
+   "Enable AWS IAM Identity Center with its built-in directory. Create the users and groups of the two forests there by hand, and assign them to permission sets in all of the accounts.",
+   "Enable AWS IAM Identity Center and connect it to an AWS Managed Microsoft AD directory. Create two-way trusts to both on-premises forests, and assign their groups to permission sets in the accounts."
   ],
   "answers": [
    3
@@ -14111,7 +14111,7 @@
    "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html",
    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_setup_trust.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.1",
@@ -14126,10 +14126,10 @@
   "topic": "edge",
   "question": "A gaming company runs multiplayer game servers that communicate with players over UDP in three AWS Regions. Players around the world must be routed to the nearest healthy Region over a fast network path, and if a Region fails, traffic must move to another Region within seconds, without waiting for DNS caches to expire. Which solution should the architect choose?",
   "options": [
-   "Amazon CloudFront with Application Load Balancer origins in each Region",
-   "Route 53 latency-based routing to Application Load Balancers with health checks",
-   "AWS Global Accelerator with a Network Load Balancer endpoint in each Region",
-   "AWS Global Accelerator with an Application Load Balancer endpoint in each Region"
+   "Create an Amazon CloudFront distribution with an Application Load Balancer as the origin in each Region. Use origin failover, so that the players reach another Region when their nearest origin does not respond.",
+   "Create Route 53 latency-based records for an Application Load Balancer in each of the three Regions. Associate a health check with each record, and set a TTL of a few seconds for fast failover.",
+   "Create an AWS Global Accelerator accelerator with a UDP listener and an endpoint group in each Region. Register a Network Load Balancer as the endpoint in each group, and use its health checks for failover.",
+   "Create an AWS Global Accelerator accelerator with an endpoint group in each of the three Regions. Register an Application Load Balancer as the endpoint in each group, and let it forward the UDP traffic to the servers."
   ],
   "answers": [
    2
@@ -14139,7 +14139,7 @@
    "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html",
    "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -14206,10 +14206,10 @@
   "topic": "s3",
   "question": "A law firm runs a document management application on Amazon EC2 instances in an Auto Scaling group across three Availability Zones. Every instance must read the same documents. Each document is requested several times per month and must be returned immediately. Today the documents sit on one Amazon EBS volume attached to a single instance. The document store must stay available if an Availability Zone fails. Which highly available solution should the architect choose?",
   "options": [
-   "Move the documents to an S3 bucket in the S3 Standard storage class",
-   "Move the documents to an S3 bucket in S3 Glacier Flexible Retrieval",
-   "Copy EBS snapshots every hour and restore them as volumes in each AZ",
-   "Enable EBS Multi-Attach on the volume and attach it to all instances"
+   "Move the documents to an Amazon S3 bucket in the S3 Standard storage class. Let every instance read them from the bucket, because the data is stored across several Availability Zones.",
+   "Move the documents to an Amazon S3 bucket in S3 Glacier Flexible Retrieval. Let every instance request the documents from the bucket, and use Expedited retrievals so that the users wait only a short time.",
+   "Create a snapshot of the EBS volume every hour and restore it as a new volume in each Availability Zone. Attach the new volumes to the instances, and delete the volumes from the previous hour.",
+   "Enable EBS Multi-Attach on the current volume and attach it to all of the instances in the three zones. Install a cluster file system, so that every instance can read the same documents."
   ],
   "answers": [
    0
@@ -14219,7 +14219,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.2"
@@ -14230,10 +14230,10 @@
   "topic": "ddb",
   "question": "A mobile game stores scores in an Amazon DynamoDB table. The partition key is PlayerId and the sort key is GameTitle, and each item also holds a TopScore attribute. The application already reads all the scores of one player quickly. A new leaderboard must show the ten highest scores for a given game across all players, with low latency and without reading the whole table. What should the architect do?",
   "options": [
-   "Add a global secondary index with GameTitle as partition key and TopScore as sort key",
-   "Add a local secondary index to the existing table with TopScore as the index sort key",
-   "Run a Scan with a filter expression on GameTitle and sort the results in the app code",
-   "Put a DAX cluster in front of the table so that a Query on GameTitle returns faster"
+   "Add a global secondary index with GameTitle as the partition key and TopScore as the sort key. Query the index for one game in descending order with a limit of ten items.",
+   "Add a local secondary index with TopScore as the sort key to the existing table. Query the index for one game in descending order, and return the first ten items of all players.",
+   "Run a Scan operation with a filter expression on GameTitle each time that the leaderboard is opened. Sort the results by TopScore in the application, and show the first ten items to the players.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the table. Send a Query on GameTitle to the cluster, and let the cache return the ten highest scores of all players within microseconds."
   ],
   "answers": [
    0
@@ -14243,7 +14243,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -14257,10 +14257,10 @@
   "topic": "ddb",
   "question": "A food delivery company is building an order-tracking service. Courier apps send a GPS position every few seconds, and customers check their orders as often as they like. Traffic ranges from a few hundred orders on quiet days to millions during national holidays. Orders must be searchable by order ID, customer ID and courier ID. Tracking data is useless after 30 days. Which design has the LOWEST total cost of ownership?",
   "options": [
-   "DynamoDB in on-demand mode with global secondary indexes and TTL on each item",
-   "DynamoDB in on-demand mode with a nightly Lambda job that deletes old items",
-   "Amazon RDS for MySQL Reserved Instance with Provisioned IOPS and three indexes",
-   "Amazon RDS for MySQL On-Demand with Provisioned IOPS raised by hand at peaks"
+   "Use an Amazon DynamoDB table in on-demand mode with global secondary indexes for the customer ID and the courier ID. Set a TTL attribute on each item that expires after 30 days.",
+   "Use an Amazon DynamoDB table in on-demand mode with global secondary indexes for the other two IDs. Create a Lambda function that finds and deletes all of the items older than 30 days every night.",
+   "Use an Amazon RDS for MySQL Reserved Instance with Provisioned IOPS that is sized for the national holidays. Create three indexes for the searches, and delete the old rows with a scheduled event every night.",
+   "Use an Amazon RDS for MySQL On-Demand Instance with Provisioned IOPS. Raise the IOPS and the instance class by hand before each holiday, and return to the smaller size when the traffic is low again."
   ],
   "answers": [
    0
@@ -14271,7 +14271,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.3",
@@ -14286,10 +14286,10 @@
   "topic": "elb",
   "question": "A web application runs in an Auto Scaling group across two Availability Zones and uses the default termination policy. AZ a has five instances and AZ b has three. All instances were launched from the same version of the same launch template, and none has scale-in protection. A CloudWatch alarm now triggers a scale-in of one instance. Which instance does Amazon EC2 Auto Scaling terminate?",
   "options": [
-   "An instance in AZ a, the one closest to the next billing hour",
-   "The instance with the oldest launch time, in whichever AZ it runs",
-   "An instance chosen at random among all eight running instances",
-   "An instance in AZ b, the zone that has the fewest running instances"
+   "It terminates an instance in Availability Zone a, because this zone has the most instances, and it selects the one in that zone that is closest to the next billing hour.",
+   "It terminates the instance with the oldest launch time in the whole group, because the default policy always removes the oldest instance first and does not compare the two Availability Zones.",
+   "It terminates an instance that is selected at random among all of the eight running instances, because all of them were launched from the same version of the same launch template.",
+   "It terminates an instance in Availability Zone b, because this zone has the fewest instances, and the default policy tries to empty the smallest zone first to reduce the traffic between zones."
   ],
   "answers": [
    0
@@ -14298,7 +14298,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-termination-policies.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -14309,10 +14309,10 @@
   "topic": "iam",
   "question": "A developer's IAM role has an identity-based policy that allows all Amazon S3 and Amazon EC2 actions. The security team attaches a permissions boundary to the role that allows all Amazon S3 and Amazon CloudWatch actions. No SCP, resource-based policy or session policy affects the role. The developer then tries to read a CloudWatch metric, upload an S3 object and start an EC2 instance. Which requests succeed?",
   "options": [
-   "Only the S3 upload, because both policies allow it",
-   "The S3 upload and the CloudWatch read, since the boundary allows both",
-   "The S3 upload and the EC2 start, since the identity policy allows both",
-   "All three, because the boundary adds to the identity policy permissions"
+   "Only the S3 upload succeeds, because the effective permissions of the role are the intersection of the identity-based policy and the permissions boundary, and only Amazon S3 is allowed in both.",
+   "The S3 upload and the CloudWatch read succeed, because the permissions boundary allows both of these services and a boundary grants its permissions to the role when no other policy denies them.",
+   "The S3 upload and the EC2 start succeed, because the identity-based policy allows both of these services and a permissions boundary applies only to IAM users and not to IAM roles.",
+   "All three of the requests succeed, because the permissions of the boundary are added to the permissions of the identity-based policy, and together they allow Amazon S3, Amazon CloudWatch and Amazon EC2."
   ],
   "answers": [
    0
@@ -14321,7 +14321,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -14335,10 +14335,10 @@
   "topic": "iam",
   "question": "An administrator writes a bucket policy for a bucket named reports-archive to let a partner AWS account upload objects. The policy has one statement with Effect Allow, Action s3:PutObject and Resource arn:aws:s3:::reports-archive/*. When the administrator saves the policy, Amazon S3 rejects it with a policy error. The administrator must keep access limited to uploads by the partner. How should the administrator fix the policy?",
   "options": [
-   "Add a Principal element that names the partner account",
-   "Replace the Resource element with a NotResource element",
-   "Change the Action element from s3:PutObject to s3:*",
-   "Remove the /* suffix so the Resource is the bucket ARN"
+   "Add a Principal element to the statement that names the partner AWS account. Keep the current action and resource, because a bucket policy must specify who receives the access.",
+   "Replace the Resource element of the statement with a NotResource element for the same ARN. Keep the current action, because a policy for another account must list the excluded objects instead.",
+   "Change the Action element of the statement from s3:PutObject to s3:* for the same resource. Keep the other elements, because an account outside the organization needs all actions to complete an upload.",
+   "Remove the /* suffix from the Resource element, so that it contains only the ARN of the bucket. Keep the current action, because an upload creates a new object at the bucket level."
   ],
   "answers": [
    0
@@ -14348,7 +14348,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-policies.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -14389,10 +14389,10 @@
   "topic": "msg",
   "question": "A photo editing service runs workers on Amazon EC2. Users upload photos to Amazon S3, and a job message is then sent to Amazon SQS. The service has two plans. Jobs from paying customers must always be processed before jobs from free users. Free jobs must still run whenever no paid jobs are waiting. Which design meets these requirements?",
   "options": [
-   "Use two standard queues and have the workers poll the paid queue first",
-   "Use one FIFO queue with a separate message group ID for the paid jobs",
-   "Use one standard queue with a 60-second delay on free-user messages",
-   "Use two FIFO queues with long polling enabled on the paid queue only"
+   "Create one standard queue for paid jobs and another one for free jobs. Let the workers poll the paid queue first, and read the free queue only when the paid queue is empty.",
+   "Create one FIFO queue for all of the jobs with a separate message group ID for paid jobs. Let the workers receive the messages, because Amazon SQS always delivers the paid message group first.",
+   "Create one standard queue for all of the jobs and add a delay of 60 seconds to the messages of free users. Let the workers process the paid jobs during this time, before the others appear.",
+   "Create two FIFO queues and turn on long polling only for the paid queue. Let the workers read both queues at the same time, because long polling gives the messages of a queue a higher priority."
   ],
   "answers": [
    0
@@ -14402,7 +14402,7 @@
    "https://aws.amazon.com/sqs/faqs/",
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -14413,10 +14413,10 @@
   "topic": "msg",
   "question": "A web application runs on Amazon EC2 instances behind an Application Load Balancer. Users can request custom reports of historical sales data, and each report takes up to 5 minutes to build. While reports are being built, the open requests tie up the web servers' connections, and other users see slow pages and timeouts. Which change makes the application MOST responsive?",
   "options": [
-   "Send report requests to an SQS queue processed by Lambda and store reports in S3",
-   "Increase the ALB idle timeout to 10 minutes so that long requests can complete",
-   "Raise the client-side request timeout in the browser code to 10 minutes",
-   "Move the web servers to larger instance types and enable sticky sessions"
+   "Let the web servers send each report request to an Amazon SQS queue and respond immediately. Build the reports with AWS Lambda, store them in Amazon S3, and notify the users when they are ready.",
+   "Increase the idle timeout of the ALB from 60 seconds to 10 minutes. Let the web servers keep the connections open, so that every long report request can be completed without an error for the user.",
+   "Increase the request timeout in the code of the browser to 10 minutes. Show a progress bar to the users, so that they do not send the same report request again while they are waiting.",
+   "Move the web servers to larger instance types with more memory and CPU. Enable sticky sessions on the target group, so that each user always waits for the report on the same web server."
   ],
   "answers": [
    0
@@ -14426,7 +14426,7 @@
    "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html",
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.2",
@@ -14440,10 +14440,10 @@
   "topic": "files",
   "question": "A video transcoding application runs on Amazon EC2 instances in an Auto Scaling group that spans two Availability Zones. Depending on load, between 10 and 40 Linux instances run at the same time. Every instance must mount the same 80 GB folder and both read and write files in it. The folder must remain available if one Availability Zone fails. Which highly available storage meets these requirements?",
   "options": [
-   "An Amazon EFS file system mounted on all instances",
-   "One io2 EBS volume with Multi-Attach on all instances",
-   "An S3 bucket accessed through S3 API calls in the code",
-   "Instance store volumes kept in sync by a cron job"
+   "Create an Amazon EFS file system with a mount target in each of the two Availability Zones. Mount it on all of the instances, and let them read and write the files there.",
+   "Create one io2 EBS volume of 80 GB and enable Multi-Attach for it. Attach the volume to all of the instances in both Availability Zones, and install a cluster file system on it.",
+   "Create an Amazon S3 bucket and move the files of the folder to it. Change the application code, so that every instance reads and writes the files through calls to the S3 API.",
+   "Choose instance types with instance store volumes and create the folder on each of them. Keep the copies synchronized with a cron job, so that every instance has the same files after a few minutes."
   ],
   "answers": [
    0
@@ -14453,7 +14453,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html",
    "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.2",
@@ -14467,10 +14467,10 @@
   "topic": "iam",
   "question": "A Well-Architected review finds that a public-facing website runs on the same Amazon EC2 instance as a self-managed Microsoft Active Directory domain controller. Several AWS workloads already join this directory. The company wants to improve security and reduce the time that the IT team spends patching, monitoring and backing up the domain controller. What should the solutions architect recommend?",
   "options": [
-   "Move the directory to AWS Managed Microsoft AD and remove AD from the web server",
-   "Create an AD Connector that proxies requests to the domain controller on the web server",
-   "Reinstall Active Directory on a second EC2 instance in the same public subnet",
-   "Federate IAM Identity Center with the domain controller and restrict its security group"
+   "Create an AWS Managed Microsoft AD directory in private subnets and move the users and workloads to it. Remove the domain controller role from the instance that runs the public website.",
+   "Create an AD Connector that forwards the requests of the workloads to the domain controller on the web server. Join the workloads to the connector, and let AWS patch the operating system of the instance.",
+   "Install Active Directory on a second EC2 instance in the same public subnet. Move the users to the new domain controller, and create a daily snapshot of its volume with Amazon Data Lifecycle Manager.",
+   "Federate AWS IAM Identity Center with the domain controller on the web server. Restrict the security group of the instance to the ports of the website, and keep the directory for the current workloads."
   ],
   "answers": [
    0
@@ -14480,7 +14480,7 @@
    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html",
    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "1.1",
@@ -14494,10 +14494,10 @@
   "topic": "conn",
   "question": "An application on Amazon EC2 instances in private subnets reads and writes an Amazon DynamoDB table in the same Region. A new security policy states that this traffic must stay on the AWS network. It also states that the instances may reach only the application's own table, never other DynamoDB tables in the account, even if an IAM policy is too broad. Which solution meets the requirement?",
   "options": [
-   "A gateway VPC endpoint for DynamoDB with an endpoint policy for that table",
-   "A NAT gateway in a public subnet with a route from the private subnets",
-   "A network ACL on the DynamoDB table that allows only the private subnets",
-   "DynamoDB encryption at rest with a customer managed AWS KMS key"
+   "Create a gateway VPC endpoint for DynamoDB in the route tables of the private subnets. Attach an endpoint policy that allows access only to the ARN of the application's own table.",
+   "Create a NAT gateway in a public subnet and add a default route to it in the private subnets. Allow only the IP addresses of the application's own table in the outbound security group rules.",
+   "Attach a network ACL to the DynamoDB table that allows only the CIDR blocks of the private subnets. Deny all other traffic, so that the instances cannot reach another table in the same account.",
+   "Encrypt the DynamoDB table with a customer managed key in AWS KMS. Allow only the role of the instances to use the key, so that the traffic to the table never leaves the AWS network."
   ],
   "answers": [
    0
@@ -14507,7 +14507,7 @@
    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html",
    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -14521,11 +14521,11 @@
   "topic": "iam",
   "question": "A company has separate AWS accounts for development and production. Developers sign in to the development account with IAM Identity Center permission sets that map to IAM roles. They sometimes need read-only access to Amazon CloudWatch logs in the production account. The security team forbids IAM users and long-term access keys in production. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Create IAM users in production and share their access keys with the developers",
-   "Attach a resource-based policy to each developer's IAM role in production",
-   "Allow sts:AssumeRole on the production role ARN in the developers' role policy",
-   "Enable CloudWatch cross-Region sharing in the development account instead",
-   "Create a read-only role in production whose trust policy trusts the development account"
+   "Create IAM users in the production account with read-only access to CloudWatch Logs. Share their access keys with the developers, and rotate the keys every 30 days for better security.",
+   "Attach a resource-based policy to the IAM role of each developer in the production account. Allow the role to read CloudWatch Logs there, without a second role in that account.",
+   "Add a statement to the permission set policy of the developers in the development account. Allow the sts:AssumeRole action only on the ARN of the read-only role in production.",
+   "Turn on cross-Region dashboards for Amazon CloudWatch in the development account. Select the Region of the production account, so that its log groups appear in the console of the developers.",
+   "Create an IAM role in the production account with read-only access to CloudWatch Logs. Add a trust policy to the role that allows principals from the development account to assume it."
   ],
   "answers": [
    2,
@@ -14536,7 +14536,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -14550,11 +14550,11 @@
   "topic": "sec",
   "question": "A healthcare company stores patient reports in an Amazon S3 bucket. Auditors require encryption at rest with a key that the company controls. Every use of the key must appear in AWS CloudTrail, and the key material must be rotated every year without changes to the application. Uploads come from an application that uses the AWS SDK. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Set SSE-KMS with a customer managed key as the bucket default encryption",
-   "Set SSE-S3 as the bucket default encryption and enable S3 server access logs",
-   "Create a new KMS key every year and re-upload all existing objects manually",
-   "Enable automatic key rotation on the customer managed AWS KMS key",
-   "Use SSE-C and store the encryption keys in AWS Secrets Manager with rotation"
+   "Set the default encryption of the bucket to SSE-KMS with a customer managed key. Amazon S3 then encrypts each upload with this key, and AWS CloudTrail records the use of the key.",
+   "Set the default encryption of the bucket to SSE-S3 and enable S3 server access logs. Give the logs to the auditors, because they show each request that has used an encryption key.",
+   "Create a new KMS key at the start of every year and select it as the bucket default. Upload all of the existing reports again by hand, so that they also use the new key.",
+   "Turn on automatic key rotation for the customer managed key in AWS KMS. The key material then changes every year, while the key ID and the application stay the same.",
+   "Use SSE-C for every upload and store the encryption keys in AWS Secrets Manager. Rotate the secret every year, and let the application send the current key with each of its requests."
   ],
   "answers": [
    0,
@@ -14565,7 +14565,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
    "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14579,11 +14579,11 @@
   "topic": "sec",
   "question": "An online shop runs behind an Application Load Balancer. The logs show SQL injection attempts in query strings. A single bot sometimes sends thousands of requests per minute from one IP address and slows down the checkout. The team wants managed protections and no changes to the application code. Which combination of actions should the architect take? (Choose two.)",
   "options": [
-   "Associate an AWS WAF web ACL that uses the managed SQL database rule group",
-   "Enable Amazon GuardDuty to block the SQL injection requests on the ALB",
-   "Add a rate-based rule to the web ACL that blocks IP addresses over a limit",
-   "Add deny rules for the bot to the security group of the load balancer",
-   "Add a network ACL rule that inspects query strings for SQL commands"
+   "Associate an AWS WAF web ACL with the Application Load Balancer. Add the AWS managed SQL database rule group, so that requests with SQL injection patterns in the query string are blocked.",
+   "Enable Amazon GuardDuty in the account and select the Application Load Balancer as a data source. Let it inspect the query strings, so that requests with SQL injection patterns are blocked.",
+   "Add a rate-based rule to the AWS WAF web ACL of the load balancer. Block each IP address that sends more requests than the limit within the evaluation window of the rule.",
+   "Add a deny rule for the IP address of the bot to the security group of the load balancer. Give the rule a high priority, so that it is evaluated before the HTTPS rule.",
+   "Add a rule to the network ACL of the public subnets that inspects the query string of each request. Deny the traffic when the query string contains one of the common SQL commands."
   ],
   "answers": [
    0,
@@ -14594,7 +14594,7 @@
    "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html",
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -14608,11 +14608,11 @@
   "topic": "sgnacl",
   "question": "A public web application runs on EC2 instances behind an Application Load Balancer in public subnets. The security group of the load balancer allows HTTPS from 0.0.0.0/0. The security team finds that one IP address range is scanning the site. They want to block this range quickly while keeping the site open to everyone else. Which actions can block the range? (Choose two.)",
   "options": [
-   "Remove the range from the 0.0.0.0/0 rule in the security group of the instances",
-   "Block the range with an IP set match rule in an AWS WAF web ACL on the ALB",
-   "Add a deny rule for the range to the subnet network ACL with a low rule number",
-   "Add a deny rule for the range to the network ACL after the existing allow rules",
-   "Add a deny rule to the security group of the load balancer for that range"
+   "Change the security group of the instances so that the 0.0.0.0/0 rule no longer includes the range. Keep the security group of the load balancer, because the instances see the client addresses.",
+   "Create an IP set for the range in AWS WAF and a web ACL with a block rule that uses it. Associate the web ACL with the Application Load Balancer.",
+   "Add an inbound deny rule for the range to the network ACL of the public subnets. Give the rule a lower number than the rule that allows HTTPS from all addresses.",
+   "Add an inbound deny rule for the range to the network ACL of the public subnets. Give the rule a higher number than the existing allow rules, so that it is evaluated last.",
+   "Add an inbound deny rule for the range to the security group of the load balancer. Keep the rule that allows HTTPS from 0.0.0.0/0, because a deny rule always takes priority."
   ],
   "answers": [
    1,
@@ -14623,7 +14623,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html",
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-ipset-match.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -14637,11 +14637,11 @@
   "topic": "iam",
   "question": "An application on Amazon EC2 instances reads objects from an Amazon S3 bucket and writes items to an Amazon DynamoDB table. Today the access keys of an IAM user are stored in a configuration file on each instance. A security review requires that no long-term credentials are stored on the instances. The application uses the AWS SDK for Java. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Remove the keys and let the SDK default credential chain use the role credentials",
-   "Create a new IAM user for each instance and rotate its keys every 90 days",
-   "Create an IAM role with the permissions and attach it with an instance profile",
-   "Store the access keys in AWS Secrets Manager and read them at startup",
-   "Pass the access keys to the instances through EC2 user data at launch time"
+   "Remove the access keys from the configuration file on the instances. Let the default credential provider chain of the AWS SDK find the temporary credentials of the role automatically.",
+   "Create a separate IAM user for each of the instances and store its access keys there. Rotate the keys every 90 days, so that a stolen key is valid only for a short time.",
+   "Create an IAM role with permissions for the bucket and the table that the application uses. Attach the role to the instances with an instance profile, so that they receive temporary credentials.",
+   "Store the access keys of the IAM user as a secret in AWS Secrets Manager. Let the application read the keys at startup, and keep them in memory while the instance is running.",
+   "Pass the access keys of the IAM user to the instances through EC2 user data at launch. Delete the configuration file after the first start, so that the keys are not on the disk."
   ],
   "answers": [
    0,
@@ -14652,7 +14652,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html",
    "https://docs.aws.amazon.com/sdkref/latest/guide/standardized-credentials.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -14666,11 +14666,11 @@
   "topic": "vpc",
   "question": "A company runs application servers in private subnets of a VPC in two Availability Zones. The servers must download operating system patches from the internet. No connection from the internet may reach the servers. The team wants a managed solution that keeps working if one Availability Zone fails. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Add a 0.0.0.0/0 route in each private route table to the NAT gateway of its zone",
-   "Assign Elastic IP addresses to the servers and route through the internet gateway",
-   "Create a gateway VPC endpoint so the servers can reach the internet privately",
-   "Create a NAT gateway in each private subnet next to the application servers",
-   "Create a NAT gateway in a public subnet of each Availability Zone"
+   "Create a private route table for each of the two Availability Zones. Add a 0.0.0.0/0 route that points to the NAT gateway in the same zone as the application servers.",
+   "Assign an Elastic IP address to each of the application servers. Add a 0.0.0.0/0 route to the internet gateway in the private route tables, and allow outbound HTTPS for the patches.",
+   "Create a gateway VPC endpoint and associate it with the private route tables. Let the servers download the patches from the internet through this endpoint without any public IP addresses.",
+   "Create a NAT gateway in the private subnet of each Availability Zone next to the application servers. Let it send the outbound traffic to the internet gateway without a public subnet.",
+   "Create a NAT gateway with an Elastic IP address in a public subnet of each Availability Zone. Make sure that these public subnets have a route to the internet gateway."
   ],
   "answers": [
    0,
@@ -14681,7 +14681,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -14695,11 +14695,11 @@
   "topic": "sec",
   "question": "A company has more than 300 Amazon S3 buckets in one AWS account. Some buckets were created by teams that have left the company. A new regulation requires the company to find which buckets contain personal data, such as names and passport numbers. It also requires that no bucket can be made public by mistake in the future. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Turn on S3 Block Public Access at the account level for all buckets",
-   "Run AWS Trusted Advisor checks to remove public access from buckets",
-   "Use Amazon Inspector to scan the bucket contents for personal data",
-   "Enable Amazon GuardDuty S3 Protection to classify the stored objects",
-   "Run Amazon Macie discovery jobs to find personal data in the buckets"
+   "Turn on all four settings of S3 Block Public Access at the account level. They apply to all current and future buckets, so that no bucket becomes public by mistake.",
+   "Run the AWS Trusted Advisor checks for Amazon S3 bucket permissions every day. Let Trusted Advisor remove the public access from each bucket, and send a report to the security team.",
+   "Enable Amazon Inspector for the account and add all of the buckets to its scans. Let it search the contents for names and passport numbers, and review the findings by bucket.",
+   "Enable Amazon GuardDuty S3 Protection for all of the buckets in the account. Let it classify the stored objects by the type of personal data, and review the findings by bucket.",
+   "Create Amazon Macie sensitive data discovery jobs for all of the buckets in the account. Review the findings to see which buckets contain personal data, such as names and passport numbers."
   ],
   "answers": [
    0,
@@ -14710,7 +14710,7 @@
    "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
