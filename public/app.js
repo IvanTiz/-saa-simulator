@@ -49,13 +49,14 @@ const OUT=2;  // right and sure answers, on different days, needed to leave the 
 const fresh=ids=>{const qs=qState();return shuf(ids).sort((a,b)=>(qs[a]?.n||0)-(qs[b]?.n||0))};
 /* ---------- "La mia mappa" (docs/specs/040-concept-map.md) ---------- */
 // saa_note = {id: {t, d, s, b?, p?}}: t = the user's sentence, d = day of the last mistake, s = 1 in the map or
-// 0 waiting for the user's yes or no, b = branch chosen by the user, p = topic (only entries "u-…", written by hand).
+// 0 waiting for the user's yes or no, b = branch chosen by the user, p = topic (only entries "u-…", written by hand),
+// i = 1 if imported from the user's own file: the text map only names it, because the notes are already there.
 const NMAX=1500,BMAX=60;
 const okNote=(k,v)=>isObj(v)&&typeof v.t==="string"&&(v.d===""||isDate(v.d))&&[undefined,0,1].includes(v.s)&&["undefined","string"].includes(typeof v.b)
   &&(/^q-\d{4}$/.test(k)||/^u-[a-z0-9]{1,16}$/.test(k)&&typeof v.p==="string"&&v.t.trim()!=="");
 // Entries of spec 039 have no s: the ones the user wrote are in the map, the automatic ones must be asked.
 const cleanNotes=o=>isObj(o)&&Object.entries(o).every(([k,v])=>okNote(k,v))
-  ?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{t:v.t.slice(0,NMAX),d:v.d,s:v.s??(v.t?1:0),...(v.b?{b:v.b.slice(0,BMAX)}:{}),...(k[0]==="u"?{p:v.p.slice(0,20)}:{})}])):null;
+  ?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{t:v.t.slice(0,NMAX),d:v.d,s:v.s??(v.t?1:0),...(v.b?{b:v.b.slice(0,BMAX)}:{}),...(k[0]==="u"?{p:v.p.slice(0,20),...(v.i===1?{i:1}:{})}:{})}])):null;
 const notes=()=>cleanNotes(LS.get("saa_note",{}))||{};
 const mapIds=(n=notes())=>Object.keys(n).filter(id=>n[id].s&&(BY_ID[id]||T[n[id].p]));
 const pendIds=(n=notes())=>Object.keys(n).filter(id=>!n[id].s&&BY_ID[id]);
@@ -530,15 +531,16 @@ function mapForm(id,o,opener){const own=!BY_ID[id],names=[...new Set(Object.keys
   $("mfX").onclick=closeSheet;
   $("mf").onsubmit=e=>{e.preventDefault();const t=$("mfT").value.trim(),b=$("mfB").value.trim();
     if(own&&!t){$("mfM").textContent="Scrivi il concetto da ricordare.";$("mfT").focus();return}
-    const k=id||"u-"+Date.now().toString(36),v={t,d:notes()[id]?.d||ymd(),s:1};
+    const k=id||"u-"+Date.now().toString(36),v={t,d:notes()[id]?.d||ymd(),s:1,...(o.i?{i:1}:{})};
     if(b&&b!==branchOf(id,null))v.b=b;if(own)v.p=$("mfP").value;
-    setNote(k,v);closeSheet()}}
+    if(id&&!notes()[id])dropImp(id);setNote(k,v);closeSheet()}}
 document.addEventListener("click",e=>{if(locked())return;
   const m=e.target.closest("[data-madd]");
   if(m){const[k,x]=m.dataset.madd.split(":"),g=k==="gl"&&LN.glossary[x],c=k==="cmp"&&LN.compare[x];
     mapForm("",g?{p:g.topics?.[0],b:gName(x),t:""}:c?{p:c.topics?.[0],b:"Confronti",t:[plainT(c.t),...c.rows.map(r=>plainT(r[0])+" → "+plainT(r[1]))].join("\n").slice(0,NMAX)}:{},sheetOpen()?shOpener:m);return}
   const b=e.target.closest("[data-na]"),sec=b?.closest("[data-ns]");if(!sec)return;
   const id=sec.dataset.ns,a=b.dataset.na,v=notes()[id];if(!BY_ID[id]&&!v)return;
+  if(a==="del"&&v?.i)refuse([id]);
   if(a==="add"){sec.innerHTML=askMapHTML(id);sec.querySelector("textarea").focus({preventScroll:true})}
   else if(a==="edit")mapForm(id,{...v,b:branchOf(id,v)},b);
   else if(a==="yes"||a==="no"||a==="del"){const go=sec.dataset.go,t=(sec.querySelector("textarea")?.value??v?.t??"").trim();
@@ -776,6 +778,44 @@ const errIds=()=>{const w=new Set(wrongIds()),q=qState();return B.map(x=>x.id).f
 function glCards(){const cnt={};for(const id of errIds())for(const k of LN.questions[id]?.gl||[])cnt[k]=(cnt[k]||0)+1;
   const l=glFilter(G);return {cnt,list:G.mine?l.filter(x=>cnt[x.k]).sort((a,b)=>cnt[b.k]-cnt[a.k]):l}}
 const glPats=()=>{const l=patFilter(G);if(!G.mine)return l;const s=new Set(errIds().flatMap(id=>BY_ID[id].pat||[]));return l.filter(k=>s.has(k))};
+/* ---------- "Importa i miei appunti" (docs/specs/041-import-notes.md) ---------- */
+// G.imp = blocks of the user's file still to be decided (only in memory); saa_impno = ids refused on this device.
+const refused=()=>{const r=LS.get("saa_impno",[]);return Array.isArray(r)?r.filter(x=>typeof x==="string"):[]};
+const refuse=ids=>LS.set("saa_impno",[...new Set([...refused(),...ids])].slice(-2000));
+const dropImp=id=>{G.imp=(G.imp||[]).filter(x=>x.id!==id)};
+const ACR={ALB:"elb",NLB:"elb",CLB:"elb",GWLB:"elb","Load Balancer":"elb",ASG:"ec2-auto-scaling","Auto Scaling":"ec2-auto-scaling",Spot:"ec2","Placement Group":"ec2","Session Manager":"systems-manager","NAT gateway":"vpc",NACL:"vpc","Security group":"vpc","Internet gateway":"vpc","Transit gateway":"transit-gateway",TGW:"transit-gateway",SCP:"organizations",SSE:"kms",DAX:"dynamodb",Firehose:"data-firehose"};
+const PILRE=/Well-Architected|Operational Excellence|Performance Efficiency|Cost Optimization|Sustainability|\bReliability\b|^Security\b|Shared Responsibility/m;
+// Topic and branch proposed for each block: the service named most, first of all in title and heading.
+function guessNotes(bl){const rx=s=>new RegExp("(?<![\\p{L}\\d])"+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\d])","giu");
+  const names=Object.entries(LN.glossary).flatMap(([k,g])=>[...new Set([gName(k),g.short].filter(Boolean))].map(x=>[k,rx(x)])).concat(Object.entries(ACR).filter(([,k])=>LN.glossary[k]).map(([x,k])=>[k,rx(x)]));
+  let last="wa";
+  return bl.map(x=>{const[ti,...r]=x.t.split("\n"),body=r.join("\n"),sc={};
+    for(const[k,re]of names){const n=(ti.match(re)?6:0)+(x.head.match(re)?4:0)+Math.min(3,(body.match(re)||[]).length);if(n)sc[k]=(sc[k]||0)+n}
+    const k=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0],pil=T.wa&&PILRE.test(ti+"\n"+x.head)||!(k&&sc[k]>3)&&T.wa&&PILRE.test(x.t);
+    const p=pil?"wa":T[LN.glossary[k]?.topics?.[0]]?LN.glossary[k].topics[0]:last;last=p;
+    return {id:x.id,t:x.t.slice(0,NMAX),p,b:pil?"Well-Architected":k?gName(k):x.head.slice(0,BMAX)||"Altri concetti"}})}
+async function importNotes(file){const say=(t,k)=>{const m=$("impMsg");if(m){m.textContent=t;m.className="pmsg "+k}};
+  try{if(file.size>PMAX)throw new Error("il file è più grande di 1 MB");
+    const all=SM.splitNotes(SM.readUtf8(await file.arrayBuffer())),n=notes(),no=new Set(refused()),nw=all.filter(x=>!n[x.id]),l=nw.filter(x=>!no.has(x.id));
+    G.imp=guessNotes(l);G.impAll=nw.length>l.length?nw:null;G.mem=false;renderGl();
+    const s=nw.length-l.length;say(l.length?`${l.length} ${l.length===1?"blocco":"blocchi"} da decidere. Il file è stato solo letto.`:`Nessun blocco nuovo in ${file.name}${s?`: ${s} li avevi già scartati`:""}.`,l.length?"ok":"");
+  }catch(e){say(`Importazione non riuscita: ${e?.message||"errore sconosciuto"}.`,"bad")}}
+const IMP_N=10;  // blocks shown at a time
+function impHTML(){const l=G.imp||[],back=G.impAll?`<button class="btn lnk" id="impBack">Riproponi i blocchi scartati</button>`:"";
+  return (l.length?`<section class="glc mimp"><h3>Dai tuoi appunti · ${l.length} da decidere</h3><p class="note">Controlla argomento e ramo: sono una proposta. Entra nella mappa solo quello a cui dici Sì.</p>
+    <div class="row"><button class="btn" data-iall="0">Scarta tutti</button><button class="btn" data-iall="1">Inserisci tutti</button></div>
+    ${l.slice(0,IMP_N).map(x=>{const[ti,...r]=x.t.split("\n");return `<section class="mask" data-imp="${x.id}"><p class="note mpath">${esc(T[x.p]?.n||"")} › <b>${esc(x.b)}</b></p><p><b>${esc(ti)}</b></p>${r.length?`<pre class="tree">${esc(r.join("\n"))}</pre>`:""}<div class="row"><button class="btn" data-ia="no">No</button><button class="btn" data-ia="edit">Modifica</button><button class="btn pri" data-ia="yes">Sì, inserisci</button></div></section>`}).join("")}
+    ${l.length>IMP_N?`<p class="note">Altri ${l.length-IMP_N} dopo questi.</p>`:""}</section>`:"")+`<p class="pmsg" id="impMsg" role="status"></p>`+back}
+const impNote=x=>({t:x.t,d:ymd(),s:1,b:x.b,p:x.p,i:1});
+$("glList").addEventListener("change",e=>{if(e.target.id==="impNotes"&&e.target.files[0])importNotes(e.target.files[0])});
+$("glList").addEventListener("click",e=>{const b=e.target.closest("[data-ia],[data-iall],#impBack,#mImp");if(!b)return;
+  if(b.id==="mImp"){$("impNotes").value="";$("impNotes").click();return}
+  if(b.id==="impBack"){const l=G.impAll.filter(x=>!notes()[x.id]&&!(G.imp||[]).some(y=>y.id===x.id)),k=new Set(l.map(x=>x.id));LS.set("saa_impno",refused().filter(x=>!k.has(x)));G.imp=(G.imp||[]).concat(guessNotes(l));G.impAll=null;renderGl();return}
+  if(b.dataset.iall){const y=b.dataset.iall==="1";if(!b.dataset.sure){b.dataset.sure="1";b.textContent=y?`Conferma: inserisci ${G.imp.length}`:`Conferma: scarta ${G.imp.length}`;return}
+    if(y){const n=notes();for(const x of G.imp)n[x.id]=impNote(x);LS.set("saa_note",n)}else refuse(G.imp.map(x=>x.id));G.imp=[];renderGl();return}
+  const x=G.imp.find(y=>y.id===b.closest("[data-imp]").dataset.imp);if(!x)return;
+  if(b.dataset.ia==="edit"){mapForm(x.id,impNote(x),b);return}
+  dropImp(x.id);if(b.dataset.ia==="yes")setNote(x.id,impNote(x));else{refuse([x.id]);renderGl()}});
 // The map: topics from the weakest, then branches (services) from the one with most open mistakes, then concepts.
 function mapData(all){const n=notes(),w=new Set(wrongIds()),st=LS.get("saa_topic",{}),q=all?"":G.q.trim().toLowerCase(),by={};
   for(const id of mapIds(n)){const v=n[id],t=topOf(id,v),b=branchOf(id,v);if(!all&&G.top&&t!==G.top)continue;
@@ -786,16 +826,16 @@ function mapData(all){const n=notes(),w=new Set(wrongIds()),st=LS.get("saa_topic
   const pct=t=>t.n>=3?t.c/t.n:1;
   return Object.entries(by).map(([k,bs])=>{const c=st[k]?.c||0,m=st[k]?.n||0,o=open[k]||0;
     return {k,name:T[k].n,open:o,c,n:m,level:SM.level(o,c,m),branches:Object.entries(bs).map(([bk,x])=>{const g=LN.glossary[gk[bk]],rel=r=>(g?.rel||[]).filter(y=>y.r===r).map(y=>y.to);
-      const leaves=x.ids.map(id=>({id,cue:cueOf(id,n[id]),note:phraseOf(id,n[id]),err:qs[id]?qs[id].n-qs[id].c:0,wrong:w.has(id),ok:!!qs[id]&&qs[id].n>qs[id].c&&!w.has(id)})).sort((a,b)=>b.wrong-a.wrong||b.err-a.err||(a.id<b.id?-1:1));
+      const leaves=x.ids.map(id=>({id,cue:cueOf(id,n[id]),note:phraseOf(id,n[id]),own:!BY_ID[id],imp:n[id].i===1,err:qs[id]?qs[id].n-qs[id].c:0,wrong:w.has(id),ok:!!qs[id]&&qs[id].n>qs[id].c&&!w.has(id)})).sort((a,b)=>b.wrong-a.wrong||b.err-a.err||(a.id<b.id?-1:1));
       return {bk,name:x.name,g:gk[bk]||"",one:plainT(g?.one),leaves,open:leaves.filter(l=>l.wrong).length,confK:rel("confused"),relK:rel("with")}}).sort((a,b)=>b.open-a.open||b.leaves.length-a.leaves.length||(a.name<b.name?-1:1))}})
     .sort((a,b)=>b.level-a.level||b.open-a.open||pct(a)-pct(b)||(a.name<b.name?-1:1))}
 const relLab=k=>k.startsWith("text:")?k.slice(5):gName(k)||k;
 const schemaOut=()=>SM.mapText(mapData(true).map(t=>({...t,branches:t.branches.map(b=>({...b,conf:b.confK.map(relLab),rel:b.relK.map(relLab)}))})),new Date().toLocaleDateString("it-IT"));
 const relRow=(t,ks)=>ks.length?`<div class="rel"><span>${t}:</span> ${ks.map(k=>LN.glossary[k]?`<button class="lnkt" data-sh="gl:${esc(k)}">${esc(relLab(k))}</button>`:`<span class="plain">${esc(relLab(k))}</span>`).join(" · ")}</div>`:"";
 // By heart (G.mem): the user opens topic, branch and concept one at a time, and the answer appears only at the end.
-function leafHTML(l){const q=BY_ID[l.id],i=l.cue.indexOf(" → "),m=G.mem,cue=!m?l.cue:i>0?l.cue.slice(0,i)+" → ?":q?plainT(LN.questions[l.id]?.req)||"?":l.cue,ph=l.note?`<span class="mph">✎ ${esc(l.note)}</span>`:"";
+function leafHTML(l){const q=BY_ID[l.id],i=l.cue.indexOf(" → "),m=G.mem,cue=!m?l.cue:i>0?l.cue.slice(0,i)+" → ?":q?plainT(LN.questions[l.id]?.req)||"?":l.cue,ph=l.note&&!l.own?`<span class="mph">✎ ${esc(l.note)}</span>`:"";
   return `<details class="mleaf" id="n-${l.id}"><summary><span class="mcue">${esc(cue)}</span>${m?"":ph}${l.wrong?`<span class="tag bad">${l.err>1?l.err+" errori":"da ripassare"}</span>`:l.ok?`<span class="tag">✓ recuperato</span>`:""}</summary>
-    <div class="glb">${m?`<p><b>${esc(l.cue)}</b></p>${ph}`:""}${SCH[l.id]?.[1]?`<pre class="tree">${esc(SCH[l.id][1].trimEnd())}</pre>`:""}<section class="row" data-ns="${l.id}">${q?`<button class="btn lnk" data-sq="${l.id}">📖 Domanda e spiegazione</button>`:""}<button class="btn lnk" data-na="edit">Modifica</button><button class="btn lnk" data-na="del">Togli dalla mappa</button></section></div></details>`}
+    <div class="glb">${m?`<p><b>${esc(l.cue)}</b></p>${ph}`:""}${l.own&&l.note?`<pre class="tree">${esc(l.note)}</pre>`:""}${SCH[l.id]?.[1]?`<pre class="tree">${esc(SCH[l.id][1].trimEnd())}</pre>`:""}<section class="row" data-ns="${l.id}">${q?`<button class="btn lnk" data-sq="${l.id}">📖 Domanda e spiegazione</button>`:""}<button class="btn lnk" data-na="edit">Modifica</button><button class="btn lnk" data-na="del">Togli dalla mappa</button></section></div></details>`}
 function renderMap(){
   if(!SM?.mapText){$("glN").textContent="";$("glList").innerHTML=`<p class="note">La mappa non è ancora caricata: controlla la connessione e riapri l'app.</p>`;return}
   const L0=$("glList"),was=G.keep===G.mem?Object.fromEntries([...L0.querySelectorAll("details[id]")].map(d=>[d.id,d.open])):{};G.keep=G.mem;
@@ -805,14 +845,15 @@ function renderMap(){
   const pend=pd.length?`<details class="glc mpend" id="mpend"${op("mpend",!any)}><summary><span class="gn">Da decidere · ${pd.length}</span><span class="go">Errori e dubbi che non hai ancora messo nella mappa</span></summary>
     ${pd.length>1?`<div class="row"><button class="btn" data-mall="0">Scarta tutti</button><button class="btn" data-mall="1">Inserisci tutti</button></div>`:""}
     ${pd.map(id=>`<section class="mask" data-ns="${id}">${pathHTML(id,n[id])}<p>${esc(cueOf(id,n[id]))}</p><div class="row"><button class="btn" data-na="no">No</button><button class="btn pri" data-na="yes">Sì, inserisci</button></div></section>`).join("")}</details>`:"";
-  const file=!(any||f)?"":`<div class="row" id="schF">${SM.canLink()?`${f?`<button class="btn pri" data-sf="up">Aggiorna ${esc(f)}</button>`:""}<button class="btn${f?"":" pri"}" data-sf="link">${f?"Cambia file":"Collega il mio file .txt"}</button>`:""}<button class="btn" data-sf="dl">Scarica .txt</button><button class="btn" data-sf="copy">Copia tutto</button></div>`
+  const file=!(any||f||SM.canLink())?"":`<div class="row" id="schF">${SM.canLink()?`${f?`<button class="btn pri" data-sf="up">Aggiorna ${esc(f)}</button>`:""}<button class="btn${f?"":" pri"}" data-sf="link">${f?"Cambia file":"Collega il mio file .txt"}</button>`:""}${any?`<button class="btn" data-sf="dl">Scarica .txt</button><button class="btn" data-sf="copy">Copia tutto</button>`:""}</div>`
     +(SM.canLink()?`<p class="note">Nel file collegato cambia solo la sezione del simulatore: i tuoi appunti non vengono toccati. Chiudi il file nel Blocco note prima di aggiornarlo.</p>`:`<p class="note">Per aggiornare un file sul computer apri il simulatore in Chrome o Edge sul PC, dopo aver sincronizzato i progressi.</p>`);
   const tree=ts.map(t=>`<details class="glc mtop l${t.level}" id="mt-${t.k}"${op("mt-"+t.k,!G.mem&&t.level>1)}><summary><span class="gn">${esc(t.name)}</span><span class="mlev">${esc(SM.topicInfo(t))}</span></summary>
     ${t.branches.map((b,i)=>{const id=`mb-${t.k}-${esc(b.bk)}`,qn=b.leaves.filter(l=>BY_ID[l.id]).length;
       return `<details class="mbr" id="${id}"${op(`mb-${t.k}-${b.bk}`,!G.mem)}><summary><b>${G.mem?`Ramo ${i+1}: ?`:esc(b.name)}</b>${!G.mem&&b.one?`<span class="go">${esc(b.one)}</span>`:""}</summary><div class="mkids">${G.mem?`<p><b>${esc(b.name)}</b>${b.one?" → "+esc(b.one):""}</p>`:""}${b.leaves.map(leafHTML).join("")}
       <div class="glb">${relRow("Non confondere con",b.confK)}${relRow("Collegato a",b.relK)}${qn?`<button class="btn lnk" data-mr="${esc(t.k)}|${esc(b.bk)}">Ripassa ${qn===1?"questa domanda":`queste ${qn} domande`}</button>`:""}</div></div></details>`}).join("")}</details>`).join("");
   L0.innerHTML=`<p class="note">${G.mem?"A memoria: guarda l'argomento, prova a dire i rami e i concetti, poi aprili uno alla volta per controllare.":"Prima gli argomenti più deboli. Nella mappa entra solo quello che scegli tu."}</p>
-    <div class="row"><button class="btn${G.mem?" pri":""}" id="mMem" aria-pressed="${G.mem}"${any?"":" disabled"}>${G.mem?"Mostra la mappa":"Ripassa a memoria"}</button><button class="btn" id="mNew">+ Nuova voce</button></div>
+    <div class="row"><button class="btn${G.mem?" pri":""}" id="mMem" aria-pressed="${G.mem}"${any?"":" disabled"}>${G.mem?"Mostra la mappa":"Ripassa a memoria"}</button><button class="btn" id="mNew">+ Nuova voce</button><button class="btn" id="mImp">Importa i miei appunti</button><input type="file" class="hide" id="impNotes" accept=".txt,.md,text/plain" aria-label="File dei tuoi appunti"></div>
+    ${G.mem?"":impHTML()}
     ${pend}${tree||`<p class="note">${any?"Nessuna voce in questo filtro.":"La mappa è vuota: quando sbagli una domanda ti chiedo se vuoi inserirla."}</p>`}${file}<p class="pmsg" id="schMsg" role="status"></p>`}
 $("glList").addEventListener("click",e=>{const b=e.target.closest("#mMem,#mNew,[data-mall],[data-mr]");if(!b)return;
   if(b.id==="mMem"){G.mem=!G.mem;renderGl()}
