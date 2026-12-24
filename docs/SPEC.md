@@ -160,6 +160,7 @@ Le sette chiavi si esportano e importano come file JSON (`{app, format, exported
 - [x] Esame e pratica con testi lunghi come all'esame: 65 domande con opzioni in più passaggi, domanda finale in un paragrafo a sé. → `docs/specs/037-exam-length-texts.md`
 - [x] Opzioni lunghe come all'esame in tutta la pratica: 668 domande riscritte, 753 su 770 in formato lungo; font non bloccanti. → `docs/specs/038-long-practice.md`
 - [x] Flusso di pratica (argomento nascosto, un pulsante, ripresa, errori a gruppi di 20) e "Il mio schema" dagli errori, con file .txt collegato. → `docs/specs/039-study-flow.md`
+- [x] "La mia mappa": mappa concettuale degli argomenti deboli al posto dello schema, con conferma prima di ogni inserimento. → `docs/specs/040-concept-map.md`
 - [x] Esame della settimana finale: 65 domande a tempo da ripasso, punti deboli e mai viste, risultato per fonte. → `specs/028-final-week-exam/`, `docs/specs/028-final-week-exam.md`
 - [x] Tempo per domanda (media, più lente, filtro) e modalità Sprint. → `docs/specs/022-question-timing.md`
 - [x] ~~Flashcard requisito → servizio~~ (spec 021), poi tolte su richiesta dell'utente (12/12/2026).

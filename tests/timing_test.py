@@ -13,6 +13,8 @@ import asyncio
 import sys
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 
 
@@ -66,7 +68,7 @@ async def run(browser, scheme, failures):
     # 2. About 1.5 s on question 1, then move on: the time is saved.
     await answer_current(page)
     await page.wait_for_timeout(1500)
-    await page.tap("#next")
+    await tap_next(page)
     ms0 = (await js(page, "JSON.parse(localStorage.getItem('saa_exam'))"))["items"][0]["ms"]
     if not 1300 <= ms0 <= 5000:
         fail(f"time on question 1 is {ms0} ms, expected about 1500")
@@ -116,7 +118,7 @@ async def run(browser, scheme, failures):
     await page.wait_for_timeout(1000)
     await page.tap("#check")
     await page.wait_for_timeout(2500)
-    await page.tap("#next")
+    await tap_next(page)
     await page.tap("#finish")
     await page.tap("#cYes")
     await page.wait_for_selector("#res:not(.hide)")

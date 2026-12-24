@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 BANK = json.loads((Path(__file__).resolve().parent.parent / "public" / "bank.json").read_text(encoding="utf-8"))
 LONGEST_REF = max((u for q in BANK for u in q["refs"]), key=len)
@@ -61,7 +63,7 @@ async def main() -> int:
                         failures.append(f"[{scheme}] q{n}: bad source link {a}")
                     if a["h"] < 44:
                         failures.append(f"[{scheme}] q{n}: source link {a['h']:.0f}px high (< 44)")
-                await page.tap("#next")
+                await tap_next(page)
 
             # 360 px: the 'Fonte' row of EVERY question must fit inside the explanation box.
             await page.set_viewport_size({"width": 360, "height": 780})

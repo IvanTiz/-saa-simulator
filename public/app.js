@@ -21,7 +21,7 @@ const chooseN=q=>q.answers.length===3?"Choose three":"Choose two";
 let B=[],T={},BY_ID={};
 // final.js is loaded on demand: right after an update an old service worker may not have it, and the app must start anyway.
 let SRC=null,composeFinal=null;
-// schema.js and its data ("Il mio schema", docs/specs/039-study-flow.md) are optional for the same reason.
+// schema.js and its data ("La mia mappa", docs/specs/040-concept-map.md) are optional for the same reason.
 let SM=null,SCH={};
 const schemaReq=import("./schema.js").then(m=>{SM=m;m.restore()}).catch(()=>{});
 const finalReq=import("./final.js").then(m=>{SRC=m.SRC;composeFinal=m.composeFinal}).catch(()=>{});
@@ -47,16 +47,26 @@ const qState=()=>{const o=LS.get("saa_q",{});return isObj(o)?Object.fromEntries(
 const OUT=2;  // right and sure answers, on different days, needed to leave the review list
 // Least-seen questions first, in random order among the same count.
 const fresh=ids=>{const qs=qState();return shuf(ids).sort((a,b)=>(qs[a]?.n||0)-(qs[b]?.n||0))};
-/* ---------- "Il mio schema" (docs/specs/039-study-flow.md) ---------- */
-// saa_note = {id: {t, d}}: t = the user's text ("" = the proposal), d = day of the last mistake.
-const NMAX=1500;
-const cleanNotes=o=>isObj(o)&&Object.entries(o).every(([k,v])=>/^q-\d{4}$/.test(k)&&isObj(v)&&typeof v.t==="string"&&(v.d===""||isDate(v.d)))
-  ?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{t:v.t.slice(0,NMAX),d:v.d}])):null;
+/* ---------- "La mia mappa" (docs/specs/040-concept-map.md) ---------- */
+// saa_note = {id: {t, d, s, b?, p?}}: t = the user's sentence, d = day of the last mistake, s = 1 in the map or
+// 0 waiting for the user's yes or no, b = branch chosen by the user, p = topic (only entries "u-…", written by hand).
+const NMAX=1500,BMAX=60;
+const okNote=(k,v)=>isObj(v)&&typeof v.t==="string"&&(v.d===""||isDate(v.d))&&[undefined,0,1].includes(v.s)&&["undefined","string"].includes(typeof v.b)
+  &&(/^q-\d{4}$/.test(k)||/^u-[a-z0-9]{1,16}$/.test(k)&&typeof v.p==="string"&&v.t.trim()!=="");
+// Entries of spec 039 have no s: the ones the user wrote are in the map, the automatic ones must be asked.
+const cleanNotes=o=>isObj(o)&&Object.entries(o).every(([k,v])=>okNote(k,v))
+  ?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{t:v.t.slice(0,NMAX),d:v.d,s:v.s??(v.t?1:0),...(v.b?{b:v.b.slice(0,BMAX)}:{}),...(k[0]==="u"?{p:v.p.slice(0,20)}:{})}])):null;
 const notes=()=>cleanNotes(LS.get("saa_note",{}))||{};
-const noteIds=(n=notes())=>Object.keys(n).filter(id=>BY_ID[id]);
-const seedNotes=ids=>Object.fromEntries(ids.filter(id=>/^q-\d{4}$/.test(id)).map(id=>[id,{t:"",d:""}]));
-const noteProp=id=>SM?SM.proposal(BY_ID[id],LN.questions[id],SCH[id]):LN.questions[id]?.req||"";
-const noteText=(id,n=notes())=>n[id]?.t||noteProp(id);
+const mapIds=(n=notes())=>Object.keys(n).filter(id=>n[id].s&&(BY_ID[id]||T[n[id].p]));
+const pendIds=(n=notes())=>Object.keys(n).filter(id=>!n[id].s&&BY_ID[id]);
+const seedNotes=ids=>Object.fromEntries(ids.filter(id=>/^q-\d{4}$/.test(id)).map(id=>[id,{t:"",d:"",s:0}]));
+const plainT=x=>String(x||"").replace(/\*\*|`/g,"").trim();
+const gName=k=>LN.glossary[k]?LN.glossary[k].name.replace(/^(Amazon|AWS) /,""):"";
+const topOf=(id,v)=>BY_ID[id]?.topic||v?.p;
+const branchOf=(id,v)=>v?.b||gName(LN.questions[id]?.gl?.[0])||"Altri concetti";
+// Short form of a concept: the exam rule of the mini-lesson, or the first line of an entry written by hand.
+const cueOf=(id,v)=>BY_ID[id]?plainT(LN.questions[id]?.rule)||plainT(SCH[id]?.[0])||BY_ID[id].question.split(/(?<=[.?!])\s+/).pop():v.t.trim().split("\n")[0];
+const phraseOf=(id,v)=>BY_ID[id]?v?.t||"":v.t.trim().split("\n").slice(1).join("\n");
 function progMsg(t,k){const m=$("progMsg");m.textContent=t;m.className="pmsg"+(k?" "+k:"")}
 // The progress file content: the same JSON is downloaded by Export and stored in the GitHub gist.
 const progText=(d=new Date())=>{const data={};for(const k in PDEF)data[k]=LS.get(k,PDEF[k]);
@@ -89,9 +99,9 @@ function parseProg(txt){
   // saa_path (specs/032-domain-path): domain path end date, ticks and last domain checks; missing in older files.
   const pa=d.saa_path===undefined?{end:"",start:"",done:{},v:{}}:cleanPath(d.saa_path);
   if(!pa)throw new Error("percorso per domini non valido");
-  // saa_note (spec 039): schema entries; older files have none, so it starts from their mistakes.
+  // saa_note (spec 040): the map; older files have none, so their mistakes wait for a yes or no.
   const nt=d.saa_note===undefined?seedNotes(w):cleanNotes(d.saa_note);
-  if(!nt)throw new Error("schema degli errori non valido");
+  if(!nt)throw new Error("mappa di ripasso non valida");
   const isU=u=>Array.isArray(u)&&u.length===2&&u.every(isCount)&&u[0]<=u[1];
   return {saa_ver:2,saa_wrong:[...new Set(w)],saa_topic:Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{c:v.c,n:v.n}])),
     saa_hist:h.slice(0,30).map(({t,m,c,n,s,u})=>isU(u)?{t,m,c,n,s,u:[u[0],u[1]]}:{t,m,c,n,s}),
@@ -180,12 +190,14 @@ const refHTML=t=>{const x=T[t];if(!x)return"";return `<div class="ref">Topic: <b
 let S=null,tick=null,view="home";
 function show(v){view=v;for(const x of["home","exam","res","atlas","gl"])$(x).classList.toggle("hide",x!==v);$("tbar").classList.toggle("hide",v!=="exam");$("tabs").classList.toggle("hide",v==="exam");
  for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.v===v);window.scrollTo(0,0)}
+function schBtn(){const b=$("goSch");if(!b)return;const n=notes(),m=mapIds(n).length,w=pendIds(n).length;
+  b.textContent=`La mia mappa · ${m}${w?` · ${w} da decidere`:""}`;b.classList.toggle("hide",!(m||w)||!hasGlossary())}
 function home(){
   clearInterval(tick);S=null;show("home");$("sub").textContent="· "+B.length+" domande";
   $("impConf").classList.add("hide");progMsg("");syncUI();
   $("bankN").textContent=B.length;resumeCard();pracCard();
   const w=wrongIds();$("wrongN").textContent=w.length;$("goWrong").disabled=!w.length;$("goWrong").textContent=w.length>WRONG_N?`Ripassa ${WRONG_N} di ${w.length}`:"Ripassa";
-  if($("goSch")){const nn=noteIds().length;$("goSch").textContent=`Il mio schema · ${nn} ${nn===1?"voce":"voci"}`;$("goSch").classList.toggle("hide",!nn||!hasGlossary())}
+  schBtn();
   const qs=qState(),seen=B.filter(q=>qs[q.id]?.n),first=seen.filter(q=>qs[q.id].f).length,today=ymd();
   const due=w.filter(id=>qs[id]?.d!==today).length;
   $("wrongDue").textContent=w.length?(due<w.length?`${due} da ripassare oggi · ${w.length-due} già fatte oggi`:`tutte da ripassare oggi`):"";
@@ -493,21 +505,48 @@ function clsHTML(q){const t=GT[q.task],tt=DN[q.domain]+(t?" · "+q.task+" "+t.ti
   return `<div class="cls"><span title="${esc(tt)}">Dominio ${q.domain} · ${PIL[q.domain]||""}${q.task?" · Task "+esc(q.task):""}</span>${chips?`<div class="row">${chips}</div>`:""}</div>`}
 function expHTML(it){const q=Q(it),ok=isRight(it),head=`<b style="color:var(${ok?"--ok":"--bad"})">${ok?"Corretta":it.sel.length?"Sbagliata":"Senza risposta"} · risposta: ${q.answers.map(k=>L[it.o.indexOf(k)]).join(", ")}</b>`;
   return LN.questions[q.id]?head+clsHTML(q)+lessonHTML(q,it,T,L)+noteSec(q.id)+studyBtn(q,it)+srcHTML(q)+reportLink(q):head+clsHTML(q)+esc(q.explanation)+noteSec(q.id)+studyBtn(q,it)+srcHTML(q)+refHTML(q.topic)+reportLink(q)}
-// Entry of "Il mio schema" under the explanation; mistakes and doubts are added by track().
-const noteBox=id=>`<div class="nt" data-nt="${id}"><pre class="tree">${esc(noteText(id))}</pre><div class="row"><button class="btn lnk" data-na="edit">Modifica</button><button class="btn lnk" data-na="del">Togli dallo schema</button></div></div>`;
+// Under the explanation: the question enters the map only after the user's yes (spec 040).
+const pathHTML=(id,v)=>`<p class="note mpath">${esc(T[topOf(id,v)]?.n||"")} › <b>${esc(branchOf(id,v))}</b></p>`;
+const phraseHTML=(id,v)=>{const p=phraseOf(id,v);return p?`<p class="mph">✎ ${esc(p)}</p>`:""};
+const askMapHTML=(id,t="")=>{const v=notes()[id];return `<h3>Vuoi inserirlo nella tua mappa?</h3>${pathHTML(id,v)}<pre class="tree">${esc(cueOf(id,v))}</pre>
+  <textarea class="inp nta" rows="2" maxlength="${NMAX}" aria-label="La tua frase per ricordarlo" placeholder="La tua frase per ricordarlo (facoltativa)">${esc(t||v?.t||"")}</textarea>
+  <div class="row"><button class="btn" data-na="no">No</button><button class="btn pri" data-na="yes">Sì, inserisci</button></div>`};
+const noteIn=id=>{const v=notes()[id];return v?.s?`<h3>Nella tua mappa ✓</h3>${pathHTML(id,v)}<pre class="tree">${esc(cueOf(id,v))}</pre>${phraseHTML(id,v)}<div class="row"><button class="btn lnk" data-na="edit">Modifica</button><button class="btn lnk" data-na="del">Togli dalla mappa</button></div>`
+  :v?askMapHTML(id):`<button class="btn lnk" data-na="add">+ Aggiungi alla mia mappa</button>`};
 const noteSec=id=>`<section class="ln-my" data-ns="${id}">${noteIn(id)}</section>`;
-const noteIn=id=>notes()[id]?`<h3>Il mio schema</h3><p class="note">Prima ripetilo a mente, poi correggilo con parole tue.</p>${noteBox(id)}`:`<button class="btn lnk" data-na="add">+ Aggiungi al mio schema</button>`;
-function setNote(id,v){const n=notes();if(v)n[id]=v;else delete n[id];LS.set("saa_note",n)}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-na]");if(!b||locked())return;
-  const box=b.closest("[data-nt]"),sec=b.closest("[data-ns]"),id=box?.dataset.nt||sec?.dataset.ns,a=b.dataset.na;if(!BY_ID[id])return;
-  const back=()=>{box.outerHTML=noteBox(id)};
-  if(a==="add"){setNote(id,{t:"",d:ymd()});sec.innerHTML=noteIn(id)}
-  else if(a==="del"){setNote(id,null);if(sec)sec.innerHTML=noteIn(id);else renderGl()}
-  else if(a==="edit"){box.innerHTML=`<textarea class="inp nta" aria-label="Il mio schema" maxlength="${NMAX}" spellcheck="false" wrap="off"></textarea><div class="row"><button class="btn pri" data-na="save">Salva</button><button class="btn" data-na="back">Annulla</button><button class="btn" data-na="prop">Torna alla proposta</button></div>`;
-    const t=box.querySelector("textarea");t.value=noteText(id);t.rows=Math.min(18,t.value.split("\n").length+2);t.focus({preventScroll:true})}
-  else if(a==="prop")box.querySelector("textarea").value=noteProp(id);
-  else if(a==="save"){const v=box.querySelector("textarea").value.trimEnd();setNote(id,{t:v.trim()&&v!==noteProp(id)?v:"",d:notes()[id]?.d||""});back()}
-  else if(a==="back")back()});
+function setNote(id,v){const n=notes();if(v)n[id]=v;else delete n[id];LS.set("saa_note",n);
+  if(view==="gl"&&G.t==="m")renderGl();else for(const x of document.querySelectorAll(`#exam [data-ns="${id}"],#res [data-ns="${id}"]`))x.innerHTML=noteIn(id);
+  mapBtn()}
+// "Avanti" after a mistake or a doubt asks once, if the user has not answered under the explanation.
+function askMap(){const it=S.items[S.cur];if(S.mode==="exam"||!it.done||notes()[it.id]?.s!==0||(S.asked||=new Set()).has(it.id))return false;
+  S.asked.add(it.id);const t=document.querySelector(`#exp [data-ns="${it.id}"] textarea`)?.value||"";
+  openSheet("La mia mappa",`<section class="ln-my" data-ns="${it.id}" data-go="1">${askMapHTML(it.id,t)}</section>`,$("next"));return true}
+// Form for a new entry (id "") or to change sentence and branch of an existing one; the topic only for entries by hand.
+function mapForm(id,o,opener){const own=!BY_ID[id],names=[...new Set(Object.keys(LN.glossary).map(gName))].sort();
+  openSheet(id?"Modifica la voce":"Aggiungi alla mia mappa",`<form id="mf" data-id="${esc(id)}">${own?`<label for="mfP">Argomento</label><select id="mfP">${Object.entries(T).map(([k,x])=>`<option value="${k}"${k===o.p?" selected":""}>${esc(x.n)}</option>`).join("")}</select>`:`<pre class="tree">${esc(cueOf(id,o))}</pre>`}
+    <label for="mfB">Ramo</label><input class="inp" id="mfB" list="mfL" maxlength="${BMAX}" autocomplete="off" value="${esc(o.b||"")}"><datalist id="mfL">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+    <label for="mfT">${own?"Concetto da ricordare (la prima riga è il titolo)":"La tua frase per ricordarlo"}</label><textarea class="inp nta" id="mfT" rows="5" maxlength="${NMAX}">${esc(o.t||"")}</textarea>
+    <p class="pmsg bad" id="mfM" role="status"></p><div class="row"><button class="btn" type="button" id="mfX">Annulla</button><button class="btn pri" type="submit">Salva</button></div></form>`,opener);
+  $("mfX").onclick=closeSheet;
+  $("mf").onsubmit=e=>{e.preventDefault();const t=$("mfT").value.trim(),b=$("mfB").value.trim();
+    if(own&&!t){$("mfM").textContent="Scrivi il concetto da ricordare.";$("mfT").focus();return}
+    const k=id||"u-"+Date.now().toString(36),v={t,d:notes()[id]?.d||ymd(),s:1};
+    if(b&&b!==branchOf(id,null))v.b=b;if(own)v.p=$("mfP").value;
+    setNote(k,v);closeSheet()}}
+document.addEventListener("click",e=>{if(locked())return;
+  const m=e.target.closest("[data-madd]");
+  if(m){const[k,x]=m.dataset.madd.split(":"),g=k==="gl"&&LN.glossary[x],c=k==="cmp"&&LN.compare[x];
+    mapForm("",g?{p:g.topics?.[0],b:gName(x),t:""}:c?{p:c.topics?.[0],b:"Confronti",t:[plainT(c.t),...c.rows.map(r=>plainT(r[0])+" → "+plainT(r[1]))].join("\n").slice(0,NMAX)}:{},sheetOpen()?shOpener:m);return}
+  const b=e.target.closest("[data-na]"),sec=b?.closest("[data-ns]");if(!sec)return;
+  const id=sec.dataset.ns,a=b.dataset.na,v=notes()[id];if(!BY_ID[id]&&!v)return;
+  if(a==="add"){sec.innerHTML=askMapHTML(id);sec.querySelector("textarea").focus({preventScroll:true})}
+  else if(a==="edit")mapForm(id,{...v,b:branchOf(id,v)},b);
+  else if(a==="yes"||a==="no"||a==="del"){const go=sec.dataset.go,t=(sec.querySelector("textarea")?.value??v?.t??"").trim();
+    if(go)closeSheet();
+    setNote(id,a==="yes"?{...v,t,d:v?.d||ymd(),s:1}:null);
+    if(go&&view==="exam")$("next").click()}});
+// Mistakes still to be decided, offered after an exam, a sprint or a practice.
+function mapBtn(){const b=$("goMap");if(!b)return;const w=pendIds().length;b.classList.toggle("hide",!w||!hasGlossary());b.textContent=`Scegli cosa mettere nella mappa · ${w}`}
 /* ---------- "Segnala domanda" (spec 030): a prefilled GitHub issue, only public data of the question ---------- */
 const ISSUES="https://github.com/IvanTiz/-saa-simulator/issues/new";
 function reportURL(q){const short=q.question.length>160?q.question.slice(0,157)+"…":q.question;
@@ -584,7 +623,7 @@ function track(items){const w=new Set(wrongIds()),st=LS.get("saa_topic",{}),qs=q
   for(const it of items){if(!it.sel.length&&S.mode!=="exam")continue;const ok=isRight(it),id=it.id;
     const e=qs[id]||{n:0,c:0,f:0,r:0,d:""};// legacy entries of saa_wrong (before spec 018) have no state but were already seen
     it.nw=e.n===0&&!w.has(id);if(!e.n)e.f=it.nw&&ok?1:0;e.n++;if(ok)e.c++;
-    if(!ok||it.f)nt[id]={t:nt[id]?.t||"",d:today};
+    if(!ok||it.f)nt[id]={t:"",s:0,...nt[id],d:today};
     if(!ok){w.add(id);e.r=0;e.d=""}
     else if(it.f){if(!w.has(id)){w.add(id);e.r=OUT-1;e.d=today}}
     else if(w.has(id)&&e.d!==today){e.r++;e.d=today;if(e.r>=OUT){w.delete(id);e.r=0;e.d=""}}
@@ -620,7 +659,7 @@ function finish(){
   S.items=items;show("res");
   if($("moreW")){const ids=items.map(x=>x.id),qs=qState(),today=ymd(),m=S.mode==="wrong"?wrongOf(S.wd).filter(id=>qs[id]?.d!==today&&!ids.includes(id)).length:0,d=S.wd;
     $("moreW").classList.toggle("hide",!m);$("moreW").textContent=`Altri ${Math.min(m,WRONG_N)} errori`;$("moreW").onclick=()=>startWrong(d,ids)}
-  review();
+  mapBtn();review();
 }
 // Right answers by source of a final exam (specs/028-final-week-exam, contracts/ui.md §4).
 function srcsHTML(items){if(!SRC)return"";
@@ -654,7 +693,7 @@ $("slow").onclick=e=>{const b=e.target.closest("[data-slow]");if(!b)return;$("fi
 $("goPrac").onclick=()=>startPrac(false);$("goWrong").onclick=()=>startWrong();
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)pick(+b.dataset.k)};
 $("prev").onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
-$("next").onclick=()=>{if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev();
+$("next").onclick=()=>{if(askMap())return;if(S.cur<S.items.length-1){S.cur++;render();window.scrollTo(0,0)}else if(S.mode==="exam")showRev();
   else{const i=S.items.findIndex(x=>!x.done);if(i<0)finish();else if(i!==S.cur){S.cur=i;render();window.scrollTo(0,0)}}};
 $("toRev").onclick=showRev;$("rvBack").onclick=hideRev;$("rvSubmit").onclick=askSubmit;
 $("rvF").onclick=e=>{const b=e.target.closest("[data-rf]");if(b){S.rf=b.dataset.rf;renderRev()}};
@@ -694,11 +733,11 @@ Promise.all([fetch("bank.json").then(r=>r.json()),fetch("topics.json").then(r=>r
   $("pKind").innerHTML+=Object.entries(KINDS).filter(([k])=>B.some(q=>q.kind===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   if($("pQual"))$("pQual").innerHTML+=Object.entries(QUALS).filter(([k])=>B.some(q=>q.qual===k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");guideSetup(g);
   $("goExam").disabled=false;if($("goLong"))$("goLong").disabled=false;$("goSprint").disabled=false;if($("goFinal"))$("goFinal").disabled=!composeFinal;$("goPrac").disabled=false;$("impBtn").disabled=false;atlas();home();
-  learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home"){ready();$("goSch")?.classList.toggle("hide",!noteIds().length)}  /* the day plan offers the glossary once learn.json is loaded */
+  learnReq.then(x=>{if(!setLearn(x))return;atlas();glSetup();if(view==="home"){ready();schBtn()}  /* the day plan offers the glossary once learn.json is loaded */
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
   studyReq.then(x=>{if(!x||!Array.isArray(x.ids))return;SIDX=new Set(x.ids.filter(id=>typeof id==="string"));
     if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
-  schReq.then(x=>{if(!x||!isObj(x.q))return;SCH=x.q;if(document.querySelector(".nta"))return;
+  schReq.then(x=>{if(!x||!isObj(x.q))return;SCH=x.q;if([...document.querySelectorAll(".nta")].some(t=>t.value))return;
     if(view==="gl")renderGl();else if(view==="exam"&&S&&S.mode!=="exam"&&!S.inRev)render();else if(view==="res")review()});
 }).catch(()=>{$("sub").textContent="· errore nel caricamento della banca domande"});
 /* ---------- links sheet and glossary (docs/specs/023-feynman-lessons.md) ---------- */
@@ -710,10 +749,11 @@ function openSheet(title,html,opener){if(!sheetOpen())shOpener=opener||document.
 function closeSheet(){$("sheet").classList.add("hide");$("shB").innerHTML="";const o=shOpener;shOpener=null;if(o&&document.contains(o))o.focus({preventScroll:true})}
 // Before an exam or sprint is handed in there are no lessons, no glossary and no links (contracts/ui.md §4).
 const locked=()=>view==="exam"&&S&&S.mode==="exam";
+const maddHTML=k=>`<div class="row madd"><button class="btn lnk" data-madd="${esc(k)}">+ Aggiungi alla mia mappa</button></div>`;
 function sheetFor(sh,opener){if(locked())return;const i=sh.indexOf(":"),kind=sh.slice(0,i),k=sh.slice(i+1);
   if(kind==="top"&&T[k])openSheet(T[k].n,topicSheetHTML(k,T),opener);
-  else if(kind==="cmp"&&LN.compare[k])openSheet(LN.compare[k].t,cmpHTML(k),opener);
-  else if(kind==="gl"&&LN.glossary[k])openSheet(LN.glossary[k].name,glSheetHTML(k),opener);
+  else if(kind==="cmp"&&LN.compare[k])openSheet(LN.compare[k].t,cmpHTML(k)+maddHTML("cmp:"+k),opener);
+  else if(kind==="gl"&&LN.glossary[k])openSheet(LN.glossary[k].name,glSheetHTML(k)+maddHTML("gl:"+k),opener);
   else if(kind==="pat"&&LN.patterns[k])openSheet("Pattern d'esame",patListHTML([k],true),opener);}
 $("shX").onclick=closeSheet;
 $("sheet").onclick=e=>{if(e.target.id==="sheet"){closeSheet();return}};
@@ -721,7 +761,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(b
 document.addEventListener("click",e=>{const b=e.target.closest("[data-study]");if(b&&S){e.preventDefault();openStudy(b.dataset.study,S.items[+b.dataset.ix]||null,b)}
   else if(e.target.closest("[data-shx]"))closeSheet()});
 // Glossary view: always available except during an exam or sprint in progress; from a question it returns to it unchanged.
-const G={t:"c",mine:false,q:"",cat:"",top:"",prev:"home",y:0};
+const G={t:"c",mine:false,mem:false,q:"",cat:"",top:"",prev:"home",y:0};
 function glSetup(){const on=hasGlossary();$("tabGl").classList.toggle("hide",!on);if(!on)return;
   const cs=new Set(Object.values(LN.glossary).map(g=>g.cat)),ts=new Set(Object.values(LN.glossary).flatMap(g=>g.topics||[]));
   $("glCat").innerHTML=`<option value="">Tutte le categorie</option>`+CATS.filter(c=>cs.has(c)).map(c=>`<option value="${c}">${CATL[c]}</option>`).join("");
@@ -729,42 +769,77 @@ function glSetup(){const on=hasGlossary();$("tabGl").classList.toggle("hide",!on
   if(S&&view==="exam")$("tbGl").classList.toggle("hide",S.mode==="exam")}
 function openGl(){if(locked()||!hasGlossary())return;
   if(view!=="gl"){G.prev=view;G.y=window.scrollY;if(view==="exam"&&S){stamp();S.ti=null}}
-  show("gl");$("glBack").classList.toggle("hide",G.prev!=="exam");renderGl()}
-function glReturn(){if(G.prev==="exam"&&S){show("exam");render();window.scrollTo(0,G.y)}else home()}
-// Questions of the schema that cite each glossary card; "Dai miei errori" keeps only those, most cited first.
-function glCards(){const cnt={};for(const id of noteIds())for(const k of LN.questions[id]?.gl||[])cnt[k]=(cnt[k]||0)+1;
+  show("gl");$("glBack").classList.toggle("hide",!["exam","res"].includes(G.prev));$("glRet").textContent=G.prev==="res"?"← Torna al risultato":"← Torna alla domanda";renderGl()}
+function glReturn(){if(G.prev==="exam"&&S){show("exam");render();window.scrollTo(0,G.y)}else if(G.prev==="res"&&S){show("res");mapBtn();window.scrollTo(0,G.y)}else home()}
+// Questions answered wrong, or still to review, that cite each glossary card; "Dai miei errori" keeps only those, most cited first.
+const errIds=()=>{const w=new Set(wrongIds()),q=qState();return B.map(x=>x.id).filter(id=>w.has(id)||q[id]&&q[id].n>q[id].c)};
+function glCards(){const cnt={};for(const id of errIds())for(const k of LN.questions[id]?.gl||[])cnt[k]=(cnt[k]||0)+1;
   const l=glFilter(G);return {cnt,list:G.mine?l.filter(x=>cnt[x.k]).sort((a,b)=>cnt[b.k]-cnt[a.k]):l}}
-const glPats=()=>{const l=patFilter(G);if(!G.mine)return l;const s=new Set(noteIds().flatMap(id=>BY_ID[id].pat||[]));return l.filter(k=>s.has(k))};
-// Schema entries by topic, in topics.json order: [[topic key, [id, ...]], ...].
-function schemaGroups(all){const n=notes(),q=all?"":G.q.trim().toLowerCase(),ids=noteIds(n).sort();
-  return Object.keys(T).filter(t=>all||!G.top||t===G.top).map(t=>[t,ids.filter(id=>BY_ID[id].topic===t&&(!q||(T[t].n+" "+noteText(id,n)).toLowerCase().includes(q)))]).filter(g=>g[1].length)}
-const schemaOut=()=>{const n=notes();return SM.schemaText(schemaGroups(true).map(([t,ids])=>[T[t].n,ids.map(id=>noteText(id,n))]),new Date().toLocaleDateString("it-IT"))};
-function renderSchema(){const gs=schemaGroups(false),n=notes(),qs=qState(),tot=gs.reduce((a,g)=>a+g[1].length,0),any=noteIds(n).length>0,f=SM?.linked();
-  $("glN").textContent=`${tot} ${tot===1?"voce":"voci"}`;
-  const file=!SM||!(any||f)?"":`<div class="row" id="schF">${SM.canLink()?`${f?`<button class="btn pri" data-sf="up">Aggiorna ${esc(f)}</button>`:""}<button class="btn${f?"":" pri"}" data-sf="link">${f?"Cambia file":"Collega il mio file .txt"}</button>`:""}<button class="btn" data-sf="dl">Scarica .txt</button><button class="btn" data-sf="copy">Copia tutto</button></div>`
-    +(SM.canLink()?`<p class="note">Nel file collegato cambia solo la sezione del simulatore, in fondo: i tuoi appunti non vengono toccati. Chiudi il file nel Blocco note prima di aggiornarlo.</p>`:`<p class="note">Per aggiornare un file sul computer apri il simulatore in Chrome o Edge sul PC, dopo aver sincronizzato i progressi.</p>`);
-  $("glList").innerHTML=`<p class="note">Una voce per ogni domanda sbagliata o non sicura. Leggi il requisito, ripeti a mente servizio e motivo, poi apri per controllare.</p>${file}<p class="pmsg" id="schMsg" role="status"></p>`
-    +(gs.length?gs.map(([t,ids])=>`<h3 class="glsh">${esc(T[t].n)}</h3>`+ids.map(id=>{const e=qs[id],k=e?e.n-e.c:0;
-      return `<details class="glc" id="n-${id}"><summary><span class="gn">${esc(noteText(id,n).trimStart().split("\n")[0])}</span>${k?`<span class="tag bad">${k} ${k===1?"errore":"errori"}</span>`:""}</summary><div class="glb">${noteBox(id)}<button class="btn lnk" data-sq="${id}">📖 Domanda e spiegazione</button></div></details>`}).join("")).join("")
-      :`<p class="note">${any?"Nessuna voce in questo filtro.":"Lo schema è vuoto: si riempie da solo quando sbagli una domanda o la segni come non sicura."}</p>`)}
+const glPats=()=>{const l=patFilter(G);if(!G.mine)return l;const s=new Set(errIds().flatMap(id=>BY_ID[id].pat||[]));return l.filter(k=>s.has(k))};
+// The map: topics from the weakest, then branches (services) from the one with most open mistakes, then concepts.
+function mapData(all){const n=notes(),w=new Set(wrongIds()),st=LS.get("saa_topic",{}),q=all?"":G.q.trim().toLowerCase(),by={};
+  for(const id of mapIds(n)){const v=n[id],t=topOf(id,v),b=branchOf(id,v);if(!all&&G.top&&t!==G.top)continue;
+    if(q&&!`${T[t].n} ${b} ${cueOf(id,v)} ${v.t}`.toLowerCase().includes(q))continue;
+    const bs=by[t]||={},x=bs[b.toLowerCase()]||={name:b,ids:[]};x.ids.push(id)}
+  const gk=Object.fromEntries(Object.keys(LN.glossary).map(k=>[gName(k).toLowerCase(),k])),qs=qState(),open={};
+  for(const id of w)open[BY_ID[id].topic]=(open[BY_ID[id].topic]||0)+1;
+  const pct=t=>t.n>=3?t.c/t.n:1;
+  return Object.entries(by).map(([k,bs])=>{const c=st[k]?.c||0,m=st[k]?.n||0,o=open[k]||0;
+    return {k,name:T[k].n,open:o,c,n:m,level:SM.level(o,c,m),branches:Object.entries(bs).map(([bk,x])=>{const g=LN.glossary[gk[bk]],rel=r=>(g?.rel||[]).filter(y=>y.r===r).map(y=>y.to);
+      const leaves=x.ids.map(id=>({id,cue:cueOf(id,n[id]),note:phraseOf(id,n[id]),err:qs[id]?qs[id].n-qs[id].c:0,wrong:w.has(id),ok:!!qs[id]&&qs[id].n>qs[id].c&&!w.has(id)})).sort((a,b)=>b.wrong-a.wrong||b.err-a.err||(a.id<b.id?-1:1));
+      return {bk,name:x.name,g:gk[bk]||"",one:plainT(g?.one),leaves,open:leaves.filter(l=>l.wrong).length,confK:rel("confused"),relK:rel("with")}}).sort((a,b)=>b.open-a.open||b.leaves.length-a.leaves.length||(a.name<b.name?-1:1))}})
+    .sort((a,b)=>b.level-a.level||b.open-a.open||pct(a)-pct(b)||(a.name<b.name?-1:1))}
+const relLab=k=>k.startsWith("text:")?k.slice(5):gName(k)||k;
+const schemaOut=()=>SM.mapText(mapData(true).map(t=>({...t,branches:t.branches.map(b=>({...b,conf:b.confK.map(relLab),rel:b.relK.map(relLab)}))})),new Date().toLocaleDateString("it-IT"));
+const relRow=(t,ks)=>ks.length?`<div class="rel"><span>${t}:</span> ${ks.map(k=>LN.glossary[k]?`<button class="lnkt" data-sh="gl:${esc(k)}">${esc(relLab(k))}</button>`:`<span class="plain">${esc(relLab(k))}</span>`).join(" · ")}</div>`:"";
+// By heart (G.mem): the user opens topic, branch and concept one at a time, and the answer appears only at the end.
+function leafHTML(l){const q=BY_ID[l.id],i=l.cue.indexOf(" → "),m=G.mem,cue=!m?l.cue:i>0?l.cue.slice(0,i)+" → ?":q?plainT(LN.questions[l.id]?.req)||"?":l.cue,ph=l.note?`<span class="mph">✎ ${esc(l.note)}</span>`:"";
+  return `<details class="mleaf" id="n-${l.id}"><summary><span class="mcue">${esc(cue)}</span>${m?"":ph}${l.wrong?`<span class="tag bad">${l.err>1?l.err+" errori":"da ripassare"}</span>`:l.ok?`<span class="tag">✓ recuperato</span>`:""}</summary>
+    <div class="glb">${m?`<p><b>${esc(l.cue)}</b></p>${ph}`:""}${SCH[l.id]?.[1]?`<pre class="tree">${esc(SCH[l.id][1].trimEnd())}</pre>`:""}<section class="row" data-ns="${l.id}">${q?`<button class="btn lnk" data-sq="${l.id}">📖 Domanda e spiegazione</button>`:""}<button class="btn lnk" data-na="edit">Modifica</button><button class="btn lnk" data-na="del">Togli dalla mappa</button></section></div></details>`}
+function renderMap(){
+  if(!SM?.mapText){$("glN").textContent="";$("glList").innerHTML=`<p class="note">La mappa non è ancora caricata: controlla la connessione e riapri l'app.</p>`;return}
+  const L0=$("glList"),was=G.keep===G.mem?Object.fromEntries([...L0.querySelectorAll("details[id]")].map(d=>[d.id,d.open])):{};G.keep=G.mem;
+  const ts=mapData(false),n=notes(),pd=pendIds(n),any=mapIds(n).length>0,f=SM.linked(),tot=ts.reduce((a,t)=>a+t.branches.reduce((b,x)=>b+x.leaves.length,0),0);
+  const op=(id,d)=>(was[id]??d)?" open":"";
+  $("glN").textContent=`${tot} ${tot===1?"concetto":"concetti"}`;
+  const pend=pd.length?`<details class="glc mpend" id="mpend"${op("mpend",!any)}><summary><span class="gn">Da decidere · ${pd.length}</span><span class="go">Errori e dubbi che non hai ancora messo nella mappa</span></summary>
+    ${pd.length>1?`<div class="row"><button class="btn" data-mall="0">Scarta tutti</button><button class="btn" data-mall="1">Inserisci tutti</button></div>`:""}
+    ${pd.map(id=>`<section class="mask" data-ns="${id}">${pathHTML(id,n[id])}<p>${esc(cueOf(id,n[id]))}</p><div class="row"><button class="btn" data-na="no">No</button><button class="btn pri" data-na="yes">Sì, inserisci</button></div></section>`).join("")}</details>`:"";
+  const file=!(any||f)?"":`<div class="row" id="schF">${SM.canLink()?`${f?`<button class="btn pri" data-sf="up">Aggiorna ${esc(f)}</button>`:""}<button class="btn${f?"":" pri"}" data-sf="link">${f?"Cambia file":"Collega il mio file .txt"}</button>`:""}<button class="btn" data-sf="dl">Scarica .txt</button><button class="btn" data-sf="copy">Copia tutto</button></div>`
+    +(SM.canLink()?`<p class="note">Nel file collegato cambia solo la sezione del simulatore: i tuoi appunti non vengono toccati. Chiudi il file nel Blocco note prima di aggiornarlo.</p>`:`<p class="note">Per aggiornare un file sul computer apri il simulatore in Chrome o Edge sul PC, dopo aver sincronizzato i progressi.</p>`);
+  const tree=ts.map(t=>`<details class="glc mtop l${t.level}" id="mt-${t.k}"${op("mt-"+t.k,!G.mem&&t.level>1)}><summary><span class="gn">${esc(t.name)}</span><span class="mlev">${esc(SM.topicInfo(t))}</span></summary>
+    ${t.branches.map((b,i)=>{const id=`mb-${t.k}-${esc(b.bk)}`,qn=b.leaves.filter(l=>BY_ID[l.id]).length;
+      return `<details class="mbr" id="${id}"${op(`mb-${t.k}-${b.bk}`,!G.mem)}><summary><b>${G.mem?`Ramo ${i+1}: ?`:esc(b.name)}</b>${!G.mem&&b.one?`<span class="go">${esc(b.one)}</span>`:""}</summary><div class="mkids">${G.mem?`<p><b>${esc(b.name)}</b>${b.one?" → "+esc(b.one):""}</p>`:""}${b.leaves.map(leafHTML).join("")}
+      <div class="glb">${relRow("Non confondere con",b.confK)}${relRow("Collegato a",b.relK)}${qn?`<button class="btn lnk" data-mr="${esc(t.k)}|${esc(b.bk)}">Ripassa ${qn===1?"questa domanda":`queste ${qn} domande`}</button>`:""}</div></div></details>`}).join("")}</details>`).join("");
+  L0.innerHTML=`<p class="note">${G.mem?"A memoria: guarda l'argomento, prova a dire i rami e i concetti, poi aprili uno alla volta per controllare.":"Prima gli argomenti più deboli. Nella mappa entra solo quello che scegli tu."}</p>
+    <div class="row"><button class="btn${G.mem?" pri":""}" id="mMem" aria-pressed="${G.mem}"${any?"":" disabled"}>${G.mem?"Mostra la mappa":"Ripassa a memoria"}</button><button class="btn" id="mNew">+ Nuova voce</button></div>
+    ${pend}${tree||`<p class="note">${any?"Nessuna voce in questo filtro.":"La mappa è vuota: quando sbagli una domanda ti chiedo se vuoi inserirla."}</p>`}${file}<p class="pmsg" id="schMsg" role="status"></p>`}
+$("glList").addEventListener("click",e=>{const b=e.target.closest("#mMem,#mNew,[data-mall],[data-mr]");if(!b)return;
+  if(b.id==="mMem"){G.mem=!G.mem;renderGl()}
+  else if(b.id==="mNew")mapForm("",{p:G.top},b);
+  else if(b.dataset.mall){if(!b.dataset.sure){b.dataset.sure="1";b.textContent=b.dataset.mall==="1"?"Conferma: inserisci tutti":"Conferma: scarta tutti";return}
+    const n=notes();for(const id of pendIds(n))if(b.dataset.mall==="1")n[id].s=1;else delete n[id];LS.set("saa_note",n);renderGl()}
+  else{const i=b.dataset.mr.indexOf("|"),t=b.dataset.mr.slice(0,i),k=b.dataset.mr.slice(i+1),x=mapData(false).find(y=>y.k===t)?.branches.find(y=>y.bk===k);if(!x)return;
+    if(loadPrac()&&!b.dataset.sure){b.dataset.sure="1";b.textContent="Conferma: chiude la pratica in corso";return}
+    build(shuf(x.leaves.map(l=>l.id).filter(id=>BY_ID[id])),"prac")}});
 $("glList").addEventListener("click",async e=>{
   const s=e.target.closest("[data-sq]");if(s){openStudy(s.dataset.sq,null,s);return}
   const b=e.target.closest("[data-sf]");if(!b||!SM)return;const a=b.dataset.sf,say=(t,k)=>{const m=$("schMsg");if(m){m.textContent=t;m.className="pmsg "+k}};
   try{
     if(a==="dl"){const u=URL.createObjectURL(new Blob([schemaOut().replace(/\n/g,"\r\n")],{type:"text/plain;charset=utf-8"})),x=document.createElement("a");
-      x.href=u;x.download=`saa-schema-${ymd()}.txt`;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say(`File scaricato: ${x.download}`,"ok")}
-    else if(a==="copy"){await navigator.clipboard.writeText(schemaOut());say("Schema copiato.","ok")}
+      x.href=u;x.download=`saa-mappa-${ymd()}.txt`;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say(`File scaricato: ${x.download}`,"ok")}
+    else if(a==="copy"){await navigator.clipboard.writeText(schemaOut());say("Mappa copiata.","ok")}
     else if(a==="link"){const n=await SM.link();renderGl();say(`File collegato: ${n}. Ora premi «Aggiorna».`,"ok")}
     else{const n=await SM.updateFile(schemaOut());say(`${n} aggiornato.`,"ok")}
   }catch(x){if(x?.name!=="AbortError")say(`Operazione non riuscita: ${x?.name==="NotFoundError"?"il file non si trova più, collegalo di nuovo":x?.message||"errore sconosciuto"}.`,"bad")}});
 if($("glMine"))$("glMine").onclick=()=>{G.mine=!G.mine;renderGl()};
-if($("goSch"))$("goSch").onclick=()=>{G.t="m";G.q=G.top="";$("glQ").value="";$("glTop").value="";openGl()};
+for(const k of["goSch","goMap"])if($(k))$(k).onclick=()=>{G.t="m";G.mem=false;G.q=G.top="";$("glQ").value="";$("glTop").value="";openGl()};
 function renderGl(){
   for(const b of $("glTabs").children){const on=b.dataset.gt===G.t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}
   const me=G.t==="m",mn=$("glMine");
   if(mn){mn.classList.toggle("hide",me||G.t==="f");mn.classList.toggle("on",G.mine);mn.setAttribute("aria-pressed",G.mine)}
   $("glCat").classList.toggle("hide",G.t!=="c"&&G.t!=="s");$("glMd").classList.toggle("hide",me);
-  if(me){renderSchema();return}
+  if(me){renderMap();return}
   const{list,cnt}=glCards();
   if(G.t==="p"){const ps=glPats();$("glN").textContent=`${ps.length} pattern`;
     $("glList").innerHTML=ps.length?patListHTML(ps):`<p class="note">Nessun pattern in questo filtro.</p>`;return}
@@ -772,7 +847,7 @@ function renderGl(){
     $("glList").innerHTML=fs.length?fs.map(faqHTML).join(""):`<p class="note">Nessuna voce in questo filtro.</p>`;return}
   $("glN").textContent=`${list.length} ${list.length===1?"scheda":"schede"}`;
   if(G.t==="s"){const bl=summaryBlocks(list);$("glList").innerHTML=bl.length?`<h3 class="glsh">🎯 Sintesi da memorizzare</h3>`+bl.map(([c,txt])=>`<h4>${CATL[c]}</h4><pre class="tree">${esc(txt)}</pre>`).join(""):`<p class="note">Nessuna scheda in questo filtro.</p>`;return}
-  $("glList").innerHTML=list.length?list.map(({k,hl})=>glCardHTML(k,hl,!!hl).replace("</summary>",cnt[k]?`<span class="tag bad">${cnt[k]} ${cnt[k]===1?"errore":"errori"}</span></summary>`:"</summary>")).join(""):`<p class="note">Nessuna scheda in questo filtro.</p>`}
+  $("glList").innerHTML=list.length?list.map(({k,hl})=>glCardHTML(k,hl,!!hl).replace(/<\/details>$/,maddHTML("gl:"+k)+"</details>").replace("</summary>",cnt[k]?`<span class="tag bad">${cnt[k]} ${cnt[k]===1?"errore":"errori"}</span></summary>`:"</summary>")).join(""):`<p class="note">Nessuna scheda in questo filtro.</p>`}
 $("tbGl").onclick=openGl;$("glRet").onclick=glReturn;
 $("glTabs").onclick=e=>{const b=e.target.closest("[data-gt]");if(b){G.t=b.dataset.gt;renderGl()}};
 $("glQ").oninput=e=>{G.q=e.target.value;renderGl()};

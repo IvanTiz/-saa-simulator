@@ -13,7 +13,7 @@ public/styles.css    stile, a sezioni per schermata (base, home, esame, risultat
 public/app.js        logica dell'app (modulo ES): banca, esame, pratica, progressi, service worker, link "Segnala domanda" (spec 030)
 public/diagrams.js   schemi SVG dell'atlante (oggetto `DG`, chiave = argomento), esporta `diag()`
 public/final.js      composizione pura dell'Esame finale: composeFinal() → 65 domande da ripasso, punti deboli, mai viste, altre (spec 028)
-public/schema.js     "Il mio schema": testo delle voci e aggiornamento del file .txt dell'utente (spec 039)
+public/schema.js     "La mia mappa": livello degli argomenti, testo della mappa e aggiornamento del file .txt dell'utente (spec 039, 040)
 public/labs.js       9 laboratori interattivi: funzioni pure run(input) → {result, steps} + rendering nel pannello (spec 025)
 public/credits.txt   crediti e licenza MIT del repository open SAA-C03 (copia pubblica di CREDITS.md, spec 025)
 public/study.js      renderer della spiegazione di studio (modulo ES caricato al primo tocco; spec 027)
@@ -65,7 +65,7 @@ tests/report_test.py    test Playwright del link "Segnala un errore in questa do
 tests/qual_test.py      test Playwright delle statistiche e della pratica per qualificatore (spec 031)
 tests/long_test.py       test Playwright dell'esame e della pratica con testi lunghi (spec 037)
 tests/review_test.py    test Playwright delle correzioni della review del 22/12/2026 (spec 033)
-tests/flow_test.py      test Playwright del flusso di pratica, di "Il mio schema" e del file collegato (spec 039)
+tests/flow_test.py      test Playwright del flusso di pratica, di "La mia mappa" e del file collegato (spec 039, 040); tests/mapask.py è il passo "Avanti" condiviso
 tests/tasks_test.py     test Playwright della pratica per task e della sezione "Task della guida d'esame" (spec 026)
 docs/                specifica, guida alle domande, prompt di avvio
 docs/specs/          una spec per ogni sviluppo (NNN-nome.md)
@@ -132,7 +132,7 @@ Non aprire `index.html` con `file://`: il `fetch()` dei JSON fallisce. Usa sempr
 - **Dispensa del corso** (Architecting on AWS 7.12.9): è materiale protetto da copyright, non va mai copiata nel repository. Si citano solo modulo e pagine (`"m"` in topics.json).
 - **Mobile first:** l'utente studia dal telefono (app Claude). Ogni modifica alla UI va provata con `tests/smoke_test.py` (tocco, temi chiaro e scuro). Target touch ≥ 44 px, nessuno scroll orizzontale a 360 px.
 - **Colori:** le variabili CSS usano `light-dark()` con un blocco `@supports not` di fallback per i browser più vecchi (iOS non aggiornati). Non rimuovere il fallback: senza, la selezione delle risposte diventa invisibile.
-- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`, `saa_date`, `saa_check`, `saa_path`, `saa_note` (schema degli errori, spec 039); `saa_exam` e `saa_prac` sono le sessioni in corso, solo locali; `saa_cards` delle vecchie flashcard viene cancellata all'avvio e ignorata negli import), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
+- **Dati utente:** storico, errori e statistiche per argomento stanno in `localStorage` (chiavi `saa_hist`, `saa_wrong`, `saa_topic`, `saa_ver`, `saa_q`, `saa_date`, `saa_check`, `saa_path`, `saa_note` (mappa di ripasso, spec 040); `saa_exam` e `saa_prac` sono le sessioni in corso, solo locali; `saa_cards` delle vecchie flashcard viene cancellata all'avvio e ignorata negli import), sempre dentro try/catch. Si spostano tra dispositivi con Esporta/Importa progressi (spec 009) o con la sincronizzazione su un gist GitHub segreto (spec 016, chiave `saa_sync` con il token: mai in `PDEF`, mai esportata): se aggiungi o cambi una chiave, aggiorna `PDEF` e `parseProg()` in `app.js` e, se cambia la struttura, il campo `format` del file. Gli errori sono salvati come **`id`** delle domande. Regola: un `id` non si cambia e non si riusa mai, nemmeno dopo aver cancellato la domanda; le domande nuove prendono il prossimo id libero (lo stampa `validate.py`). Riordinare la banca è sicuro. Nel codice una domanda si identifica sempre per `id` (`BY_ID`, `Q(it)`), mai per posizione.
 
 - **PWA (service worker):** le modifiche a domande e app arrivano da sole agli utenti, perché `sw.js` usa network-first; non serve cambiare versione. Cambia `VERSION` in `sw.js` solo se cambi la logica del service worker. Un file nuovo che deve funzionare offline va aggiunto a `SHELL` in `sw.js` (e cambiato `VERSION`, come per `styles.css`, `app.js` e `diagrams.js` nella spec 015).
 

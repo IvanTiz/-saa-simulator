@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+from mapask import tap_next
+
 URL = "http://localhost:8791/index.html"
 ROOT = Path(__file__).resolve().parent.parent
 BANK = json.loads((ROOT / "public" / "bank.json").read_text(encoding="utf-8"))
@@ -113,7 +115,7 @@ async def practice(browser, scheme, failures):
         has = q["id"] in LESSONS
         kind = "plain" if not has else ("multi" if len(q["answers"]) > 1 else "single")
         if done[kind] and done["sheet"]:
-            await page.tap("#next")
+            await tap_next(page)
             continue
         order, picks = await answer(page, q)
         await page.tap("#check")
@@ -133,7 +135,7 @@ async def practice(browser, scheme, failures):
         done[kind] = True
         if all(done.values()):
             break
-        await page.tap("#next")
+        await tap_next(page)
     for k, v in done.items():
         if not v:
             fail(f"practice: case {k} not reached")
@@ -186,7 +188,7 @@ async def exam_and_review(browser, scheme, failures):
         if not await js(page, "document.querySelector('#tbGl').classList.contains('hide')"):
             fail("glossary button visible during the sprint")
         await page.tap("#opts .opt >> nth=0")
-        await page.tap("#next")
+        await tap_next(page)
     await page.tap("#rvSubmit")
     await page.tap("#rvYes")
     await page.select_option("#filt", "a")

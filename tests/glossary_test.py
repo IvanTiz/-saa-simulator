@@ -184,8 +184,8 @@ async def run(browser, scheme, failures):
     await page.tap("#goPrac")
     await page.tap("#opts .opt >> nth=0")
     q = BANK[[x["question"] for x in BANK].index(await page.text_content("#qText"))]
-    if len(q["answers"]) > 1:
-        await page.tap("#opts .opt >> nth=1")
+    for i in range(1, len(q["answers"])):
+        await page.tap(f"#opts .opt >> nth={i}")
     await page.tap("#check")
     before = await js(page, "[document.querySelector('#qText').textContent,document.querySelector('#exp').innerHTML,document.querySelector('#qpos').textContent]")
     if await js(page, "document.querySelector('#tbGl').classList.contains('hide')"):
