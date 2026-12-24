@@ -218,6 +218,42 @@ async def run(browser, scheme, bad):
     if not 0 < mine < total:
         fail(f"'Dai miei errori' shows {mine} of {total} cards")
 
+    # 6b. Import of the user's notes: only after a yes, blocks already decided never come back, file only read.
+    notes = ("Elastic Load Balancer\r\n\r\n\tNLB → L4\r\n\tALB → <b>L7</b>\r\n\r\nArchiviare dati freddi\r\n    └── Amazon S3\r\n         └── Glacier\r\n\r\n"
+             "Code in ordine → SQS FIFO\r\n\r\n===== MAPPA DI RIPASSO (sezione scritta dal simulatore: modifica le voci nell'app) =====\r\nnon importare → mai\r\n===== FINE MAPPA DI RIPASSO =====\r\n")
+    own = "Object.values(JSON.parse(localStorage.saa_note)).filter(v=>v.i)"
+
+    async def load(raw):
+        await page.set_input_files("#impNotes", {"name": "note.txt", "mimeType": "text/plain", "buffer": raw})
+        await page.wait_for_function("document.querySelector('#impMsg').textContent!==''")
+        return await js(page, "[...document.querySelectorAll('.mimp [data-imp]')].map(e=>e.textContent)")
+    await page.tap("[data-gt=m]")
+    got = await load(notes.encode())
+    if len(got) != 3 or "Elastic Load Balancing" not in got[0] or "<b>L7</b>" not in got[0] or "S3" not in got[1] or "SQS" not in got[2]:
+        fail(f"notes not split or placed as expected: {got}")
+    if await js(page, own):
+        fail("notes entered the map without a yes")
+    await page.tap("[data-imp] >> nth=0 >> [data-ia=yes]")
+    await page.tap("[data-imp] >> nth=0 >> [data-ia=no]")
+    await page.tap("[data-imp] >> nth=0 >> [data-ia=edit]")
+    await page.fill("#mfB", "Code mie")
+    await page.tap("#mf [type=submit]")
+    saved = await js(page, own)
+    if [(v["p"], v["b"]) for v in saved] != [("elb", "Elastic Load Balancing"), ("msg", "Code mie")] or await vis(page, ".mimp"):
+        fail(f"imported entries wrong: {saved}")
+    if await load(notes.encode()) or not await vis(page, "#impBack"):
+        fail("a second import proposes blocks already decided")
+    await page.tap("#impBack")
+    if await js(page, "document.querySelectorAll('.mimp [data-imp]').length") != 1:
+        fail("refused blocks cannot be proposed again")
+    await page.tap("[data-imp] [data-ia=no]")
+    await load(b"citt\xe0")
+    if "UTF-8" not in await page.text_content("#impMsg"):
+        fail("notes not in UTF-8 accepted")
+    small = await js(page, "[...document.querySelectorAll('#gl button')].filter(b=>b.getClientRects().length&&b.getBoundingClientRect().height<44).map(b=>b.textContent)")
+    if small or await js(page, "document.documentElement.scrollWidth>document.documentElement.clientWidth"):
+        fail(f"import: small buttons {small} or horizontal scroll")
+
     # 7. The linked file: only the simulator's section changes (a real file handle, in the browser's private storage).
     old = OWN + "===== SCHEMA DAGLI ERRORI (sezione scritta dal simulatore: modifica le voci nell'app) =====\r\nvecchia voce\r\n===== FINE SCHEMA DAGLI ERRORI =====\r\n"
     await js(page, """async t=>{const d=await navigator.storage.getDirectory(),h=await d.getFileHandle('note.txt',{create:true});
@@ -228,7 +264,7 @@ async def run(browser, scheme, bad):
     await page.tap("[data-sf=up]")
     await page.wait_for_function("document.querySelector('#schMsg').textContent.includes('aggiornato')")
     one = await js(page, read)
-    if not one.startswith(OWN) or "✎ Il mio requisito\r\n" not in one or "vecchia voce" in one or "NON CONFONDERE CON" not in one or one.replace("\r\n", "").count("\n"):
+    if not one.startswith(OWN) or "✎ Il mio requisito\r\n" not in one or "vecchia voce" in one or "NON CONFONDERE CON" not in one or "nei tuoi appunti" not in one or "ALB →" in one or one.replace("\r\n", "").count("\n"):
         fail("file: the user's notes changed, the entry is missing or line endings are mixed")
     await js(page, "async()=>{const o=await (await window.__h.getFile()).text(),w=await window.__h.createWritable();await w.write(o+'nota aggiunta dopo\\r\\n');await w.close()}")
     await js(page, "id=>{for(let d=document.getElementById('n-'+id);d;d=d.parentElement.closest('details'))d.open=true}", q1)
