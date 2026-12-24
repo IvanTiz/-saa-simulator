@@ -10045,10 +10045,10 @@
   "topic": "sgnacl",
   "question": "A company serves a web application through an Amazon CloudFront distribution whose origin is an internet-facing Application Load Balancer. Security testing shows that attackers can bypass CloudFront, and its AWS WAF rules, by sending requests directly to the ALB's DNS name. The company wants the ALB to accept traffic only from CloudFront, with the least maintenance as CloudFront IP addresses change. What should a solutions architect do?",
   "options": [
-   "Add the CloudFront IP ranges to the ALB security group with a weekly script",
-   "Allow the CloudFront managed prefix list in the ALB's security group",
-   "Add network ACL deny rules for every IP range that is not CloudFront",
-   "Enable AWS Shield Advanced on the ALB to drop requests from other sources"
+   "Create a script that downloads the CloudFront IP address ranges every week. Add the new ranges to the security group of the ALB, and remove the ranges that are no longer used.",
+   "Allow inbound traffic to the ALB only from the AWS managed prefix list for CloudFront in the security group. Remove the rules that allow traffic from any other source.",
+   "Add deny rules to the network ACLs of the ALB subnets for every IP range that does not belong to CloudFront. Update the rules when AWS publishes a new list.",
+   "Subscribe to AWS Shield Advanced and add the ALB as a protected resource. Let the service drop all of the requests that do not come from the CloudFront distribution."
   ],
   "answers": [
    1
@@ -10057,7 +10057,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "1.2",
@@ -10071,10 +10071,10 @@
   "topic": "edge",
   "question": "A company wants to serve its web application only through Amazon CloudFront. The security team requires that the Application Load Balancer and the EC2 instances behind it have no public IP addresses and sit in private subnets, so that CloudFront is the single point of entry from the internet. The team does not want to manage custom headers or IP allow lists. Which solution meets these requirements?",
   "options": [
-   "An internet-facing ALB with a secret header checked by a listener rule",
-   "A CloudFront VPC origin that points to an internal ALB in private subnets",
-   "Origin access control (OAC) configured for the Application Load Balancer",
-   "An internet-facing NLB in front of the internal ALB as a custom origin"
+   "Create an internet-facing ALB in public subnets and configure CloudFront to add a secret header. Add a listener rule that rejects the requests that do not contain the header.",
+   "Create an internal ALB in the private subnets and a CloudFront VPC origin that points to it. Allow the traffic from CloudFront in the security group of the ALB.",
+   "Create an origin access control (OAC) in CloudFront and assign it to the ALB. Let the ALB accept only the requests that are signed by the distribution with this OAC.",
+   "Create an internet-facing NLB in public subnets and register the internal ALB as its target. Use the DNS name of the NLB as a custom origin of the distribution."
   ],
   "answers": [
    1
@@ -10083,7 +10083,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -10097,10 +10097,10 @@
   "topic": "elb",
   "question": "A company runs an internal web application on EC2 instances behind an Application Load Balancer. The application has no login code, and employees must sign in with the company's corporate identity provider, which supports OpenID Connect (OIDC), before any request reaches the instances. The company wants to avoid changing the application code. What should a solutions architect do?",
   "options": [
-   "Add an authenticate-oidc action to the ALB listener rules",
-   "Put AWS WAF on the ALB with a rule that checks login cookies",
-   "Use IAM Identity Center permission sets for the instances",
-   "Configure the target group with stickiness by user session"
+   "Add an authenticate-oidc action to the rules of the HTTPS listener of the ALB. Configure it with the identity provider, and forward only the authenticated requests to the instances.",
+   "Associate an AWS WAF web ACL with the ALB. Add a rule that checks the login cookie of each request, and redirect the employees without a cookie to the identity provider.",
+   "Connect the identity provider to AWS IAM Identity Center. Create a permission set for the instances, and assign it to the employees who are allowed to use the web application.",
+   "Enable stickiness on the target group of the ALB. Bind each session to one instance, and let this instance trust the employee after the first request with a corporate email address."
   ],
   "answers": [
    0
@@ -10109,7 +10109,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -10123,10 +10123,10 @@
   "topic": "mon",
   "question": "A company has 60 AWS accounts in AWS Organizations, and AWS Config is recording resources in four Regions in every account. The compliance team wants one place, in a central audit account, where it can see the configuration and compliance status of resources from all accounts and Regions, without signing in to each account. Which solution meets these requirements?",
   "options": [
-   "An AWS Config aggregator in the audit account for the organization",
-   "An organization trail in AWS CloudTrail that writes to the audit account",
-   "An AWS Security Hub custom action in each of the member accounts",
-   "Amazon Inspector with the audit account as the delegated administrator"
+   "Create an AWS Config aggregator in the audit account and select the organization as its source. Include all of the four Regions, and view the combined compliance data there.",
+   "Create an organization trail in AWS CloudTrail for all of the Regions. Deliver the logs to a bucket in the audit account, and query them to find the compliance status.",
+   "Create an AWS Security Hub custom action in each of the member accounts. Send the selected findings to the audit account, and use them to rebuild the configuration of each resource.",
+   "Enable Amazon Inspector with the audit account as the delegated administrator. Scan the resources in all of the four Regions, and review the configuration changes in the central list of findings."
   ],
   "answers": [
    0
@@ -10135,7 +10135,7 @@
   "refs": [
    "https://docs.aws.amazon.com/config/latest/developerguide/aggregate-data.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -10149,10 +10149,10 @@
   "topic": "iam",
   "question": "A development team attached the AdministratorAccess policy to the IAM role of a data pipeline during testing. The pipeline has now run in production for 90 days, and the security team wants to replace the policy with one that allows only the actions the pipeline actually used, without guessing them by hand. Which solution requires the LEAST effort?",
   "options": [
-   "Review the role's last accessed data and write a policy by hand",
-   "Attach the ReadOnlyAccess managed policy and fix errors as they appear",
-   "Generate a policy with IAM Access Analyzer from the role's CloudTrail activity",
-   "Add a permissions boundary that allows the services used in the past week"
+   "Open the last accessed data of the role in IAM and list the services that it has used. Write a new policy by hand, and test each action before the replacement.",
+   "Replace the current policy with the ReadOnlyAccess managed policy. Watch the logs of the pipeline for errors, and add one more action each time that a step of the pipeline fails.",
+   "Generate a policy for the role with IAM Access Analyzer from its CloudTrail activity in the last 90 days. Review the generated policy, and replace AdministratorAccess with it.",
+   "Create a permissions boundary that allows the services that the pipeline used in the past week. Attach it to the role, and keep the AdministratorAccess policy for the actions that were not found."
   ],
   "answers": [
    2
@@ -10161,7 +10161,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "1.1",
@@ -10175,10 +10175,10 @@
   "topic": "sec",
   "question": "A company lets customers upload documents to an Amazon S3 bucket through a web portal. Downstream applications read the files right after upload. The security team is worried that customers could upload files that contain malware, and wants every newly uploaded object to be scanned automatically by a managed service, without deploying antivirus software on servers. Which solution meets these requirements?",
   "options": [
-   "Amazon Macie automated discovery on the upload bucket",
-   "GuardDuty Malware Protection for S3 on the upload bucket",
-   "Amazon Inspector scans of the objects in the upload bucket",
-   "AWS Security Hub controls enabled for the upload bucket"
+   "Enable Amazon Macie automated sensitive data discovery for the upload bucket. Let Macie inspect every new object for malware, and send its findings to Amazon EventBridge when a file is infected.",
+   "Enable GuardDuty Malware Protection for S3 on the upload bucket. Tag each scanned object with the result, and allow the downstream applications to read only the clean objects.",
+   "Enable Amazon Inspector for the account and include the upload bucket in its scans. Let Inspector check every new object for vulnerabilities, and delete the objects that have a critical finding.",
+   "Enable the Amazon S3 controls of AWS Security Hub for the upload bucket. Let the controls check every new object, and quarantine the files that do not follow the security standard."
   ],
   "answers": [
    1
@@ -10187,7 +10187,7 @@
   "refs": [
    "https://docs.aws.amazon.com/guardduty/latest/ug/gdu-malware-protection-s3.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -10201,10 +10201,10 @@
   "topic": "sec",
   "question": "Account A owns an AWS KMS customer managed key that encrypts objects in an Amazon S3 bucket. An analytics role in Account B must decrypt these objects. The key policy in Account A already allows Account B to use the key for decryption, but the role still receives AccessDenied errors from AWS KMS. What else is required?",
   "options": [
-   "An IAM policy on the role in Account B that allows kms:Decrypt on the key",
-   "A grant in Account B that copies the key policy of the key in Account A",
-   "A multi-Region replica of the key in Account B for the role to use",
-   "Enabling automatic key rotation on the key in Account A"
+   "Attach an IAM policy to the role in Account B that allows the kms:Decrypt action, and specify the ARN of the key in Account A as the resource.",
+   "Create a grant in Account B that copies the key policy of the key in Account A, and select the analytics role as the principal of the new grant.",
+   "Create a multi-Region replica of the key in Account B, and let the analytics role decrypt the objects with this replica instead of the original key in Account A.",
+   "Enable automatic rotation for the key in Account A, and wait until the new key material is available, so that AWS KMS also accepts the requests from Account B."
   ],
   "answers": [
    0
@@ -10213,7 +10213,7 @@
   "refs": [
    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -10227,10 +10227,10 @@
   "topic": "vpc",
   "question": "A financial company has many VPCs in one Region. The security team must authoritatively prevent any internet traffic to or from these VPCs through internet gateways, even if a developer later attaches an internet gateway or adds a 0.0.0.0/0 route. One VPC that hosts a public website must be excluded from the control. Which solution meets these requirements?",
   "options": [
-   "An SCP that denies the ec2:AttachInternetGateway action in the accounts",
-   "AWS Config rules that report every VPC with an internet gateway",
-   "VPC Block Public Access in bidirectional mode, with the web VPC excluded",
-   "Network ACLs in every subnet that deny all traffic to 0.0.0.0/0"
+   "Create an SCP that denies the ec2:AttachInternetGateway action for all of the developers. Attach the SCP to the accounts, and exclude the account that contains the VPC of the public website.",
+   "Create an AWS Config rule that reports every VPC with an internet gateway. Send the results to the security team, and add an exception for the VPC of the public website.",
+   "Turn on VPC Block Public Access in bidirectional mode for the Region. Create an exclusion for the VPC of the public website, so that only this VPC can use its internet gateway.",
+   "Create a network ACL that denies all traffic to and from 0.0.0.0/0. Associate it with every subnet, except the subnets in the VPC of the public website, and check new subnets every day."
   ],
   "answers": [
    2
@@ -10239,7 +10239,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2"
@@ -10250,10 +10250,10 @@
   "topic": "sec",
   "question": "An online retailer protects its storefront with AWS WAF on an Amazon CloudFront distribution. Automated scrapers copy product prices many times per minute, and crawlers that run vulnerability scans add more unwanted load. The company wants to identify and block these bots while still allowing search engines to index the site, using managed rules rather than writing its own. Which solution meets these requirements?",
   "options": [
-   "An AWS Shield Advanced subscription for the distribution",
-   "CloudFront geographic restrictions on the main scraping countries",
-   "An AWS WAF Bot Control managed rule group in the web ACL",
-   "An Amazon GuardDuty finding filter for the distribution"
+   "Subscribe to AWS Shield Advanced and protect the distribution with it. Let the service detect the scrapers and the crawlers, and block them automatically while the search engines continue to work.",
+   "Turn on geographic restrictions in the CloudFront distribution. Block the countries from which most of the scrapers send their requests, and allow the countries in which the search engines have servers.",
+   "Add the AWS WAF Bot Control managed rule group to the web ACL of the distribution. Block the unwanted bot categories, and allow the verified bots of the search engines.",
+   "Enable Amazon GuardDuty and create a finding filter for the distribution. Let the filter archive the findings for the search engines, and block all of the other bots that GuardDuty reports."
   ],
   "answers": [
    2
@@ -10262,7 +10262,7 @@
   "refs": [
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-bot-control.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -10276,10 +10276,10 @@
   "topic": "dr",
   "question": "A company runs an application in us-east-1 with a warm standby copy in us-west-2. The application reads database credentials from AWS Secrets Manager, with automatic rotation in us-east-1. During a disaster recovery test, the application in us-west-2 could not start because the secret existed only in us-east-1. How should a solutions architect fix this with the LEAST operational overhead?",
   "options": [
-   "Export the secret to an S3 bucket that replicates to us-west-2",
-   "Replicate the secret to us-west-2 as a Secrets Manager replica",
-   "Store a second copy of the secret in Parameter Store in us-west-2",
-   "Create the secret in us-west-2 from the rotation function's output"
+   "Export the secret to an encrypted object in an Amazon S3 bucket. Replicate the bucket to us-west-2, and let the application read the credentials from this object during a disaster.",
+   "Add us-west-2 as a replica Region of the secret in AWS Secrets Manager. Let the service keep the replica synchronized, also after each rotation of the primary secret.",
+   "Store a second copy of the credentials as a SecureString parameter in us-west-2. Update the parameter by hand after each rotation, and change the application to read it from Parameter Store.",
+   "Change the rotation function so that it also writes the new credentials to us-west-2. Create a separate secret in that Region, and monitor the function for errors after every rotation."
   ],
   "answers": [
    1
@@ -10288,7 +10288,7 @@
   "refs": [
    "https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.2"
@@ -10299,10 +10299,10 @@
   "topic": "msg",
   "question": "A company has an order service in one AWS account that publishes OrderPlaced events to an Amazon EventBridge event bus. A separate shipping team, in another account of the same organization, must react to these events with its own rules and targets. The two teams want to stay loosely coupled and avoid sharing credentials or polling. Which solution meets these requirements?",
   "options": [
-   "A rule on the sender bus that targets the shipping account's event bus",
-   "A Lambda function in the order account that calls the shipping API",
-   "An SQS queue in the order account polled by the shipping service",
-   "CloudTrail events from the order account sent to the shipping team"
+   "Create a rule on the event bus of the order account that sends the events to the event bus of the shipping account. Allow the order account in the resource policy of that bus.",
+   "Create an AWS Lambda function in the order account that runs for each OrderPlaced event. Let the function call the API of the shipping service, and retry the call when the service is offline.",
+   "Create an Amazon SQS queue in the order account and add it as a target of the event bus. Give the shipping service access to the queue, and let it poll for new messages.",
+   "Create an AWS CloudTrail trail in the order account that records all of the events. Deliver the logs to a bucket of the shipping team, and let its rules search for OrderPlaced."
   ],
   "answers": [
    0
@@ -10311,7 +10311,7 @@
   "refs": [
    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -10325,10 +10325,10 @@
   "topic": "msg",
   "question": "A company runs many AWS Lambda functions in one account. A critical payment function failed during a sales event because other functions used up the account's concurrency, so its requests were throttled. The company wants to make sure the payment function always has a fixed amount of concurrency available, at no extra charge. What should a solutions architect do?",
   "options": [
-   "Configure provisioned concurrency on the payment function",
-   "Increase the memory setting of the payment function",
-   "Configure reserved concurrency on the payment function",
-   "Move the payment function to a different AWS Region"
+   "Configure provisioned concurrency for an alias of the payment function. Keep the environments of the function initialized, so that the other functions cannot use them during a sales event.",
+   "Increase the memory setting of the payment function to the maximum value. Give the function more CPU, so that each request ends sooner and needs less of the account's concurrency.",
+   "Configure reserved concurrency for the payment function with the number of concurrent requests that it needs. Lambda sets this part of the account's concurrency aside for the function.",
+   "Move the payment function to a different AWS Region that has its own concurrency limit. Call it through a cross-Region API, and keep all of the other functions in the current Region."
   ],
   "answers": [
    2
@@ -10337,7 +10337,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -10351,10 +10351,10 @@
   "topic": "elb",
   "question": "A company's web application on an EC2 Auto Scaling group has a strong daily pattern: traffic rises sharply every weekday morning and falls at night. Target tracking scaling reacts only after the load arrives, and new instances need 10 minutes to start, so users see slow responses each morning. The pattern changes slowly over the months. Which scaling approach meets these requirements with the least manual effort?",
   "options": [
-   "Scheduled actions that the team updates every month",
-   "Step scaling based on the request count per target",
-   "Predictive scaling, together with target tracking",
-   "A larger minimum capacity kept for 24 hours a day"
+   "Create scheduled actions that raise the capacity before every weekday morning. Let the team review the traffic of the last month, and update the times and the capacity every month.",
+   "Create a step scaling policy that is based on the request count per target. Add more instances with each step, so that the group grows faster after the alarm has started.",
+   "Enable predictive scaling in forecast and scale mode, and keep target tracking for unexpected load. Set the policy to launch the instances before the forecast demand, with time for their startup.",
+   "Set the minimum capacity of the group to the number of instances that the morning peak needs. Keep them running for 24 hours a day, and remove the target tracking policy from the group."
   ],
   "answers": [
    2
@@ -10364,7 +10364,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -10378,10 +10378,10 @@
   "topic": "db",
   "question": "A company must upgrade the major engine version of a production Amazon RDS for MySQL database. Last year an in-place upgrade caused a long outage, and a rollback was hard. This time the team wants to test the upgraded database with production data while the current database keeps serving traffic, and then switch over with minimal downtime and no data loss. What should a solutions architect use?",
   "options": [
-   "An in-place upgrade during a weekend maintenance window",
-   "An RDS blue/green deployment with a switchover",
-   "A new instance restored from the latest snapshot",
-   "A read replica promoted after the source upgrade"
+   "Upgrade the database in place during a maintenance window at the weekend. Take a manual snapshot before the upgrade, and restore it to a new instance if the application does not work.",
+   "Create an RDS blue/green deployment with the new engine version in the green environment. Test the green database while it stays synchronized, and then switch over to it.",
+   "Restore the latest snapshot to a new DB instance and upgrade the new instance. Test it for several days, and then point the application to the endpoint of the new instance.",
+   "Create a read replica of the database and upgrade the source instance first. Promote the replica when the source has a problem, and change the endpoint in the application to the replica."
   ],
   "answers": [
    1
@@ -10390,7 +10390,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2"
@@ -10401,10 +10401,10 @@
   "topic": "files",
   "question": "A company runs a content management system on EC2 instances in three Availability Zones. The instances share files on an Amazon EFS file system with a Regional storage class. During an AZ outage, instances in the other AZs lost access to the files, because the file system had a mount target only in the failed AZ. How should a solutions architect make file access highly available?",
   "options": [
-   "Switch the file system to EFS One Zone storage in each AZ",
-   "Create one mount target in each AZ used by the instances",
-   "Add a second file system and replicate it to another Region",
-   "Mount the file system through an S3 File Gateway instance"
+   "Create an EFS One Zone file system in each of the three Availability Zones. Mount the local file system on the instances in each zone, and copy the changed files between them.",
+   "Create a mount target for the file system in each of the three Availability Zones. Let the instances connect through the mount target in their own zone by using the DNS name.",
+   "Create a second EFS file system in another Region and replicate the files to it. Let the instances mount the replica when the Availability Zone of the only mount target is not available.",
+   "Create an S3 File Gateway on an EC2 instance and connect it to the file system. Let the instances in all of the zones mount the file share of the gateway over NFS."
   ],
   "answers": [
    1
@@ -10413,7 +10413,7 @@
   "refs": [
    "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.2",
@@ -10427,10 +10427,10 @@
   "topic": "msg",
   "question": "A Step Functions workflow charges a customer's card with an AWS Lambda function. The workflow already retries transient errors. When the payment provider finally rejects the card, the workflow must not simply fail: it must move to a step that marks the order as unpaid and notifies the customer. How should a solutions architect implement this?",
   "options": [
-   "Add a Catch field on the Task state that leads to a fallback state",
-   "Increase MaxAttempts in the Retry field of the Task state",
-   "Turn on a dead-letter queue for the Lambda function",
-   "Set a TimeoutSeconds value on the whole state machine"
+   "Add a Catch field to the Task state for the error of a rejected card. Set its Next field to a state that marks the order as unpaid and notifies the customer.",
+   "Increase the MaxAttempts value in the Retry field of the Task state. Add a longer BackoffRate, so that the payment provider has more time to accept the card before the workflow ends.",
+   "Configure an Amazon SQS dead-letter queue for the Lambda function that charges the card. Create a second function that reads the failed events, marks the order as unpaid and notifies the customer.",
+   "Set a TimeoutSeconds value for the whole state machine. Let the execution end when the card is not accepted in time, and start a second workflow that handles all of the failed orders."
   ],
   "answers": [
    0
@@ -10439,7 +10439,7 @@
   "refs": [
    "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -10453,10 +10453,10 @@
   "topic": "msg",
   "question": "A company is moving an on-premises application that uses Apache ActiveMQ with JMS to Amazon MQ, without code changes. Today the broker runs on a single server, and every outage stops order processing. On AWS, the broker must keep working if one Availability Zone fails, with automatic failover to a second broker. Which deployment should a solutions architect choose?",
   "options": [
-   "A single-instance broker with daily backups to Amazon S3",
-   "An active/standby broker across two Availability Zones",
-   "A single-instance broker behind a Network Load Balancer",
-   "Two single-instance brokers in different AWS Regions"
+   "Create a single-instance broker in one Availability Zone and back it up to Amazon S3 every day. Restore the backup to a new broker in another zone when the first zone fails.",
+   "Create an active/standby broker for ActiveMQ across two Availability Zones. Use the failover transport with both endpoints in the clients, so that they reconnect to the broker that is active.",
+   "Create a single-instance broker and place a Network Load Balancer in front of it. Enable health checks for the broker, and let the load balancer send the messages to another zone after a failure.",
+   "Create two single-instance brokers in different AWS Regions. Let the producers send each message to the first broker, and change the endpoint to the second broker when the first Region does not respond."
   ],
   "answers": [
    1
@@ -10465,7 +10465,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/amazon-mq-broker-architecture.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -10479,10 +10479,10 @@
   "topic": "vpc",
   "question": "A company is creating many new VPCs for workloads in private subnets across three Availability Zones. Each workload needs outbound IPv4 internet access. In older VPCs, the team had to create a NAT gateway and a public subnet in every AZ and keep the route tables aligned, which caused outages when an AZ was added. The company wants highly available outbound access with the least setup and no public subnets. What should be used?",
   "options": [
-   "A zonal NAT gateway in one public subnet, shared by all AZs",
-   "A regional NAT gateway for each VPC",
-   "An egress-only internet gateway for each VPC",
-   "NAT instances in an Auto Scaling group in each AZ"
+   "Create a zonal NAT gateway in one public subnet of the VPC. Point the default routes of the private subnets in all three Availability Zones to this one NAT gateway.",
+   "Create a regional NAT gateway for each VPC and point the private route tables to it. It expands across the Availability Zones automatically and does not need a public subnet.",
+   "Create an egress-only internet gateway for each VPC and point the private route tables to it. It allows outbound IPv4 connections from all zones and blocks the inbound ones.",
+   "Create NAT instances in an Auto Scaling group in each Availability Zone. Update the private route tables with a script when an instance is replaced, and install the patches every month."
   ],
   "answers": [
    1
@@ -10492,7 +10492,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/WhatsNew.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "config",
   "task": "2.2",
@@ -10506,10 +10506,10 @@
   "topic": "conn",
   "question": "A company has a Direct Connect link between its data center and a VPC. Servers on premises must resolve the names of records in a Route 53 private hosted zone associated with the VPC, such as db.internal.example.com. Today these lookups fail because the private zone is visible only from inside the VPC. What should a solutions architect do?",
   "options": [
-   "Make the private hosted zone public and restrict it with a policy",
-   "Create a Route 53 Resolver inbound endpoint and forward queries to it",
-   "Create a Route 53 Resolver outbound endpoint with a forwarding rule",
-   "Run a DNS server on EC2 that copies the zone records every hour"
+   "Create a public hosted zone with the same records as the private hosted zone. Attach a policy to the zone, so that only the servers in the data center can resolve its names.",
+   "Create a Route 53 Resolver inbound endpoint in the VPC. Configure the on-premises DNS servers to forward the queries for the private zone to the IP addresses of the endpoint.",
+   "Create a Route 53 Resolver outbound endpoint in the VPC. Add a forwarding rule for the private zone that sends the queries to the DNS servers in the data center.",
+   "Install a DNS server on an EC2 instance in the VPC. Copy the records of the private zone to it every hour, and let the on-premises servers send their queries to it."
   ],
   "answers": [
    1
@@ -10518,7 +10518,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.4",
@@ -10532,10 +10532,10 @@
   "topic": "msg",
   "question": "A company ingests clickstream data into Amazon Kinesis Data Streams. Traffic is highly variable and hard to predict: it can grow tenfold during marketing campaigns and drop to almost nothing at night. The team often fails to add shards in time, which causes throttling, and it does not want to manage shard counts at all. Which solution meets these requirements?",
   "options": [
-   "Use provisioned mode and add shards with a scheduled script",
-   "Switch the data stream to an on-demand capacity mode",
-   "Replace the stream with an SQS FIFO queue for each producer",
-   "Use enhanced fan-out consumers on the existing stream"
+   "Keep the stream in provisioned mode and create a script that adds shards on a schedule. Start the script before each marketing campaign, and remove the shards again during the night.",
+   "Switch the stream to on-demand capacity mode. Let Kinesis Data Streams adjust the capacity to the write traffic automatically, and pay for the data that is written and read.",
+   "Replace the stream with an Amazon SQS FIFO queue for each of the producers. Let the consumers poll all of the queues, and create more queues when a campaign brings more traffic.",
+   "Register the applications as consumers with enhanced fan-out on the existing stream. Give each consumer its own throughput for every shard, so that the producers are no longer throttled during a campaign."
   ],
   "answers": [
    1
@@ -10544,7 +10544,7 @@
   "refs": [
    "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.5",
@@ -10558,10 +10558,10 @@
   "topic": "msg",
   "question": "An AWS Lambda function downloads a 4 GB machine learning model file from Amazon S3, unzips it, and runs inference on images. The function fails because there is not enough space to store the files in the /tmp directory. The company wants to keep the function in Lambda with the least change to the code. What should a solutions architect do?",
   "options": [
-   "Increase the function's ephemeral storage up to 10,240 MB",
-   "Increase the function's memory to the maximum of 10,240 MB",
-   "Store the model in Lambda environment variables instead",
-   "Package the model in a Lambda layer and keep the default /tmp"
+   "Increase the ephemeral storage setting of the function to a value of up to 10,240 MB. Keep the current code, which downloads and unzips the model in the /tmp directory.",
+   "Increase the memory setting of the function to the maximum of 10,240 MB. The /tmp directory grows together with the memory, so the current code can unzip the model there.",
+   "Split the model into parts and store them in environment variables of the function. Combine the parts in memory at startup, so that the function does not need the /tmp directory.",
+   "Package the model in a Lambda layer and attach the layer to the function. Keep the default size of the /tmp directory, and unzip the model there when the function starts."
   ],
   "answers": [
    0
@@ -10570,7 +10570,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -10584,10 +10584,10 @@
   "topic": "elb",
   "question": "A Java application runs on EC2 instances behind an Application Load Balancer. When Auto Scaling adds an instance, the load balancer immediately sends it a full share of requests, but the application needs a few minutes to warm up its caches and just-in-time compiler, so the first requests on a new instance time out. Which ALB feature should a solutions architect enable?",
   "options": [
-   "Slow start mode on the target group",
-   "Sticky sessions on the target group",
-   "A shorter deregistration delay",
-   "Cross-zone load balancing on the ALB"
+   "Enable slow start mode on the target group and set a duration of several minutes, so that the ALB increases the share of requests for a new target gradually.",
+   "Enable sticky sessions on the target group and set a duration of several minutes, so that the current users stay on their instances while the new one is warming up.",
+   "Reduce the deregistration delay of the target group to a few seconds, so that the ALB removes a new instance quickly when its first requests take too long.",
+   "Enable cross-zone load balancing on the ALB for all of the Availability Zones, so that the instances in the other zones receive most of the requests during the warm-up."
   ],
   "answers": [
    0
@@ -10596,7 +10596,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.4",
@@ -10610,10 +10610,10 @@
   "topic": "ddb",
   "question": "A gaming company stores player wallets and inventory items in Amazon DynamoDB. When a player buys an item, the application must subtract coins from the wallet item and add the item to the inventory table in one operation: either both writes succeed or neither does, even if two purchases happen at the same time. Which solution meets these requirements?",
   "options": [
-   "A BatchWriteItem call that writes both items",
-   "A TransactWriteItems call with both write actions",
-   "Two PutItem calls with strongly consistent reads",
-   "A DynamoDB stream that repairs failed purchases"
+   "Call BatchWriteItem with the two write requests for the wallet and the inventory tables. Check the unprocessed items in the response, and send them again until both writes have succeeded.",
+   "Call TransactWriteItems with an update of the wallet item and a put of the inventory item. Add a condition that the wallet contains enough coins for the purchase.",
+   "Call PutItem for the wallet item and then for the inventory item. Read both of them with strongly consistent reads after the writes, and repeat the purchase when one of them is missing.",
+   "Enable a DynamoDB stream on the wallet table and invoke a Lambda function for each change. Let the function find the purchases that failed, and repair the inventory table after a short time."
   ],
   "answers": [
    1
@@ -10622,7 +10622,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -10636,10 +10636,10 @@
   "topic": "edge",
   "question": "A video streaming company serves content through Amazon CloudFront from an origin in us-east-1. Viewers are spread across many continents, so requests that miss the cache arrive at the origin from many regional edge caches, which repeatedly overloads the origin during live events. The company wants a higher cache hit ratio and less load on the origin. What should a solutions architect do?",
   "options": [
-   "Enable CloudFront Origin Shield in a Region close to the origin",
-   "Add more edge locations to the distribution's price class",
-   "Lower the TTLs so that objects are refreshed more often",
-   "Create a second distribution for viewers on other continents"
+   "Enable CloudFront Origin Shield for the origin in the Region that is closest to it. All of the regional edge caches then request the missing objects through this one caching layer.",
+   "Change the price class of the distribution to include all of the edge locations. More locations then keep a copy of the objects, and each viewer receives them from a closer cache.",
+   "Lower the default and maximum TTL values of the cache behaviors. CloudFront then refreshes the objects more often, and the caches always contain a copy when a live event starts.",
+   "Create a second distribution with the same origin for the viewers on other continents. Each distribution then has fewer viewers, and the requests to the origin are shared between the two caches."
   ],
   "answers": [
    0
@@ -10648,7 +10648,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -10662,10 +10662,10 @@
   "topic": "ddb",
   "question": "A startup is launching a new application whose traffic is impossible to forecast and may grow quickly. It needs a Valkey-compatible cache in front of its database, but the small team has no experience with sizing cache nodes, choosing shards or planning capacity. Which option should a solutions architect recommend?",
   "options": [
-   "A self-managed Valkey cluster on Amazon EC2 instances",
-   "ElastiCache node-based clusters sized for the expected peak",
-   "Amazon ElastiCache Serverless for Valkey",
-   "DynamoDB Accelerator (DAX) in front of the database"
+   "Install a Valkey cluster on Amazon EC2 instances in several Availability Zones. Start with small instances, and let the team add more nodes and move the shards when the traffic grows.",
+   "Create an Amazon ElastiCache for Valkey node-based cluster that is sized for the expected peak. Choose the node type and the number of shards, and resize the cluster every month.",
+   "Create an Amazon ElastiCache Serverless cache for Valkey. Connect the application to its endpoint, and let ElastiCache scale the memory, compute and network automatically with the traffic.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the database. Connect the application with its current Valkey client, and add nodes to the cluster when the number of reads grows."
   ],
   "answers": [
    2
@@ -10674,7 +10674,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -10688,10 +10688,10 @@
   "topic": "s3",
   "question": "A company stores 2 PB of research data in S3 Intelligent-Tiering. Many objects have not been read for more than six months, and the researchers can wait several hours to get data back when they need it. The company wants Intelligent-Tiering to move this cold data to the lowest-cost tiers automatically, without managing lifecycle rules. What should a solutions architect do?",
   "options": [
-   "Move all objects to S3 Glacier Instant Retrieval with a script",
-   "Turn on the optional Archive Access and Deep Archive Access tiers",
-   "Create a lifecycle rule that expires objects after 180 days",
-   "Switch the bucket to S3 One Zone-IA for the cold objects"
+   "Create a script that finds the objects that nobody has read for six months. Move these objects to S3 Glacier Instant Retrieval, and run the script again at the end of every month.",
+   "Add an archive configuration to S3 Intelligent-Tiering for the bucket. Turn on the optional Archive Access and Deep Archive Access tiers, and choose the number of days without access.",
+   "Create an S3 Lifecycle rule that expires the objects 180 days after their creation. Keep the newer objects in S3 Intelligent-Tiering, so that the company pays only for the data that is still read.",
+   "Copy the cold objects to S3 One Zone-IA and delete them from S3 Intelligent-Tiering. Keep one copy in a single Availability Zone, because the researchers can wait for the data for several hours."
   ],
   "answers": [
    1
@@ -10700,7 +10700,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "config",
   "task": "4.1",
@@ -10714,10 +10714,10 @@
   "topic": "dr",
   "question": "A company uses AWS Backup to keep daily backups of its Amazon EFS file systems for 7 years for compliance. The backups are almost never restored after the first month. The company wants to reduce storage costs for the long-term backups while keeping them in AWS Backup and meeting the retention requirement. What should a solutions architect do?",
   "options": [
-   "Add a lifecycle rule that moves backups to cold storage",
-   "Shorten the backup retention to 90 days in the backup plan",
-   "Copy the backups to a second vault in the same Region",
-   "Change the backup frequency from daily to weekly"
+   "Add a lifecycle setting to the backup plan that moves the recovery points to cold storage after 30 days. Keep the total retention period of 7 years for all of them.",
+   "Shorten the retention period in the backup plan from 7 years to 90 days. Keep all of the daily backups in warm storage, so that a restore is always possible within a short time.",
+   "Copy the recovery points to a second backup vault in the same Region after 30 days. Use the second vault only for compliance, and keep the original recovery points for 7 years as well.",
+   "Change the frequency of the backup plan from daily to weekly for all of the file systems. Keep each weekly backup in warm storage for 7 years, and delete the existing daily backups."
   ],
   "answers": [
    0
@@ -10726,7 +10726,7 @@
   "refs": [
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/plan-options-and-configuration.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -10740,10 +10740,10 @@
   "topic": "vpc",
   "question": "A company runs EC2 instances in private subnets in three Availability Zones. All instances reach the internet through a single NAT gateway in the first AZ. The bill shows high data transfer charges between AZs for this traffic. The company wants to reduce these charges and also remove the NAT gateway as a single point of failure. What should a solutions architect do?",
   "options": [
-   "Replace the NAT gateway with a NAT instance in the first AZ",
-   "Create a NAT gateway in each AZ and route each subnet to its own",
-   "Move all the instances into the first AZ next to the NAT gateway",
-   "Add an egress-only internet gateway for the IPv4 traffic"
+   "Replace the NAT gateway with a NAT instance in the first Availability Zone. Choose an instance type with high network bandwidth, and keep the default routes of all private subnets.",
+   "Create a NAT gateway in a public subnet of each Availability Zone. Change the default route of each private subnet, so that it uses the NAT gateway in its own zone.",
+   "Move all of the instances to private subnets in the first Availability Zone. Keep the current NAT gateway, so that the traffic to the internet no longer crosses a zone boundary.",
+   "Create an egress-only internet gateway for the VPC and remove the NAT gateway. Change the default IPv4 route of each private subnet, so that it uses the new gateway in every zone."
   ],
   "answers": [
    1
@@ -10754,7 +10754,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.4",
@@ -10768,10 +10768,10 @@
   "topic": "data",
   "question": "A company gives 200 analysts access to Amazon Athena. Some analysts run queries without filters on multi-terabyte tables, which scan huge amounts of data and cause unexpected charges. The company wants to cancel any single query that scans more than 1 TB and to limit the total data scanned each day by the analysts' team. Which solution meets these requirements?",
   "options": [
-   "AWS Budgets alerts based on the daily Athena cost",
-   "Per-query and workgroup-wide data usage controls",
-   "IAM policies that deny athena:StartQueryExecution",
-   "S3 Requester Pays enabled on the data buckets"
+   "Create a daily budget in AWS Budgets for the cost of Athena. Send an alert to the analysts when the cost is above the limit, and ask them to cancel the large queries.",
+   "Create an Athena workgroup for the analysts. Set a per-query data usage limit of 1 TB, and add a workgroup-wide limit for the data scanned each day.",
+   "Create an IAM policy that denies the athena:StartQueryExecution action for the analysts. Remove the policy for one hour when an analyst needs a report, and check the amount of scanned data later.",
+   "Enable Requester Pays on the S3 buckets that contain the tables. Let each analyst pay for the data that the queries read, so that they add filters to their queries."
   ],
   "answers": [
    1
@@ -10780,7 +10780,7 @@
   "refs": [
    "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -10794,10 +10794,10 @@
   "topic": "s3",
   "question": "A company stores 500 million log objects in Amazon S3, most of them between 20 KB and 60 KB. A new lifecycle rule should move objects older than 30 days to S3 Standard-IA, but after the rule runs, the bill shows almost no savings and most objects are still in S3 Standard. What is the most likely reason?",
   "options": [
-   "By default, objects smaller than 128 KB are not transitioned",
-   "Standard-IA requires S3 Versioning to be enabled on the bucket",
-   "Lifecycle rules apply only to objects created after the rule",
-   "Standard-IA transitions need an S3 Batch Operations job"
+   "By default, S3 Lifecycle does not transition objects that are smaller than 128 KB, so most of the log objects stay in S3 Standard and the bill does not change.",
+   "S3 Standard-IA requires S3 Versioning on the bucket, so the lifecycle rule skips every object without a version ID until versioning is enabled and the objects are uploaded again.",
+   "A lifecycle rule applies only to the objects that are created after the rule, so the existing log objects stay in S3 Standard and only the new ones move after 30 days.",
+   "A transition to S3 Standard-IA must be started with an S3 Batch Operations job, so the lifecycle rule only marks the objects and waits until the company creates the job."
   ],
   "answers": [
    0
@@ -10806,7 +10806,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "4.1",
