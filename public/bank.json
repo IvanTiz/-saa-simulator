@@ -11587,10 +11587,10 @@
   "topic": "ebs",
   "question": "A company keeps 20 TB of old log files on EBS volumes attached to an EC2 instance for occasional large sequential scans, about once a month. The data must stay on block storage attached to the instance, and scans of up to 250 MiB/s are acceptable. Which EBS volume type is the MOST cost-effective?",
   "options": [
-   "A Throughput Optimized HDD (st1) volume of 20 TB",
-   "Two General Purpose SSD (gp3) volumes of 10 TB",
-   "Two Cold HDD (sc1) volumes of 10 TB",
-   "Two Provisioned IOPS SSD (io2) volumes of 10 TB"
+   "Create one Throughput Optimized HDD (st1) volume of 20 TB and copy the log files to it. Use its higher baseline throughput to finish each of the monthly scans in less time.",
+   "Create two General Purpose SSD (gp3) volumes of 10 TB and copy the log files to them. Keep the baseline performance, because the monthly scans do not need additional provisioned IOPS.",
+   "Create two Cold HDD (sc1) volumes of 10 TB and copy the log files to them. Keep the volumes attached to the instance, and accept their lower throughput for the monthly scans.",
+   "Create two Provisioned IOPS SSD (io2) volumes of 10 TB and copy the log files to them. Provision only a small number of IOPS, so that the volumes cost less between the scans."
   ],
   "answers": [
    2
@@ -11599,7 +11599,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -11613,10 +11613,10 @@
   "topic": "msg",
   "question": "A company runs 400 AWS Lambda functions. Most were created with 3,008 MB of memory as a precaution, and the Lambda bill keeps growing. The team does not know which functions could use less memory without becoming too slow, and wants recommendations based on actual usage, with the least effort. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Estimate each function in the AWS Pricing Calculator and lower its memory",
-   "Group the Lambda costs by function in AWS Cost Explorer every month",
-   "Review the Lambda function recommendations in AWS Compute Optimizer",
-   "Create an AWS Budgets budget for Lambda with an alert for each team"
+   "Enter the expected requests and duration of each function in the AWS Pricing Calculator. Compare the estimates for several memory sizes, and lower the memory of the functions with the highest estimated cost.",
+   "Group the Lambda costs by function in AWS Cost Explorer every month. Find the functions with the largest increase, and reduce their memory by half until the users report slow responses.",
+   "Enable AWS Compute Optimizer for the account and review its recommendations for the Lambda functions. Apply the recommended memory size to the functions that are reported as overprovisioned.",
+   "Create a budget for Lambda in AWS Budgets with an alert for each team. Ask every team to lower the memory of its functions when the monthly cost exceeds the limit."
   ],
   "answers": [
    2
@@ -11625,7 +11625,7 @@
   "refs": [
    "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "4.2",
@@ -11639,10 +11639,10 @@
   "topic": "s3",
   "question": "A company stores sensitive analytics data in an Amazon S3 bucket. A data processing application running on EC2 instances in one VPC needs read access through a dedicated access point. The security team requires that requests to this access point are rejected whenever they do not come from that VPC, even if valid credentials are used from the internet. What should a solutions architect do?",
   "options": [
-   "Create the access point with a network origin of VPC for that VPC",
-   "Create an internet access point and turn on S3 Block Public Access",
-   "Add an IAM policy to the instances' role that limits it to the VPC",
-   "Enable S3 Transfer Acceleration for the access point's hostname"
+   "Create the access point with a network origin of VPC and specify the ID of that VPC. Give the application the ARN of the access point, and use a VPC endpoint for Amazon S3.",
+   "Create the access point with a network origin of internet and turn on S3 Block Public Access. Let this setting reject every request that uses valid credentials outside of the company's network.",
+   "Create the access point with a network origin of internet and change the IAM role of the instances. Add a condition for the VPC to this role, so that all other credentials are rejected.",
+   "Create the access point with a network origin of internet and enable S3 Transfer Acceleration for it. Let the application use the accelerated hostname, which is available only from inside the VPC."
   ],
   "answers": [
    0
@@ -11651,7 +11651,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -11665,10 +11665,10 @@
   "topic": "iam",
   "question": "A company gives 500 employees IAM users that share one Amazon S3 bucket. Each employee must be able to read and write only objects under a prefix that matches their own user name, such as home/alice/. The security team wants one policy for all users that does not need to change when employees join or leave. Which approach meets these requirements?",
   "options": [
-   "One policy for each user, with the user's prefix written in it",
-   "One group policy that uses the ${aws:username} policy variable",
-   "One bucket policy that lists every user ARN together with its prefix",
-   "One S3 access point for each employee with its own policy"
+   "Create a separate IAM policy for each user with the user's prefix written in the resource ARN. Attach the policy to the user, and create a new one for each new employee.",
+   "Attach one IAM policy to a group that contains all of the users. Use the ${aws:username} policy variable in the resource ARN for the prefix of the current user.",
+   "Create one bucket policy that lists the ARN of every user together with the user's prefix. Add a statement when an employee joins the company, and remove it when the employee leaves.",
+   "Create an S3 access point for each employee with its own access point policy. Limit every policy to the prefix of the employee, and delete the access point when the employee leaves."
   ],
   "answers": [
    1
@@ -11677,7 +11677,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -11691,10 +11691,10 @@
   "topic": "db",
   "question": "A company creates many Amazon RDS for MySQL instances. Developers often keep the master user password in scripts, and it is rarely changed. The security team wants the master password generated and stored in AWS Secrets Manager and rotated automatically, without writing or maintaining any rotation Lambda functions. What should a solutions architect do?",
   "options": [
-   "Store the password in Parameter Store as a SecureString parameter",
-   "Let RDS manage the master user password in Secrets Manager",
-   "Enable IAM database authentication and keep the password",
-   "Encrypt the DB instances with a customer managed KMS key"
+   "Store the master password of each instance as a SecureString parameter in Parameter Store. Give the developers read access to the parameter, and let Parameter Store rotate the password every month.",
+   "Turn on the RDS option that manages the master credentials in AWS Secrets Manager. Let Amazon RDS create the secret and rotate the password, and read it from the secret when necessary.",
+   "Enable IAM database authentication for each of the instances. Keep the current master password for emergencies, and let the developers connect with authentication tokens that expire after 15 minutes.",
+   "Encrypt each of the DB instances with a customer managed key in AWS KMS. Turn on automatic rotation for the key, so that the master password is also encrypted again every year."
   ],
   "answers": [
    1
@@ -11703,7 +11703,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -11717,10 +11717,10 @@
   "topic": "mon",
   "question": "A company uses AWS Systems Manager Session Manager instead of SSH to administer its Amazon EC2 instances. Auditors now require a record of every command that administrators run during their sessions, stored centrally and kept for one year for later review. Which solution meets these requirements with the LEAST effort?",
   "options": [
-   "Enable VPC Flow Logs for the subnets of the instances",
-   "Turn on Session Manager logging to Amazon S3 or CloudWatch Logs",
-   "Create a CloudTrail trail with data events for all of the instances",
-   "Install a keylogger agent on every instance with user data"
+   "Enable VPC Flow Logs for the subnets of the instances. Deliver the logs to an S3 bucket with a retention of one year, and search them for the commands of each session.",
+   "Turn on session logging in the Session Manager preferences. Send the session output to an S3 bucket or a CloudWatch Logs log group, and keep the logs for one year.",
+   "Create a CloudTrail trail with data events for all of the instances. Deliver the events to an S3 bucket for one year, and read the commands from each of the StartSession events.",
+   "Install an agent on every instance with user data that records the keys that administrators press. Upload the files to an S3 bucket every hour, and delete them after one year."
   ],
   "answers": [
    1
@@ -11729,7 +11729,7 @@
   "refs": [
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "1.3",
@@ -11743,10 +11743,10 @@
   "topic": "conn",
   "question": "A company has 300 developers who work from home and need secure access to resources in private subnets of several VPCs, such as databases and internal tools, from their laptops. The company wants a managed, client-based VPN service that encrypts traffic and scales automatically, instead of running its own VPN servers on EC2. Which solution meets these requirements?",
   "options": [
-   "AWS Site-to-Site VPN with a virtual private gateway",
-   "AWS Client VPN with an endpoint associated with the VPC",
-   "AWS Direct Connect with a private virtual interface to the VPCs",
-   "A NAT gateway with port forwarding to the databases"
+   "Create an AWS Site-to-Site VPN connection for each of the developers. Use a virtual private gateway in the VPCs, and configure the home router of the developer as the customer gateway.",
+   "Create an AWS Client VPN endpoint and associate it with a subnet in a VPC. Add authorization rules and routes to the other VPCs, and install the VPN client on the laptops.",
+   "Order an AWS Direct Connect connection with a private virtual interface to the VPCs. Let the developers send their traffic to the Direct Connect location over the internet from their laptops.",
+   "Create a NAT gateway in each VPC and configure port forwarding to the databases. Allow the home IP addresses of the developers in the security groups, and use TLS for the connections."
   ],
   "answers": [
    1
@@ -11755,7 +11755,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -11769,10 +11769,10 @@
   "topic": "sec",
   "question": "A company uses one AWS KMS customer managed key to encrypt Amazon EBS volumes. The security team found that an IAM role allowed to use the key could also call kms:Decrypt directly from scripts, outside of Amazon EBS. The team wants the key to be usable by that role only for requests that come through Amazon EBS. What should a solutions architect add to the key policy?",
   "options": [
-   "A kms:ViaService condition for the EBS service in the Region",
-   "An aws:SourceIp condition with the VPC CIDR range",
-   "A kms:EncryptionAlgorithm condition that allows only symmetric keys",
-   "An aws:MultiFactorAuthPresent condition on the role"
+   "Add a kms:ViaService condition to the statement for the role, with the value for Amazon EBS in the Region, which sends its requests to AWS KMS through the Amazon EC2 service.",
+   "Add an aws:SourceIp condition to the statement for the role, with the CIDR range of the VPC, so that only the requests from the instances in this network can use the key.",
+   "Add a kms:EncryptionAlgorithm condition to the statement for the role that allows only the symmetric algorithm, so that the scripts cannot decrypt the data that Amazon EBS has encrypted with the key.",
+   "Add an aws:MultiFactorAuthPresent condition to the statement for the role, so that a person must confirm each Decrypt call and the scripts cannot use the key without a second factor."
   ],
   "answers": [
    0
@@ -11781,7 +11781,7 @@
   "refs": [
    "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -11795,10 +11795,10 @@
   "topic": "iam",
   "question": "A company runs a consumer mobile app that signs users in with an Amazon Cognito user pool using a user name and password. After several accounts were taken over with stolen passwords, the company wants to add a second sign-in factor, such as a code from an authenticator app or an SMS message, without building its own authentication service. What should a solutions architect do?",
   "options": [
-   "Enable multi-factor authentication (MFA) in the user pool",
-   "Require IAM MFA for every user in the user pool",
-   "Move the app users to IAM Identity Center with MFA turned on",
-   "Add AWS WAF rate-based rules to the sign-in page"
+   "Turn on multi-factor authentication (MFA) in the Cognito user pool. Allow authenticator apps or SMS messages as the second factor, and ask the users to register one of them.",
+   "Create an IAM policy that requires MFA and attach it to the user pool. Register a virtual MFA device in IAM for each user, and check it in the app at sign-in.",
+   "Move the users of the app to AWS IAM Identity Center and turn on MFA there. Assign the mobile app to all of the users, and let them sign in through the access portal.",
+   "Associate an AWS WAF web ACL with the user pool and add a rate-based rule. Block the IP addresses that send too many sign-in requests, and ask the users for longer passwords."
   ],
   "answers": [
    0
@@ -11807,7 +11807,7 @@
   "refs": [
    "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -11821,10 +11821,10 @@
   "topic": "s3",
   "question": "A company with 120 accounts in AWS Organizations stores shared reference data in an S3 bucket in a central account. Every account in the organization, including accounts created in the future, must be able to read the data, and no principal outside the organization may read it. The team wants a single bucket policy that never needs updating. What should the policy use?",
   "options": [
-   "A Principal list with the account IDs of all member accounts",
-   "An aws:PrincipalOrgID condition with the organization ID",
-   "An aws:SourceVpce condition with each account's endpoint",
-   "A Principal of * together with S3 Block Public Access"
+   "List the account IDs of all member accounts in the Principal element of the bucket policy. Allow the s3:GetObject action for them, and add each new account when it is created.",
+   "Allow the s3:GetObject action in the bucket policy with an aws:PrincipalOrgID condition. Set the condition to the ID of the organization, so that new member accounts are included automatically.",
+   "Allow the s3:GetObject action in the bucket policy with an aws:SourceVpce condition. List the ID of the S3 endpoint in each account, so that only these networks can read the data.",
+   "Allow the s3:GetObject action in the bucket policy for the Principal * without any conditions. Turn on S3 Block Public Access, so that only the accounts in the organization can read the data."
   ],
   "answers": [
    1
@@ -11833,7 +11833,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -11847,10 +11847,10 @@
   "topic": "dr",
   "question": "An administrator accidentally ran a cleanup script that deleted dozens of EBS snapshots used to restore production servers. The company wants protection so that deleted EBS snapshots and EBS-backed AMIs can be recovered for 14 days after deletion, while still allowing normal cleanup of old snapshots. Which solution meets these requirements?",
   "options": [
-   "Copy every snapshot to a second AWS Region each night",
-   "Create a Recycle Bin retention rule for snapshots and AMIs",
-   "Move all production snapshots to the EBS Snapshots Archive tier",
-   "Enable EBS Fast Snapshot Restore on the snapshots"
+   "Copy every EBS snapshot and AMI to a second AWS Region each night. Keep the copies for 14 days, and restore them from that Region when a script deletes the originals.",
+   "Create Recycle Bin retention rules for EBS snapshots and EBS-backed AMIs with a period of 14 days. Restore a deleted resource from the Recycle Bin before this period ends.",
+   "Move all of the production snapshots to the EBS Snapshots Archive tier for 14 days. Restore them to the standard tier when necessary, because archived snapshots cannot be deleted by a script.",
+   "Enable EBS fast snapshot restore on all of the production snapshots for 14 days. Create the volumes again from the initialized copies, when somebody has deleted the original snapshots by mistake."
   ],
   "answers": [
    1
@@ -11859,7 +11859,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -11873,10 +11873,10 @@
   "topic": "msg",
   "question": "An AWS Lambda function is invoked asynchronously by Amazon S3 event notifications to update a search index. When the index service is overloaded, the function fails, and Lambda's retries make things worse. Events older than one hour are useless, and failed events must be kept for later analysis. Which configuration meets these requirements?",
   "options": [
-   "Set the function's reserved concurrency to 0 until the service recovers",
-   "Set the maximum event age to 1 hour and an on-failure destination",
-   "Increase the function timeout to 15 minutes",
-   "Switch the function to synchronous invocation by S3"
+   "Set the reserved concurrency of the function to 0 when the index service is overloaded. Set it back to the normal value after the recovery, and let Amazon S3 send the events again.",
+   "Set the maximum event age for the asynchronous invocations of the function to 1 hour. Add an on-failure destination, such as an SQS queue, that keeps the events for the analysis.",
+   "Increase the timeout of the function to 15 minutes and give it more memory. Let each invocation wait until the index service responds, and write the failed events to the function's log.",
+   "Change the event notification so that Amazon S3 invokes the function synchronously. Let S3 receive the error of the function, and store each failed event in the bucket for one hour."
   ],
   "answers": [
    1
@@ -11887,7 +11887,7 @@
    "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -11901,10 +11901,10 @@
   "topic": "iac",
   "question": "A company deploys a web application with AWS Elastic Beanstalk. A recent rolling deployment failed halfway, leaving some instances on the new version and some on the old one, and the rollback was slow. For the next releases, the company wants the new version to run on a fresh set of instances next to the old ones, with a quick, clean rollback if health checks fail. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use the All at once deployment policy for the environment",
-   "Use the Rolling deployment policy with a smaller batch size",
-   "Use the Rolling with additional batch deployment policy",
-   "Use the Immutable deployment policy for the environment"
+   "Use the All at once deployment policy for the environment. Update all of the instances at the same time, and deploy the old version again when the health checks fail.",
+   "Use the Rolling deployment policy with a smaller batch size. Update one instance at a time, and stop the deployment when an updated instance does not pass the health checks.",
+   "Use the Rolling with additional batch deployment policy. Launch one extra batch of instances first, and then update the existing instances in batches while the full capacity stays available.",
+   "Use the Immutable deployment policy for the environment. Launch the new version on new instances in a temporary Auto Scaling group, and terminate only these instances when the health checks fail."
   ],
   "answers": [
    3
@@ -11914,7 +11914,7 @@
    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html",
    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environmentmgmt-updates-immutable.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -11928,10 +11928,10 @@
   "topic": "ddb",
   "question": "A company uses DynamoDB global tables with replicas in us-east-1 and eu-west-1, created in the default multi-Region eventual consistency mode. Applications in both Regions accept writes from users. A developer asks what happens when the same item is updated in both Regions at almost the same time. What should a solutions architect answer?",
   "options": [
-   "Both writes are rejected until an administrator resolves the conflict",
-   "The write with the latest internal timestamp wins for that item",
-   "The write from the Region created first always takes priority",
-   "DynamoDB keeps both versions of the item and returns both"
+   "DynamoDB rejects both of the writes and marks the item as being in conflict, and the applications receive an error until an administrator selects the version that must be kept.",
+   "DynamoDB accepts both of the writes and resolves the conflict for each item with last writer wins, so all replicas converge on the write with the latest internal timestamp.",
+   "DynamoDB accepts both of the writes but gives priority to the Region in which the table was created first, so the update from the other Region is always replaced after replication.",
+   "DynamoDB accepts both of the writes and keeps two versions of the item, so each read returns both versions and the application must merge them before the next update."
   ],
   "answers": [
    1
@@ -11940,7 +11940,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -11954,10 +11954,10 @@
   "topic": "s3",
   "question": "A company replicates an S3 bucket in us-east-1 to a bucket in us-west-2 with S3 Replication, using the default settings, for disaster recovery. A user deletes several objects in the source bucket without specifying a version ID. The operations team wants to know what happens in the destination bucket. What is the result?",
   "options": [
-   "The objects are deleted permanently in both buckets",
-   "The delete marker is added only in the source bucket",
-   "The objects are moved to S3 Glacier in the destination",
-   "Replication stops until the deleted objects are restored"
+   "The objects are deleted permanently in both of the buckets, because a delete request removes all versions of an object and S3 Replication repeats the request in the destination bucket.",
+   "Amazon S3 adds a delete marker only in the source bucket, because delete marker replication is not enabled by default, so the objects stay available in the destination bucket.",
+   "The objects are moved to S3 Glacier Flexible Retrieval in the destination bucket, because S3 Replication archives the copies of all objects that are no longer current in the source bucket.",
+   "The replication between the two buckets stops, because the source and the destination no longer contain the same objects, and it starts again only after the deleted objects are restored."
   ],
   "answers": [
    1
@@ -11966,7 +11966,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -11980,10 +11980,10 @@
   "topic": "msg",
   "question": "A payment service sends charge requests to an Amazon SQS FIFO queue. When a network timeout occurs, the producer retries the SendMessage call, and sometimes the same charge is executed twice. Each request carries a unique payment ID. The company wants the queue itself to discard these duplicate sends, which happen within a minute of the original. What should a solutions architect do?",
   "options": [
-   "Use the payment ID as the message deduplication ID",
-   "Use the payment ID as the message group ID",
-   "Increase the visibility timeout of the FIFO queue",
-   "Turn on long polling with a 20-second wait time for consumers"
+   "Send the payment ID as the message deduplication ID of each request. Amazon SQS then accepts a repeated send within the 5-minute interval, but it does not deliver the duplicate.",
+   "Send the payment ID as the message group ID of each request. Amazon SQS then places both of the messages in the same group, and it delivers only the first message of the group.",
+   "Increase the visibility timeout of the queue to several minutes. Amazon SQS then hides the second message while the first one is processed, and it removes both of them after the charge.",
+   "Turn on long polling with a wait time of 20 seconds for the consumers. Amazon SQS then compares the messages that arrive during this time, and it returns only one copy of each."
   ],
   "answers": [
    0
@@ -11992,7 +11992,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -12006,10 +12006,10 @@
   "topic": "data",
   "question": "A social media company lets users upload millions of photos and short videos every day. It must automatically flag images and videos that contain inappropriate, unwanted or offensive content, so that human moderators review only a small fraction of the uploads. The company has no machine learning team. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Analyze the uploads with the sentiment analysis of Amazon Comprehend",
-   "Analyze the uploads with the content moderation of Amazon Rekognition",
-   "Analyze the uploads with the document analysis of Amazon Textract",
-   "Send the uploads to Amazon Kinesis Video Streams and review the streams"
+   "Send the uploads to Amazon Comprehend and use its sentiment analysis. Flag the photos and the videos with a negative result, and let the moderators review only these uploads.",
+   "Send the uploads to Amazon Rekognition and use its content moderation for images and videos. Flag the uploads with moderation labels, and let the moderators review only the uncertain results.",
+   "Send the uploads to Amazon Textract and use its document analysis. Search the extracted text for offensive words, and let the moderators review only the uploads that contain one of them.",
+   "Send the uploads to Amazon Kinesis Video Streams and keep them there for several days. Let the service classify the content, and let the moderators watch the streams that it has flagged."
   ],
   "answers": [
    1
@@ -12018,7 +12018,7 @@
   "refs": [
    "https://docs.aws.amazon.com/rekognition/latest/dg/moderation.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -12032,10 +12032,10 @@
   "topic": "data",
   "question": "A bank records thousands of customer service calls every day. It wants text transcripts of all calls for quality analysis, but the transcripts must not contain personally identifiable information such as account numbers or names, which the bank's analysts must not see. The bank has no speech recognition expertise. Which solution meets these requirements?",
   "options": [
-   "Amazon Polly with a custom lexicon for the calls",
-   "Amazon Transcribe with PII redaction turned on",
-   "Amazon Translate with a custom terminology list",
-   "Amazon Lex with slot obfuscation for the calls"
+   "Send the recordings to Amazon Polly with a custom lexicon for the banking terms. Create the transcripts from the audio, and leave out the words that are listed as personal data.",
+   "Send the recordings to Amazon Transcribe in batch jobs and turn on PII redaction. Store only the redacted transcripts in the bucket that the analysts of the bank can read.",
+   "Send the recordings to Amazon Translate with a custom terminology list. Replace the names and the account numbers with neutral terms, and store the translated text for the analysts of the bank.",
+   "Send the recordings to an Amazon Lex bot and turn on slot obfuscation. Define a slot for each type of personal data, and store the conversation logs for the analysts of the bank."
   ],
   "answers": [
    1
@@ -12045,7 +12045,7 @@
    "https://docs.aws.amazon.com/transcribe/latest/dg/pii-redaction.html",
    "https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -12059,10 +12059,10 @@
   "topic": "data",
   "question": "An airline wants a virtual assistant on its website and phone line that lets customers check flight status and change bookings by typing or speaking in natural language. The assistant must understand intent, ask for missing details such as the booking reference, and call backend Lambda functions. The team has no machine learning experience. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Build a bot in Amazon Lex and connect it to the Lambda functions",
-   "Generate the answers with Amazon Polly and play them to the customers",
-   "Detect the customers' requests with Amazon Comprehend entity analysis",
-   "Convert the calls to text with Amazon Transcribe and store them in S3"
+   "Create a bot in Amazon Lex with intents for flight status and booking changes. Use slots to ask for the missing details, and call the Lambda functions to fulfill the requests.",
+   "Create the answers for all common questions and convert them to speech with Amazon Polly. Play the correct answer to the customer, and let Polly ask for the booking reference when it is missing.",
+   "Send each request to Amazon Comprehend and use its entity analysis. Find the flight numbers and the dates in the text, and let Comprehend continue the conversation until all details are complete.",
+   "Convert each call to text with Amazon Transcribe and store the transcripts in an S3 bucket. Start a Lambda function for each transcript, and let it guess what the customer wanted to change."
   ],
   "answers": [
    0
@@ -12071,7 +12071,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -12085,10 +12085,10 @@
   "topic": "data",
   "question": "A manufacturer wants to predict machine failures from years of its own sensor data. No pre-trained AWS AI service covers this use case, so the data science team must build and train a custom model and then host it behind an endpoint for real-time predictions, using fully managed infrastructure instead of managing servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Train and host the model with Amazon SageMaker AI",
-   "Analyze the sensor data with the Amazon Rekognition API",
-   "Analyze the sensor data with the Amazon Comprehend API",
-   "Prepare and score the sensor data with AWS Glue DataBrew recipes"
+   "Use Amazon SageMaker AI to train a custom model with the sensor data in managed training jobs. Deploy the model to a real-time endpoint, and call it for the predictions.",
+   "Convert the sensor data to charts and send them to the Amazon Rekognition API. Use label detection to find the machines that will fail, and store the results for the engineers.",
+   "Convert the sensor data to text and send it to the Amazon Comprehend API in batches. Use the sentiment score of each machine as its risk, and store the results for the engineers.",
+   "Clean and normalize the sensor data with visual recipes in AWS Glue DataBrew. Add a step to the recipe that calculates the risk of each machine, and publish it as an endpoint."
   ],
   "answers": [
    0
@@ -12097,7 +12097,7 @@
   "refs": [
    "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -12111,10 +12111,10 @@
   "topic": "conn",
   "question": "A company has a transit gateway in us-east-1 that connects 30 VPCs and another transit gateway in eu-west-1 that connects 20 VPCs. Workloads in both Regions must communicate privately over the AWS network, with encrypted traffic between Regions, and without creating hundreds of VPC peering connections. Which solution meets these requirements?",
   "options": [
-   "A full mesh of VPC peering connections between the VPCs",
-   "A transit gateway peering attachment between the gateways",
-   "A Site-to-Site VPN connection between the two transit gateways",
-   "One new transit gateway that spans both Regions"
+   "Create a full mesh of VPC peering connections between the VPCs in the two Regions. Add routes for each connection to the route tables, and repeat this step for every new VPC.",
+   "Create a transit gateway peering attachment between the two transit gateways and accept it. Add static routes for the CIDR blocks of the other Region to the transit gateway route tables.",
+   "Create an AWS Site-to-Site VPN connection between the two transit gateways over the internet. Use several tunnels to increase the bandwidth, and exchange the routes of the two Regions with BGP.",
+   "Create one new transit gateway that covers both of the Regions and delete the old ones. Attach all of the 50 VPCs to it, and use one route table for the whole network."
   ],
   "answers": [
    1
@@ -12123,7 +12123,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -12137,10 +12137,10 @@
   "topic": "msg",
   "question": "A company exposes a public REST API in Amazon API Gateway that is deployed in us-east-1. Its mobile app users are spread across Asia, Europe and South America, and they report slow connection setup when calling the API. The company wants lower latency for these geographically distributed clients without deploying the API in more Regions. Which endpoint type should be used?",
   "options": [
-   "A Regional API endpoint",
-   "An edge-optimized API endpoint",
-   "A private API endpoint",
-   "A VPC link for each continent"
+   "Use a Regional API endpoint in us-east-1, so that the clients connect directly to the Region and no additional network hop increases the time that each connection needs.",
+   "Use an edge-optimized API endpoint, so that the requests of the clients enter the AWS network at the nearest CloudFront point of presence and then go to the API in us-east-1.",
+   "Use a private API endpoint with an interface VPC endpoint in us-east-1, so that the requests of the clients stay on the private AWS network and avoid the public internet.",
+   "Use a VPC link for each of the three continents, so that the clients connect to a network interface close to them and API Gateway forwards the requests to us-east-1."
   ],
   "answers": [
    1
@@ -12149,7 +12149,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.2",
@@ -12163,10 +12163,10 @@
   "topic": "data",
   "question": "A company sends clickstream events from many customers through Amazon Data Firehose to an Amazon S3 data lake. Analysts query the data with Amazon Athena, usually for one customer at a time, but every query scans all the files because events from all customers are mixed together. The company wants Firehose to write each customer's events under its own S3 prefix automatically. What should be used?",
   "options": [
-   "S3 Lifecycle rules that move files into customer folders",
-   "Firehose dynamic partitioning with the customer ID as key",
-   "An S3 Event Notification that copies files to new prefixes",
-   "A larger Firehose buffer size to create fewer, larger files"
+   "Create S3 Lifecycle rules with a filter for each customer. Let the rules move the files to the folder of the customer one day after the delivery, and query only this folder.",
+   "Turn on dynamic partitioning for the Firehose stream with the customer ID as the partitioning key. Use this key in the S3 prefix, and define the same partitions for the Athena table.",
+   "Create an S3 event notification that invokes a Lambda function for each delivered file. Let the function split the file by customer, and copy the parts to a new prefix for each customer.",
+   "Increase the buffer size and the buffer interval of the Firehose stream to their maximum values. Create fewer and larger files, so that Athena has to open less data for each customer."
   ],
   "answers": [
    1
@@ -12175,7 +12175,7 @@
   "refs": [
    "https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -12189,10 +12189,10 @@
   "topic": "data",
   "question": "A marketing team receives CSV files with customer data that contain duplicate rows, inconsistent date formats and missing values. Business analysts, who do not write code, must explore, clean and normalize this data before it is loaded into the data lake, using a visual interface instead of asking engineers to write ETL scripts. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create AWS Glue DataBrew projects and recipes for the CSV files",
-   "Run AWS Glue crawlers on the CSV files and query the tables that they create",
-   "Run Spark jobs on an Amazon EMR cluster to clean the CSV files",
-   "Create AWS Lambda functions that clean each CSV file when it arrives"
+   "Create an AWS Glue DataBrew project for the CSV files. Let the analysts build a recipe with visual transformations, and run it as a job that writes the clean data to Amazon S3.",
+   "Run an AWS Glue crawler on the CSV files and store the tables in the Data Catalog. Let the crawler remove the duplicate rows, and query the clean tables with Amazon Athena.",
+   "Create an Amazon EMR cluster and open a notebook for the analysts. Let them run Apache Spark jobs that correct the dates and the missing values, and write the results to Amazon S3.",
+   "Create an AWS Lambda function that runs for each CSV file that arrives. Let the analysts change the cleaning rules in the code of the function, and write the results to Amazon S3."
   ],
   "answers": [
    0
@@ -12201,7 +12201,7 @@
   "refs": [
    "https://docs.aws.amazon.com/databrew/latest/dg/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5"
@@ -12212,10 +12212,10 @@
   "topic": "db",
   "question": "A company runs a 10 TB Amazon Aurora MySQL database. Every week, three QA teams each need their own full copy of production data for testing, and most of the data is never changed during the tests. Restoring snapshots takes hours and triples the storage cost. Which solution provides the copies faster and at the lowest storage cost?",
   "options": [
-   "Restore the latest snapshot three times every week",
-   "Create Aurora clones of the production cluster",
-   "Add three Aurora Replicas for the QA teams to use",
-   "Export the database to Amazon S3 for each team"
+   "Restore the latest snapshot of the production cluster three times every week. Give one of the restored clusters to each QA team, and delete all of them when the tests are complete.",
+   "Create an Aurora clone of the production cluster for each of the QA teams every week. Let the clones share the unchanged pages with production, and delete them after the tests.",
+   "Add three Aurora Replicas to the production cluster and give one of them to each QA team. Let the teams change the data in their replica, and create new replicas after the tests.",
+   "Export the production cluster to Amazon S3 in Parquet format every week. Give each QA team its own copy of the files, and let the teams run their tests with Amazon Athena."
   ],
   "answers": [
    1
@@ -12224,7 +12224,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.3",
@@ -12238,10 +12238,10 @@
   "topic": "ddb",
   "question": "A company stores orders in a DynamoDB table in provisioned capacity mode. Every night, a reporting job scans the whole table to copy the data to Amazon S3 for analytics. The scans consume most of the table's read capacity, so the company provisioned extra RCUs that cost a lot and are used only at night. The data in S3 can be a few hours old. What is the MOST cost-effective solution?",
   "options": [
-   "Use the DynamoDB export to Amazon S3 feature for the nightly copy",
-   "Run the scan job with smaller pages and a longer total duration",
-   "Switch the table to on-demand capacity mode for the nightly scans",
-   "Add a DAX cluster in front of the table to serve the scan reads"
+   "Enable point-in-time recovery and use the DynamoDB export to Amazon S3 every night. The export does not consume the read capacity of the table, so the extra RCUs can be removed.",
+   "Change the job so that it scans the table with smaller pages over a longer time. The scan then needs fewer RCUs for each second, so a part of the extra capacity can be removed.",
+   "Switch the table to on-demand capacity mode and keep the nightly scan of the whole table. The company then pays for the reads of the job only when it runs, without any provisioned RCUs.",
+   "Create a DAX cluster in front of the table and let the job scan the table through it. The cache then serves most of the items every night, so the extra RCUs can be removed."
   ],
   "answers": [
    0
@@ -12250,7 +12250,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataExport.HowItWorks.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.3"
@@ -12261,10 +12261,10 @@
   "topic": "conn",
   "question": "A company's applications on EC2 instances in private subnets read and write several terabytes per day to Amazon S3 in the same Region. A consultant proposes an interface VPC endpoint for S3. No on-premises systems or other Regions need to use the endpoint. Which option gives private access to S3 at the lowest cost?",
   "options": [
-   "An interface VPC endpoint for S3 in each AZ",
-   "A gateway VPC endpoint for S3 in the route tables",
-   "A NAT gateway in each AZ that carries the S3 traffic",
-   "AWS PrivateLink to an S3 endpoint service"
+   "Create an interface VPC endpoint for S3 with a network interface in each Availability Zone. Use the endpoint-specific DNS names in the applications, and allow HTTPS in the security group of the endpoint.",
+   "Create a gateway VPC endpoint for S3 and associate it with the route tables of the private subnets. Keep the current S3 names in the applications, because the endpoint has no additional charge.",
+   "Create a NAT gateway in a public subnet of each Availability Zone. Add default routes to the private subnets, so that the S3 traffic stays in one zone and leaves through the NAT gateway.",
+   "Create an endpoint service for Amazon S3 with AWS PrivateLink and a Network Load Balancer. Connect the VPC to this service, and send all of the S3 requests to the load balancer."
   ],
   "answers": [
    1
@@ -12275,7 +12275,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html",
    "https://aws.amazon.com/privatelink/pricing/"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "migration",
   "task": "4.4",
@@ -12289,10 +12289,10 @@
   "topic": "ec2",
   "question": "A company runs 40 small internal web servers on m5.large instances. Monitoring shows an average CPU utilization of 8%, with short spikes during a few busy minutes each day. The company wants to lower the compute cost while still handling the short spikes, without changing the application. Which instance choice is the MOST cost-effective?",
   "options": [
-   "Compute optimized c5.large instances",
-   "Burstable performance T instances",
-   "Memory optimized r5.large instances",
-   "Accelerated computing g4dn instances"
+   "Change the servers to compute optimized c5.large instances. Use their faster processors during the busy minutes, and keep the same number of vCPUs with less memory for each of the web servers.",
+   "Change the servers to burstable performance T instances with a suitable baseline. Let them earn CPU credits while they are almost idle, and use the credits during the short spikes.",
+   "Change the servers to memory optimized r5.large instances. Keep more of the web pages in memory, so that the processors have less work during the busy minutes and stay idle for longer.",
+   "Change the servers to accelerated computing g4dn instances. Let the GPU handle the web requests during the busy minutes, and run several of the small web servers on each of the instances."
   ],
   "answers": [
    1
@@ -12301,7 +12301,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.2",
@@ -12315,10 +12315,10 @@
   "topic": "edge",
   "question": "An e-commerce company uses Amazon CloudFront in front of a web application. Customers submit a form over HTTPS that includes a credit card number. Many internal services behind the origin handle the request, but only the payment service should ever be able to read the card number in plain text. A solutions architect must protect this one field during all backend processing. What should the solutions architect do?",
   "options": [
-   "Configure CloudFront field-level encryption for the card number field",
-   "Require HTTPS between CloudFront and the origin for all of the requests",
-   "Enable server-side encryption with AWS KMS keys on the origin's storage",
-   "Attach an AWS WAF web ACL that blocks requests containing card numbers"
+   "Configure CloudFront field-level encryption for the card number field with a public key. Give the private key only to the payment service, so that no other service can decrypt the field.",
+   "Set the origin protocol policy of the distribution to HTTPS only. Use a new certificate on the origin, so that the card number stays encrypted on its way to all of the internal services.",
+   "Turn on server-side encryption with AWS KMS keys for the storage of the origin. Allow only the payment service to use the key, so that other services cannot read the stored card numbers.",
+   "Associate an AWS WAF web ACL with the distribution. Add a rule that finds card numbers in the body of a request, and block these requests before they reach the internal services."
   ],
   "answers": [
    0
@@ -12327,7 +12327,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3"
@@ -12338,10 +12338,10 @@
   "topic": "vpc",
   "question": "A financial company has dozens of VPCs. Its compliance team needs evidence that no EC2 instance in the production VPCs can be reached from an internet gateway except through the approved load balancers. The team wants an AWS feature that analyzes the network configuration and reports any unintended network access paths, without generating test traffic. Which feature should a solutions architect recommend?",
   "options": [
-   "Network Access Analyzer with a scope that describes internet access",
-   "VPC Flow Logs for all subnets, analyzed with Amazon Athena queries",
-   "Amazon GuardDuty with threat detection based on VPC flow logs",
-   "An AWS Config rule that checks for unused security groups in VPCs"
+   "Create a Network Access Scope in Network Access Analyzer for paths from internet gateways to the instances. Exclude the approved load balancers, and review the findings for all other paths.",
+   "Enable VPC Flow Logs for all of the subnets and deliver them to Amazon S3. Search the logs with Amazon Athena for inbound internet connections, and report the instances that received traffic.",
+   "Enable Amazon GuardDuty in all of the accounts and let it analyze the VPC flow logs. Review its findings every week, and report the instances that were contacted by an unknown address.",
+   "Create an AWS Config rule that finds the unused security groups in the VPCs. Delete these groups automatically, and report the VPCs that are compliant as not reachable from the internet."
   ],
   "answers": [
    0
@@ -12350,7 +12350,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/what-is-network-access-analyzer.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
