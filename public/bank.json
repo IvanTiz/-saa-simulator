@@ -19125,10 +19125,10 @@
   "topic": "iam",
   "question": "A company uses ABAC: developers can start and stop EC2 instances only when the instance's project tag matches their own project tag. An audit found that a developer launched an instance without a project tag and later added the tag of another project to it. Which policy change closes this gap in the MOST secure way?",
   "options": [
-   "Require aws:RequestTag/project at launch and deny tag changes with aws:TagKeys",
-   "Run a nightly AWS Config rule that reports instances without a project tag",
-   "Allow ec2:CreateTags on every instance so that tags can be fixed after an audit",
-   "Replace the project tag with a separate IAM role for every project in the account"
+   "Require the aws:RequestTag/project condition for new instances, so that each launch has the developer's own project tag. Deny later changes to the project tag key with a condition on aws:TagKeys.",
+   "Create an AWS Config rule that reports the instances without a project tag every night. Send the list to the security team, and stop the instances that still have no tag on the next day.",
+   "Allow ec2:CreateTags on every instance in the account for all of the developers. Ask them to correct wrong or missing project tags after each audit, and record the changes in AWS CloudTrail.",
+   "Replace the project tag with a separate IAM role for every project in the account. List the ARNs of the instances in each role, and update the policies when an instance is launched."
   ],
   "answers": [
    0
@@ -19138,7 +19138,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "secure",
   "task": "1.1",
@@ -19152,10 +19152,10 @@
   "topic": "sec",
   "question": "An online store wants to add the AWS managed SQL database rule group to the AWS WAF web ACL on its Application Load Balancer, because the logs show SQL injection attempts. The store's search page sends unusual query strings, and the team fears that legitimate requests could be blocked on a busy sales day. How should the team introduce the rule group?",
   "options": [
-   "Add the rule group with its rule actions overridden to Count and review the logs first",
-   "Add the rule group with the Block action and create an exception after each customer complaint",
-   "Put the rule group in a separate web ACL attached only to the CloudFront distribution",
-   "Wait for AWS Shield Advanced to learn the traffic and create SQL injection rules"
+   "Add the managed rule group to the web ACL and override its rule actions to Count. Review the logs for legitimate requests that match, and change to Block after the necessary exceptions.",
+   "Add the managed rule group to the web ACL and keep its default Block actions. Wait for complaints from the customers, and create an exception for each search request that was blocked by mistake.",
+   "Create a CloudFront distribution in front of the load balancer with its own web ACL. Add the managed rule group only to this web ACL, and leave the load balancer reachable from the internet.",
+   "Subscribe to AWS Shield Advanced and add the load balancer as a protected resource. Let the service learn the normal traffic for several weeks, and use the SQL injection rules that it creates."
   ],
   "answers": [
    0
@@ -19165,7 +19165,7 @@
    "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html",
    "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-use-case.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "1.2",
@@ -19179,10 +19179,10 @@
   "topic": "sec",
   "question": "A company uses an extended validation certificate from a third-party certificate authority on its Application Load Balancers. The certificate is imported into AWS Certificate Manager in three Regions. Last year it expired unnoticed and the site was down for hours. The team must be alerted weeks before expiry so that it can renew and reimport the certificate. Which solution meets this need with the LEAST operational overhead?",
   "options": [
-   "An EventBridge rule on the ACM certificate approaching expiration events",
-   "Switch the listener to an ACM public certificate with email validation only",
-   "A scheduled script on EC2 that checks the expiry date of every certificate",
-   "AWS Config recording of the ALB listeners with a weekly manual review"
+   "Create an Amazon EventBridge rule for the ACM Certificate Approaching Expiration events in each Region. Send the events to an Amazon SNS topic that notifies the team weeks before the certificate expires.",
+   "Replace the certificate with an extended validation certificate that is issued by AWS Certificate Manager. Validate the domain by email, and let ACM renew the certificate in all three Regions before it expires.",
+   "Launch a small EC2 instance with a script that runs every day. Let it read the expiry date of each certificate in the three Regions, and send an email when a date is near.",
+   "Turn on AWS Config recording for the listeners of the load balancers in the three Regions. Let an engineer review the recorded configurations every week, and write the expiry dates in a shared list."
   ],
   "answers": [
    0
@@ -19192,7 +19192,7 @@
    "https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html",
    "https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "overhead",
   "task": "1.3",
@@ -19233,10 +19233,10 @@
   "topic": "msg",
   "question": "An AWS Lambda function with 256 MB of memory compresses uploaded images. It takes about 9 seconds per image, and the logs show that it uses only 120 MB. Profiling shows the code is CPU-bound while it encodes each image. Users want the processed images faster, and the team does not want to change the code. Which change will MOST improve the processing time?",
   "options": [
-   "Increase the memory setting, which also allocates proportionally more CPU",
-   "Turn on provisioned concurrency so that the function avoids cold starts",
-   "Increase the function timeout from 15 seconds to the maximum of 15 minutes",
-   "Increase the ephemeral storage in /tmp from 512 MB to 10,240 MB"
+   "Increase the memory setting of the function and measure the duration for several values. AWS Lambda allocates CPU power in proportion to the memory, so that the encoding of each image finishes sooner.",
+   "Turn on provisioned concurrency for the function with enough prepared execution environments. The function then has no cold starts, so that the encoding begins immediately and the users receive each image much sooner.",
+   "Increase the timeout of the function from 15 seconds to the maximum of 15 minutes. The function then has more time for every image, so that the encoding is no longer limited by Lambda.",
+   "Increase the ephemeral storage of the function in /tmp from 512 MB to 10,240 MB. The function can then keep more temporary files, so that each image is read and written much faster."
   ],
   "answers": [
    0
@@ -19245,7 +19245,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "performance",
   "task": "3.2",
@@ -19259,10 +19259,10 @@
   "topic": "ec2",
   "question": "A research team runs thousands of containerized simulation jobs every night. Each job runs for 10 to 50 minutes, can be retried if it is interrupted, and needs 4 to 64 vCPUs. Today a scientist starts EC2 instances by hand and copies the jobs to them with scripts. The team wants AWS to queue the jobs, choose the instances and scale to zero when the queue is empty. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "AWS Batch with a managed compute environment that uses Spot Instances",
-   "An Amazon EKS cluster with a custom job scheduler written by the team",
-   "An EC2 Auto Scaling group that scales on the number of files in an S3 folder",
-   "Amazon EMR with a long-running cluster sized for the biggest night of jobs"
+   "Create a job queue in AWS Batch with a managed compute environment that uses Spot Instances. Add a retry strategy, and let AWS Batch choose the instances and scale to zero after the last job.",
+   "Create an Amazon EKS cluster with managed node groups for the simulation jobs. Write a custom scheduler that selects the nodes for each job, repeats interrupted jobs and removes the idle nodes in the morning.",
+   "Create an EC2 Auto Scaling group that scales on the number of job files in an S3 folder. Install a script on each instance that selects a file, runs the container and deletes the file.",
+   "Create a long-running Amazon EMR cluster that is large enough for the night with the most jobs. Submit the containers as steps to this cluster, and keep it ready for the next night."
   ],
   "answers": [
    0
@@ -19272,7 +19272,7 @@
    "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html",
    "https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "overhead",
   "task": "3.2",
@@ -19286,10 +19286,10 @@
   "topic": "ec2",
   "question": "A company already uses AWS Batch. It must now process 8,000 satellite images with the same container image and the same parameters, and each job should pick its image from an S3 prefix by number. Today a script submits 8,000 separate jobs, which takes a long time and is hard to monitor. Which AWS Batch feature needs the LEAST effort?",
   "options": [
-   "An array job of size 8,000 that uses the array index of each child job",
-   "A multi-node parallel job that spreads one single job across 8,000 instances",
-   "A job dependency chain in which every job waits for the previous one",
-   "A separate job queue for each image with its own compute environment"
+   "Submit one array job with a size of 8,000 to the existing job queue. Let each child job read its array index from the environment variable, and use it to select the image.",
+   "Submit one multi-node parallel job that uses 8,000 instances for the images. Let the main node divide the images between the other nodes, and monitor all of the work as a single job.",
+   "Submit the jobs as a chain in which each job depends on the previous one. Let every job select the image after the last processed one, and monitor only the final job of the chain.",
+   "Create a separate job queue with its own compute environment for each of the images. Submit one job to each queue, and use the name of the queue to select and monitor the image."
   ],
   "answers": [
    0
@@ -19298,7 +19298,7 @@
   "refs": [
    "https://docs.aws.amazon.com/batch/latest/userguide/array_jobs.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "fastest",
   "task": "3.2",
@@ -19339,10 +19339,10 @@
   "topic": "ddb",
   "question": "A team added a DynamoDB Accelerator (DAX) cluster in front of an Amazon DynamoDB table to reduce read latency for a product catalog. The application was changed to use the DAX client, but read latency and consumed read capacity on the table did not change. The code sets ConsistentRead to true on every GetItem call. What is the MOST likely reason?",
   "options": [
-   "DAX passes strongly consistent reads through to DynamoDB without caching them",
-   "DAX caches only the results of Scan operations and never caches GetItem calls",
-   "The DAX cluster needs a read replica in every AZ before it starts to cache items",
-   "The table must use on-demand capacity mode before DAX can cache its items"
+   "DAX passes strongly consistent reads on to the DynamoDB table and does not cache their results. The application must use eventually consistent reads, so that the catalog items can come from the cache.",
+   "DAX caches only the results of Scan operations and sends every GetItem call to the table. The application must read the whole catalog with a Scan first, so that the items are in the cache.",
+   "DAX starts to cache items only after the cluster has a read replica in every Availability Zone. The team must add more nodes to the cluster, so that all copies of the cache are complete.",
+   "DAX can cache the items only of a table that uses the on-demand capacity mode. The team must change the capacity mode of the table, so that the reads no longer consume provisioned units."
   ],
   "answers": [
    0
@@ -19352,7 +19352,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "3.3",
@@ -19366,10 +19366,10 @@
   "topic": "cont",
   "question": "A company runs Kubernetes on its own servers in a data center and on Amazon EKS in AWS. Its platform team already has its own tools to create, upgrade and operate clusters, and it does not want an AWS-provided cluster manager on premises. It wants the on-premises clusters to run the same Kubernetes distribution and versions that Amazon EKS uses. Which option meets these requirements?",
   "options": [
-   "Amazon EKS Distro installed and operated with the team's own tools",
-   "Amazon EKS Anywhere with its lifecycle tooling on the on-premises servers",
-   "Amazon ECS Anywhere with the on-premises servers registered as instances",
-   "Amazon EKS clusters on AWS Outposts racks installed in the data center"
+   "Install Amazon EKS Distro on the on-premises servers with the team's own tools. It contains the same Kubernetes components and versions as Amazon EKS, while the team operates the clusters itself.",
+   "Install Amazon EKS Anywhere on the on-premises servers with its command line tool. Let its lifecycle management create and upgrade the clusters, and replace the current tools of the platform team with it.",
+   "Register the on-premises servers as external instances with Amazon ECS Anywhere. Convert the Kubernetes manifests into task definitions, and let the ECS control plane in the Region place the containers on the servers.",
+   "Install AWS Outposts racks in the data center and create Amazon EKS clusters on them. Move the containers from the company's own servers to the racks, which are delivered and maintained by AWS."
   ],
   "answers": [
    0
@@ -19379,7 +19379,7 @@
    "https://aws.amazon.com/eks/eks-distro/",
    "https://aws.amazon.com/eks/eks-anywhere/"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "3.2",
@@ -19420,10 +19420,10 @@
   "topic": "iac",
   "question": "A team runs the same web stack in development, test and production accounts. Today it keeps three copies of an AWS CloudFormation template and edits each one by hand, so the copies have drifted apart. Production needs larger EC2 instance types and more instances than the other environments, but the architecture must stay identical everywhere. How should the team manage the template?",
   "options": [
-   "Keep one template and pass the instance type and capacity as parameters per environment",
-   "Keep the three copies and compare them every month with CloudFormation drift detection",
-   "Build a golden AMI for each environment and launch the stacks from the EC2 console",
-   "Replace the templates with AWS Systems Manager Run Command scripts for each account"
+   "Keep one CloudFormation template with parameters for the instance type and the capacity. Pass different values for each environment when the stack is created, so that the architecture stays identical in all accounts.",
+   "Keep the three CloudFormation templates and run drift detection on the stacks every month. Compare the results of the three environments, and copy each difference by hand to the other two templates after a review.",
+   "Build a golden AMI for each environment that contains the complete configuration of the web servers. Launch the network, the load balancer and the instances from the EC2 console with the values of the environment.",
+   "Replace the templates with AWS Systems Manager Run Command documents for each of the three accounts. Let the documents create the resources of the stack, and use a different target tag for each environment."
   ],
   "answers": [
    0
@@ -19432,7 +19432,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/parameters-section-structure.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -19473,11 +19473,11 @@
   "topic": "dr",
   "question": "A company runs a booking application on EC2 instances in an Auto Scaling group whose subnets are all in one Availability Zone, behind an Application Load Balancer, with a Single-AZ Amazon RDS for MySQL DB instance. Leadership requires the application to stay available if a whole AZ loses power, with no manual recovery steps. Which combination of steps makes the design highly available? (Choose two.)",
   "options": [
-   "Add subnets in two more AZs to the Auto Scaling group and enable ELB health checks",
-   "Convert the database to a Multi-AZ DB instance deployment with a standby in another AZ",
-   "Move the instances into a cluster placement group in the current Availability Zone",
-   "Replace the instances with larger instance types that have more vCPUs and memory",
-   "Add a scheduled scaling action that doubles the instances during business hours"
+   "Add subnets in two more Availability Zones to the Auto Scaling group and the load balancer. Turn on the ELB health checks, so that failed instances are replaced in a healthy zone.",
+   "Convert the database to a Multi-AZ DB instance deployment with a standby in another Availability Zone. Amazon RDS then fails over to the standby automatically, and the endpoint stays the same.",
+   "Move all of the instances into a cluster placement group in the current Availability Zone. They then have a faster connection to the load balancer and the database, and recover sooner after a failure.",
+   "Change the launch template to a larger instance type with more vCPUs and memory. The remaining instances then have enough capacity for all of the users when some of the others have failed.",
+   "Add a scheduled scaling action that doubles the number of instances during business hours. The additional instances then take over the work when another instance or its power supply fails during the day."
   ],
   "answers": [
    0,
@@ -19488,7 +19488,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "service",
   "task": "2.2",
@@ -19503,10 +19503,10 @@
   "topic": "data",
   "question": "An online marketplace lets thousands of sellers upload product photos every day. Before a photo is published, the company must detect images that contain explicit or violent content and send them to a human reviewer. The company has no machine learning experts and does not want to train or host its own model. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Analyze the photos with Amazon Rekognition content moderation",
-   "Analyze the photos with Amazon Textract document analysis",
-   "Analyze the photos with Amazon Comprehend sentiment analysis",
-   "Analyze the photos with Amazon Polly and review the results by hand"
+   "Send each new photo to the content moderation of Amazon Rekognition before it is published. Use the returned labels and confidence values to send photos with explicit or violent content to a human reviewer.",
+   "Send each new photo to the document analysis of Amazon Textract before it is published. Search the extracted text for explicit or violent words, and send the photos with a match to a human reviewer.",
+   "Send each new photo to the sentiment analysis of Amazon Comprehend before it is published. Treat a negative result as explicit or violent content, and send the photos with this result to a human reviewer.",
+   "Send each new photo to Amazon Polly and let it create a spoken description of the image. Let an employee listen to the descriptions, and select the photos with explicit or violent content by hand."
   ],
   "answers": [
    0
@@ -19515,7 +19515,7 @@
   "refs": [
    "https://docs.aws.amazon.com/rekognition/latest/dg/moderation.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -19529,11 +19529,11 @@
   "topic": "data",
   "question": "A company keeps thousands of contracts in Amazon S3. Many of them are scanned paper documents stored as images and PDFs, so their text cannot be searched today. Employees need full-text search across all contracts, with relevance ranking and filters by customer and date, and new contracts must become searchable within minutes. Which combination of AWS services meets these requirements? (Choose two.)",
   "options": [
-   "Amazon Textract to extract the text and data from the scanned documents",
-   "Amazon OpenSearch Service to index the text and run full-text search queries",
-   "Amazon Polly to convert each contract into an audio file for later review",
-   "Amazon Translate to convert every contract into one common language first",
-   "Amazon Lex to build a chatbot that reads the files directly from the bucket"
+   "Process each new document with Amazon Textract when it arrives in the bucket. Let the service extract the text and the data, such as customer and date, from the scanned pages.",
+   "Create an index for the extracted text in an Amazon OpenSearch Service domain. Let the employees run full-text queries with relevance ranking, and filter the results by customer and date.",
+   "Convert each contract into an audio file with Amazon Polly when it arrives in the bucket. Let the employees search for the files by customer and date, and listen to the relevant parts.",
+   "Convert all of the contracts into one common language with Amazon Translate first. Store the translated files in the bucket, so that the employees can find the same word in every contract.",
+   "Build a chatbot with Amazon Lex that reads the files directly from the bucket. Let the employees ask for a customer or a date, and return the contracts with the best answer."
   ],
   "answers": [
    0,
@@ -19544,7 +19544,7 @@
    "https://docs.aws.amazon.com/textract/latest/dg/what-is.html",
    "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -19559,10 +19559,10 @@
   "topic": "sec",
   "question": "A company runs a public web application on Amazon EC2 instances behind an Application Load Balancer. A security audit requires all traffic from browsers to use HTTPS. The team has no experience with certificates and does not want to track expiry dates or renew certificates by hand. The domain is hosted in Amazon Route 53. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Request a public ACM certificate with DNS validation and attach it to an HTTPS listener on the load balancer",
-   "Create a customer managed key in AWS KMS and use it to encrypt the traffic on the load balancer listener",
-   "Buy a certificate from a public authority, upload it to IAM and set a yearly reminder to replace it",
-   "Generate a self-signed certificate with OpenSSL on each instance and terminate TLS on the web servers"
+   "Request a public certificate in AWS Certificate Manager and validate the domain with a DNS record in Route 53. Use the certificate on an HTTPS listener of the load balancer, and let ACM renew it.",
+   "Create a customer managed key in AWS KMS and select it for an HTTPS listener of the load balancer. Turn on automatic key rotation, so that the team never has to renew the encryption by hand.",
+   "Buy a certificate from a public certificate authority and upload it to IAM for the load balancer. Create a yearly reminder in the calendar of the team, and replace the certificate before it expires.",
+   "Generate a self-signed certificate with OpenSSL on each instance and terminate TLS on the web servers. Choose a validity of ten years for the certificates, so that the team does not have to renew them."
   ],
   "answers": [
    0
@@ -19572,7 +19572,7 @@
    "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html"
   ],
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "pat": [
    "p-055"
   ],
@@ -19586,10 +19586,10 @@
   "topic": "edge",
   "question": "A news company serves its website from an Application Load Balancer in us-east-1, and its readers are all over the world. Article images are stored in an Amazon S3 bucket and rarely change. Personalized headlines come from an API behind the ALB and must never be cached. The company wants one domain name and lower latency for both the images and the API. Which solution meets these requirements?",
   "options": [
-   "One CloudFront distribution with the S3 bucket for images and the ALB as origin for /api/* with caching disabled",
-   "A CloudFront distribution for the images only, and Route 53 latency routing that sends API calls to the ALB",
-   "AWS Global Accelerator with the S3 bucket and the ALB as endpoints in one endpoint group for all requests",
-   "An S3 static website that serves both the images and the API, with S3 Transfer Acceleration turned on"
+   "Create one CloudFront distribution with the S3 bucket as the origin for the images. Add the ALB as a second origin with a cache behavior for /api/* that has caching disabled, and use one domain name.",
+   "Create a CloudFront distribution only for the images in the S3 bucket. Create a Route 53 record with latency routing for the ALB, so that the browsers send their API calls to it over the fastest path.",
+   "Create an AWS Global Accelerator accelerator with the S3 bucket and the ALB as endpoints in one endpoint group. Use its static IP addresses for the domain name, and let it cache only the images at the edge.",
+   "Create a static website in the S3 bucket that serves both the images and the API under one domain name. Turn on S3 Transfer Acceleration, so that readers in all countries receive the responses from the nearest edge location."
   ],
   "answers": [
    0
@@ -19599,7 +19599,7 @@
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html"
   ],
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "pat": [
    "p-025"
   ],
@@ -19613,10 +19613,10 @@
   "topic": "msg",
   "question": "A company converts video files with Amazon EC2 instances in an Auto Scaling group. Jobs arrive in an Amazon SQS queue, and each job takes 30 to 50 minutes. The number of jobs changes a lot during the day and cannot be predicted. Scaling on average CPU does not work: CPU is always high, so the queue keeps growing while the group stays the same size. Which scaling approach should the architect choose?",
   "options": [
-   "Target tracking on a custom metric: messages in the queue divided by the number of running instances",
-   "Replace the instances with AWS Lambda functions that the queue invokes to convert each video file",
-   "A scheduled scaling action that adds instances every morning and removes them every evening",
-   "Publish the jobs to an Amazon SNS topic so that every instance receives a copy of each new job"
+   "Publish a custom metric that divides the number of messages in the queue by the number of running instances. Use it in a target tracking policy, so that the group follows the backlog of each instance.",
+   "Replace the instances with AWS Lambda functions and configure the queue as their event source. Let Lambda start one function for each video file, so that the concurrency follows the number of messages in the queue.",
+   "Create scheduled scaling actions for the group based on the average number of jobs in the last month. Add instances every morning before the first jobs arrive, and remove them again in the evening.",
+   "Publish the jobs to an Amazon SNS topic instead of the queue and subscribe all of the instances. Let every instance receive a copy of each new job, so that the fastest one can start immediately."
   ],
   "answers": [
    0
@@ -19626,7 +19626,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
   ],
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "pat": [
    "p-014",
    "p-111"
@@ -19669,10 +19669,10 @@
   "topic": "db",
   "question": "An online shop runs on Amazon RDS for PostgreSQL in a Multi-AZ DB instance deployment. Every evening, analysts run long reporting queries that slow down the checkout writes on the primary instance. The reports can use data that is a few seconds old. The company wants to move the reporting load off the primary without changing the database engine. Which solution meets these requirements?",
   "options": [
-   "Create an RDS read replica and point the reporting tool to the endpoint of the read replica",
-   "Point the reporting tool to the standby instance of the existing Multi-AZ DB instance deployment",
-   "Restore the latest automated snapshot to a new DB instance every evening and run the reports there",
-   "Migrate to Amazon Aurora PostgreSQL and send the reporting queries to an Aurora Replica in the cluster"
+   "Create an RDS read replica of the DB instance and point the reporting tool to the endpoint of the replica. The primary then handles only the shop, while the reports read slightly older data.",
+   "Point the reporting tool to the standby instance of the existing Multi-AZ DB instance deployment. The standby already contains the same data, so that the primary has more capacity without an additional DB instance.",
+   "Restore the latest automated snapshot to a new DB instance every evening before the reports start. Point the reporting tool to this instance, and delete it again after the last report is complete.",
+   "Migrate the database to Amazon Aurora PostgreSQL and add an Aurora Replica to the new cluster. Point the reporting tool to the reader endpoint, and move the shop to the writer endpoint after a test."
   ],
   "answers": [
    0
@@ -19682,7 +19682,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
   ],
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "pat": [
    "p-023"
   ],
@@ -19723,10 +19723,10 @@
   "topic": "ec2",
   "question": "A company runs a license server on one Amazon EC2 instance. Hundreds of factory devices connect to the server through its private IPv4 address, which is fixed in their firmware and cannot be changed. A standby instance with the same software is ready in the same Availability Zone. If the active instance fails, traffic must reach the standby instance within minutes, at the same address. Which solution meets these requirements?",
   "options": [
-   "Put both instances behind a Network Load Balancer and send the devices to its DNS name",
-   "Assign the address to a secondary network interface and move it to the standby instance on failure",
-   "Associate an Elastic IP address with the active instance and remap it to the standby on failure",
-   "Detach the primary network interface of the failed instance and attach it to the standby instance"
+   "Register both of the instances as targets of a Network Load Balancer with health checks. Send the devices to the DNS name of the load balancer, so that it selects the healthy instance automatically.",
+   "Assign the private address to a secondary elastic network interface that is attached to the active instance. Detach this interface after a failure, and attach it to the standby instance in the same zone.",
+   "Allocate an Elastic IP address and associate it with the active instance of the license server. Remap it to the standby instance after a failure, so that the devices still reach the same address.",
+   "Detach the primary network interface of the failed instance with a script after a failure. Attach it to the standby instance as a second interface, so that the fixed private address moves with it."
   ],
   "answers": [
    1
@@ -19736,7 +19736,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/scenarios-enis.html",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.2"
@@ -19858,11 +19858,11 @@
   "topic": "s3",
   "question": "A hospital plans to store medical images in Amazon S3. Its policy requires encryption at rest for every image, with keys that are stored only in the hospital's own key management system. AWS may use a key while it handles a request, but must not store it. A solutions architect must list the encryption options that comply with the policy. Which options meet these requirements? (Choose two.)",
   "options": [
-   "Server-side encryption with keys that Amazon S3 manages (SSE-S3)",
-   "Server-side encryption with a customer managed key in AWS KMS (SSE-KMS)",
-   "Server-side encryption with keys that the hospital provides (SSE-C)",
-   "Client-side encryption with keys from the hospital's own system",
-   "Server-side encryption with the AWS managed key for Amazon S3"
+   "Use server-side encryption with Amazon S3 managed keys (SSE-S3) for the bucket. Amazon S3 encrypts each image with a unique key, and it creates and rotates the keys automatically.",
+   "Use server-side encryption with a customer managed key in AWS KMS (SSE-KMS). The hospital controls the key with a key policy, and each use of the key appears in AWS CloudTrail.",
+   "Use server-side encryption with customer-provided keys (SSE-C) for all images. The hospital sends its key with each request, and Amazon S3 removes the key from memory after the request is complete.",
+   "Use client-side encryption with keys from the hospital's own key management system. The application encrypts each image before the upload, so that Amazon S3 receives only the encrypted data and no key.",
+   "Use server-side encryption with the AWS managed key for Amazon S3 (aws/s3). AWS creates the key in the account of the hospital and rotates it every year without any work for the hospital."
   ],
   "answers": [
    2,
@@ -19874,7 +19874,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "concept",
   "qual": "none",
   "task": "1.3",
@@ -19888,10 +19888,10 @@
   "topic": "s3",
   "question": "An analytics role in Account B must read reports from an S3 bucket in Account A. The bucket policy allows the role to call s3:GetObject, and the role's IAM policy allows the same action. The objects are encrypted with SSE-KMS and the AWS managed key for Amazon S3 (aws/s3). Every download fails with an Access Denied error. What should a solutions architect do to fix the access?",
   "options": [
-   "Edit the key policy of the aws/s3 key to allow the role in Account B to call kms:Decrypt",
-   "Turn on S3 Bucket Keys for the bucket so that the role no longer needs access to the KMS key",
-   "Create a cross-account S3 access point in Account A and let the role download through it",
-   "Re-encrypt the objects with a customer managed key and allow the role to use that key"
+   "Edit the key policy of the aws/s3 key in Account A. Allow the role in Account B to call kms:Decrypt, and add the same action to the IAM policy of this role.",
+   "Turn on S3 Bucket Keys for the bucket in Account A and copy the objects in place. The role in Account B then uses the key of the bucket and needs no access to AWS KMS.",
+   "Create an S3 access point for the bucket in Account A with a policy for the role in Account B. Let the role download the reports through it, so that Amazon S3 decrypts them for the role.",
+   "Encrypt the objects again with a customer managed key in Account A. Allow the role in Account B to use this key in the key policy, and add kms:Decrypt to the IAM policy of the role."
   ],
   "answers": [
    3
@@ -19901,7 +19901,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
    "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "task": "1.3",
@@ -19915,10 +19915,10 @@
   "topic": "iam",
   "question": "A logistics company exposes a REST API with Amazon API Gateway to its business partners. Each request carries an opaque token, which is not a JWT, and a partner ID in a header. Only the company's own token service can say whether the token is valid for that partner. Invalid requests must be rejected before they reach the back-end Lambda functions. Which authorization method should a solutions architect use?",
   "options": [
-   "A Lambda authorizer that checks the token and the partner ID and returns an IAM policy",
-   "An Amazon Cognito user pool authorizer that validates the token in the request header",
-   "IAM authorization, with every partner request signed by using Signature Version 4",
-   "API keys and a usage plan, with a separate key and a request quota for each partner"
+   "Create a request-based Lambda authorizer that receives the token and the partner ID from the headers. Let it call the token service, and return an IAM policy that allows or denies the request.",
+   "Create an Amazon Cognito user pool with one user for each partner. Configure a user pool authorizer for the API, and let it validate the existing token in the header of each request.",
+   "Turn on IAM authorization for the methods of the API and create an IAM user for each partner. Let the partners sign every request with Signature Version 4, and keep the token in the header.",
+   "Create an API key and a usage plan with a request quota for each of the partners. Require the key for all methods, and compare it with the partner ID in the Lambda functions."
   ],
   "answers": [
    0
@@ -19927,7 +19927,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.2"
@@ -19962,10 +19962,10 @@
   "topic": "msg",
   "question": "An insurance company receives damage claims through a web tier on EC2 instances in an Auto Scaling group. The web tier writes each claim directly to an Amazon RDS for PostgreSQL database. After a large storm, tens of thousands of claims arrive within an hour, the database cannot keep up, and some claims are lost. Claims may be saved a few minutes late, but none may be lost. Which solution meets these requirements?",
   "options": [
-   "Convert the database to a Multi-AZ deployment and send part of the writes to the standby instance",
-   "Add several read replicas to the database and send the new claims to the replica endpoints",
-   "Send the claims to an Amazon SQS queue and let worker instances write them to the database",
-   "Lower the scaling threshold of the web tier so that more instances write claims in parallel"
+   "Convert the database to a Multi-AZ DB instance deployment with a standby in another Availability Zone. Send one half of the new claims to the primary instance and the other half to the standby instance.",
+   "Add several read replicas to the database and create a Route 53 weighted record for their endpoints. Send the new claims to this record, so that the writes are spread evenly over all of the replicas.",
+   "Let the web tier send every claim to an Amazon SQS queue instead of the database. Let worker instances read the queue, and write the claims at a rate that the database can handle.",
+   "Lower the threshold of the scaling policy for the web tier and raise its maximum capacity. More instances then write the claims to the database in parallel, so that a storm is processed in less time."
   ],
   "answers": [
    2
@@ -19975,7 +19975,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html",
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.1",
@@ -20042,10 +20042,10 @@
   "topic": "msg",
   "question": "A travel company runs a REST API in Amazon API Gateway that mobile apps call at a fixed URL on the prod stage. The team wants to release a new version of the API to 10% of the requests, compare its errors and latency with the current version, and then move all the traffic to it or go back. Client apps must not change. What should a solutions architect do?",
   "options": [
-   "Deploy the new version to a separate stage and send the new stage URL to 10% of the clients",
-   "Create a usage plan for the new version with a quota of 10% of the current monthly requests",
-   "Turn on caching for the prod stage and deploy the new version when the cache is populated",
-   "Create a canary release on the prod stage that receives 10% of the traffic, then promote it"
+   "Deploy the new version to a separate stage of the same API in Amazon API Gateway. Send the URL of this stage to 10 percent of the clients, and compare the metrics of both stages.",
+   "Create a usage plan for the new version and associate it with the prod stage. Set its quota to 10 percent of the monthly requests, and increase the quota when the errors stay low.",
+   "Turn on caching for the prod stage and wait until the cache contains most of the responses. Deploy the new version to the stage, so that only 10 percent of the requests reach it.",
+   "Create a canary release on the prod stage and send 10 percent of the requests to the new version. Compare the metrics of both versions, and then promote the canary or remove it."
   ],
   "answers": [
    3
@@ -20054,7 +20054,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/canary-release.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.1"
@@ -20143,10 +20143,10 @@
   "topic": "dr",
   "question": "A retail group keeps its sales history in a provisioned Amazon Redshift cluster in eu-west-1. The cluster is encrypted with a customer managed KMS key. If the whole Region becomes unavailable, the group must be able to rebuild the data warehouse in eu-central-1 and can accept the loss of several hours of data. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Resize the cluster to more nodes and convert it to a Multi-AZ deployment in eu-west-1",
-   "Schedule a script that unloads all tables to Amazon S3 and copies the files to eu-central-1",
-   "Run a second cluster in eu-central-1 and load every batch of sales data into both clusters",
-   "Turn on cross-Region snapshot copy to eu-central-1 with a grant for a KMS key in that Region"
+   "Resize the cluster in eu-west-1 to more nodes and convert it to a Multi-AZ deployment. Let Amazon Redshift use the compute resources in the second Availability Zone when the first one fails.",
+   "Create a script that unloads all of the tables to Amazon S3 every few hours. Copy the files to a bucket in eu-central-1, and load them into a new cluster after a failure.",
+   "Create a second provisioned cluster of the same size in eu-central-1 and keep it running. Load every batch of sales data into both clusters, and point the reports to the second one after a failure.",
+   "Create a snapshot copy grant for a KMS key in eu-central-1 and turn on cross-Region snapshot copy. Restore the latest snapshot as a new cluster in that Region after a failure."
   ],
   "answers": [
    3
@@ -20155,7 +20155,7 @@
   "refs": [
    "https://docs.aws.amazon.com/redshift/latest/mgmt/cross-region-snapshot-copy.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "overhead",
   "task": "2.2",
@@ -20224,11 +20224,11 @@
   "topic": "msg",
   "question": "A museum scans its archive and uploads thousands of high-resolution pages to an Amazon S3 bucket in irregular bursts. An AWS Lambda function must create a searchable PDF file from each page and store it in a second bucket. No page may be lost if the function fails for a while, and the components must be durable and keep no state on servers. Which combination of actions should a solutions architect take? (Choose two.)",
   "options": [
-   "Configure the bucket to send object created events to an Amazon SQS standard queue",
-   "Schedule the Lambda function every hour to list the bucket and keep the processed names in memory",
-   "Configure the SQS queue as the event source of the function, with a dead-letter queue",
-   "Launch an EC2 instance that polls the queue, records the names in a local file and calls Lambda",
-   "Send object created events to an Amazon SNS topic that notifies the archive team by email"
+   "Configure the S3 bucket to send its object created events to an Amazon SQS standard queue. Each new page then waits as a durable message until it has been processed.",
+   "Create a schedule that starts the Lambda function every hour to list all pages in the bucket. Keep the names of the processed pages in the memory of the function between two runs.",
+   "Configure the SQS queue as the event source of the Lambda function. Add a dead-letter queue, so that a page that fails several times is kept for a later analysis.",
+   "Launch an EC2 instance that polls the SQS queue and invokes the Lambda function for each page. Record the names of the processed pages in a local file, and read it again after a restart.",
+   "Configure the S3 bucket to send its object created events to an Amazon SNS topic. Subscribe the archive team by email, and let an employee start the Lambda function for each new page."
   ],
   "answers": [
    0,
@@ -20239,7 +20239,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "2.1"
