@@ -2153,10 +2153,10 @@
   "topic": "ebs",
   "question": "During a cost optimization review, a company finds hundreds of gp2 EBS volumes across its accounts. Many were sized larger than needed only to get more IOPS, because gp2 performance grows with volume size. The company wants to reduce storage cost and set IOPS independently of capacity, without downtime for the applications. What should it do?",
   "options": [
-   "Modify the volumes to gp3 and set the IOPS that each one needs",
-   "Modify the volumes to io2 and provision the IOPS of the old size",
-   "Modify the volumes to st1 and set the maximum throughput for each",
-   "Take snapshots of the volumes, delete them and restore when needed"
+   "Modify the volumes to gp3 with Amazon EBS Elastic Volumes. Set the IOPS and throughput that each volume needs, and size future volumes only for their data.",
+   "Modify the volumes to io2 with Amazon EBS Elastic Volumes. Provision the same IOPS that the old size provided, and keep the current capacity of each volume.",
+   "Modify the volumes to st1 with Amazon EBS Elastic Volumes. Use the maximum throughput of the volume type to replace the IOPS that the applications use today.",
+   "Take snapshots of the volumes and delete the original volumes. Create smaller gp2 volumes from the snapshots each time that an application needs to read its data."
   ],
   "answers": [
    0
@@ -2167,7 +2167,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html",
    "https://aws.amazon.com/ebs/pricing/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -2204,11 +2204,11 @@
   "topic": "cost",
   "question": "A company runs 50 development and test EC2 instances 24 hours a day, 7 days a week, but developers use them only during business hours on weekdays. Many instances were also created with larger types than needed. The company wants to reduce the cost of this environment without affecting developers. Which combination of actions reduces cost? (Choose two.)",
   "options": [
-   "Stop the instances outside business hours with a scheduler",
-   "Buy 3-year All Upfront Reserved Instances for the environment",
-   "Right-size the instances with AWS Compute Optimizer recommendations",
-   "Move the development and test instances to Dedicated Hosts",
-   "Enable detailed CloudWatch monitoring on all of the instances"
+   "Create a schedule that stops the instances in the evening and on weekends, and starts them again before the developers begin their work in the morning.",
+   "Purchase 3-year All Upfront Reserved Instances for the whole environment, so that every hour of the 50 instances is charged at the lowest possible hourly rate.",
+   "Review the recommendations of AWS Compute Optimizer for the instances, and change the over-provisioned ones to a smaller instance type that still fits their utilization.",
+   "Move the development and test instances to EC2 Dedicated Hosts, so that several instances share the same physical server and the company pays only per host.",
+   "Enable detailed Amazon CloudWatch monitoring on all of the instances, so that the metrics are collected every minute and the idle instances use fewer resources."
   ],
   "answers": [
    0,
@@ -2219,7 +2219,7 @@
    "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html",
    "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.2",
@@ -2260,10 +2260,10 @@
   "topic": "msg",
   "question": "A fleet of consumers polls an Amazon SQS queue continuously for new orders. Orders arrive in bursts, and between bursts most ReceiveMessage calls return no messages. The finance team notices that SQS request costs are much higher than expected for the number of orders processed. The consumers can tolerate waiting a few seconds for new messages. What should be done?",
   "options": [
-   "Enable long polling with a wait time of up to 20 seconds",
-   "Decrease the visibility timeout so messages are returned sooner",
-   "Switch to a FIFO queue with one message group per consumer",
-   "Increase the queue's message retention period to 14 days"
+   "Enable long polling on the queue with a receive wait time of up to 20 seconds, so that each call waits for messages instead of returning empty.",
+   "Decrease the visibility timeout of the queue to a few seconds, so that the messages return to the queue sooner and more calls find an order.",
+   "Replace the queue with an SQS FIFO queue that has one message group for each consumer, so that every consumer polls only for its own orders.",
+   "Increase the message retention period of the queue to 14 days, so that the consumers find older messages in the queue between two bursts of orders."
   ],
   "answers": [
    0
@@ -2272,7 +2272,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -2286,10 +2286,10 @@
   "topic": "iam",
   "question": "An IAM user in the finance department has an identity-based policy that allows s3:* on all resources. The bucket policy of the bucket 'finance-data' contains an explicit Deny for s3:GetObject for that same user. No other policies apply. What happens when the user tries to download an object from 'finance-data'?",
   "options": [
-   "The request is allowed because the identity-based policy allows s3:*",
-   "The request is denied because an explicit Deny always overrides any Allow",
-   "The request is allowed because identity-based policies are evaluated before resource-based policies",
-   "The result depends on which policy was created most recently"
+   "The request is allowed. The identity-based policy grants s3:* on all resources, and this broad permission takes precedence over a statement in the policy of a single bucket.",
+   "The request is denied. An explicit Deny in any applicable policy always overrides every Allow, even when the Allow comes from the identity-based policy of the user.",
+   "The request is allowed. Identity-based policies are evaluated before resource-based policies, so the evaluation stops as soon as the first Allow for the requested action is found.",
+   "The result depends on the age of the policies. When two policies contradict each other, AWS applies the statement from the policy that was created or changed most recently."
   ],
   "answers": [
    1
@@ -2298,7 +2298,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -2312,10 +2312,10 @@
   "topic": "iam",
   "question": "A company lets its developers create IAM roles for their own Lambda functions, so they can move quickly without waiting for the security team. However, the security team must guarantee that no role created by a developer can ever have more permissions than a defined maximum set, even if the developer attaches broad policies to it. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Attach an inline policy with the maximum permissions to each developer",
-   "Require a permissions boundary on every role that the developers create",
-   "Add a resource-based policy with the maximum set to every Lambda function",
-   "Create AWS Config rules that delete the over-privileged roles they find"
+   "Attach an inline policy with the maximum set of permissions to the IAM user of each developer. Remove all of the other policies from the users.",
+   "Create a permissions boundary with the maximum set of permissions. Allow the developers to create a role only if they attach this boundary to the role.",
+   "Add a resource-based policy with the maximum set of permissions to every Lambda function. Require the developers to copy this policy to each new function.",
+   "Create an AWS Config rule that finds the roles with too many permissions. Configure automatic remediation, so that these roles are deleted after they are created."
   ],
   "answers": [
    1
@@ -2324,7 +2324,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -2338,10 +2338,10 @@
   "topic": "iam",
   "question": "A partner company needs to read objects in one of your Amazon S3 buckets from its own AWS account. You want to grant this access directly on the bucket, without creating IAM roles in your account. The partner's administrator will decide which of its own users can use this access. What should you use?",
   "options": [
-   "A bucket policy that names the partner account as the Principal",
-   "An identity-based policy attached to an IAM user in your account",
-   "A service control policy attached to your account",
-   "A permissions boundary on the partner's IAM users"
+   "Add a bucket policy that names the partner account as the Principal and allows s3:GetObject. The partner's administrator then grants this permission to users in the partner account.",
+   "Attach an identity-based policy that allows s3:GetObject to an IAM user in your account. The partner's administrator then maps the partner's own users to this IAM user.",
+   "Attach a service control policy that allows s3:GetObject for the partner account to your own account. The partner's administrator then uses the permission that the policy grants.",
+   "Set a permissions boundary that allows s3:GetObject on the partner's IAM users. The partner's administrator then chooses the users that receive the permissions from the boundary."
   ],
   "answers": [
    0
@@ -2350,7 +2350,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -2364,10 +2364,10 @@
   "topic": "iam",
   "question": "A company applies a service control policy (SCP) to an OU that allows only ec2:* and s3:* actions. In an account of that OU, an IAM user has the AdministratorAccess managed policy attached. The user reports that some actions fail although the user is an administrator. Which actions can the user actually perform?",
   "options": [
-   "All actions, because AdministratorAccess allows everything",
-   "Only EC2 and S3 actions",
-   "No actions, because SCPs replace IAM policies",
-   "EC2 and S3 actions, plus any action allowed by a resource-based policy"
+   "The user can perform all actions, because the AdministratorAccess managed policy allows everything and an SCP applies only to users who are not administrators of the account.",
+   "The user can perform only EC2 and S3 actions, because the effective permissions are those that both the SCP and the IAM policy of the user allow.",
+   "The user can perform no actions at all, because an SCP replaces the IAM policies in the account and the user must receive new policies after that.",
+   "The user can perform EC2 and S3 actions, plus any other action that a resource-based policy in the same account allows, because such policies bypass the SCP."
   ],
   "answers": [
    1
@@ -2376,7 +2376,7 @@
   "refs": [
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.1",
@@ -2390,10 +2390,10 @@
   "topic": "iam",
   "question": "A company is growing from 5 to 40 AWS accounts. It wants to govern all accounts centrally, apply preventive and detective guardrails, consolidate billing, and set up every new account automatically with a baseline that includes centralized logging and IAM Identity Center access. Which solution meets these requirements with the LEAST effort?",
   "options": [
-   "Create an organization in AWS Organizations and invite the accounts to it",
-   "Set up a landing zone with AWS Control Tower and use Account Factory",
-   "Create AWS Config aggregators that collect the data of all the accounts",
-   "Publish an account template as an AWS Service Catalog product"
+   "Create an organization in AWS Organizations and invite the existing accounts. Turn on consolidated billing, and configure the logging and the user access of each new account with a script.",
+   "Set up a landing zone with AWS Control Tower. Enable its preventive and detective controls, and create the new accounts with the baseline through Account Factory.",
+   "Create an AWS Config aggregator that collects the data of all the accounts. Deploy Config rules as guardrails, and create the new accounts manually from a checklist.",
+   "Publish an account template as a product in AWS Service Catalog. Let each team launch the product, and configure the logging and the guardrails with launch constraints."
   ],
   "answers": [
    1
@@ -2402,7 +2402,7 @@
   "refs": [
    "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "1.1"
@@ -2439,10 +2439,10 @@
   "topic": "iam",
   "question": "A company with 50 accounts in AWS Organizations is preparing for a security audit. The security team must identify which S3 buckets, KMS keys and IAM roles can be accessed by principals outside the organization, and must keep this list current as resources change. Which solution meets these requirements with the LEAST effort?",
   "options": [
-   "Create an IAM Access Analyzer with the organization as the zone of trust",
-   "Enable Amazon Macie sensitive data discovery in all of the member accounts",
-   "Review the AWS Trusted Advisor security checks in all of the accounts",
-   "Run AWS CloudTrail Lake queries on the API activity of all of the accounts"
+   "Create an external access analyzer in IAM Access Analyzer with the organization as the zone of trust. Review the findings, which are updated when the resource policies change.",
+   "Enable Amazon Macie in all of the member accounts with a delegated administrator. Review the sensitive data findings, which show the buckets that external principals can read.",
+   "Open the security checks of AWS Trusted Advisor in all of the accounts every week. Export the results to a spreadsheet, and mark the resources with external access.",
+   "Create an AWS CloudTrail Lake event data store for the organization. Run scheduled queries on the API activity, and list the resources that external principals have used."
   ],
   "answers": [
    0
@@ -2451,7 +2451,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "1.1",
@@ -2491,10 +2491,10 @@
   "topic": "vpc",
   "question": "A company is moving a customer-facing application from its data center to AWS. The company is building the web tier of a new application in a new VPC. The business requires the web tier to keep running if an entire Availability Zone fails, and the network team is drawing the VPC design. What should the solutions architect include in the design?",
   "options": [
-   "Subnets in two or more AZs, with instances in each",
-   "A second VPC in another AZ, peered with the first VPC",
-   "A single subnet that spans two Availability Zones",
-   "One VPC per AZ, connected through AWS Transit Gateway"
+   "Create public subnets in two or more Availability Zones of the VPC. Run web instances in each subnet, and distribute the traffic with an Application Load Balancer.",
+   "Create a second VPC in another Availability Zone and connect it to the first one with VPC peering. Run a copy of the web tier in each VPC.",
+   "Create a single large subnet that spans two Availability Zones of the VPC. Run the web instances in this subnet, and let AWS distribute them between the zones.",
+   "Create one VPC for each Availability Zone and connect the VPCs through AWS Transit Gateway. Run a copy of the web tier in each VPC."
   ],
   "answers": [
    0
@@ -2503,7 +2503,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.2",
@@ -2517,10 +2517,10 @@
   "topic": "vpc",
   "question": "A developer launched an EC2 instance with a public IPv4 address in a newly created subnet. The instance cannot be reached from the internet, although the security group and the network ACL allow HTTPS, and an internet gateway is attached to the VPC. The application is running correctly. What is the MOST likely cause?",
   "options": [
-   "The subnet's route table has no 0.0.0.0/0 route to the internet gateway",
-   "The instance needs an Elastic IP address instead of a public IPv4 address",
-   "The VPC needs a NAT gateway for inbound internet traffic",
-   "The security group must also allow inbound ephemeral ports"
+   "The route table that is associated with the subnet has no route for 0.0.0.0/0 that points to the internet gateway, so the subnet is not public.",
+   "The instance uses an automatically assigned public IPv4 address, and only an Elastic IP address can receive connections that are started by clients on the internet.",
+   "The VPC has an internet gateway but no NAT gateway, and a NAT gateway is required to forward the inbound internet traffic to the instances in the subnet.",
+   "The security group allows inbound HTTPS but has no inbound rule for the ephemeral ports, so the responses to the clients are blocked before they leave the instance."
   ],
   "answers": [
    0
@@ -2529,7 +2529,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -2569,11 +2569,11 @@
   "topic": "sgnacl",
   "question": "A security engineer creates a new (non-default) security group in a VPC and attaches it to an instance without adding or removing any rules. Before the instance goes live, the engineer must document which traffic is allowed by default. What are the default rules of a newly created security group? (Choose two.)",
   "options": [
-   "No inbound traffic is allowed",
-   "All inbound traffic is allowed",
-   "All outbound traffic is allowed",
-   "All outbound traffic is denied",
-   "Inbound traffic from the same VPC is allowed"
+   "No inbound traffic is allowed. The new security group has no inbound rules, so every connection to the instance is blocked until the engineer adds an allow rule.",
+   "All inbound traffic is allowed. The new security group has one inbound rule for 0.0.0.0/0, which the engineer must delete before the instance goes live.",
+   "All outbound traffic is allowed. The new security group has one outbound rule for all protocols and all destinations, which the engineer can remove or replace later.",
+   "All outbound traffic is denied. The new security group has no outbound rules, so the instance cannot start any connection until the engineer adds an allow rule.",
+   "Inbound traffic from the same VPC is allowed. The new security group has one inbound rule for the CIDR block of the VPC, and it blocks all other sources."
   ],
   "answers": [
    0,
@@ -2584,7 +2584,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/creating-security-groups.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2598,10 +2598,10 @@
   "topic": "sgnacl",
   "question": "A network ACL on a public subnet has inbound rule 100: ALLOW TCP 443 from 0.0.0.0/0, and inbound rule 200: DENY all traffic from 203.0.113.0/24. The security team expected the deny rule to block an attacker. A host at 203.0.113.10 sends HTTPS requests to a server in the subnet. What happens?",
   "options": [
-   "It is allowed: rule 100 matches first, evaluation stops",
-   "It is denied, because deny rules always take precedence",
-   "It is denied, because the most specific CIDR always wins",
-   "It is allowed only if the security group has no deny rule"
+   "The request is allowed. The rules are evaluated in ascending order, rule 100 matches the HTTPS traffic first, and rule 200 is never evaluated for this request.",
+   "The request is denied. All of the rules are evaluated before a decision is made, and a deny rule always takes precedence over an allow rule in a network ACL.",
+   "The request is denied. When several rules match the same traffic, the network ACL applies the rule with the most specific CIDR block, which is rule 200.",
+   "The request is allowed only if the security group of the server has no deny rule for 203.0.113.0/24, because the security group is evaluated before the network ACL."
   ],
   "answers": [
    0
@@ -2610,7 +2610,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -2624,10 +2624,10 @@
   "topic": "sgnacl",
   "question": "A company is hardening the network security of its production VPC. An engineer creates a new custom network ACL to tighten security and associates it with a production subnet, but forgets to add any rules before going home. Shortly afterward, monitoring shows a problem with the applications in that subnet. What happens to traffic in that subnet?",
   "options": [
-   "All traffic is allowed until rules are added",
-   "All inbound and outbound traffic is denied",
-   "Only outbound traffic is allowed by default",
-   "Only traffic from within the same VPC is allowed"
+   "All inbound and outbound traffic is allowed. A custom network ACL starts with a rule that allows everything, and it stays active until the engineer adds other rules.",
+   "All inbound and outbound traffic is denied. A new custom network ACL contains only the default deny rule until the engineer adds rules that allow the traffic.",
+   "Only outbound traffic is allowed. A new custom network ACL allows the subnet to start connections, and the return traffic is accepted because network ACLs are stateful.",
+   "Only traffic from the same VPC is allowed. A new custom network ACL contains a rule for the CIDR block of the VPC, and it denies all other sources."
   ],
   "answers": [
    1
@@ -2636,7 +2636,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -2650,10 +2650,10 @@
   "topic": "sgnacl",
   "question": "A company runs a two-tier web application in a single VPC. The company runs a web tier and an application tier in separate Auto Scaling groups. The application tier must accept traffic only from the web tier instances, which scale in and out many times a day and change IP addresses constantly. What is the simplest way to configure this?",
   "options": [
-   "Add each web instance IP to the app security group",
-   "Use the web tier security group as the source",
-   "A network ACL rule with the web subnet CIDR",
-   "AWS WAF rules between the web and app tiers"
+   "Add the private IP address of each web instance to the security group of the application tier. Run a script that updates the rules after every scaling activity.",
+   "Add an inbound rule to the security group of the application tier. Use the security group of the web tier as the source of the rule.",
+   "Add an inbound rule to the network ACL of the application subnets. Allow the CIDR blocks of the web subnets, and deny the traffic from all other sources.",
+   "Create an AWS WAF web ACL between the web tier and the application tier. Add a rule that allows only the requests from the web instances."
   ],
   "answers": [
    1
@@ -2662,7 +2662,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2676,10 +2676,10 @@
   "topic": "conn",
   "question": "A company connects its data center to a VPC with AWS Direct Connect. On-premises servers must upload large files to Amazon S3, and the security team requires this traffic to use private IP addresses over Direct Connect and never traverse the public internet. The company does not want to run proxy servers in the VPC. What should be used?",
   "options": [
-   "A gateway VPC endpoint for S3 in the VPC",
-   "An interface VPC endpoint for S3",
-   "A NAT gateway in a public subnet of the VPC",
-   "S3 Transfer Acceleration over Direct Connect"
+   "Create a gateway VPC endpoint for Amazon S3 in the VPC. Advertise the S3 prefix list to the data center over Direct Connect, and use the standard bucket names.",
+   "Create an interface VPC endpoint for Amazon S3 in the VPC. Configure the on-premises servers to upload the files to the endpoint over the Direct Connect private virtual interface.",
+   "Create a NAT gateway in a public subnet of the VPC. Route the on-premises traffic for Amazon S3 over Direct Connect to the NAT gateway in the VPC.",
+   "Enable S3 Transfer Acceleration on the bucket. Configure the on-premises servers to upload the files to the accelerate endpoint, and route that traffic over the Direct Connect connection."
   ],
   "answers": [
    1
@@ -2688,7 +2688,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.2",
@@ -2702,10 +2702,10 @@
   "topic": "conn",
   "question": "A company connects its on-premises data center to AWS with a 10 Gbps AWS Direct Connect dedicated connection. The connection carries sensitive customer data to VPCs in one Region. A new security policy requires all data to be encrypted in transit between the data center and AWS, and the company wants to keep using Direct Connect for consistent network performance. What should a solutions architect do?",
   "options": [
-   "Nothing, because traffic on a Direct Connect connection is encrypted by default",
-   "Establish an AWS Site-to-Site VPN (IPsec) connection over the Direct Connect connection",
-   "Create interface VPC endpoints and send all on-premises traffic through them",
-   "Route the traffic through AWS Global Accelerator, which encrypts it end to end"
+   "Keep the current configuration. Traffic on a Direct Connect dedicated connection is private and encrypted by default, so the company only needs to document this for the auditors.",
+   "Create an AWS Site-to-Site VPN connection that runs over the Direct Connect connection. Send the traffic for the VPCs through the IPsec tunnels, which encrypt it in transit.",
+   "Create interface VPC endpoints for the services in the VPCs. Send all of the on-premises traffic to the endpoints, which encrypt the data on the Direct Connect connection.",
+   "Create an AWS Global Accelerator accelerator for the applications in the VPCs. Send the traffic from the data center to its static IP addresses, which encrypt it end to end."
   ],
   "answers": [
    1
@@ -2714,7 +2714,7 @@
   "refs": [
    "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.2",
@@ -2755,10 +2755,10 @@
   "topic": "sec",
   "question": "An application in eu-west-1 encrypts data with an AWS KMS customer managed key and copies the encrypted data to eu-central-1 for disaster recovery, as required by the company's business continuity plan. During a Regional outage, the copy must be decryptable in eu-central-1 without any call to eu-west-1. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create a KMS grant that lets principals in eu-central-1 use the eu-west-1 key",
-   "Encrypt with an AWS KMS multi-Region key and replicate it to eu-central-1",
-   "Turn on automatic rotation for the eu-west-1 key and copy it every year",
-   "Decrypt the copy with an AWS managed key that already exists in eu-central-1"
+   "Create a KMS grant for the key in eu-west-1. Name the principals in eu-central-1 as grantees, so that they can call the Decrypt operation during an outage.",
+   "Create an AWS KMS multi-Region key and use it to encrypt the data. Replicate the key to eu-central-1, and decrypt the copy with the replica key there.",
+   "Turn on automatic rotation for the key in eu-west-1. Copy the new key material to eu-central-1 after each yearly rotation, and use it to decrypt the copy.",
+   "Keep the existing key for the data in eu-west-1. Decrypt the copy during an outage with the AWS managed key that already exists in eu-central-1 for the service."
   ],
   "answers": [
    1
@@ -2767,7 +2767,7 @@
   "refs": [
    "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3"
@@ -2778,10 +2778,10 @@
   "topic": "sec",
   "question": "A company uses Amazon GuardDuty, Amazon Inspector, Amazon Macie and AWS Config in 20 accounts, and each team currently reviews findings in a different console. The security team wants a single place that aggregates and prioritizes their findings across accounts and also runs automated checks against the AWS Foundational Security Best Practices standard. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable Amazon Detective and add the 20 accounts to its behavior graph",
-   "Enable AWS Security Hub for the 20 accounts with a delegated administrator",
-   "Use AWS Trusted Advisor in each account and share the security checks",
-   "Build Amazon CloudWatch dashboards that show the metrics of each service"
+   "Enable Amazon Detective with a delegated administrator. Add the 20 accounts to its behavior graph, and use the graph as the central list of findings and checks.",
+   "Enable AWS Security Hub for the 20 accounts with a delegated administrator. Turn on the AWS Foundational Security Best Practices standard, and review the findings in the administrator account.",
+   "Open AWS Trusted Advisor in each of the 20 accounts. Share the results of the security checks with the security team, and combine them with the findings every week.",
+   "Create Amazon CloudWatch dashboards with cross-account observability for the 20 accounts. Show the metrics of each security service, and add an alarm for each of the best practices."
   ],
   "answers": [
    1
@@ -2790,7 +2790,7 @@
   "refs": [
    "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2804,10 +2804,10 @@
   "topic": "sec",
   "question": "A company runs hundreds of Amazon EC2 instances, stores container images in Amazon ECR and has many AWS Lambda functions maintained by different development teams. The security team must find software vulnerabilities (CVEs) and unintended network exposure across all of them continuously and automatically, without installing scanning servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable Amazon GuardDuty for EC2, Amazon ECR and Lambda in the accounts",
-   "Enable Amazon Inspector for EC2, Amazon ECR and Lambda in the accounts",
-   "Enable Amazon Macie for the buckets that hold the images and the code",
-   "Subscribe to AWS Shield Advanced for the resources exposed to the internet"
+   "Enable Amazon GuardDuty with its protection plans for EC2, Amazon ECR and Lambda in all accounts. Review the findings to identify the software packages that contain a known CVE.",
+   "Enable Amazon Inspector for EC2, Amazon ECR and Lambda in all accounts. Review its findings on software vulnerabilities and network reachability, which are updated by continuous scans.",
+   "Enable Amazon Macie for the S3 buckets that hold the code and the images. Run discovery jobs every day, and review the findings for the vulnerable software packages.",
+   "Subscribe to AWS Shield Advanced in all accounts. Add the resources that are exposed to the internet as protected resources, and review the vulnerabilities in its event reports."
   ],
   "answers": [
    1
@@ -2816,7 +2816,7 @@
   "refs": [
    "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2830,10 +2830,10 @@
   "topic": "sec",
   "question": "A company has grown quickly through acquisitions. The company uses AWS Organizations with more than 100 accounts, and new accounts are created every week. The security team must centrally deploy and enforce AWS WAF rules, Shield Advanced protections and security group policies across all accounts, and new accounts must be protected automatically. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create AWS Firewall Manager policies that apply to the whole organization",
-   "Create AWS Config rules in each account that check for missing protections",
-   "Deploy AWS Network Firewall in a central VPC and route all the traffic through it",
-   "Assign IAM Identity Center permission sets to the security team in each account"
+   "Designate an AWS Firewall Manager administrator account. Create policies for AWS WAF, Shield Advanced and security groups that apply to all existing and new accounts of the organization.",
+   "Create AWS Config rules in each account that check for missing protections. Notify the owner of the account, who then adds the WAF rules and the security groups manually.",
+   "Deploy AWS Network Firewall in a central inspection VPC. Route the traffic of all accounts through it, and convert the WAF rules and the security group policies to firewall rules.",
+   "Assign an AWS IAM Identity Center permission set to the security team in every account. Let the team sign in to each new account and configure the protections there."
   ],
   "answers": [
    0
@@ -2842,7 +2842,7 @@
   "refs": [
    "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2856,10 +2856,10 @@
   "topic": "sec",
   "question": "A financial company requires that all traffic between its VPCs and the internet pass through stateful deep packet inspection with intrusion prevention and filtering of outbound connections by domain name, to block access to unapproved websites. The company does not want to manage third-party firewall appliances and wants a managed AWS service. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Configure security groups on every instance with outbound rules for each site",
-   "Configure network ACLs on the subnets with deny rules for unapproved sites",
-   "Deploy AWS Network Firewall endpoints and route the VPC traffic through them",
-   "Associate AWS WAF web ACLs with the load balancers in each of the VPCs"
+   "Configure the security groups of every instance with outbound rules for the approved websites. Remove the default outbound rule, and update the rules when the list of domains changes.",
+   "Configure the network ACLs of the subnets with deny rules for the unapproved websites. Add allow rules for the ephemeral ports, and log the rejected traffic with VPC Flow Logs.",
+   "Deploy AWS Network Firewall endpoints and route the internet traffic of the VPCs through them. Configure stateful rule groups for intrusion prevention and for the list of allowed domains.",
+   "Associate AWS WAF web ACLs with the load balancers in each of the VPCs. Use managed rule groups for intrusion prevention, and add a rule with the list of approved websites."
   ],
   "answers": [
    2
@@ -2868,7 +2868,7 @@
   "refs": [
    "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2882,10 +2882,10 @@
   "topic": "sec",
   "question": "A public API on Amazon API Gateway is protected by AWS WAF. A single client sends thousands of requests per minute, sometimes from the same IP address, and slows down the API for everyone else. The team wants requests above a threshold from the same source to be blocked automatically. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Add a geographic match rule that blocks the country of the client",
-   "Add a rate-based rule that blocks sources above a request threshold",
-   "Add an IP set match rule that allows the addresses of known clients",
-   "Add a size constraint rule that blocks requests with a large body"
+   "Add a geographic match rule to the web ACL. Block the country that the requests of the client come from, and remove the rule when the traffic returns to normal.",
+   "Add a rate-based rule to the web ACL. Aggregate the requests by source IP address, and block each source while its request rate is above the threshold.",
+   "Add an IP set match rule to the web ACL. Allow the addresses of the known clients without any limit, and review the list of addresses every week.",
+   "Add a size constraint rule to the web ACL. Block the requests with a body that is larger than the average, so that the API processes less data."
   ],
   "answers": [
    1
@@ -2894,7 +2894,7 @@
   "refs": [
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2908,10 +2908,10 @@
   "topic": "edge",
   "question": "A video streaming company distributes content through Amazon CloudFront. Only paying subscribers may watch the videos in the premium section, which contains thousands of files per title (video segments, subtitles and images). The company does not want to change the URLs of these files for each subscriber. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Generate a CloudFront signed URL for each file when a subscriber signs in",
-   "Set CloudFront signed cookies for the premium path when a subscriber signs in",
-   "Configure origin access control so that only CloudFront can read the bucket",
-   "Configure CloudFront geographic restrictions for the subscribers' countries"
+   "Generate a CloudFront signed URL for each file of a title when a subscriber signs in. Replace the links in the video player with the signed URLs of that subscriber.",
+   "Require signed requests for the cache behavior of the premium path. Set CloudFront signed cookies in the browser when a subscriber signs in, and keep the current URLs.",
+   "Create an origin access control for the premium path. Update the bucket policy so that only CloudFront can read the premium files, and publish the links only to subscribers.",
+   "Configure CloudFront geographic restrictions for the distribution. Allow only the countries where the company has paying subscribers, and block the viewers from every other country at the edge."
   ],
   "answers": [
    1
@@ -2920,7 +2920,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -2934,10 +2934,10 @@
   "topic": "edge",
   "question": "A media company distributes video content through Amazon CloudFront. Its licensing agreement allows distribution only to viewers in countries of the European Union, and viewers from other countries must be blocked at the edge before requests reach the origin. The company wants the simplest built-in solution. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Configure CloudFront geographic restrictions with an allow list of countries",
-   "Configure Route 53 latency-based routing with records in European Regions",
-   "Add an aws:SourceIp condition with European ranges to the S3 bucket policy",
-   "Add the IP ranges of the allowed countries to the security groups of the origin"
+   "Configure CloudFront geographic restrictions on the distribution. Create an allow list with the countries of the European Union, so that CloudFront rejects the requests from all other countries.",
+   "Configure Amazon Route 53 latency-based routing for the domain of the distribution. Create records only in the European Regions, so that viewers from other countries receive no answer.",
+   "Add a condition with the aws:SourceIp key to the policy of the S3 bucket. List the IP ranges of the European countries, and deny the requests from other addresses.",
+   "Add the IP ranges of the allowed countries to the security groups of the origin. Update the rules every month with a script that downloads the latest list."
   ],
   "answers": [
    0
@@ -2946,7 +2946,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2"
@@ -2957,10 +2957,10 @@
   "topic": "s3",
   "question": "A company manages more than 50 AWS accounts with AWS Organizations. After a data leak caused by a misconfigured bucket, the security team requires that no S3 bucket in any account can ever be made public, even if a bucket policy or an ACL would grant public access. Account administrators must not be able to remove this protection. What should a solutions architect do?",
   "options": [
-   "Enable S3 Object Lock in compliance mode on every bucket in each account",
-   "Enable account-level S3 Block Public Access, protected by an SCP",
-   "Enable default encryption with SSE-KMS on every bucket in each account",
-   "Enable S3 Versioning with MFA Delete on every bucket in each account"
+   "Enable S3 Object Lock in compliance mode on every bucket in each account. Set a long retention period, so that no administrator can change the objects or their protection.",
+   "Turn on S3 Block Public Access at the account level in every account. Attach an SCP that denies any change to the Block Public Access settings of the account.",
+   "Enable default encryption with SSE-KMS on every bucket in each account. Attach an SCP that denies any change to the encryption settings, so that public users cannot read the data.",
+   "Enable S3 Versioning with MFA Delete on every bucket in each account. Give the MFA device to the security team, so that administrators cannot change the bucket policies alone."
   ],
   "answers": [
    1
@@ -2969,7 +2969,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -2983,10 +2983,10 @@
   "topic": "s3",
   "question": "A company's data lake bucket is shared by more than 20 teams and applications. Each needs different permissions on different prefixes, and some may access the data only from specific VPCs. The single bucket policy has become very large and hard to manage, and every change risks breaking another team's access. Which solution simplifies access management?",
   "options": [
-   "Create one IAM user per team with inline policies for its prefixes",
-   "Create one S3 access point per team, each with its own policy",
-   "Enable S3 Versioning and give each team a separate prefix",
-   "Generate presigned URLs for every request that the teams make"
+   "Create one IAM user for each team with an inline policy for its prefixes. Share the access keys of the user with the applications of the team.",
+   "Create one S3 access point for each team with its own access policy. Restrict an access point to a VPC when the team must connect from that network.",
+   "Enable S3 Versioning on the bucket and give each team a separate prefix. Restore the previous version of the bucket policy when a change breaks the access.",
+   "Generate a presigned URL for every request that the teams make. Run a central service that checks the prefix and the VPC before it returns the URL."
   ],
   "answers": [
    1
@@ -2995,7 +2995,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.3",
@@ -3009,10 +3009,10 @@
   "topic": "s3",
   "question": "A consulting firm stores signed contracts as private objects in Amazon S3. A web application must let an external client download one specific contract. The client does not have an AWS account, the firm will not create AWS credentials for the client, and access must expire automatically after 15 minutes. Which solution meets these requirements?",
   "options": [
-   "Make the object public for 15 minutes, then private again",
-   "Generate a presigned URL with a 15-minute expiration",
-   "Add the partner's IP address to the bucket policy",
-   "Enable S3 Transfer Acceleration for the partner"
+   "Make the object public and send its URL to the client. Run a scheduled function that makes the object private again after 15 minutes, and check the access logs.",
+   "Configure the web application to generate a presigned URL for the object with an expiration of 15 minutes. Send the URL to the client after the client is identified.",
+   "Add a statement to the bucket policy that allows the public IP address of the client. Remove the statement manually when the client confirms that the download is complete.",
+   "Enable S3 Transfer Acceleration on the bucket and send the accelerate endpoint to the client. Turn off the feature after 15 minutes, so that the link stops working."
   ],
   "answers": [
    1
@@ -3021,7 +3021,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
