@@ -3035,10 +3035,10 @@
   "topic": "s3",
   "question": "A government contractor must use server-side encryption in Amazon S3, but its security policy states that encryption keys must be generated and managed in its own on-premises key management system and must never be stored by AWS. The application can send the key with each request over HTTPS. Which encryption option meets these requirements?",
   "options": [
-   "Server-side encryption with keys that Amazon S3 manages (SSE-S3)",
-   "Server-side encryption with a customer managed KMS key (SSE-KMS)",
-   "Server-side encryption with customer-provided keys (SSE-C)",
-   "Dual-layer encryption with an AWS managed KMS key (DSSE-KMS)"
+   "Use server-side encryption with Amazon S3 managed keys (SSE-S3). Let Amazon S3 generate a unique key for each object, and protect it with a root key that is rotated regularly.",
+   "Use server-side encryption with AWS KMS keys (SSE-KMS). Create a customer managed key in AWS KMS, and restrict its key policy to the roles of the application.",
+   "Use server-side encryption with customer-provided keys (SSE-C). Generate the keys on premises, and send the key in the headers of each upload and download request over HTTPS.",
+   "Use dual-layer server-side encryption with AWS KMS keys (DSSE-KMS). Select the AWS managed key for Amazon S3, and require this encryption type in the bucket policy."
   ],
   "answers": [
    2
@@ -3047,7 +3047,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.3",
@@ -3061,10 +3061,10 @@
   "topic": "db",
   "question": "During a compliance audit, a company discovers that a production Amazon RDS for MySQL DB instance was created without encryption at rest. The auditors require the data to be encrypted with an AWS KMS key. The company can accept a short maintenance window to switch the application to a new endpoint. What should a solutions architect do?",
   "options": [
-   "Enable encryption in the instance settings, then reboot the instance",
-   "Snapshot it, copy the snapshot with encryption, restore from the copy",
-   "Create an encrypted read replica and promote it to primary",
-   "Enable SSE-S3 on the automated backups of the instance"
+   "Modify the DB instance and select the KMS key in its encryption settings. Reboot the instance during the maintenance window, so that the existing data is encrypted in place.",
+   "Take a snapshot of the DB instance and copy it with encryption under the KMS key. Restore a new instance from the encrypted copy, and switch the application to it.",
+   "Create a read replica of the DB instance in the same Region and enable encryption with the KMS key for it. Promote the replica, and switch the application to it.",
+   "Turn on SSE-S3 encryption for the automated backups of the DB instance. Keep the instance running, because the encrypted backups also protect the storage that the instance uses."
   ],
   "answers": [
    1
@@ -3073,7 +3073,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -3087,10 +3087,10 @@
   "topic": "db",
   "question": "A security team wants applications running on Amazon EC2 to connect to an Amazon RDS for MySQL database without storing database passwords anywhere. Instead, applications should authenticate with short-lived tokens tied to the IAM roles of the instances, so that access can be managed centrally in IAM. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the database password in Secrets Manager and rotate it automatically",
-   "Enable IAM database authentication and grant rds-db:connect to the roles",
-   "Enable Kerberos authentication for the database with AWS Directory Service",
-   "Allow connections only from the security group of the application instances"
+   "Store the database password in AWS Secrets Manager and rotate it automatically. Allow the instance roles to read the secret, and retrieve the password before each new connection.",
+   "Enable IAM database authentication for the DB instance. Allow the rds-db:connect action in the instance roles, and connect with an authentication token that is valid for 15 minutes.",
+   "Enable Kerberos authentication for the DB instance with AWS Directory Service. Join the application instances to the domain, and create a directory user for each of the applications.",
+   "Allow inbound connections to the DB instance only from the security group of the application instances. Create a database user without a password for each of the applications."
   ],
   "answers": [
    1
@@ -3099,7 +3099,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -3113,10 +3113,10 @@
   "topic": "mon",
   "question": "A company runs its production workloads in a single AWS account. During a post-incident review, an auditor asks who deleted a production security group last Tuesday, at what time, and from which IP address the request came. The company has not changed any logging settings since the account was created. Where can the team find this information?",
   "options": [
-   "In the VPC Flow Logs records of the VPC that contained the group",
-   "In the AWS CloudTrail event history of the account and Region",
-   "In the Amazon CloudWatch metrics of the instances that used the group",
-   "In the security checks of AWS Trusted Advisor for the account"
+   "Open the VPC Flow Logs records of the VPC that contained the security group. Filter them by the time of the deletion, and read the source address of the request.",
+   "Open the AWS CloudTrail event history in the Region of the security group. Filter by the DeleteSecurityGroup event, and read the user identity, the time and the source IP address.",
+   "Open the Amazon CloudWatch metrics of the instances that used the security group. Look for a change in the network traffic, and read the user name in the metric details.",
+   "Open the security checks of AWS Trusted Advisor for the account. Look for the check on security groups, and read the list of users who changed them last week."
   ],
   "answers": [
    1
@@ -3125,7 +3125,7 @@
   "refs": [
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -3139,10 +3139,10 @@
   "topic": "mon",
   "question": "A regulated company delivers AWS CloudTrail log files to a central Amazon S3 bucket, and auditors review its logging controls every year. During audits, the company must be able to prove that the log files were not modified or deleted after CloudTrail delivered them, using a mechanism that auditors can verify independently. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable S3 Transfer Acceleration on the bucket that receives the log files",
-   "Enable CloudTrail log file integrity validation and check the digest files",
-   "Run CloudWatch Logs Insights queries on the events that the trail records",
-   "Run Amazon Macie discovery jobs on the bucket that receives the log files"
+   "Enable S3 Transfer Acceleration on the bucket that receives the log files. Deliver the files through the edge locations, which reject any later change to a file.",
+   "Enable log file integrity validation on the CloudTrail trail. Let the auditors validate the log files with the signed digest files that CloudTrail delivers to the bucket.",
+   "Send the events of the trail to Amazon CloudWatch Logs. Let the auditors run Logs Insights queries, and compare the number of events with the files in the bucket.",
+   "Run Amazon Macie discovery jobs on the bucket that receives the log files. Let the auditors review the findings, which list the files that were modified after delivery."
   ],
   "answers": [
    1
@@ -3151,7 +3151,7 @@
   "refs": [
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -3165,10 +3165,10 @@
   "topic": "mon",
   "question": "A company operates in a regulated industry with frequent audits. The company must continuously record the configuration history of its AWS resources for audits. The security team also wants any EBS volume that is attached to an instance and not encrypted to be flagged automatically as noncompliant, and to see when each change happened. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an AWS CloudTrail trail for all Regions and search it for volume changes",
-   "Enable the AWS Config recorder and add the encrypted-volumes managed rule",
-   "Enable Amazon Inspector scans for the EC2 instances and export the findings",
-   "Create Amazon CloudWatch alarms on the metrics of the attached EBS volumes"
+   "Create an AWS CloudTrail trail for all Regions that delivers events to Amazon S3. Search the events for new volumes every day, and record the ones that are not encrypted.",
+   "Turn on the AWS Config configuration recorder. Add the encrypted-volumes managed rule, and review the compliance status and the configuration timeline of each EBS volume that is evaluated.",
+   "Turn on Amazon Inspector scans for the EC2 instances. Export the findings to Amazon S3, and use them as the configuration history of the instances and their EBS volumes.",
+   "Create Amazon CloudWatch alarms on the metrics of the attached EBS volumes. Send a notification when a volume is not encrypted, and keep the alarm history for the auditors."
   ],
   "answers": [
    1
@@ -3177,7 +3177,7 @@
   "refs": [
    "https://docs.aws.amazon.com/config/latest/developerguide/encrypted-volumes.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -3237,10 +3237,10 @@
   "topic": "cont",
   "question": "A company deploys dozens of containerized services every week. The company stores container images in Amazon ECR. The security team requires every image to be scanned automatically for operating system and programming language package vulnerabilities, and images that are already stored must be rescanned whenever new CVEs are published, without anyone triggering scans manually. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use ECR basic scanning with the scan on push option for each repository",
-   "Use ECR enhanced scanning, which works with Amazon Inspector, for the registry",
-   "Use Amazon GuardDuty Runtime Monitoring for the clusters that run the images",
-   "Use Amazon Macie discovery jobs for the storage behind the ECR registry"
+   "Use basic scanning for the ECR registry. Turn on the scan on push option for each repository, and review the findings for the image after every deployment.",
+   "Use enhanced scanning for the ECR registry, which works with Amazon Inspector. Configure continuous scanning for the repositories, and review the findings when new CVEs are published.",
+   "Use Amazon GuardDuty Runtime Monitoring for the clusters that run the images. Install the security agent automatically, and review the findings for the packages in each of the containers.",
+   "Use Amazon Macie discovery jobs for the images in the ECR registry. Run the jobs every day, and review the findings for the packages that contain a vulnerability."
   ],
   "answers": [
    1
@@ -3249,7 +3249,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -3263,10 +3263,10 @@
   "topic": "infra",
   "question": "An internal application that employees use during business hours runs on two EC2 instances in a single Availability Zone behind an Application Load Balancer. After a data center incident at another company, management wants protection against the failure of a whole data center, at the LOWEST additional cost. What should be done?",
   "options": [
-   "Move one instance to a second AZ enabled on the ALB",
-   "Deploy a second copy of the full stack in another Region",
-   "Replace both instances with larger instance types",
-   "Place both instances in a spread placement group"
+   "Move one of the instances to a second Availability Zone. Enable that Availability Zone on the ALB, so that each zone has one instance that can serve the employees.",
+   "Deploy a second copy of the full stack in another AWS Region. Use Amazon Route 53 failover records, so that the employees reach the second Region after a failure.",
+   "Replace both of the instances with larger instance types. Keep them in the same Availability Zone, so that one instance can handle the full load if the other fails.",
+   "Launch both of the instances in a spread placement group in the current Availability Zone, so that they run on distinct racks with their own network and power."
   ],
   "answers": [
    0
@@ -3275,7 +3275,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -3289,11 +3289,11 @@
   "topic": "infra",
   "question": "A European company that has never used the cloud is planning its first production deployment on AWS and must choose an AWS Region. Its customers are mostly in Germany, and the legal team has strict requirements about where personal data may be stored. Which factors should drive the choice of the AWS Region? (Choose two.)",
   "options": [
-   "The data residency and regulatory requirements of the company",
-   "The programming language that the application is written in",
-   "The network latency between the Region and the end users",
-   "The number of IAM users that the company plans to create",
-   "The size of the AMIs that the company plans to launch"
+   "The data residency and regulatory requirements of the company, because personal data stays in the Region that the company selects unless it decides to move the data.",
+   "The programming language that the application is written in, because each AWS Region supports only some of the languages that the AWS SDKs are available for.",
+   "The network latency between the Region and the end users, because a Region that is close to the customers in Germany gives them faster response times.",
+   "The number of IAM users that the company plans to create, because the users are stored in one Region and each Region has a different quota for them.",
+   "The size of the AMIs that the company plans to launch, because the smaller AWS Regions support only images that are below a fixed maximum size."
   ],
   "answers": [
    0,
@@ -3303,7 +3303,7 @@
   "refs": [
    "https://aws.amazon.com/blogs/architecture/what-to-consider-when-selecting-a-region-for-your-workloads/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2"
@@ -3314,10 +3314,10 @@
   "topic": "infra",
   "question": "A factory must process data from production machinery on premises, because of strict data-residency rules and very low latency requirements to the machines. The company wants to use the same AWS services, APIs and tools that it already uses in the Region, with AWS managing the infrastructure. What should be used?",
   "options": [
-   "AWS Local Zones in the metropolitan area closest to the factory",
-   "AWS Outposts installed in the factory and linked to the parent Region",
-   "AWS Wavelength Zones in the network of a mobile carrier near the site",
-   "Amazon CloudFront with an edge location in the same country as the factory"
+   "Use the AWS Local Zone in the metropolitan area that is closest to the factory. Extend the VPC to the Local Zone, and process the machine data on EC2 instances there.",
+   "Install AWS Outposts in the factory and connect it to the parent Region. Extend the VPC to the Outpost, and process the machine data on EC2 instances there.",
+   "Use an AWS Wavelength Zone in the network of a mobile carrier near the factory. Connect the machines over 5G, and process their data on EC2 instances there.",
+   "Use an Amazon CloudFront distribution with an edge location in the country of the factory. Send the machine data to the distribution, and process it with edge functions there."
   ],
   "answers": [
    1
@@ -3326,7 +3326,7 @@
   "refs": [
    "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.1",
@@ -3340,10 +3340,10 @@
   "topic": "db",
   "question": "A read-heavy web application uses Amazon RDS for MySQL in a Multi-AZ DB instance deployment. The business intelligence team has started running long reporting queries against the database, and the application's response times have doubled. A developer proposes sending the reports to the standby instance. What should the solutions architect do to offload the reporting reads?",
   "options": [
-   "Create read replicas for the reporting queries",
-   "Point the reporting queries to the Multi-AZ standby instance",
-   "Add a second standby instance in a third AZ",
-   "Increase the allocated storage to raise baseline IOPS"
+   "Create one or more read replicas of the DB instance. Send the reporting queries to the replica endpoint, and keep the application on the endpoint of the primary instance.",
+   "Send the reporting queries to the Multi-AZ standby instance. Use the IP address of the standby in the reporting tool, and keep the application on the primary instance.",
+   "Add a second standby instance in a third Availability Zone. Reserve the new standby for the reporting queries, and keep the first one for the failover of the application.",
+   "Increase the allocated storage of the DB instance to raise its baseline IOPS. Run the reporting queries on the primary instance, and schedule them at different times of the day."
   ],
   "answers": [
    0
@@ -3353,7 +3353,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3367,10 +3367,10 @@
   "topic": "db",
   "question": "A company is choosing between Amazon RDS for PostgreSQL and Amazon Aurora PostgreSQL for a critical order-processing application that must stay available during infrastructure failures. The CTO asks how Aurora stores data and how it protects against the failure of storage devices or of an Availability Zone. Which statement about Amazon Aurora storage is correct?",
   "options": [
-   "Data is stored on a single EBS volume attached to the writer",
-   "Six copies of data across three AZs in a shared cluster volume",
-   "A separate standby instance is required for durability",
-   "Storage must be provisioned in advance and resized manually"
+   "Aurora stores the data on a single Amazon EBS volume that is attached to the writer instance, and it protects the volume with automatic snapshots to Amazon S3.",
+   "Aurora stores six copies of the data across three Availability Zones in a cluster volume, which all of the DB instances in the cluster share.",
+   "Aurora stores the data in one Availability Zone, and it needs a separate standby instance in another Availability Zone to make the data durable after a failure.",
+   "Aurora stores the data on volumes that must be provisioned in advance, and an administrator must resize them manually in every Availability Zone when the database grows."
   ],
   "answers": [
    1
@@ -3379,7 +3379,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "2.2"
@@ -3390,10 +3390,10 @@
   "topic": "db",
   "question": "A finance company runs an Amazon RDS for PostgreSQL database. After a recent incident in which a bad batch job corrupted data, the company requires the ability to restore the database to any second within the last 30 days. The solution must be automatic and require no manual snapshot scripts. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Take a manual snapshot of the DB instance every day and keep it for 30 days",
-   "Turn on automated backups for the DB instance and set a 30-day retention",
-   "Create a read replica of the DB instance in a second AWS Region",
-   "Convert the DB instance to a Multi-AZ deployment with a standby instance"
+   "Take a manual snapshot of the DB instance every day with a scheduled task. Keep each snapshot for 30 days, and restore the closest one after a bad batch job.",
+   "Turn on automated backups for the DB instance with a retention period of 30 days. Use point-in-time recovery to create a new instance from the second before the corruption.",
+   "Create a read replica of the DB instance in a second AWS Region. Promote the replica after a bad batch job, and point the application to its endpoint.",
+   "Convert the DB instance to a Multi-AZ deployment with a standby instance. Fail over to the standby after a bad batch job, so that the application uses the clean data."
   ],
   "answers": [
    1
@@ -3403,7 +3403,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3417,10 +3417,10 @@
   "topic": "db",
   "question": "A company uses an Amazon RDS for MySQL read replica in a second Region as part of its disaster recovery plan. A major outage makes the primary Region unavailable for many hours, and management decides to run production from the DR Region. What must be done to make the replica accept writes?",
   "options": [
-   "Nothing, the replica becomes writable automatically",
-   "Promote the replica and point the application to it",
-   "Reboot the replica with failover to the other AZ",
-   "Enable Multi-AZ on the replica and fail over to it"
+   "Wait until Amazon RDS detects the outage of the primary Region. The replica then becomes writable automatically, and its endpoint takes over the name of the primary instance.",
+   "Promote the read replica to a standalone DB instance in the DR Region. Point the application to the endpoint of the promoted instance, which then accepts the writes.",
+   "Reboot the read replica with the option to fail over to another Availability Zone. Point the application to the replica when the reboot in the DR Region is complete.",
+   "Convert the read replica to a Multi-AZ deployment in the DR Region. Fail over to the new standby instance, which accepts the writes while the primary Region is unavailable."
   ],
   "answers": [
    1
@@ -3429,7 +3429,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3443,10 +3443,10 @@
   "topic": "ddb",
   "question": "A banking application updates a customer's balance in an Amazon DynamoDB table and immediately reads the item back to display the new balance. Occasionally the screen shows the old value, which confuses customers. The application must always read the latest committed value right after an update. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use eventually consistent reads and retry when the balance looks old",
-   "Use strongly consistent reads by setting ConsistentRead to true",
-   "Read the balance through a DAX cluster placed in front of the table",
-   "Read the balance with queries on a global secondary index of the table"
+   "Keep the default eventually consistent reads. Compare the returned balance with the value that was written, and retry the read after a short delay when the two values are different.",
+   "Use strongly consistent reads for the balance. Set the ConsistentRead parameter to true in the GetItem request that the application sends to the table after an update.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the table. Read the balance through the cluster, so that the item cache always returns the most recent value.",
+   "Create a global secondary index on the customer ID. Read the balance with a query on the index, so that the application does not read the item from the base table."
   ],
   "answers": [
    1
@@ -3455,7 +3455,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -3469,10 +3469,10 @@
   "topic": "ddb",
   "question": "A web application stores user session records in an Amazon DynamoDB table. Each session is valid for 24 hours, and the table keeps growing because expired sessions are never removed. The team wants expired sessions deleted automatically without consuming write capacity and without running any scheduled jobs. What should be used with the LEAST operational overhead?",
   "options": [
-   "A Lambda function that scans the table every hour",
-   "DynamoDB Time to Live (TTL) on a timestamp attribute",
-   "DynamoDB Streams with a Lambda function deleting items",
-   "On-demand backups followed by a table restore"
+   "Create an AWS Lambda function that scans the table every hour. Compare the creation time of each session with the current time, and delete the items that have expired.",
+   "Enable DynamoDB Time to Live (TTL) on the table. Store the expiration time of each session in a number attribute, and let DynamoDB delete the expired items.",
+   "Enable DynamoDB Streams on the table. Invoke an AWS Lambda function for every new session, and let the function delete the older sessions of the same user.",
+   "Create an on-demand backup of the table every day. Restore the backup to a new table without the expired sessions, and point the application to the new table."
   ],
   "answers": [
    1
@@ -3481,7 +3481,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.1",
@@ -3495,10 +3495,10 @@
   "topic": "ddb",
   "question": "A company stores customer orders in DynamoDB. Last week a developer accidentally ran a script that deleted thousands of items from a production Amazon DynamoDB table. The company now requires the ability to restore any table to any second within the last 35 days, without scheduling backups or writing custom code. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable DynamoDB Streams and archive the changes with a Lambda function",
-   "Enable point-in-time recovery (PITR) on the company's DynamoDB tables",
-   "Convert the tables to DynamoDB global tables in two AWS Regions",
-   "Create a DAX cluster for the tables and keep the items in its cache"
+   "Enable DynamoDB Streams on the tables. Archive every change in Amazon S3 with an AWS Lambda function, and replay the changes to rebuild a table after an accident.",
+   "Enable point-in-time recovery (PITR) on the tables with a recovery period of 35 days. Restore the data to a new table at the second before the accident.",
+   "Convert the tables to DynamoDB global tables with a replica in a second AWS Region. Read the deleted items from the replica, and write them back after an accident.",
+   "Create a DynamoDB Accelerator (DAX) cluster for the tables. Set the TTL of the item cache to 35 days, and restore the deleted items from the cache."
   ],
   "answers": [
    1
@@ -3507,7 +3507,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3521,10 +3521,10 @@
   "topic": "elb",
   "question": "A company runs its order website on Amazon EC2 instances behind an Application Load Balancer. The Auto Scaling group was created with a single subnet, so all instances run in one Availability Zone. During a recent AZ outage, the website went down for hours. The website must keep serving if one AZ fails. What should be changed?",
   "options": [
-   "Increase the instance size of the Auto Scaling group",
-   "Use subnets in two or more AZs for the group and the ALB",
-   "Add a second ALB in the same Availability Zone",
-   "Launch the instances in a cluster placement group"
+   "Change the launch template of the Auto Scaling group to a larger instance size. Raise the maximum capacity, so that the group can replace failed instances more quickly.",
+   "Add subnets in at least one more Availability Zone to the Auto Scaling group. Enable the same Availability Zones on the ALB, and keep enough instances in each zone.",
+   "Create a second ALB in the same Availability Zone. Register the instances with both of the load balancers, and distribute the traffic between them with Amazon Route 53 weighted records.",
+   "Launch the instances of the Auto Scaling group in a cluster placement group. Turn on ELB health checks, so that the group replaces the instances that stop responding."
   ],
   "answers": [
    1
@@ -3533,7 +3533,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3547,10 +3547,10 @@
   "topic": "elb",
   "question": "A company deploys new versions of its web application several times a day by replacing the instances in an Application Load Balancer target group. During each deployment, some users receive errors because instances are removed while their requests are still being processed. The team wants in-flight requests to complete before an instance is removed. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable sticky sessions with a long cookie duration on the target group",
-   "Set a suitable deregistration delay (connection draining) on the target group",
-   "Enable cross-zone load balancing on the target group of the application",
-   "Shorten the health check interval of the target group before each deployment"
+   "Enable sticky sessions on the target group with a long cookie duration, so that each user stays on the same instance until the deployment is complete.",
+   "Set a suitable deregistration delay on the target group, so that an instance receives no new requests but can complete the current ones before it is removed.",
+   "Enable cross-zone load balancing on the target group, so that the requests of a removed instance are completed by the instances in the other Availability Zones.",
+   "Shorten the health check interval of the target group before each deployment, so that the ALB detects the removed instances sooner and sends the requests to other targets."
   ],
   "answers": [
    1
@@ -3559,7 +3559,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.2",
@@ -3573,10 +3573,10 @@
   "topic": "elb",
   "question": "A company's Auto Scaling group launches instances that must run a custom script to finish installing software and register with a license server before they receive traffic. When the group scales in, each instance's logs must be copied to Amazon S3 before the instance is terminated. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create scheduled actions that change the desired capacity before the scripts run",
-   "Create lifecycle hooks for instance launch and instance termination",
-   "Create a warm pool of stopped instances that have the software installed",
-   "Create a termination policy that removes the oldest instances first"
+   "Create scheduled actions that raise the desired capacity before the scripts run. Create other scheduled actions that lower the capacity after the logs have been copied to Amazon S3.",
+   "Create a lifecycle hook for the launch and one for the termination of instances. Complete each lifecycle action when the installation or the copy of the logs has finished.",
+   "Create a warm pool of stopped instances that already have the software installed. Start them when the group scales out, and return them to the pool when it scales in.",
+   "Create a termination policy that removes the oldest instances first. Run the installation script from the user data, and copy the logs of the oldest instances every hour."
   ],
   "answers": [
    1
@@ -3585,7 +3585,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -3599,10 +3599,10 @@
   "topic": "elb",
   "question": "A company runs 40 instances in an Auto Scaling group behind an Application Load Balancer. A new AMI with security patches must be rolled out to all instances gradually, while at least 90% of the capacity stays healthy and serving traffic. The team wants a built-in mechanism, not custom scripts. What should be used with the LEAST operational overhead?",
   "options": [
-   "Delete the group and recreate it with the new AMI",
-   "Instance refresh with a minimum healthy percentage",
-   "Set the desired capacity to zero, then back to normal",
-   "Detach all instances and attach new ones manually"
+   "Delete the Auto Scaling group and create it again with a launch template that uses the new AMI. Attach the new group to the same target group of the ALB.",
+   "Create a new version of the launch template with the new AMI. Start an instance refresh of the Auto Scaling group with a minimum healthy percentage of 90%.",
+   "Update the launch template with the new AMI and set the desired capacity to zero. Return to the normal capacity when all of the old instances have been terminated.",
+   "Launch 40 new instances from the new AMI manually. Detach the old instances from the Auto Scaling group one at a time, and attach the new ones in their place."
   ],
   "answers": [
    1
@@ -3612,7 +3612,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/understand-instance-refresh-default-values.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.2",
@@ -3626,10 +3626,10 @@
   "topic": "msg",
   "question": "An order service publishes every order event to an Amazon SNS topic. The billing service must receive only 'order_placed' events with an amount greater than 1,000, while the shipping service needs all events. The order service team does not want to change the publisher, and the billing team does not want to write filtering code. What is the simplest design?",
   "options": [
-   "Two separate SNS topics, with the publisher choosing the topic for each event",
-   "One SNS topic with a filter policy on the billing subscription",
-   "A single SQS queue shared by the billing and shipping services",
-   "A Kinesis data stream with each consumer filtering events in its code"
+   "Create two separate SNS topics, one for the billing events and one for the shipping events. Let the publisher choose the correct topic for each order event.",
+   "Keep one SNS topic and subscribe both of the services to it. Add a subscription filter policy on the event type and the amount to the billing subscription.",
+   "Subscribe a single Amazon SQS queue to the SNS topic. Let the billing and the shipping services poll the same queue, and delete the messages that they have processed.",
+   "Replace the SNS topic with an Amazon Kinesis data stream. Let each of the services read all of the events, and discard the ones that it does not need."
   ],
   "answers": [
    1
@@ -3638,7 +3638,7 @@
   "refs": [
    "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -3652,10 +3652,10 @@
   "topic": "msg",
   "question": "A ticketing system sends confirmation tasks to an Amazon SQS queue. Because a downstream payment record becomes available about a minute after the ticket is created, every new message in the queue must stay invisible to consumers for 60 seconds after it is sent. The producers should not need to set anything per message. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Set the visibility timeout of the queue to 60 seconds for all messages",
-   "Set the delivery delay of the queue (DelaySeconds) to 60 seconds",
-   "Set the receive message wait time of the queue to its maximum value",
-   "Set the message retention period of the queue to 60 seconds"
+   "Set the visibility timeout of the queue to 60 seconds, so that each message that is sent to the queue is hidden from the consumers for the first minute.",
+   "Set the delivery delay of the queue (DelaySeconds) to 60 seconds, so that every new message stays invisible to the consumers for the first minute.",
+   "Set the receive message wait time of the queue to its maximum value of 20 seconds, so that the consumers wait before they receive a new message.",
+   "Set the message retention period of the queue to 60 seconds, so that the consumers can see a message only after the first minute has passed."
   ],
   "answers": [
    1
@@ -3664,7 +3664,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -3675,10 +3675,10 @@
   "topic": "msg",
   "question": "A document-processing system sends work items through an Amazon SQS queue. Some new document types produce payloads that are larger than the maximum SQS message size, and those messages are rejected. The team wants to keep using SQS for decoupling and does not want to lose any part of the payload. What is the recommended pattern?",
   "options": [
-   "Compress the messages in the producer until each one fits",
-   "Store the payload in S3 and send a reference in the message",
-   "Split each payload across several messages in an SQS FIFO queue",
-   "Send the messages through an SNS topic, which accepts larger payloads"
+   "Compress the payload in the producer before it is sent to the queue. Raise the compression level for the new document types until each message fits the maximum size.",
+   "Store the large payload as an object in Amazon S3. Send a message that contains a reference to the object, and let the consumer download it from the bucket.",
+   "Split each payload across several messages in an SQS FIFO queue. Use the document ID as the message group ID, and join the parts again in the consumer.",
+   "Publish the payload to an Amazon SNS topic, which accepts larger messages than SQS. Subscribe the queue to the topic, and turn on raw message delivery for the subscription."
   ],
   "answers": [
    1
@@ -3687,7 +3687,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-s3-messages.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1"
@@ -3698,10 +3698,10 @@
   "topic": "msg",
   "question": "A company exposes an Amazon API Gateway REST API to external partners. The backend must be protected from sudden traffic spikes, and each partner has a contract that allows a fixed number of requests per month. The company wants to enforce both limits in API Gateway without changing the backend. What should be configured?",
   "options": [
-   "Reserved concurrency on the backend Lambda functions only",
-   "Usage plans with API keys, plus throttling limits",
-   "API Gateway caching on the stage, with a long TTL",
-   "A larger backend with Auto Scaling on request count"
+   "Set reserved concurrency on the Lambda functions of the backend. Give each partner its own function, and lower its concurrency when the partner reaches the limit of the contract.",
+   "Create a usage plan with a monthly quota and throttling limits for each contract. Give each partner an API key, and associate the key with the usage plan.",
+   "Turn on API Gateway caching for the stage with a long TTL. Use the partner name as a cache key, so that repeated requests do not reach the backend.",
+   "Move the backend to a larger Auto Scaling group that scales on the request count. Count the requests of each partner in a database, and send a monthly report."
   ],
   "answers": [
    1
@@ -3711,7 +3711,7 @@
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html",
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -3725,10 +3725,10 @@
   "topic": "msg",
   "question": "A serverless application uses Amazon API Gateway, AWS Lambda and Amazon DynamoDB. For each request, the Lambda function also calls a third-party API that can handle only a limited number of concurrent calls. During load tests, the third-party API gets overwhelmed and requests fail. The requests can be processed asynchronously. What should be done to make the system resilient?",
   "options": [
-   "Increase the memory of the Lambda function so requests finish faster",
-   "An SQS queue in front of a worker Lambda with limited concurrency",
-   "Replace API Gateway with a Lambda function URL",
-   "Switch the DynamoDB table to on-demand capacity mode"
+   "Increase the memory of the Lambda function so that each request finishes faster. Raise the timeout of the function, and retry the failed calls to the third-party API immediately.",
+   "Send the requests to an Amazon SQS queue. Process the queue with a worker Lambda function, and set a maximum concurrency that the third-party API can handle.",
+   "Replace API Gateway with a Lambda function URL for the application. Let the clients call the function directly, and ask them to retry when the third-party API fails.",
+   "Switch the DynamoDB table to on-demand capacity mode. Store the responses of the third-party API in the table, and let the function write without any capacity limit."
   ],
   "answers": [
    1
@@ -3737,7 +3737,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.1",
@@ -3751,10 +3751,10 @@
   "topic": "msg",
   "question": "An IoT company processes millions of small device events per hour. Each event triggers a short workflow of three steps that always finishes in well under a minute. At-least-once execution is acceptable because the steps are idempotent, and the company wants the lowest cost per execution. Which AWS Step Functions workflow type should be chosen?",
   "options": [
-   "A Standard workflow that is started once for each of the events",
-   "An Express workflow that is started once for each of the events",
-   "A Standard workflow with activity workers that run on EC2 instances",
-   "An Amazon SWF workflow with a decider that runs on EC2 instances"
+   "Create a Standard workflow and start one execution for each of the events. Use the execution history to find duplicates, and pay for the state transitions of every execution.",
+   "Create an Express workflow and start one execution for each of the events. Send the execution logs to CloudWatch Logs, and pay for the requests and the duration.",
+   "Create a Standard workflow that uses activity workers on EC2 instances. Let the workers poll for the tasks of each event, and scale the instances with the number of events.",
+   "Create an Amazon SWF workflow with a decider that runs on EC2 instances. Start one workflow execution for each of the events, and let the decider schedule the three steps."
   ],
   "answers": [
    1
@@ -3763,7 +3763,7 @@
   "refs": [
    "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "2.1",
@@ -3777,10 +3777,10 @@
   "topic": "msg",
   "question": "A company is migrating a legacy Java application that uses JMS to exchange messages through an Apache ActiveMQ broker on premises. The team wants a managed message broker on AWS and does not have the time or budget to rewrite the messaging code to use AWS-specific APIs. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Create Amazon SQS queues and connect the application through the AWS SDK",
-   "Create an Amazon MQ for ActiveMQ broker and connect the application to it",
-   "Create Amazon SNS topics and publish the application's messages to them",
-   "Create an Amazon Kinesis data stream and write the messages as records"
+   "Create Amazon SQS queues for the messages of the application. Replace the JMS connection with calls to the AWS SDK, and move the consumers to the new queues.",
+   "Create an Amazon MQ broker that uses the ActiveMQ engine. Change the broker endpoint in the configuration of the application, and keep the existing JMS messaging code.",
+   "Create Amazon SNS topics for the messages of the application. Publish the messages to the topics through the AWS SDK, and subscribe the consumers over HTTPS endpoints.",
+   "Create an Amazon Kinesis data stream for the messages of the application. Write the messages as records in the stream, and read them with the Kinesis Client Library."
   ],
   "answers": [
    1
@@ -3789,7 +3789,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "2.1",
