@@ -3803,10 +3803,10 @@
   "topic": "msg",
   "question": "An online store's order service calls an inventory service synchronously over HTTP for every order. When the inventory service slows down during peak hours, order requests time out and customers see errors, even though the inventory update could happen a few seconds later. Which change makes the system MOST resilient?",
   "options": [
-   "Send orders to an SQS queue that the inventory service consumes",
-   "Increase the HTTP timeout and add retries in the order service",
-   "Run both services on one larger EC2 instance to cut network latency",
-   "Enable sticky sessions on the inventory service load balancer"
+   "Send each order to an Amazon SQS queue instead of calling the inventory service. Let the inventory service consume the queue and update the stock at its own pace.",
+   "Increase the HTTP timeout of the order service to several minutes. Retry each failed call to the inventory service immediately, until the inventory service returns a successful response.",
+   "Run the order service and the inventory service on one larger EC2 instance. Replace the network calls with local calls, so that the latency between the services is lower.",
+   "Place the inventory service behind a load balancer with sticky sessions. Send all calls for the same customer to one instance, so that the service responds faster at peak hours."
   ],
   "answers": [
    0
@@ -3815,7 +3815,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.1",
@@ -3829,10 +3829,10 @@
   "topic": "cont",
   "question": "A team is moving a web API to Amazon ECS. The API must always run four copies of the task, failed tasks must be replaced automatically, and the tasks must be registered with an Application Load Balancer target group. A junior engineer is confused by the ECS terminology. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Register a task definition that lists four containers and the target group",
-   "Create an ECS service with a desired count of four and the target group",
-   "Create an ECS cluster with four Availability Zones and the target group",
-   "Launch four container instances and register them with the target group"
+   "Register a task definition that lists the same container four times. Add the ARN of the target group to the task definition, and run it once in the cluster.",
+   "Create an ECS service from the task definition with a desired count of four. Configure the service with the target group of the ALB, so that it registers the tasks.",
+   "Create an ECS cluster that spans four Availability Zones. Associate the target group with the cluster, so that it keeps one copy of the task running in each zone.",
+   "Launch four container instances in the cluster. Register the instances with the target group of the ALB, and start one task manually on each of the container instances."
   ],
   "answers": [
    1
@@ -3841,7 +3841,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -3881,10 +3881,10 @@
   "topic": "dr",
   "question": "After a ransomware attack at a competitor, a company that lists ransomware as a top risk requires its backups to be immutable: nobody, including administrators and the root user, may delete or change them before the retention period ends. The company already uses AWS Backup for all its workloads. What should be used?",
   "options": [
-   "AWS Backup Vault Lock in compliance mode",
-   "S3 Versioning with MFA Delete on the backup bucket",
-   "An IAM policy that denies backup:DeleteRecoveryPoint",
-   "AWS Backup Vault Lock in governance mode"
+   "Turn on AWS Backup Vault Lock in compliance mode for the backup vault. Set the minimum and maximum retention periods, and let the grace period end so that the lock becomes permanent.",
+   "Copy the backups to an Amazon S3 bucket every day. Turn on S3 Versioning with MFA Delete, and give the MFA device of the root user to the security team.",
+   "Create an IAM policy that denies the backup:DeleteRecoveryPoint action. Attach it to all of the users and roles in the account, including the administrators and the backup operators.",
+   "Turn on AWS Backup Vault Lock in governance mode for the backup vault. Set the retention periods, and allow only a small group of administrators to manage the lock."
   ],
   "answers": [
    0
@@ -3893,7 +3893,7 @@
   "refs": [
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3907,11 +3907,11 @@
   "topic": "dr",
   "question": "The company's compliance rules require a tested cross-Region recovery plan. The company runs EC2-based applications in eu-west-1 and is preparing a disaster recovery plan in eu-central-1. During a disaster, instances must be launched in the DR Region quickly from the same machine images and with the same data. Which steps are needed in advance? (Choose two.)",
   "options": [
-   "Copy the AMIs to the DR Region",
-   "Copy the EBS snapshots to the DR Region",
-   "Nothing, because AMIs are global resources",
-   "Enable S3 Transfer Acceleration on the AMI bucket",
-   "Use a cluster placement group in the DR Region"
+   "Copy the AMIs of the applications to eu-central-1 each time that a new version is created, so that the same images are available in the DR Region.",
+   "Copy the snapshots of the EBS data volumes to eu-central-1 on a schedule, so that new volumes with the same data can be created in the DR Region.",
+   "Share the AMIs with the same account in every Region, because AMIs are global resources that can be launched in the DR Region without a copy.",
+   "Enable S3 Transfer Acceleration on the bucket that stores the AMIs, so that the images are downloaded faster to the DR Region when a disaster is declared.",
+   "Create a cluster placement group in eu-central-1 and reserve it for the applications, so that the instances start close to each other when a disaster is declared."
   ],
   "answers": [
    0,
@@ -3921,7 +3921,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/CopyingAMIs.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2"
@@ -3932,10 +3932,10 @@
   "topic": "dr",
   "question": "A global company with customers in North America and Europe runs its application in a multi-site active/active configuration in two AWS Regions. Both Regions serve production traffic at all times, and data is replicated between them. The architect must explain how user traffic is distributed between the Regions. How is this typically done?",
   "options": [
-   "All traffic goes to the primary Region until failover",
-   "Route 53 weighted or latency routing across both Regions",
-   "VPC peering between the Regions forwards the traffic",
-   "A single Network Load Balancer spanning both Regions"
+   "All of the user traffic goes to the primary Region through a Route 53 failover record. The second Region receives traffic only when the health check of the primary Region fails.",
+   "Route 53 weighted or latency-based records send the users to both of the Regions. Health checks remove a Region from the answers when the application there is unavailable.",
+   "All of the users connect to one Region, and an inter-Region VPC peering connection forwards half of the requests to the application servers that run in the second Region.",
+   "A single Network Load Balancer is created with subnets in both of the Regions. It distributes the connections of the users evenly between the targets in the two Regions."
   ],
   "answers": [
    1
@@ -3944,7 +3944,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -3958,10 +3958,10 @@
   "topic": "iac",
   "question": "A team manages a production Amazon RDS database as part of an AWS CloudFormation stack. The team is about to delete the stack as part of a migration, but the database contents must be preserved as a final snapshot when the stack or the resource is deleted. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Add a DependsOn attribute that refers to a snapshot resource in the template",
-   "Set the DeletionPolicy attribute of the database resource to Snapshot",
-   "Set the UpdateReplacePolicy attribute of the database resource to Delete",
-   "Add a Condition to the database resource that is false during deletion"
+   "Add a snapshot resource for the database to the template. Refer to it in a DependsOn attribute of the database, so that the snapshot is created before the deletion.",
+   "Set the DeletionPolicy attribute of the database resource to Snapshot. Update the stack with this change first, and then delete the stack as part of the migration.",
+   "Set the UpdateReplacePolicy attribute of the database resource to Delete. Update the stack with this change first, so that CloudFormation keeps the old database when the stack is deleted.",
+   "Add a Condition to the database resource that depends on a stack parameter. Set the parameter to false during the deletion, so that CloudFormation skips the database and keeps it."
   ],
   "answers": [
    1
@@ -3970,7 +3970,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -3984,10 +3984,10 @@
   "topic": "iac",
   "question": "A company runs an online banking platform with strict change management rules. A team manages production infrastructure with AWS CloudFormation. A colleague has modified the template, and before applying the update the team wants to see exactly which resources will be added, modified or replaced, to avoid unexpected outages. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Run drift detection on the stack and review the resources that differ",
-   "Create a change set for the stack and review it before it is executed",
-   "Deploy the template with StackSets to a test account before production",
-   "Set a stack policy on the stack that denies updates to all resources"
+   "Run drift detection on the stack before the update. Review the resources whose current configuration differs from the template, and treat them as the list of upcoming changes.",
+   "Create a change set for the stack with the modified template. Review the actions and the replacements that it lists, and execute it only after the team has approved it.",
+   "Deploy the modified template to a test account with CloudFormation StackSets. Compare the resources in the test account with production, and then update the production stack in the same way.",
+   "Set a stack policy that denies updates to all of the resources in the stack. Start the update, and read the error messages to find the resources that would change."
   ],
   "answers": [
    1
@@ -3996,7 +3996,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -4010,10 +4010,10 @@
   "topic": "edge",
   "question": "A company runs a simple web service on several Amazon EC2 instances without a load balancer. It wants Route 53 to return up to eight healthy IP addresses of the web servers at random for each DNS query, as a basic form of client-side load balancing, and to stop returning addresses of servers that fail health checks. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create one simple routing record that contains all the server IP addresses",
-   "Create multivalue answer records with a health check for each server",
-   "Create weighted routing records with the same weight for each server",
-   "Create failover routing records with one primary and one secondary server"
+   "Create one simple routing record that contains the IP addresses of all the servers. Set a low TTL, and remove the address of a server manually when it fails.",
+   "Create one multivalue answer record for each server with the same name. Associate a health check with each record, so that Route 53 returns only the healthy addresses.",
+   "Create one weighted routing record for each server with the same weight. Associate a health check with each record, so that Route 53 returns all of the healthy addresses together.",
+   "Create failover routing records with one primary and one secondary server. Associate a health check with the primary record, and keep the other servers as targets for later use."
   ],
   "answers": [
    1
@@ -4022,7 +4022,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -4036,10 +4036,10 @@
   "topic": "edge",
   "question": "A company serves static content through Amazon CloudFront from an S3 bucket in us-east-1, and replicates the bucket to eu-west-1. If the primary bucket becomes unavailable or returns 5xx errors, CloudFront must automatically fetch content from the bucket in eu-west-1, without DNS changes or custom code. What should be configured?",
   "options": [
-   "Two distributions behind a Route 53 failover record",
-   "An origin group with origin failover",
-   "A Lambda@Edge function that rewrites the origin",
-   "Route 53 latency routing between the two buckets"
+   "Create a second CloudFront distribution for the bucket in eu-west-1. Place both of the distributions behind Amazon Route 53 failover records with a health check on the first distribution.",
+   "Create an origin group with the two buckets as the primary and the secondary origin. Select the 5xx status codes as failover criteria, and use the group in the cache behavior.",
+   "Create a Lambda@Edge function for the origin request event. Let the function check the status of the primary bucket, and rewrite the origin to the bucket in eu-west-1.",
+   "Create Amazon Route 53 latency-based records for the two buckets under one name. Use this name as the origin of the distribution, so that CloudFront reaches the faster bucket."
   ],
   "answers": [
    1
@@ -4048,7 +4048,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.2"
@@ -4059,10 +4059,10 @@
   "topic": "files",
   "question": "A company is migrating Windows-based applications, used by several hundred employees in different offices, to Amazon EC2. The applications need a shared file system that supports the SMB protocol, integrates with the company's Active Directory and uses DFS namespaces. The file system must remain available if an Availability Zone fails. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Amazon EFS file system and mount it on each Windows instance",
-   "Create an Amazon FSx for Windows File Server file system with Multi-AZ",
-   "Create an Amazon FSx for Lustre file system and install a client on Windows",
-   "Create an io2 volume with Multi-Attach and attach it to the instances"
+   "Create an Amazon EFS file system with mount targets in several Availability Zones. Mount it on each Windows instance, and control the access with the users of the Active Directory.",
+   "Create an Amazon FSx for Windows File Server file system with the Multi-AZ deployment type. Join it to the Active Directory, and add its shares to the DFS namespaces.",
+   "Create an Amazon FSx for Lustre file system with persistent storage. Install the Lustre client on each Windows instance, and map the file system to a drive letter for the users.",
+   "Create an Amazon EBS io2 volume with Multi-Attach enabled. Attach the volume to the Windows instances in all Availability Zones, and share its folders with the users over SMB."
   ],
   "answers": [
    1
@@ -4071,7 +4071,7 @@
   "refs": [
    "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -4134,10 +4134,10 @@
   "topic": "ec2",
   "question": "A company runs Linux web servers on x86 Amazon EC2 instances. The application is written in Java and is already compiled for multiple CPU architectures. The finance team wants the best price-performance for the fleet without changing the application code. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Move the fleet to previous-generation x86 instances of the same size",
-   "Move the fleet to AWS Graviton-based instances of a similar size",
-   "Move the fleet to Dedicated Hosts that have x86 processors",
-   "Move the fleet to burstable t2 instances in unlimited mode"
+   "Move the fleet to previous-generation x86 instances of the same size. Keep the current AMI, and use the lower hourly price of the older instance types to reduce the cost.",
+   "Move the fleet to AWS Graviton-based instances of a similar size. Launch the servers from an Arm-based AMI, and deploy the build of the application for this architecture.",
+   "Move the fleet to EC2 Dedicated Hosts that have x86 processors. Place as many web servers as possible on each host, and pay for the hosts instead of the instances.",
+   "Move the fleet to burstable t2 instances in unlimited mode. Let the servers use extra CPU credits during the day, and pay for the additional credits at the end of the month."
   ],
   "answers": [
    1
@@ -4146,7 +4146,7 @@
   "refs": [
    "https://aws.amazon.com/ec2/graviton/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -4160,10 +4160,10 @@
   "topic": "ec2",
   "question": "A company is migrating a self-managed in-memory database to Amazon EC2. The database keeps its whole working set in RAM and needs a very high ratio of memory to vCPU, while CPU usage stays moderate. The team wants an instance family designed for this kind of workload. Which instance family should be chosen?",
   "options": [
-   "C family instances, which are optimized for compute-intensive work",
-   "R or X family instances, which are optimized for memory-heavy work",
-   "I family instances, which are optimized for local storage I/O",
-   "T family instances, which are designed for short bursts of CPU use"
+   "Choose an instance from the C family, which is compute optimized. Select a size with many vCPUs, so that the database can process the data in memory faster.",
+   "Choose an instance from the R or X family, which is memory optimized. Select a size whose memory can hold the whole working set of the database.",
+   "Choose an instance from the I family, which is storage optimized. Place the working set on the local NVMe volumes, so that the database reads it with a low latency.",
+   "Choose an instance from the T family, which has burstable performance. Use the CPU credits for the busy periods, because the CPU usage of the database stays moderate."
   ],
   "answers": [
    1
@@ -4172,7 +4172,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.2",
@@ -4186,10 +4186,10 @@
   "topic": "ec2",
   "question": "A company's growing data science team is moving its deep learning model training from on-premises workstations with GPUs to Amazon EC2. The models are large, and the training jobs run for several days and depend on GPU acceleration to finish in a reasonable time. Which EC2 instance category should the team use for these jobs?",
   "options": [
-   "General purpose instances with enhanced networking enabled",
-   "Accelerated computing instances with attached GPUs",
-   "Storage optimized instances with local NVMe volumes",
-   "Burstable performance instances in unlimited mode"
+   "Use general purpose instances with enhanced networking. Distribute each training job across many instances, so that the additional network bandwidth replaces the acceleration of the current workstations.",
+   "Use accelerated computing instances with attached GPUs. Choose a size with enough GPU memory for the models, and save checkpoints regularly during the training jobs.",
+   "Use storage optimized instances with local NVMe volumes. Copy the training data to the local volumes, so that the faster disk access reduces the duration of the training jobs.",
+   "Use burstable performance instances in unlimited mode. Let the training jobs consume extra CPU credits for several days, and return to the baseline when the jobs have finished."
   ],
   "answers": [
    1
@@ -4198,7 +4198,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.2",
@@ -4212,10 +4212,10 @@
   "topic": "ec2",
   "question": "A company runs a large Apache Cassandra cluster on hundreds of Amazon EC2 instances. The cluster replicates data across nodes, and the team wants to make sure that the failure of a single hardware rack affects only a subset of the nodes, so that replicas are on different racks. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Launch the nodes in a cluster placement group in one Availability Zone",
-   "Launch the nodes in spread placement groups with a rack for each node",
-   "Launch the nodes in a partition placement group and use its partitions",
-   "Launch the nodes without a placement group and rely on the default"
+   "Launch the nodes in a cluster placement group in one Availability Zone. Place the replicas of the same data close together, so that the replication traffic has the lowest latency.",
+   "Launch the nodes in one spread placement group for the whole cluster. Place each of the hundreds of nodes on its own rack, so that every failure affects only one node.",
+   "Launch the nodes in a partition placement group. Use the partition number of each node in the Cassandra topology, so that the replicas are placed in different partitions.",
+   "Launch the nodes without a placement group in one Availability Zone. Rely on the default placement of Amazon EC2, which always puts the instances of one account on different racks."
   ],
   "answers": [
    2
@@ -4224,7 +4224,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -4238,10 +4238,10 @@
   "topic": "ec2",
   "question": "A company runs three critical instances that host the primary components of a legacy application. They cannot be clustered, and the company wants to minimize the risk that a single hardware failure takes down more than one of them. Each instance must run on distinct underlying hardware. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Launch the three instances in a cluster placement group",
-   "Launch the three instances in a spread placement group",
-   "Launch the three instances in one partition of a partition placement group",
-   "Launch the three instances in one subnet without a placement group"
+   "Launch the three instances in a cluster placement group. Choose the same instance type for all of them, so that Amazon EC2 can place them close together in one Availability Zone.",
+   "Launch the three instances in a spread placement group. Let Amazon EC2 place each instance on a distinct rack that has its own network and power source.",
+   "Launch the three instances in one partition of a partition placement group. Keep the other partitions empty, so that no other workload of the company shares the racks with them.",
+   "Launch the three instances in one subnet without a placement group. Start them a few minutes apart, so that Amazon EC2 selects different hardware for each of the instances."
   ],
   "answers": [
    1
@@ -4250,7 +4250,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.2",
@@ -4264,10 +4264,10 @@
   "topic": "ec2",
   "question": "An application running on Amazon EC2 must discover its own instance ID and Availability Zone at runtime to tag its log entries and to choose the closest cache endpoint. The team does not want to hard-code these values in configuration files or call external services. Where should the application get this information?",
   "options": [
-   "From the user data script that the team passes to the instance at launch",
-   "From the instance metadata service, with a session token (IMDSv2)",
-   "From the CloudTrail event history, by searching for the launch event",
-   "From the manifest file of the AMI that was used to launch the instance"
+   "Read the values from the user data script of the instance. Pass the instance ID and the Availability Zone in the script each time that an instance is launched.",
+   "Read the values from the instance metadata service on the instance. Request a session token first (IMDSv2), and send the token with each of the metadata requests.",
+   "Read the values from the AWS CloudTrail event history. Search for the RunInstances event that launched the instance, and take the ID and the zone from the event record.",
+   "Read the values from the manifest file of the AMI that launched the instance. Store the file on the root volume, and read it when the application starts."
   ],
   "answers": [
    1
@@ -4276,7 +4276,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2"
@@ -4287,10 +4287,10 @@
   "topic": "ec2",
   "question": "An operations team launches Amazon EC2 instances from a standard Amazon Linux AMI. On each new instance, a script must install monitoring agents and application packages the first time the instance boots, without anyone logging in. The team does not want to maintain a custom AMI yet. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Add the script to the instance metadata and read it from the instance",
-   "Add the script to the user data field when each instance is launched",
-   "Add the script to a tag of the instance with the name of the package",
-   "Add the script to the key pair that is selected when the instance starts"
+   "Add the script to the instance metadata when each instance is launched. Let the instance read the metadata service at the first boot, and run the commands that it returns.",
+   "Add the script to the user data of each instance at launch. Let cloud-init run the script automatically during the first boot of the instance.",
+   "Add a tag with the content of the script to each instance. Use the name of the package as the tag key, so that Amazon EC2 installs it at the first boot.",
+   "Add the script to the key pair that is selected at launch. Let Amazon EC2 run the script when it copies the public key to the new instance."
   ],
   "answers": [
    1
@@ -4299,7 +4299,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2"
@@ -4310,10 +4310,10 @@
   "topic": "ec2",
   "question": "An Auto Scaling group runs a web application on Amazon EC2. When the group scales out, each new instance takes about 8 minutes before it can serve traffic, because a user data script downloads and installs a large application at boot. During traffic spikes, users experience errors while instances start. How can launch time be reduced the MOST?",
   "options": [
-   "Increase the health check grace period",
-   "Bake the application into a custom AMI",
-   "Use a larger instance type for faster installs",
-   "Add more retries to the user data script"
+   "Increase the health check grace period of the Auto Scaling group to 10 minutes, so that the group does not replace the instances while the script is still running.",
+   "Create a custom AMI that already contains the installed application, and use it in the launch template so that the new instances only need to start the service.",
+   "Change the launch template to a larger instance type with more network bandwidth, so that the script downloads and installs the application in less time at boot.",
+   "Add more retries and a longer timeout to the user data script, so that a failed download does not force the installation to start again from the beginning."
   ],
   "answers": [
    1
@@ -4323,7 +4323,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AMIs.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.2",
@@ -4337,10 +4337,10 @@
   "topic": "ebs",
   "question": "A company runs a big data log-processing job on Amazon EC2. The job reads very large log files sequentially, once per day, and its runtime depends on throughput rather than on IOPS. The company wants the lowest storage cost that still provides high sequential throughput. Which EBS volume type fits best?",
   "options": [
-   "A Provisioned IOPS SSD (io2 Block Express) volume with high IOPS",
-   "A General Purpose SSD (gp3) volume with extra provisioned throughput",
-   "A Throughput Optimized HDD (st1) volume sized for the log files",
-   "A Cold HDD (sc1) volume with the lowest price per gigabyte"
+   "Create a Provisioned IOPS SSD (io2 Block Express) volume. Provision enough IOPS for the largest log file, and keep the volume attached only while the daily job is running.",
+   "Create a General Purpose SSD (gp3) volume. Provision additional throughput above the baseline, and keep the default IOPS because the job does not depend on them.",
+   "Create a Throughput Optimized HDD (st1) volume. Size it for the log files, and check that the throughput for this size is high enough for the daily job.",
+   "Create a Cold HDD (sc1) volume, which has the lowest price per gigabyte. Size it for the log files, and start the job earlier if it takes too long."
   ],
   "answers": [
    2
@@ -4349,7 +4349,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "3.1",
@@ -4363,10 +4363,10 @@
   "topic": "ebs",
   "question": "A company runs an order database on Amazon EC2, on a 200 GiB gp3 EBS volume with the baseline performance. After a traffic increase, monitoring shows that the database needs 8,000 IOPS and 500 MB/s of throughput. The team does not need more storage capacity and wants to avoid downtime. What should be done?",
   "options": [
-   "Increase the volume size to 3 TB to raise performance",
-   "Provision 8,000 IOPS and 500 MB/s on the gp3 volume",
-   "Change the volume type to st1 Throughput Optimized HDD",
-   "Enable Multi-Attach on the volume"
+   "Increase the size of the gp3 volume to 3 TiB with Elastic Volumes, so that the larger capacity raises the baseline IOPS and the throughput of the volume.",
+   "Modify the gp3 volume with Elastic Volumes, and provision 8,000 IOPS and 500 MB/s of throughput while the size of the volume stays at 200 GiB.",
+   "Modify the type of the volume to Throughput Optimized HDD (st1) with Elastic Volumes, so that the database receives the 500 MB/s of throughput at a lower price.",
+   "Enable Multi-Attach on the volume and attach it to a second instance, so that the two instances share the load and double the performance of the database."
   ],
   "answers": [
    1
@@ -4375,7 +4375,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1",
@@ -4389,10 +4389,10 @@
   "topic": "ebs",
   "question": "A team plans to move an application server and its data volume from one Availability Zone to another in the same Region. A junior engineer suggests detaching the EBS volume and attaching it to a new instance in the other AZ. A solutions architect reviews the plan. Which statement about EBS volumes is correct?",
   "options": [
-   "A volume can be attached to instances in any AZ of the Region",
-   "A volume lives in one AZ; use a snapshot to move it",
-   "EBS volumes are global and can be attached in any Region",
-   "EBS data is lost whenever the instance is stopped"
+   "An EBS volume can be attached to instances in any Availability Zone of its Region, so the plan works when the volume is detached from the old instance first.",
+   "An EBS volume exists in a single Availability Zone, so the team must take a snapshot of it and create a new volume from the snapshot in the other zone.",
+   "EBS volumes are global resources of the account, so the volume can be attached to an instance in any Availability Zone and also in any other AWS Region.",
+   "The data on an EBS volume is lost whenever its instance is stopped, so the team must copy the files over the network while both of the instances are running."
   ],
   "answers": [
    1
@@ -4403,7 +4403,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html",
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "3.1"
@@ -4414,10 +4414,10 @@
   "topic": "ebs",
   "question": "A company tests its recovery procedures every quarter by restoring production databases from EBS snapshots. After each restore, the database is slow for hours, because volumes created from snapshots have high latency on first access until all blocks are read. The next restore must deliver full performance immediately. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable EBS fast snapshot restore on the snapshots used for the recovery",
-   "Restore the volumes on a larger instance type with more network bandwidth",
-   "Restore the snapshots to st1 volumes that have a higher throughput",
-   "Enable S3 Transfer Acceleration on the bucket that stores the snapshots"
+   "Enable EBS fast snapshot restore for the snapshots in the Availability Zones of the recovery. Create the volumes from these snapshots when the optimization of each snapshot is complete.",
+   "Create the volumes from the snapshots and attach them to a larger instance type. Use its higher network bandwidth to serve the first reads of the blocks at full speed.",
+   "Create Throughput Optimized HDD (st1) volumes from the snapshots. Use their higher throughput for the first hours, and change them back to SSD volumes after all blocks are read.",
+   "Enable S3 Transfer Acceleration on the bucket that stores the snapshots. Create the volumes from the accelerate endpoint, so that the blocks are loaded faster in the background."
   ],
   "answers": [
    0
@@ -4426,7 +4426,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.1",
@@ -4440,10 +4440,10 @@
   "topic": "s3",
   "question": "A machine learning team trains models on Amazon EC2 instances in a single Availability Zone. Training jobs read millions of small objects many times and need consistent single-digit millisecond latency from storage. The data is a copy that can be reloaded from another source, so the team accepts storing it in one AZ next to the compute. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the training data in S3 Standard in a general purpose bucket",
-   "Store the training data in S3 Express One Zone in a directory bucket",
-   "Store the training data in S3 One Zone-IA in a general purpose bucket",
-   "Store the training data in S3 Glacier Instant Retrieval with a prefix per job"
+   "Store the training data in S3 Standard in a general purpose bucket. Use a separate prefix for each training job, and read the objects through a gateway VPC endpoint.",
+   "Store the training data in S3 Express One Zone in a directory bucket. Create the bucket in the Availability Zone of the instances, and load the data from the original source.",
+   "Store the training data in S3 One Zone-IA in a general purpose bucket. Accept the retrieval fee for each read, because the data can be loaded again from the source.",
+   "Store the training data in S3 Glacier Instant Retrieval in a general purpose bucket. Use a separate prefix for each training job, because the objects are available within milliseconds."
   ],
   "answers": [
    1
@@ -4453,7 +4453,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-one-zone.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1"
@@ -4464,10 +4464,10 @@
   "topic": "s3",
   "question": "A real estate website lets agents upload property photos to an Amazon S3 bucket. Every photo needs a thumbnail as soon as it is uploaded, and upload volume varies from a few photos per hour to thousands during peaks. The company wants the simplest, most scalable design, with no servers to manage. Which solution meets these requirements?",
   "options": [
-   "Run a cron job on an EC2 instance that lists the bucket every minute",
-   "Configure S3 Event Notifications to invoke a Lambda function on upload",
-   "Process CloudTrail data events for the bucket with a daily batch job",
-   "Process S3 Inventory reports with a Lambda function every day"
+   "Run a cron job on an Amazon EC2 instance that lists the bucket every minute. Create a thumbnail for each new photo, and scale the instance up during the peaks.",
+   "Configure S3 Event Notifications for object creation events on the bucket. Invoke an AWS Lambda function that creates the thumbnail and stores it in a second bucket.",
+   "Record AWS CloudTrail data events for the bucket. Run a daily batch job that reads the events, finds the photos that were uploaded, and creates all of the thumbnails together.",
+   "Configure an S3 Inventory report for the bucket. Invoke an AWS Lambda function each day that compares the report with the previous one, and creates the missing thumbnails for the photos."
   ],
   "answers": [
    1
@@ -4476,7 +4476,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "3.1",
@@ -4490,10 +4490,10 @@
   "topic": "s3",
   "question": "A media analytics application reads small objects from an Amazon S3 bucket at thousands of requests per second. All objects are stored under a single prefix, and during peak hours the application receives HTTP 503 Slow Down errors and slower responses. The application can be changed to use different object key names. Which change will MOST improve read performance?",
   "options": [
-   "Enable S3 Versioning so that each object has several copies",
-   "Spread the objects across multiple prefixes and read in parallel",
-   "Move the objects to S3 One Zone-IA in the same AZ as the compute",
-   "Enable S3 Transfer Acceleration on the bucket"
+   "Enable S3 Versioning on the bucket, so that several versions of each object exist and the application can distribute its read requests across the different versions.",
+   "Change the key names so that the objects are spread across multiple prefixes, and send the read requests to these prefixes in parallel with retries and backoff.",
+   "Move the objects to the S3 One Zone-IA storage class in the Availability Zone of the application, so that every read request travels a shorter distance to the data.",
+   "Enable S3 Transfer Acceleration on the bucket, and change the application to read the objects from the accelerate endpoint through the closest AWS edge location during peak hours."
   ],
   "answers": [
    1
@@ -4502,7 +4502,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.1",
@@ -4516,10 +4516,10 @@
   "topic": "files",
   "question": "A Linux application stores media files on Amazon EFS. Its throughput needs are spiky and hard to predict, from almost nothing at night to bursts of several GB per second during the day. The company wants throughput to scale automatically with the workload and to pay only for the throughput it uses. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Configure the file system to use Elastic throughput mode",
-   "Configure Provisioned throughput mode with a value that covers the peak",
-   "Configure Bursting throughput mode and add data to raise the baseline",
-   "Create the file system again with the Max I/O performance mode"
+   "Change the throughput mode of the file system to Elastic. Let Amazon EFS scale the throughput with the activity of the application, and pay for the data that is transferred.",
+   "Change the throughput mode of the file system to Provisioned. Specify a value that covers the daily peak, and lower the value only when the peak becomes smaller.",
+   "Change the throughput mode of the file system to Bursting. Add large placeholder files to raise the baseline throughput, and let the file system collect burst credits at night.",
+   "Create the file system again with the Max I/O performance mode. Copy the media files to it, and let the higher operations per second absorb the daily bursts."
   ],
   "answers": [
    0
@@ -4528,7 +4528,7 @@
   "refs": [
    "https://docs.aws.amazon.com/efs/latest/ug/performance.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1",
@@ -4542,10 +4542,10 @@
   "topic": "files",
   "question": "An on-premises application reads and writes files over NFS and SMB. The company wants the data to be stored as objects in Amazon S3 for durability and analytics, while users on premises keep low-latency access to recently used files through a local cache. The application must not be changed. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an AWS DataSync task that copies the files to Amazon S3 every hour",
-   "Deploy an AWS Storage Gateway S3 File Gateway on premises and use its shares",
-   "Mount an Amazon EFS file system on premises over AWS Direct Connect",
-   "Create an AWS Transfer Family SFTP server that stores the files in Amazon S3"
+   "Install an AWS DataSync agent on premises. Create a task that copies the files to Amazon S3 every hour, and keep the current file server for the users on premises.",
+   "Deploy an AWS Storage Gateway S3 File Gateway on premises. Create NFS and SMB file shares that are backed by the S3 bucket, and use the local cache for recent files.",
+   "Create an Amazon EFS file system and mount it on premises over AWS Direct Connect. Copy the files from EFS to Amazon S3 every night for the analytics jobs.",
+   "Create an AWS Transfer Family SFTP server that stores the files in Amazon S3. Let the users on premises upload and download the files with an SFTP client."
   ],
   "answers": [
    1
@@ -4554,7 +4554,7 @@
   "refs": [
    "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.1",
