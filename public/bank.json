@@ -17437,11 +17437,11 @@
   "topic": "edge",
   "question": "A Route 53 hosted zone has three weighted records for api.example.com that point to three Regions: us-east-1 with weight 70, eu-west-1 with weight 30, and ap-south-1 with weight 0. Health checks are associated with all records and all endpoints are healthy. Which statements describe how Route 53 answers queries? (Choose two.)",
   "options": [
-   "About 70% of answers return us-east-1 and about 30% return eu-west-1",
-   "ap-south-1 gets no traffic unless the other records are unhealthy or weighted 0",
-   "Each Region gets one third of the queries because all endpoints are healthy",
-   "ap-south-1 gets all traffic, because a weight of 0 marks a primary record",
-   "Route 53 sends each user to the Region with the lowest latency for that user"
+   "Route 53 returns us-east-1 in about 70 percent of its answers and eu-west-1 in about 30 percent, because the share of a record is its weight divided by the total weight.",
+   "Route 53 does not return ap-south-1 while the other records are healthy, and it considers this record only when all of the records with a weight above 0 are unhealthy.",
+   "Route 53 returns each of the three Regions in about one third of its answers, because the weights are used only when one of the endpoints does not pass its health check.",
+   "Route 53 returns ap-south-1 in all of its answers, because a weight of 0 marks the primary record, and the two other records are used only after a failure.",
+   "Route 53 returns the Region with the lowest network latency for each user, and it uses the weights only when two of the Regions have the same latency for this user."
   ],
   "answers": [
    0,
@@ -17451,7 +17451,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "2.2",
@@ -17465,11 +17465,11 @@
   "topic": "ddb",
   "question": "A DynamoDB table stores user sessions with Time to Live enabled on the attribute expiresAt. Developers store expiresAt as an ISO 8601 string such as 2026-12-31T10:00:00Z, and expired sessions are never deleted. What must the developers change? (Choose two.)",
   "options": [
-   "Store expiresAt as a Number in Unix epoch time in seconds",
-   "Expect deletion to happen in the background, not exactly at expiry",
-   "Change the table to provisioned capacity so TTL deletions can run",
-   "Add a global secondary index on expiresAt to trigger the deletions",
-   "Enable DynamoDB Streams, because TTL only works when a stream exists"
+   "Store the expiresAt attribute as a Number that contains the expiration time in Unix epoch format in seconds. DynamoDB ignores items whose TTL attribute has another data type, such as a string.",
+   "Expect DynamoDB to delete the expired sessions in the background, typically within a few days. Filter out the expired items in the application, because they can still appear in the read results.",
+   "Change the table from on-demand to provisioned capacity mode with enough write capacity. Time to Live needs reserved write capacity units, because each deletion of an expired session is a normal write request.",
+   "Create a global secondary index with expiresAt as its partition key for the table. Time to Live reads this index every minute, because it cannot find the expired sessions in the table itself.",
+   "Enable DynamoDB Streams for the table with the old image of each item. Time to Live works only when a stream exists, because the deletions are first written to this stream."
   ],
   "answers": [
    0,
@@ -17479,7 +17479,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "2.1",
@@ -17493,10 +17493,10 @@
   "topic": "data",
   "question": "A telemetry pipeline writes to an Amazon Kinesis data stream in provisioned mode. Producers send 5 MB per second in total, as 4,000 records per second, and the team wants no write throttling at the current rate. What is the minimum number of shards the stream needs?",
   "options": [
-   "5 shards, because each shard accepts up to 1 MB/s or 1,000 records/s",
-   "4 shards, because each shard accepts 1,000 records per second of any size",
-   "3 shards, because each shard accepts up to 2 MB per second for writes",
-   "1 shard, because Kinesis scales writes automatically in provisioned mode"
+   "The stream needs 5 shards, because each shard accepts up to 1 MB per second or 1,000 records per second for writes, and the 5 MB per second are the limiting value here.",
+   "The stream needs 4 shards, because each shard accepts up to 1,000 records per second for writes, and the size of the records has no influence on this limit in provisioned mode.",
+   "The stream needs 3 shards, because each shard accepts up to 2 MB per second for writes, and three of them offer 6 MB per second, which is more than the current rate.",
+   "The stream needs only 1 shard, because Amazon Kinesis Data Streams adds more shards automatically in provisioned mode when the producers send more data than a single shard can accept."
   ],
   "answers": [
    0
@@ -17506,7 +17506,7 @@
    "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
    "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "3.5",
@@ -17520,12 +17520,12 @@
   "topic": "ec2",
   "question": "A penetration test found that a web application on EC2 has a server-side request forgery (SSRF) flaw that could be used to read the instance metadata service and steal the instance role's credentials. The team is fixing the code but wants defense in depth on the instances. Which combination of measures reduces the risk? (Choose three.)",
   "options": [
-   "Require IMDSv2 (session tokens) on the instances",
-   "Set the metadata response hop limit to 1",
-   "Give the instance role only the permissions it needs",
-   "Put long-term access keys in user data instead of a role",
-   "Turn off the instance metadata service and keep the role",
-   "Allow the metadata address in the security group only"
+   "Require IMDSv2 on all of the instances and turn off IMDSv1. A request for the credentials then needs a session token, which a simple SSRF request cannot obtain.",
+   "Set the hop limit for the metadata responses to 1 on all of the instances. The response with the session token then cannot travel beyond the instance itself to another network device.",
+   "Give the role of the instances only the permissions that the application needs. Stolen credentials can then be used for only a few actions, which limits the damage of an attack.",
+   "Remove the role from the instances and put long-term access keys in the user data. The metadata service then no longer contains the credentials of a role that an attacker could steal.",
+   "Turn off the instance metadata service on all of the instances and keep the role attached. The AWS SDK then receives the credentials of the role directly from AWS STS without the metadata.",
+   "Add an outbound rule to the security group of the instances for the address 169.254.169.254. Allow this address only for administrators, so that the web application cannot send requests to it."
   ],
   "answers": [
    0,
@@ -17537,7 +17537,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
    "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.2",
@@ -17551,12 +17551,12 @@
   "topic": "cost",
   "question": "A company's development and test environments run 60 EC2 instances with gp2 volumes. The instances are used only during working hours on weekdays, and a review found many EBS volumes that are no longer attached to any instance. Which combination of actions will reduce costs the MOST without affecting the developers? (Choose three.)",
   "options": [
-   "Stop the instances outside working hours with a schedule",
-   "Migrate the gp2 volumes to gp3 with equivalent performance",
-   "Delete the EBS volumes that are no longer attached",
-   "Buy three-year Standard Reserved Instances for every instance",
-   "Change all development volumes to io2 Block Express volumes",
-   "Enable detailed monitoring so that idle time can be measured"
+   "Stop the instances automatically every evening and at weekends with a schedule. The company then pays for the compute capacity only during the working hours of the developers.",
+   "Change the gp2 volumes to gp3 with the same performance while they are in use. The storage price per gigabyte is lower, and the developers do not notice the change.",
+   "Find the EBS volumes that are no longer attached to any instance and delete them. Create a final snapshot first when the data of a volume could still be needed.",
+   "Buy Standard Reserved Instances with a term of three years for all 60 instances. Pay the full amount in advance, so that the developers have the highest discount during the working hours.",
+   "Change all volumes in the development environment to io2 Block Express volumes. The developers can then finish their tests in less time, so that the instances are needed for fewer hours.",
+   "Enable detailed monitoring in Amazon CloudWatch for all of the instances. Measure the idle time of each instance in every minute, and discuss the results with the developers after three months."
   ],
   "answers": [
    0,
@@ -17568,7 +17568,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
    "https://docs.aws.amazon.com/solutions/latest/instance-scheduler-on-aws/solution-overview.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.1",
@@ -17582,11 +17582,11 @@
   "topic": "msg",
   "question": "A document conversion service runs on one EC2 instance that receives jobs through an HTTP endpoint. When the instance fails, jobs are lost, and during peaks jobs time out. The company wants the service to be highly available and to absorb peaks without losing jobs. Which combination of changes meets these requirements? (Choose two.)",
   "options": [
-   "Send the jobs to an Amazon SQS queue instead of the instance",
-   "Process the queue with an Auto Scaling group spread over AZs",
-   "Move the instance to a larger type and add more EBS IOPS",
-   "Store the jobs on the instance store of the converter",
-   "Use a cluster placement group for the converter instance"
+   "Create an Amazon SQS queue and send all conversion jobs to it instead of to the instance. The jobs then stay in the queue until a converter has processed them.",
+   "Run the converters in an Auto Scaling group across several Availability Zones. Let them read the jobs from the queue, and scale the group with the number of waiting messages.",
+   "Move the service to a larger instance type and add more IOPS to its EBS volume. The instance then has enough capacity for the peaks, and the jobs no longer time out.",
+   "Write each new job to the instance store of the converter before the conversion starts. The service can then read the waiting jobs again from this fast disk after a failure.",
+   "Launch the converter instance in a cluster placement group with a second instance. The low network latency between both of them then allows the second one to take over the running jobs."
   ],
   "answers": [
    0,
@@ -17597,7 +17597,7 @@
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "available",
   "task": "2.1",
@@ -17611,10 +17611,10 @@
   "topic": "data",
   "question": "A small finance team runs complex SQL reports against a 2 TB data warehouse a few times a week, usually for less than an hour each time. Today a provisioned Amazon Redshift cluster runs all month. The team wants the MOST cost-effective option that keeps Redshift SQL and its BI tools working.",
   "options": [
-   "Amazon Redshift Serverless, billed for capacity only while queries run",
-   "A larger provisioned Redshift cluster with concurrency scaling turned on",
-   "Amazon RDS for PostgreSQL on a Reserved Instance with the same schema",
-   "Amazon EMR with a Hive warehouse that runs on a long-running cluster"
+   "Move the data warehouse to Amazon Redshift Serverless and connect the existing BI tools to it. The team then pays for the compute capacity only while its queries are running.",
+   "Move the data warehouse to a larger provisioned Amazon Redshift cluster. Turn on concurrency scaling, so that the reports finish sooner and the team needs the cluster for less time in each week.",
+   "Move the data warehouse to Amazon RDS for PostgreSQL with the same tables. Buy a Reserved Instance for the database, because Amazon Redshift and PostgreSQL use a similar SQL dialect.",
+   "Move the data warehouse to Apache Hive on a long-running Amazon EMR cluster. Store the tables in Amazon S3, and connect the BI tools of the team to the primary node."
   ],
   "answers": [
    0
@@ -17623,7 +17623,7 @@
   "refs": [
    "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.3",
@@ -17664,11 +17664,11 @@
   "topic": "db",
   "question": "A DBA needs to change max_connections and a static parameter on an Amazon RDS for MySQL instance that uses the default DB parameter group. The change must survive future restarts. Which statements are correct? (Choose two.)",
   "options": [
-   "A custom parameter group must be created, because the default one cannot be modified",
-   "Changes to static parameters take effect only after the DB instance is rebooted",
-   "Parameter changes are applied by editing the my.cnf file over SSH on the host",
-   "Static parameters apply immediately once the parameter group is saved",
-   "The parameter group can be changed only when the instance is created"
+   "A custom DB parameter group must be created and associated with the DB instance, because the parameter values in a default DB parameter group cannot be modified by the DBA.",
+   "A change of a static parameter takes effect only after the DB instance has been rebooted, while a change of a dynamic parameter can be applied without a reboot.",
+   "The parameters are changed in the my.cnf file on the database host, which the DBA can open over SSH with the key pair that was selected for the DB instance.",
+   "A change of a static parameter is active immediately when the parameter group is saved, while a change of a dynamic parameter must wait for the next maintenance window.",
+   "The parameter group of a DB instance can be selected only when the instance is created, so the DBA must restore a snapshot to a new instance for this change."
   ],
   "answers": [
    0,
@@ -17679,7 +17679,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithParamGroups.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/parameter-groups-overview.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "2.2"
@@ -17690,10 +17690,10 @@
   "topic": "elb",
   "question": "A target group of an Application Load Balancer uses a health check interval of 30 seconds and a healthy threshold of 5. An instance in the group was marked unhealthy after an application crash. After the fix, the instance passes every health check. After how long, at the earliest, does the ALB send traffic to it again?",
   "options": [
-   "About 150 seconds, after 5 consecutive successful checks",
-   "About 30 seconds, after the first successful health check",
-   "About 5 seconds, because the threshold is in seconds",
-   "Immediately, because the instance is still registered"
+   "After about 150 seconds, because an unhealthy target must pass 5 consecutive health checks at an interval of 30 seconds before the load balancer considers it healthy again.",
+   "After about 30 seconds, because one successful health check is enough for a target that is already registered, and the healthy threshold is used only for new targets in the group.",
+   "After about 5 seconds, because the healthy threshold is the number of seconds that a target must respond without an error before the load balancer sends new requests to it again.",
+   "Immediately after the fix, because the instance is still registered with the target group, and the load balancer continues to send requests to every target until it is deregistered from the group."
   ],
   "answers": [
    0
@@ -17703,7 +17703,7 @@
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
   ],
-  "updated": "2026-12-13",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "none",
   "task": "2.2",
@@ -17717,11 +17717,11 @@
   "topic": "mon",
   "question": "Auditors require proof that CloudTrail log files in the central logging bucket have not been modified or deleted after delivery, even by administrators of the logging account. Which combination of measures meets this requirement? (Choose two.)",
   "options": [
-   "Enable CloudTrail log file integrity validation",
-   "Use S3 Object Lock in compliance mode on the bucket",
-   "Turn on CloudTrail Insights events for all trails",
-   "Encrypt the log files with SSE-S3 instead of KMS",
-   "Send the trail to CloudWatch Logs for alarms"
+   "Enable log file integrity validation for the trail in AWS CloudTrail. CloudTrail then delivers signed digest files, with which the auditors can detect a modified or deleted log file.",
+   "Turn on S3 Object Lock in compliance mode with a default retention period for the bucket. No user, including the administrators, can then delete a log file during this time.",
+   "Turn on CloudTrail Insights events for all of the trails in the organization. CloudTrail then finds unusual changes to the log files and restores the original version from its event history.",
+   "Change the encryption of the log files from SSE-KMS to SSE-S3 for the whole bucket. The administrators then have no access to the key and can no longer change the files.",
+   "Send the events of the trail to a log group in Amazon CloudWatch Logs. Create an alarm for each deletion in the bucket, so that the security team can react within a few minutes."
   ],
   "answers": [
    0,
@@ -17732,7 +17732,7 @@
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "1.3",
@@ -17747,11 +17747,11 @@
   "topic": "msg",
   "question": "An order service must process messages in order per customer with exactly-once processing, but a single SQS FIFO queue now limits throughput during sales. Most orders come from many different customers. Which combination of changes increases throughput while keeping the per-customer ordering? (Choose two.)",
   "options": [
-   "Use the customer ID as the message group ID",
-   "Enable high throughput mode for the FIFO queue",
-   "Switch the queue to an SQS standard queue with retries",
-   "Use one message group ID for all orders to keep them in order",
-   "Increase the visibility timeout of the queue to 12 hours"
+   "Use the customer ID as the message group ID of each order. Orders of the same customer then stay in sequence, while the orders of different customers are processed in parallel.",
+   "Enable high throughput mode for the existing FIFO queue. Amazon SQS then spreads the message groups over more partitions, so that the queue supports more transactions per second.",
+   "Replace the FIFO queue with an Amazon SQS standard queue and retry the failed messages. Let the consumers sort the orders of each customer by time and remove the messages that arrive twice.",
+   "Use one message group ID for the orders of all customers in the queue. Add more consumers, so that several of them can work on this message group at the same time.",
+   "Increase the visibility timeout of the FIFO queue to the maximum of 12 hours. Each consumer then has more time for its messages, so that fewer of the orders are received again."
   ],
   "answers": [
    0,
@@ -17762,7 +17762,7 @@
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html",
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "task": "3.2",
@@ -17776,11 +17776,11 @@
   "topic": "ddb",
   "question": "A company has two large DynamoDB tables in on-demand mode. The orders table has steady, predictable traffic all day. The archive table stores old orders that are rarely read, and storage is most of its cost. Which combination of changes is the MOST cost-effective? (Choose two.)",
   "options": [
-   "Switch the orders table to provisioned capacity with auto scaling",
-   "Change the archive table to the DynamoDB Standard-IA table class",
-   "Add a DAX cluster in front of the archive table to reduce reads",
-   "Enable global tables for both tables to spread the load",
-   "Switch the archive table to provisioned capacity with high reserved reads"
+   "Change the orders table to provisioned capacity mode with auto scaling. Its traffic is steady and predictable, so that provisioned capacity costs less than paying for each request.",
+   "Change the archive table to the DynamoDB Standard-Infrequent Access table class. The storage price is lower, and the higher price for reads matters little for data that is rarely read.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the archive table. The old orders then come from the memory of the cluster, so that the table needs less storage and fewer reads.",
+   "Convert both of the tables to global tables with a replica in a second Region. The load is then divided between the two Regions, so that each table needs only half of the capacity.",
+   "Change the archive table to provisioned capacity mode with a high value for reads. Buy reserved capacity for one year, so that the rare reads and the storage are included in this price."
   ],
   "answers": [
    0,
@@ -17791,7 +17791,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "task": "4.3",
@@ -17833,10 +17833,10 @@
   "topic": "iam",
   "question": "Developers in a company must be able to launch only a few approved architectures, such as a standard three-tier web stack defined in AWS CloudFormation, without receiving IAM permissions to create the underlying resources themselves. Administrators want a self-service catalog with versioned products. What should a solutions architect use?",
   "options": [
-   "AWS Service Catalog portfolios with a launch constraint role",
-   "AWS CloudFormation StackSets deployed by the developers in their own accounts",
-   "An S3 bucket of approved templates and AdministratorAccess for the developers",
-   "AWS Config conformance packs that delete any resource that is not approved"
+   "Create AWS Service Catalog portfolios that contain the approved CloudFormation templates as products. Add a launch constraint with an IAM role, so that the developers do not need permissions for the underlying resources.",
+   "Create AWS CloudFormation StackSets for each of the approved architectures. Let the developers deploy the stacks to their own accounts, and give them the permissions for all resources that the templates contain.",
+   "Store the approved CloudFormation templates in an Amazon S3 bucket with versioning. Give the developers the AdministratorAccess policy, and ask them to launch only the templates from this bucket in their accounts.",
+   "Create AWS Config conformance packs that describe the approved architectures. Let the developers create resources freely, and delete every resource that is not approved with an automatic remediation after it is found."
   ],
   "answers": [
    0
@@ -17846,7 +17846,7 @@
    "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html",
    "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -17858,11 +17858,11 @@
   "topic": "iam",
   "question": "An automation tool runs on Lambda in a central operations account and must stop development EC2 instances every evening in 30 other accounts. The security team forbids long-term access keys. Which combination of IAM role and trust policy settings is the MOST secure way to give the tool access? (Choose two.)",
   "options": [
-   "In each account, create a role that allows ec2:StopInstances, with a trust policy for the Lambda role",
-   "Allow sts:AssumeRole on those roles in the Lambda execution role",
-   "Create an IAM user in each account and store its access keys in Secrets Manager",
-   "Add a resource-based policy to each EC2 instance that allows the central account",
-   "Share the instances with the central account by using AWS RAM resource shares"
+   "Create an IAM role in each development account that allows ec2:StopInstances for the development instances. Add a trust policy that allows only the execution role of the Lambda function to assume it.",
+   "Add a statement to the execution role of the Lambda function in the central account. Allow the sts:AssumeRole action only for the ARNs of the roles in the 30 development accounts.",
+   "Create an IAM user in each development account that is allowed to stop the instances. Store its access keys in AWS Secrets Manager, and let the Lambda function read them every evening.",
+   "Attach a resource-based policy to each of the EC2 instances in the development accounts. Name the central account as the principal, and allow the ec2:StopInstances action for its Lambda function.",
+   "Create an AWS RAM resource share in each development account that contains its EC2 instances. Share it with the central account, so that the Lambda function can stop them like its own instances."
   ],
   "answers": [
    0,
@@ -17873,7 +17873,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "config",
   "qual": "secure",
   "origin": "mit-saa-c03",
@@ -17888,10 +17888,10 @@
   "topic": "cont",
   "question": "A manufacturer runs containerized quality-control applications on servers inside its factories, because the data must be processed on site. It already uses Amazon ECS in AWS and wants to manage the factory containers with the same ECS console, APIs and task definitions, without running its own container orchestrator. What should a solutions architect recommend?",
   "options": [
-   "Amazon ECS Anywhere with the factory servers registered as external instances",
-   "Amazon ECS on AWS Fargate with the tasks running in the Region nearest each factory",
-   "Self-managed Kubernetes on the factory servers, connected with a Site-to-Site VPN",
-   "AWS Lambda functions invoked by the factory machines over a Direct Connect link"
+   "Register the factory servers as external instances of an ECS cluster with Amazon ECS Anywhere. Run the containers there with the existing task definitions, while AWS manages the ECS control plane in the Region.",
+   "Run the containers with Amazon ECS on AWS Fargate in the Region nearest to each factory. Send the data from the machines to the tasks over AWS Direct Connect, and keep the existing task definitions.",
+   "Install a self-managed Kubernetes cluster on the servers in each of the factories. Connect the clusters to AWS with a Site-to-Site VPN, and convert the ECS task definitions into Kubernetes manifests.",
+   "Package the applications as AWS Lambda functions with container images in the nearest Region. Let the machines in the factories invoke them over AWS Direct Connect, and store the results on the local servers."
   ],
   "answers": [
    0
@@ -17900,7 +17900,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -17915,10 +17915,10 @@
   "topic": "cont",
   "question": "A bank has standardized on Kubernetes and runs its clusters in Amazon EKS. For regulatory reasons, some workloads must stay in its own data center on existing VMware vSphere servers. The bank wants an AWS-supported Kubernetes distribution there that is consistent with Amazon EKS and its tooling. What should a solutions architect recommend?",
   "options": [
-   "Amazon EKS Anywhere on the vSphere environment",
-   "Amazon ECS Anywhere with the vSphere virtual machines as external instances",
-   "Amazon EKS with Fargate profiles in the AWS Region closest to the data center",
-   "A self-built Kubernetes distribution installed with scripts on every virtual machine"
+   "Create the clusters with Amazon EKS Anywhere on the existing VMware vSphere servers. It uses the same Kubernetes distribution as Amazon EKS, and AWS offers support for it in the data center.",
+   "Register the vSphere virtual machines as external instances with Amazon ECS Anywhere. Convert the Kubernetes manifests into ECS task definitions, and manage the containers with the Amazon ECS console in the Region.",
+   "Create an Amazon EKS cluster with Fargate profiles in the Region closest to the data center. Connect it over AWS Direct Connect, so that the workloads can use the data in the data center.",
+   "Build a Kubernetes distribution from the open source packages and install it with scripts on every virtual machine. Use the same version as Amazon EKS, and update all of the clusters every month."
   ],
   "answers": [
    0
@@ -17928,7 +17928,7 @@
    "https://aws.amazon.com/eks/eks-anywhere/",
    "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -17943,10 +17943,10 @@
   "topic": "iac",
   "question": "A software vendor builds small serverless utilities with AWS SAM, such as an image resizer made of a Lambda function and an S3 trigger. It wants to publish them so that any AWS customer can find them, review the permissions they need and deploy them into their own account in a few clicks. What should the vendor use?",
   "options": [
-   "AWS Serverless Application Repository",
-   "Amazon ECR Public Gallery with the functions as container images",
-   "AWS Service Catalog portfolios shared with each customer account",
-   "An S3 static website listing the template files for download"
+   "Publish the applications to the AWS Serverless Application Repository with their AWS SAM templates. Make them public, so that every customer can review the required permissions and deploy them from the console.",
+   "Publish the functions as container images in the Amazon ECR Public Gallery. Describe the triggers and permissions on the page of each image, so that every customer can create the other resources by hand.",
+   "Create an AWS Service Catalog portfolio with one product for each application. Share it with the account ID of each customer, who can then review the products and launch them from the catalog.",
+   "Create a static website in Amazon S3 that contains the template files of the applications. Let the customers download a template with its code, and deploy it with the AWS SAM CLI."
   ],
   "answers": [
    0
@@ -17955,7 +17955,7 @@
   "refs": [
    "https://docs.aws.amazon.com/serverlessrepo/latest/devguide/what-is-serverlessrepo.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -17967,10 +17967,10 @@
   "topic": "edge",
   "question": "A front-end team builds a React single-page application in a Git repository. It wants every push to the main branch built and deployed automatically, a preview URL for each pull request, and a custom domain with HTTPS, with the LEAST operational overhead. What should a solutions architect recommend?",
   "options": [
-   "AWS Amplify Hosting connected to the repository",
-   "Amazon EC2 instances with Nginx and a deployment script run on every push",
-   "An S3 bucket behind CloudFront, with the build uploaded by hand after each merge",
-   "AWS Elastic Beanstalk with a separate environment created for every pull request"
+   "Connect the Git repository to AWS Amplify Hosting and turn on previews for pull requests. Amplify then builds and deploys every push to the main branch, and it provides HTTPS for the custom domain.",
+   "Launch EC2 instances with Nginx behind an Application Load Balancer for the application. Run a script after every push that builds the code, copies the files and creates a folder for each pull request.",
+   "Create an Amazon S3 bucket and a CloudFront distribution with a certificate for the custom domain. Build the application on a laptop after each merge, and upload the files to the bucket by hand.",
+   "Create an AWS Elastic Beanstalk application with a load-balanced environment for the main branch. Create a separate environment for every pull request, and terminate it by hand after the request has been merged."
   ],
   "answers": [
    0
@@ -17980,7 +17980,7 @@
    "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html",
    "https://docs.aws.amazon.com/amplify/latest/userguide/pr-previews.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "overhead",
   "origin": "mit-saa-c03",
@@ -17992,10 +17992,10 @@
   "topic": "iac",
   "question": "A startup releases a mobile app for Android and iOS every two weeks. Before each release it must run automated tests on dozens of real phone and tablet models, in parallel, and collect logs and screenshots. It does not want to buy or maintain physical devices. What is the MOST cost-effective solution?",
   "options": [
-   "Run the tests on real devices in AWS Device Farm",
-   "Buy the most common devices and connect them to an EC2 Mac instance",
-   "Run Android emulators on a fleet of EC2 Spot Instances in Auto Scaling",
-   "Ask beta users to install the app and send screenshots before each release"
+   "Run the automated tests in AWS Device Farm on real phones and tablets. Select the device models for each release, run the tests in parallel, and collect the logs and screenshots there.",
+   "Buy the most common phones and tablets and connect them to an EC2 Mac instance. Run the tests with a script on all of them, and replace the old models every year.",
+   "Run Android emulators on EC2 Spot Instances in an Auto Scaling group. Create one emulator for each model, run the tests in parallel, and store the logs and screenshots in Amazon S3.",
+   "Invite beta users with different phones and tablets to install each release early. Ask them to follow a list of test steps, and to send their screenshots before the release date."
   ],
   "answers": [
    0
@@ -18004,7 +18004,7 @@
   "refs": [
    "https://docs.aws.amazon.com/devicefarm/latest/developerguide/welcome.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "origin": "mit-saa-c03",
@@ -18016,10 +18016,10 @@
   "topic": "mon",
   "question": "A security team wants to be told when an account shows unusual API activity compared with its own normal baseline, such as a sudden burst of TerminateInstances calls or a spike in AccessDenied errors, without defining a fixed threshold for each API. The events should be recorded with the existing trail. What should a solutions architect enable?",
   "options": [
-   "CloudTrail Insights events on the trail",
-   "A CloudWatch metric filter and alarm with a fixed threshold for each API",
-   "AWS Config rules that evaluate every resource change against a baseline",
-   "Amazon Macie automated discovery on the S3 bucket that stores the trail"
+   "Enable CloudTrail Insights events on the existing trail for API call rates and error rates. CloudTrail then learns the normal baseline of the account and records an event for unusual activity.",
+   "Send the trail to CloudWatch Logs and create a metric filter for each important API. Add an alarm with a fixed threshold for each metric, and adjust these thresholds every month.",
+   "Enable AWS Config in the account and create rules that evaluate every change of a resource. Compare the number of changes with the baseline, and send a notification when a resource is noncompliant.",
+   "Enable Amazon Macie automated discovery for the S3 bucket that stores the log files of the trail. Let it analyze the API calls in these files, and report the unusual ones as findings."
   ],
   "answers": [
    0
@@ -18028,7 +18028,7 @@
   "refs": [
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-insights-events-with-cloudtrail.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18071,10 +18071,10 @@
   "topic": "mon",
   "question": "An order API is built from API Gateway, six Lambda functions, DynamoDB and calls to an external payment service. Some requests take 4 seconds instead of 300 ms, and each function's logs look normal. The team needs to see the path of a single request across all components and find which call causes the delay. What should a solutions architect use?",
   "options": [
-   "AWS X-Ray tracing with a service map and request traces",
-   "CloudTrail data events for the Lambda functions and the DynamoDB table",
-   "VPC Flow Logs on the subnets used by the Lambda functions",
-   "A CloudWatch dashboard with the average duration of each function"
+   "Enable AWS X-Ray tracing for the API and the Lambda functions and instrument the external calls. Use the service map and the traces of slow requests to find the call that causes the delay.",
+   "Enable CloudTrail data events for the Lambda functions and the DynamoDB table. Compare the times of the events in the log files, and calculate the duration of each call from the difference.",
+   "Enable VPC Flow Logs for the subnets that the Lambda functions use. Search the records for long connections to the payment service, and compare the number of bytes with the normal requests.",
+   "Create a CloudWatch dashboard with the average duration of each of the six functions. Compare the graphs at the time of a slow request, and select the function with the highest average value."
   ],
   "answers": [
    0
@@ -18084,7 +18084,7 @@
    "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
    "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "troubleshoot",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18099,10 +18099,10 @@
   "topic": "mon",
   "question": "Every EC2 instance in a fleet must always run the CloudWatch agent with the company's standard configuration. Instances are added by Auto Scaling at any time, and administrators sometimes stop the agent by mistake. Which solution keeps the agent installed and configured with the LEAST operational overhead?",
   "options": [
-   "A Systems Manager State Manager association that targets the instances by tag",
-   "A Run Command invocation that an administrator starts every Monday morning",
-   "A user data script that installs the agent at launch, with no checks later",
-   "A Lambda function that connects to each instance over SSH every hour"
+   "Create a State Manager association in AWS Systems Manager that targets the instances by their tag. Let it install and configure the CloudWatch agent on a schedule, so that every change is corrected.",
+   "Create a Run Command document in AWS Systems Manager that installs and configures the CloudWatch agent. Let an administrator run it for all instances every Monday morning, and check the results in the console.",
+   "Add a user data script to the launch template that installs and configures the CloudWatch agent. Let each new instance run it during its first start, and replace the instances after a new configuration.",
+   "Create a Lambda function that connects to each of the instances over SSH every hour. Store the private key in AWS Secrets Manager, and let the function start the agent when it is stopped."
   ],
   "answers": [
    0
@@ -18111,7 +18111,7 @@
   "refs": [
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "overhead",
   "origin": "mit-saa-c03",
@@ -18154,11 +18154,11 @@
   "topic": "mon",
   "question": "Auditors ask for a list of the installed applications and their versions on 300 EC2 instances and 80 on-premises servers, refreshed daily, and the security team wants to query it with SQL across all accounts. Which combination of steps meets these requirements? (Choose two.)",
   "options": [
-   "Collect software inventory with Systems Manager Inventory, using hybrid activations for the on-premises servers",
-   "Configure a Systems Manager resource data sync to an S3 bucket and query it with Athena",
-   "Run AWS Trusted Advisor checks every day and download the report as a spreadsheet",
-   "Search CloudTrail event history for the installation commands on each server",
-   "Use AWS Compute Optimizer to list the applications on each instance and server"
+   "Collect the installed applications every day with AWS Systems Manager Inventory on all of the servers. Register the on-premises servers as managed nodes with a hybrid activation before the collection starts.",
+   "Create a resource data sync in AWS Systems Manager that sends the inventory data of all accounts to one S3 bucket. Let the security team query the data with Amazon Athena.",
+   "Run the security checks of AWS Trusted Advisor in every account each day. Download the report with the software on each server as a spreadsheet, and combine the files for the auditors.",
+   "Search the event history of AWS CloudTrail for the installation commands on each server. Export the events of all accounts to an S3 bucket, and create the list of applications from them.",
+   "Enable AWS Compute Optimizer for all accounts and add the on-premises servers to it. Export its recommendations every day, because they contain the applications and versions on each of the servers."
   ],
   "answers": [
    0,
@@ -18169,7 +18169,7 @@
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-inventory.html",
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/inventory-create-resource-data-sync.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18184,10 +18184,10 @@
   "topic": "files",
   "question": "During a migration, a team moves a Java application from on-premises servers to EC2 without changing its code. At the same time it moves the self-managed MySQL database to Amazon RDS for MySQL so that backups and patching are managed by AWS. Which migration strategy describes the database move?",
   "options": [
-   "Replatform: a few optimizations to use a managed service, no code redesign",
-   "Rehost: the same database software is moved as is onto EC2 virtual machines",
-   "Refactor: the application is redesigned with cloud-native services and code",
-   "Repurchase: the database is replaced with a SaaS product bought from a vendor"
+   "It is a replatform, because the database moves to a managed service with the same engine. The team gains managed backups and patching without a new design of the application.",
+   "It is a rehost, because the database software is moved without any change to a virtual machine. The team continues to manage the backups, the patches and the operating system on Amazon EC2.",
+   "It is a refactor, because the application receives a new architecture with cloud-native services. The team rewrites the code for the data access and divides the database into several smaller ones.",
+   "It is a repurchase, because the current database is replaced with a product of another vendor. The team buys a SaaS subscription and imports its existing data into the new product."
   ],
   "answers": [
    0
@@ -18196,7 +18196,7 @@
   "refs": [
    "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18211,10 +18211,10 @@
   "topic": "files",
   "question": "A company is planning the migration of its data center to AWS. It runs a self-hosted CRM application on three on-premises servers, and the business has decided to stop operating it and move to a SaaS CRM bought by subscription, importing the existing customer data. Which migration strategy is this?",
   "options": [
-   "Repurchase",
-   "Rehost the CRM servers on EC2 with AWS Application Migration Service",
-   "Replatform the CRM database onto Amazon RDS and keep the application",
-   "Relocate the servers by moving the whole virtualized environment to AWS"
+   "It is a repurchase, because the company gives up its own CRM application. It buys a different product as a SaaS subscription and imports the existing customer data into it.",
+   "It is a rehost, because the three CRM servers are replicated to Amazon EC2. The company uses AWS Application Migration Service and operates the same application on the new instances.",
+   "It is a replatform, because the CRM database is moved to Amazon RDS. The company keeps the same application and gains managed backups and patches without a change of its architecture.",
+   "It is a relocate, because the whole virtualized environment is moved to AWS. The company keeps the same virtual machines and tools and does not have to change the CRM application."
   ],
   "answers": [
    0
@@ -18223,7 +18223,7 @@
   "refs": [
    "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18238,11 +18238,11 @@
   "topic": "files",
   "question": "A portfolio assessment of 200 on-premises applications shows that 25 have had no users for a year, and 10 depend on a mainframe that must stay in the data center until a contract ends in 2028. The company wants to reduce costs of the migration program. Which migration strategies apply to these two groups? (Choose two.)",
   "options": [
-   "Retire the 25 applications that nobody uses",
-   "Retain the 10 mainframe-dependent applications for now",
-   "Rehost the 25 unused applications so that they can be retired later on AWS",
-   "Refactor the 10 mainframe-dependent applications into Lambda functions this year",
-   "Repurchase SaaS licenses for the 25 unused applications before shutting them down"
+   "Retire the 25 applications without users before the migration starts. Archive their data if it is still required, and remove them from the scope of the migration program.",
+   "Retain the 10 applications that depend on the mainframe in the data center for now. Plan their migration again when the contract for the mainframe ends in 2028.",
+   "Rehost the 25 applications without users on small EC2 instances in the first wave. Observe them on AWS for another year, and turn them off when nobody has used them.",
+   "Refactor the 10 applications that depend on the mainframe into Lambda functions this year. Connect the functions to the mainframe over a VPN, and change them again after the contract ends.",
+   "Repurchase the 25 applications without users as SaaS products with a short subscription. Import the old data into the new products, and end the subscriptions when nobody has used them."
   ],
   "answers": [
    0,
@@ -18252,7 +18252,7 @@
   "refs": [
    "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "migration",
   "qual": "cost",
   "origin": "mit-saa-c03",
@@ -18267,10 +18267,10 @@
   "topic": "data",
   "question": "An insurance analytics team wants to use a commercial weather history dataset sold by a third-party provider. It wants to find the product, subscribe and pay through AWS, and receive each new revision of the data automatically in its S3 bucket for queries with Athena. Which service should the team use?",
   "options": [
-   "AWS Data Exchange",
-   "Amazon AppFlow with a custom connector to the provider's website",
-   "AWS DataSync with an agent that copies files from the provider's servers",
-   "AWS Marketplace AMIs that contain a copy of the weather database"
+   "Subscribe to the weather dataset in AWS Data Exchange and pay for it through the AWS bill. Export each new revision automatically to the S3 bucket, and query it with Amazon Athena.",
+   "Create an Amazon AppFlow flow with a custom connector for the website of the provider. Buy the dataset directly from the provider, and copy the new records to the S3 bucket every day.",
+   "Deploy an AWS DataSync agent close to the servers of the provider and create a scheduled task. Buy the dataset directly from the provider, and copy its new files to the S3 bucket.",
+   "Subscribe to an Amazon Machine Image in AWS Marketplace that contains the weather database. Launch an instance from each new version of the image, and export the tables to the S3 bucket."
   ],
   "answers": [
    0
@@ -18279,7 +18279,7 @@
   "refs": [
    "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "service",
   "qual": "none",
   "origin": "mit-saa-c03",
@@ -18294,10 +18294,10 @@
   "topic": "conn",
   "question": "A network team in a central account manages one AWS Transit Gateway and wants 40 application accounts of the organization to attach their VPCs to it. Today each team creates its own transit gateway and peers it with the central one. The company wants to reduce costs and simplify routing. What should a solutions architect do?",
   "options": [
-   "Share the central transit gateway with the organization using AWS RAM",
-   "Keep one transit gateway per account and add more peering attachments",
-   "Replace the transit gateways with a full mesh of VPC peering connections",
-   "Create a Direct Connect gateway in each account to reach the central VPCs"
+   "Share the central transit gateway with the organization through AWS Resource Access Manager (AWS RAM). Let each account attach its VPCs to it, and remove the other transit gateways and their peering attachments.",
+   "Keep one transit gateway in each account and add peering attachments between all of them. Create static routes in every route table, so that the traffic no longer passes through the central account.",
+   "Replace all of the transit gateways with VPC peering connections between the 40 application VPCs. Create a full mesh, and add the routes for the other VPCs to the route tables of each account.",
+   "Create a Direct Connect gateway in each of the 40 accounts and associate it with the VPCs. Connect all of these gateways to the central account, and remove the transit gateways afterwards."
   ],
   "answers": [
    0
@@ -18307,7 +18307,7 @@
    "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-transit-gateways.html",
    "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "kind": "qualifier",
   "qual": "cost",
   "origin": "mit-saa-c03",

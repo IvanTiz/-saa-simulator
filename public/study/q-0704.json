@@ -1,18 +1,18 @@
 {
  "id": "q-0704",
- "h": "8a6f8e3d",
- "updated": "2026-12-13",
+ "h": "fe3b2b0a",
+ "updated": "2026-12-24",
  "diff": "intermedia",
  "main": "FIFO: group ID per cliente + high throughput mode",
  "topics": "Aumentare il throughput FIFO mantenendo l'ordine per cliente",
  "tr": {
   "q": "Un servizio ordini deve elaborare i messaggi in ordine per cliente con elaborazione exactly-once, ma una sola coda SQS FIFO ora limita il throughput durante i saldi. La maggior parte degli ordini arriva da molti clienti diversi. Quale combinazione di modifiche aumenta il throughput mantenendo l'ordine per cliente? (Scegline due.)",
   "o": [
-   "Usare l'ID cliente come message group ID",
-   "Attivare la high throughput mode per la coda FIFO",
-   "Passare a una coda SQS standard con retry",
-   "Usare un solo message group ID per tutti gli ordini per tenerli in ordine",
-   "Aumentare il visibility timeout della coda a 12 ore"
+   "Usare l'ID del cliente come message group ID di ogni ordine. Gli ordini dello stesso cliente restano poi in sequenza, mentre quelli di clienti diversi vengono elaborati in parallelo.",
+   "Abilitare l'high throughput mode per la coda FIFO esistente. Amazon SQS distribuisce poi i message group su più partizioni, così che la coda supporti più transazioni al secondo.",
+   "Sostituire la coda FIFO con una coda Amazon SQS standard e ripetere i messaggi non riusciti. Lasciare che i consumer ordinino per ora gli ordini di ogni cliente e rimuovano i messaggi doppi.",
+   "Usare un unico message group ID per gli ordini di tutti i clienti nella coda. Aggiungere consumer, così che più di uno possa lavorare contemporaneamente su questo message group.",
+   "Aumentare il visibility timeout della coda FIFO al massimo di 12 ore. Ogni consumer ha poi più tempo per i suoi messaggi, così che meno ordini vengano ricevuti di nuovo."
   ]
  },
  "ok": {
