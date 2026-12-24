@@ -8496,10 +8496,10 @@
   "topic": "elb",
   "question": "A development team is preparing a quick proof of concept and tries to create an internet-facing Application Load Balancer for a test application. The VPC has only one public subnet, in a single Availability Zone, and the console does not let the team create the load balancer with it. Why?",
   "options": [
-   "ALBs need subnets in two or more AZs",
-   "An ALB must be created in a private subnet",
-   "An ALB requires a NAT gateway in each subnet",
-   "An ALB can only use subnets with IPv6 enabled"
+   "An Application Load Balancer needs subnets in at least two Availability Zones, so the team must add a public subnet in a second zone.",
+   "An internet-facing Application Load Balancer must be created in a private subnet, so the team must remove the route to the internet gateway first.",
+   "An Application Load Balancer requires a NAT gateway in each of its subnets, so the team must create one in the public subnet before it continues.",
+   "An Application Load Balancer can use only subnets with an IPv6 CIDR block, so the team must enable IPv6 for the VPC and the subnet."
   ],
   "answers": [
    0
@@ -8508,7 +8508,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.2",
@@ -8522,10 +8522,10 @@
   "topic": "db",
   "question": "A developer ran a faulty UPDATE statement on an Amazon Aurora MySQL production cluster 20 minutes ago, changing thousands of rows. The team wants to return the cluster to the state just before the mistake as fast as possible, without restoring from a backup. Backtrack is enabled on the cluster. What should be done?",
   "options": [
-   "Backtrack the cluster to a time before the UPDATE",
-   "Restore a new cluster from the last snapshot",
-   "Promote an Aurora Replica to be the writer",
-   "Fail over to the Aurora global secondary Region"
+   "Use Backtrack to rewind the existing cluster to a time just before the UPDATE statement. Check the rows, and let the application connect to the same cluster again.",
+   "Restore the last automated snapshot to a new Aurora cluster. Check the rows, and change the endpoint in the application when the new cluster is available.",
+   "Promote an Aurora Replica to be the new writer of the cluster. Use the rows that the replica stored before the UPDATE, and delete the old writer.",
+   "Add a secondary Region with Aurora Global Database and fail over to it. Use the copy of the rows in that Region, and remove the primary cluster."
   ],
   "answers": [
    0
@@ -8534,7 +8534,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -8548,10 +8548,10 @@
   "topic": "edge",
   "question": "A news website uses Amazon CloudFront in front of its origin servers, but the cache hit ratio is low and the origin is overloaded. The cache key currently includes all request headers, cookies and query strings, although the origin's responses depend on only one query string parameter. What will MOST improve the cache hit ratio?",
   "options": [
-   "Include only the values the origin needs in the cache key",
-   "Lower the minimum TTL of the cache behavior to 0",
-   "Add a second origin to the distribution",
-   "Enable field-level encryption on the distribution"
+   "Create a cache policy that includes only the one query string parameter in the cache key, so that CloudFront can reuse an object for many more requests.",
+   "Lower the minimum TTL of the cache behavior to 0 seconds, so that CloudFront checks the origin more often and always has a fresh copy of each object.",
+   "Add a second origin server to the distribution in an origin group, so that CloudFront can share the requests that are not in the cache between two servers.",
+   "Enable field-level encryption on the distribution for the cookies and headers, so that CloudFront ignores the encrypted values when it looks for an object in the cache."
   ],
   "answers": [
    0
@@ -8560,7 +8560,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.4",
@@ -8574,10 +8574,10 @@
   "topic": "msg",
   "question": "Five independent applications read the same Amazon Kinesis data stream with the standard GetRecords API. As more applications were added, all of them started to fall behind, because they share the read throughput of each shard. The team wants each application to get its own dedicated read throughput. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Register each application as an enhanced fan-out consumer",
-   "Increase the data retention period of the stream to 7 days",
-   "Create an Amazon Data Firehose stream for each of the applications",
-   "Configure the producers to write smaller records to the stream"
+   "Register each application as a consumer with enhanced fan-out. Read the records with the SubscribeToShard API, so that each consumer has its own throughput for every shard.",
+   "Increase the data retention period of the stream to 7 days. Keep the standard GetRecords API, so that the slower applications have more time to read all of the records.",
+   "Create an Amazon Data Firehose stream for each of the applications. Use the data stream as the source, and let Firehose deliver the records directly to the application code.",
+   "Configure the producers to compress the data and write smaller records. Keep the standard GetRecords API, so that all of the applications can share the same throughput more easily."
   ],
   "answers": [
    0
@@ -8586,7 +8586,7 @@
   "refs": [
    "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -8600,10 +8600,10 @@
   "topic": "msg",
   "question": "A Java 21 AWS Lambda function behind Amazon API Gateway has multi-second cold starts because a framework initializes many classes at startup. Traffic is unpredictable and often drops to zero, and the team wants to cut start-up latency without paying to keep execution environments warm all the time. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable Lambda SnapStart for the published versions of the function",
-   "Configure provisioned concurrency for an alias of the function",
-   "Increase the memory setting of the function to its maximum value",
-   "Set reserved concurrency for the function to its peak usage"
+   "Enable Lambda SnapStart for the published versions of the function. Point API Gateway to a version, so that new environments resume from a snapshot that is already initialized.",
+   "Configure provisioned concurrency for an alias of the function. Point API Gateway to the alias, so that a fixed number of environments is always initialized, even when there is no traffic.",
+   "Increase the memory setting of the function to its maximum value. Use the additional CPU power, so that the framework can initialize all of its classes before each request arrives.",
+   "Set reserved concurrency for the function to its peak usage. Keep this capacity for the function, so that Lambda does not have to initialize new environments when the traffic returns."
   ],
   "answers": [
    0
@@ -8612,7 +8612,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -8626,10 +8626,10 @@
   "topic": "s3",
   "question": "A genomics analytics job runs on a large Amazon EC2 instance and downloads individual objects of several hundred gigabytes from Amazon S3. Monitoring shows that each download uses a single connection and never reaches the network bandwidth of the instance. The team wants to reduce download time without changing the storage class or the bucket. What should the team do?",
   "options": [
-   "Download each object with parallel byte-range fetches",
-   "Enable S3 Versioning on the bucket and download old versions",
-   "Move the objects to S3 Standard-IA before the job starts",
-   "Turn on S3 server access logging for the bucket and tune the job"
+   "Split each download into byte ranges with the Range header. Request the ranges in parallel over several connections, and combine the parts on the instance.",
+   "Enable S3 Versioning on the bucket and keep several versions of each object. Download a different version over each connection, and keep the first one that is complete.",
+   "Move the objects to S3 Standard-IA with a lifecycle rule before the job starts. Download them from this storage class, and move them back when the job ends.",
+   "Turn on S3 server access logging for the bucket. Find the slowest requests in the logs, and start the job at the hours in which the downloads are faster."
   ],
   "answers": [
    0
@@ -8638,7 +8638,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-guidelines.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1",
@@ -8652,10 +8652,10 @@
   "topic": "db",
   "question": "An Amazon Aurora PostgreSQL cluster serves a reporting dashboard whose read traffic varies widely during the day, from a few users at night to hundreds during month-end closing. The team wants read capacity to follow demand automatically, without paying for idle replicas at night or resizing anything by hand. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Configure Aurora Auto Scaling to add and remove Aurora Replicas",
-   "Move the writer to a larger instance class for the month-end closing",
-   "Convert the writer to a Multi-AZ deployment with a standby instance",
-   "Create an RDS Proxy for the writer and connect the dashboard to it"
+   "Configure Aurora Auto Scaling with a target tracking policy for the Aurora Replicas. Connect the dashboard to the reader endpoint, so that it uses the replicas that are available.",
+   "Move the writer to a larger instance class before each month-end closing. Connect the dashboard to the cluster endpoint, and return to the smaller class when the closing is over.",
+   "Convert the writer to a Multi-AZ deployment with a standby instance in another zone. Connect the dashboard to the standby, so that the writer does not serve any of the reports.",
+   "Create an RDS Proxy for the writer of the cluster. Connect the dashboard to the proxy, so that it can share a small number of connections during the busy hours."
   ],
   "answers": [
    0
@@ -8664,7 +8664,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -8678,10 +8678,10 @@
   "topic": "s3",
   "question": "A company enabled S3 Versioning on a bucket to protect against accidental deletions. Applications overwrite many objects every day, and storage costs keep growing because every old version is kept forever. Old versions are needed for 30 days to recover from mistakes; after that they can be removed. What should a solutions architect configure?",
   "options": [
-   "Create a lifecycle rule that expires noncurrent versions after 30 days",
-   "Suspend versioning on the bucket at the end of every month and enable it again",
-   "Create a lifecycle rule that moves current versions to Glacier Deep Archive",
-   "Enable S3 Intelligent-Tiering for all of the objects in the bucket"
+   "Create an S3 Lifecycle rule that permanently deletes noncurrent versions 30 days after they become noncurrent. Keep versioning enabled, and do not change the current versions.",
+   "Suspend versioning on the bucket at the end of every month and enable it again the next day. Let Amazon S3 remove all of the old versions while versioning is suspended.",
+   "Create an S3 Lifecycle rule that moves the current versions to S3 Glacier Deep Archive after 30 days. Keep all of the noncurrent versions in S3 Standard for fast recovery.",
+   "Move all of the objects in the bucket to S3 Intelligent-Tiering. Let the storage class find the versions that nobody has read for 30 days, and delete them automatically."
   ],
   "answers": [
    0
@@ -8690,7 +8690,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -8705,10 +8705,10 @@
   "topic": "ec2",
   "question": "A company has decided to buy a 3-year Compute Savings Plan for its steady workload. The workload runs on EC2, Fargate and Lambda. The finance team has cash available this year and wants the lowest possible effective price for the commitment. Which payment option gives the lowest prices for the same plan and term?",
   "options": [
-   "No Upfront",
-   "Partial Upfront",
-   "All Upfront",
-   "Monthly On-Demand"
+   "Choose No Upfront, because the company pays the whole commitment in monthly parts and AWS gives the largest discount to customers that pay regularly during the term.",
+   "Choose Partial Upfront, because the company pays about half of the commitment at the start and AWS combines the discounts of the two other payment options.",
+   "Choose All Upfront, because the company pays the whole commitment at the start and AWS gives the largest discount for this payment option.",
+   "Choose monthly On-Demand payment, because the company pays only for the hours that it uses and AWS applies the Savings Plan discount at the end of each month."
   ],
   "answers": [
    2
@@ -8718,7 +8718,7 @@
    "https://aws.amazon.com/savingsplans/faq/",
    "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -8732,10 +8732,10 @@
   "topic": "mon",
   "question": "A company runs about 200 applications that all send logs to CloudWatch Logs. The company's Amazon CloudWatch Logs storage costs keep growing every month. Application logs are needed for troubleshooting for 30 days only, but the log groups were created with default settings years ago and contain all the logs since then. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Set a retention period of 30 days on each of the log groups",
-   "Enable deletion protection on each of the log groups",
-   "Turn on detailed monitoring for the EC2 instances that send logs",
-   "Create a metric filter on each log group and an alarm for errors"
+   "Set the retention period of each log group to 30 days. CloudWatch Logs then deletes the expired log events automatically, including the ones from previous years.",
+   "Enable deletion protection on each of the log groups. CloudWatch Logs then keeps only the protected events, and it removes the other events when they are 30 days old.",
+   "Turn on detailed monitoring for the EC2 instances that send the logs. CloudWatch then stores the data in 1-minute periods, and it needs less storage for each application.",
+   "Create a metric filter for errors on each of the log groups. CloudWatch then stores only the metric for the matching events, and it discards the original log lines."
   ],
   "answers": [
    0
@@ -8744,7 +8744,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -8758,10 +8758,10 @@
   "topic": "cost",
   "question": "A company wants to encourage experimentation while controlling costs. The company gives each development team a sandbox AWS account with a monthly budget. When a sandbox account exceeds its budget, the account must automatically stop being able to launch new resources, without waiting for someone to read an alert email and take action manually. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an AWS Budgets action that applies a restrictive SCP to the account",
-   "Create an AWS Cost Explorer report that is sent to the team every day by email",
-   "Create an AWS Cost Anomaly Detection monitor for each sandbox account",
-   "Create an Amazon CloudWatch billing alarm that notifies an SNS topic"
+   "Create a budget in AWS Budgets for each sandbox account. Add a budget action that automatically applies an SCP that denies the launch of new resources when the threshold is exceeded.",
+   "Create an AWS Cost Explorer report for each sandbox account. Send the report to the team by email every day, and ask the team to stop its work when the budget is exceeded.",
+   "Create an AWS Cost Anomaly Detection monitor for each sandbox account. Set the alert threshold to the monthly budget, so that the service blocks the account when it finds an unusual cost.",
+   "Create an Amazon CloudWatch billing alarm for each sandbox account. Set the threshold to the monthly budget, and let the alarm notify the administrators of the account through an Amazon SNS topic."
   ],
   "answers": [
    0
@@ -8770,7 +8770,7 @@
   "refs": [
    "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -8784,10 +8784,10 @@
   "topic": "s3",
   "question": "A media company stores 500 TB of assets in S3 Standard. It suspects that many objects are rarely read after a few weeks, but it does not know when access drops. Before creating a Lifecycle rule to move objects to S3 Standard-IA, the company wants data-driven evidence of the access patterns. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Configure S3 Storage Class Analysis for the bucket and review the results",
-   "Enable S3 server access logs for the bucket and store them for a year",
-   "Create S3 Inventory reports for the bucket and compare the object sizes",
-   "Run Amazon Macie discovery jobs on the bucket and review the findings"
+   "Configure S3 Storage Class Analysis for the bucket. Review the access patterns by object age, and use the results to choose the number of days for the lifecycle rule.",
+   "Enable S3 server access logs for the bucket and store them for one year. Count the requests for each object by hand, and choose the number of days from the raw data.",
+   "Create a daily S3 Inventory report for the bucket. Compare the size and the storage class of the objects, and move the largest objects first because they are read less often.",
+   "Run Amazon Macie discovery jobs on the bucket every week. Review the findings, and choose the number of days after which the objects no longer contain data that people need."
   ],
   "answers": [
    0
@@ -8796,7 +8796,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -8810,10 +8810,10 @@
   "topic": "cost",
   "question": "A company's database spending is the largest part of its AWS bill. The company runs Amazon Aurora, Amazon RDS and Amazon DynamoDB with steady overall database usage. During the next year it plans to move some workloads between database engines. It wants a commitment discount that keeps applying to the usage as workloads move between these services. What should it buy?",
   "options": [
-   "RDS Reserved Instances for each of the current DB instances",
-   "A Database Savings Plan with an hourly spend commitment",
-   "An EC2 Instance Savings Plan with an hourly spend commitment",
-   "DynamoDB reserved capacity for each of the current tables"
+   "Purchase RDS Reserved Instances for each of the current DB instances. Choose the engine and the instance class of today, and exchange the reservations when a workload moves to DynamoDB.",
+   "Purchase a Database Savings Plan with an hourly spend commitment. Let the discount apply automatically to the eligible usage of Aurora, RDS and DynamoDB, also after a workload has moved.",
+   "Purchase an EC2 Instance Savings Plan with an hourly spend commitment. Choose the instance family of the databases, so that the discount also applies to the instances that Amazon RDS manages.",
+   "Purchase DynamoDB reserved capacity for each of the current tables. Commit to the read and write capacity of the whole company, and use the unused part for the Aurora clusters."
   ],
   "answers": [
    1
@@ -8823,7 +8823,7 @@
    "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
    "https://aws.amazon.com/about-aws/whats-new/2025/12/database-savings-plans-savings/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.3",
@@ -8837,10 +8837,10 @@
   "topic": "iam",
   "question": "A company is preparing for an external security audit of an AWS account that has more than 200 IAM users. The auditors want a single document that lists every IAM user and the status of their credentials, including whether each user has a password, when access keys were last used or rotated, and whether MFA is enabled. What should a solutions architect provide?",
   "options": [
-   "An IAM credential report for the account",
-   "AWS CloudTrail event history filtered by IAM user",
-   "An IAM Access Analyzer report of external access",
-   "An AWS Config rule evaluating every IAM user"
+   "Generate an IAM credential report for the account and download it as a CSV file. It lists every IAM user with the status of the password, access keys and MFA devices.",
+   "Open the AWS CloudTrail event history and filter it by the name of each IAM user. Export the sign-in events and the API calls, and combine them in one document.",
+   "Create an IAM Access Analyzer for external access and export its findings. The findings show the resources that each IAM user shares with other accounts and the credentials that were used.",
+   "Create an AWS Config rule that evaluates every IAM user in the account. Export the list of compliant and noncompliant users, and send it to the auditors as the document."
   ],
   "answers": [
    0
@@ -8849,7 +8849,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -8863,10 +8863,10 @@
   "topic": "ec2",
   "question": "Administrators need SSH access to Linux EC2 instances in private subnets for troubleshooting. The instances have no public IP addresses, the company does not want to run a bastion host, and the security team wants SSH to be allowed only from a specific, AWS-managed entry point in the VPC rather than from the internet. What should be used?",
   "options": [
-   "An EC2 Instance Connect Endpoint in the VPC",
-   "A bastion host in a public subnet with an Elastic IP",
-   "A NAT gateway that forwards inbound SSH connections",
-   "Public IP addresses with SSH allowed from 0.0.0.0/0"
+   "Create an EC2 Instance Connect Endpoint in the VPC. Allow SSH in the security group of the instances only from the security group of the endpoint.",
+   "Create a bastion host with an Elastic IP address in a public subnet. Allow SSH in the security group of the instances only from the bastion host.",
+   "Create a NAT gateway in a public subnet and forward the inbound SSH connections to the private instances. Allow SSH in the network ACL only for the administrators.",
+   "Assign a public IP address to each of the instances and add a route to an internet gateway. Allow SSH from 0.0.0.0/0, and protect the access with key pairs."
   ],
   "answers": [
    0
@@ -8875,7 +8875,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2"
@@ -8886,10 +8886,10 @@
   "topic": "data",
   "question": "A company has built a data lake in Amazon S3, with tables cataloged in the AWS Glue Data Catalog and queried with Amazon Athena. Different analyst groups may see only certain tables, and the HR table must hide the salary column from everyone except the payroll team. The company wants to manage these permissions centrally. What should be used?",
   "options": [
-   "S3 bucket policies on each of the table prefixes",
-   "AWS Lake Formation fine-grained permissions",
-   "Separate S3 buckets for every analyst group",
-   "IAM policies that list each allowed Athena query"
+   "Create an S3 bucket policy for the prefix of each table. Allow each analyst group to read its own prefixes, and deny the salary column of the HR table in the policy.",
+   "Register the data lake with AWS Lake Formation. Grant each analyst group permissions on its tables, and exclude the salary column of the HR table for everyone except the payroll team.",
+   "Create a separate S3 bucket for every analyst group. Copy the tables that the group may see to its bucket every night, and remove the salary column from the copies with a script.",
+   "Create an IAM policy for each analyst group that lists the Athena queries it may run. Deny every query that contains the name of the salary column, except for the payroll team."
   ],
   "answers": [
    1
@@ -8898,7 +8898,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -8912,10 +8912,10 @@
   "topic": "s3",
   "question": "A single-page web application is served from www.example.com. JavaScript running in users' browsers must download JSON files directly from an S3 bucket that is accessed through a different domain name. The browser blocks the requests with a cross-origin error, although the objects are readable. The bucket must allow only the application's domain. What should be configured?",
   "options": [
-   "A CORS rule on the bucket that allows that origin",
-   "A bucket policy that makes all the objects public",
-   "S3 Transfer Acceleration enabled on the bucket",
-   "A presigned URL generated for every JSON file"
+   "Add a CORS configuration to the bucket with a rule that allows GET requests from the origin https://www.example.com, so that the browser accepts the responses.",
+   "Add a bucket policy that allows everyone to read all of the objects, so that the browser no longer needs to check the domain that sent the request.",
+   "Enable S3 Transfer Acceleration on the bucket and use its endpoint in the JavaScript code, so that the requests go through an edge location with the same domain.",
+   "Generate a presigned URL for every JSON file on the web server and use these URLs in the JavaScript code, so that the browser trusts the signed requests."
   ],
   "answers": [
    0
@@ -8924,7 +8924,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3"
@@ -8935,10 +8935,10 @@
   "topic": "iam",
   "question": "A company wants its employees to sign in to AWS applications with their existing on-premises Microsoft Active Directory accounts. The security team does not want any directory data to be copied or cached in the cloud, and the company does not want to manage directory synchronization. Which AWS Directory Service option should be used?",
   "options": [
-   "AWS Managed Microsoft AD with a one-way trust",
-   "AD Connector pointing to the on-premises AD",
-   "Simple AD running in the company VPC",
-   "Amazon Cognito user pools synchronized with AD"
+   "Create an AWS Managed Microsoft AD directory in the VPC. Configure a one-way trust with the on-premises Active Directory, and assign the AWS applications to the users in the trusted domain.",
+   "Create an AD Connector in the VPC and point it to the on-premises Active Directory. It forwards the sign-in requests to the domain controllers and does not cache directory data.",
+   "Create a Simple AD directory in the VPC of the company. Create the same user names and passwords as in the on-premises Active Directory, and let the employees sign in with them.",
+   "Create an Amazon Cognito user pool for the employees. Synchronize the users from the on-premises Active Directory every hour, and connect the user pool to each of the AWS applications."
   ],
   "answers": [
    1
@@ -8947,7 +8947,7 @@
   "refs": [
    "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "1.1",
@@ -8961,10 +8961,10 @@
   "topic": "files",
   "question": "A company must move 300 physical and virtual servers from its data center to Amazon EC2 within six months, because the data center lease is ending. The applications must not be rewritten, and each application can accept only a cutover window of minutes. The team wants continuous replication and automated conversion of the servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Replicate the servers with AWS Application Migration Service (MGN)",
-   "Create an AWS DataSync task for each server disk and copy it to EBS",
-   "Replicate the servers with AWS Database Migration Service and CDC",
-   "Build AMIs of the servers by hand and copy them through Amazon S3"
+   "Install the AWS Replication Agent of AWS Application Migration Service (MGN) on the servers. Replicate the disks continuously, launch test instances, and perform the cutover for each application.",
+   "Install an AWS DataSync agent in the data center. Create a task for each server that copies the files to an EBS volume, and start an EC2 instance from this volume.",
+   "Create an AWS Database Migration Service replication instance. Create a task with change data capture for each server, and stop the replication when the EC2 instance has all of the changes.",
+   "Create an image of each server by hand and upload it to an Amazon S3 bucket. Import the images as AMIs, and launch the EC2 instances during a weekend for each application."
   ],
   "answers": [
    0
@@ -8973,7 +8973,7 @@
   "refs": [
    "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -8987,10 +8987,10 @@
   "topic": "vpc",
   "question": "Several years ago, a company deployed a self-managed NAT instance in one public subnet so that private instances in two Availability Zones can reach the internet. The NAT instance is a single point of failure, needs regular patching and limits bandwidth during peaks. The company wants a highly available solution with less administration. What should be done?",
   "options": [
-   "Replace it with a NAT gateway in each Availability Zone",
-   "Move the NAT instance to a larger instance type",
-   "Add a second NAT instance behind a Network Load Balancer",
-   "Give each private instance an Elastic IP address"
+   "Create a NAT gateway in a public subnet of each Availability Zone. Point the default route of each private subnet to the NAT gateway in the same zone, and remove the NAT instance.",
+   "Move the NAT instance to a larger instance type with more network bandwidth. Install the patches automatically, and create a CloudWatch alarm that recovers the instance when a status check fails.",
+   "Launch a second NAT instance in the other Availability Zone. Place a Network Load Balancer in front of the two instances, and point the default route of the private subnets to it.",
+   "Associate an Elastic IP address with each of the private instances. Point the default route of their subnets to the internet gateway, and block the inbound traffic with a security group."
   ],
   "answers": [
    0
@@ -9000,7 +9000,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.2",
@@ -9014,10 +9014,10 @@
   "topic": "ec2",
   "question": "A company runs a Java application on Amazon EC2 that loads a large in-memory cache during startup, which takes about 20 minutes. To save money, the instance is stopped every night, but each morning users wait for the cache to load again. The company wants the instance to resume quickly with its memory state intact. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Hibernate the instance every night instead of stopping it",
-   "Move the application to a larger instance type with more memory",
-   "Store the cache on an instance store volume of the instance",
-   "Run the instance on a Dedicated Host that stays allocated at night"
+   "Enable hibernation for the instance and hibernate it every night. Amazon EC2 saves the memory to the encrypted EBS root volume and loads it again at the next start.",
+   "Move the application to a larger instance type with more memory and CPU. Stop the instance every night, and use the additional capacity to load the cache faster each morning.",
+   "Store a copy of the cache on an instance store volume of the instance. Stop the instance every night, and read the cache from the fast local disk each morning.",
+   "Run the instance on a Dedicated Host that stays allocated during the night. Stop the instance every evening, and start it on the same host so that its memory is still available."
   ],
   "answers": [
    0
@@ -9026,7 +9026,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -9040,10 +9040,10 @@
   "topic": "ec2",
   "question": "A research institute runs a tightly coupled weather simulation that uses MPI across dozens of EC2 instances in a cluster placement group. Profiling shows that inter-node communication latency, not CPU, limits performance. The team wants the lowest possible latency for this traffic, with OS-bypass capabilities. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Attach an Elastic Fabric Adapter (EFA) to each of the instances",
-   "Attach a second elastic network interface to each of the instances",
-   "Attach larger EBS volumes with more provisioned IOPS to the instances",
-   "Enable detailed CloudWatch monitoring for each of the instances"
+   "Attach an Elastic Fabric Adapter (EFA) to each of the instances. Use an MPI library with Libfabric support, so that the traffic between the nodes bypasses the operating system kernel.",
+   "Attach a second elastic network interface to each of the instances. Use one interface for the MPI messages and the other one for storage, so that the two types of traffic are separate.",
+   "Attach larger EBS volumes with more provisioned IOPS to each of the instances. Write the intermediate results to these volumes, so that the nodes can exchange their data with less delay.",
+   "Enable detailed CloudWatch monitoring for each of the instances. Review the network metrics every minute, so that the slow nodes can be found and replaced while the simulation is running."
   ],
   "answers": [
    0
@@ -9052,7 +9052,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -9066,10 +9066,10 @@
   "topic": "ebs",
   "question": "A self-managed database on Amazon EC2 needs more I/O performance for its data file system than a single EBS volume can provide. The database has its own replication for durability, so the team cares most about the combined IOPS and throughput of the storage. What should a solutions architect recommend?",
   "options": [
-   "Stripe several EBS volumes in a RAID 0 array",
-   "Mirror two EBS volumes together in a RAID 1 array",
-   "Enable EBS Multi-Attach on one larger volume",
-   "Move the data file system to an EFS file system"
+   "Attach several EBS volumes to the instance and stripe them in a RAID 0 array, so that the file system can use the combined IOPS and throughput of the volumes.",
+   "Attach two EBS volumes to the instance and mirror them in a RAID 1 array, so that every write goes to both volumes and the file system has twice the write performance.",
+   "Create one larger EBS volume and enable Multi-Attach for it, so that several instances can use the volume together and each one adds its own IOPS to the total.",
+   "Create an Amazon EFS file system and move the data files of the database to it, so that the storage grows automatically and the performance increases with every new file."
   ],
   "answers": [
    0
@@ -9078,7 +9078,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ebs/latest/userguide/raid-config.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1"
@@ -9089,10 +9089,10 @@
   "topic": "edge",
   "question": "A company serves its website's CSS and JavaScript files through Amazon CloudFront with long cache TTLs. After each release, some users keep receiving the old files for hours. The company releases several times a week and wants users to get the new files immediately while keeping the long TTLs and high cache hit ratio. What is the recommended approach?",
   "options": [
-   "Use versioned file names referenced by the HTML",
-   "Set the minimum TTL to 0 for every cache behavior",
-   "Disable caching for all CSS and JavaScript files",
-   "Send a full invalidation of all paths every hour"
+   "Add a version to the name of each CSS and JavaScript file. Reference the new names in the HTML at each release, and keep the long TTLs for the files.",
+   "Set the minimum, default and maximum TTL to 0 for every cache behavior. Let CloudFront ask the origin for each request, so that users always receive the latest files.",
+   "Create a cache behavior for the CSS and JavaScript files that uses the CachingDisabled policy. Keep the long TTLs only for the images, so that the releases become visible at once.",
+   "Create a scheduled job that sends an invalidation for all of the paths every hour. Keep the same file names, so that users receive the new files after the next invalidation."
   ],
   "answers": [
    0
@@ -9102,7 +9102,7 @@
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html",
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -9116,10 +9116,10 @@
   "topic": "edge",
   "question": "A video service knows the IP address ranges (CIDR blocks) that each partner internet service provider uses for its customers. It wants Amazon Route 53 to send users from each ISP to the endpoint that performs best for that ISP's network, based on the source IP ranges rather than on geography or measured latency. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use IP-based routing with a CIDR collection for the partner ISPs",
-   "Use geolocation routing with a record for the country of each ISP",
-   "Use latency-based routing with a record for each of the endpoints",
-   "Use weighted routing with the same weight for each of the endpoints"
+   "Create a CIDR collection with the IP address ranges of each partner ISP. Create Route 53 records with IP-based routing that send each range to its preferred endpoint.",
+   "Find the country in which each partner ISP offers its service. Create Route 53 records with geolocation routing that send the users in each country to the endpoint for that ISP.",
+   "Create a Route 53 record with latency-based routing for each of the endpoints. Let Route 53 compare the measured latency to the Regions, and send each ISP to the fastest one.",
+   "Create a Route 53 record with weighted routing for each of the endpoints. Give the same weight to all of them, and change the weights when an ISP reports slow performance."
   ],
   "answers": [
    0
@@ -9128,7 +9128,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-ipbased.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "3.4",
@@ -9142,10 +9142,10 @@
   "topic": "cont",
   "question": "A company runs Kubernetes workloads on Amazon EKS. Pods have very different CPU and memory needs, and the fixed node groups often leave pods pending or nodes half empty. The platform team wants the cluster to launch right-sized EC2 instances automatically in response to pending pods. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Install Karpenter in the cluster and define its node pools",
-   "Create one larger managed node group with a fixed number of nodes",
-   "Install the Horizontal Pod Autoscaler with a CPU target for the pods",
-   "Create scheduled scaling actions for the nodes of each node group"
+   "Install Karpenter in the cluster and define its node pools. Let it launch EC2 instances that match the CPU and memory requests of the pending pods, and remove the empty nodes.",
+   "Create one larger managed node group with a fixed number of nodes. Choose an instance type that can run the largest pod, and move all of the workloads to this node group.",
+   "Install the Horizontal Pod Autoscaler with a CPU target for each of the deployments. Let it add more pods when the CPU usage is high, so that the pending pods can start.",
+   "Create scheduled scaling actions for the Auto Scaling group of each node group. Add nodes before the busy hours of the day, and remove them again when the workload is lower."
   ],
   "answers": [
    0
@@ -9154,7 +9154,7 @@
   "refs": [
    "https://docs.aws.amazon.com/eks/latest/userguide/autoscaling.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -9168,10 +9168,10 @@
   "topic": "db",
   "question": "A company runs a packaged application on Microsoft SQL Server that requires a third-party monitoring agent installed on the database host and custom operating system settings. The company wants automated backups and other managed database features, but standard Amazon RDS does not allow access to the underlying host. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Migrate the database to Amazon RDS Custom for SQL Server",
-   "Migrate the database to Amazon RDS for SQL Server with Multi-AZ",
-   "Convert the database to Amazon Aurora PostgreSQL with Babelfish",
-   "Convert the database to Amazon DynamoDB tables with a DAX cluster"
+   "Migrate the database to Amazon RDS Custom for SQL Server. Use the access to the host to install the monitoring agent and change the settings, and keep the automated backups.",
+   "Migrate the database to Amazon RDS for SQL Server with a Multi-AZ deployment. Install the monitoring agent on the standby host, and change the operating system settings in the DB parameter group.",
+   "Migrate the database to Amazon Aurora PostgreSQL with Babelfish. Keep the T-SQL queries of the application, and install the monitoring agent on the writer instance of the new Aurora cluster.",
+   "Migrate the tables of the database to Amazon DynamoDB with a DAX cluster. Change the packaged application to use the DynamoDB API, and replace the monitoring agent with Amazon CloudWatch metrics."
   ],
   "answers": [
    0
@@ -9181,7 +9181,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-custom.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/working-with-custom-oracle.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3"
@@ -9192,10 +9192,10 @@
   "topic": "files",
   "question": "A company runs Linux file servers on premises that use the open-source ZFS file system. Applications access them over NFS and rely on ZFS snapshots and clones. The company wants to move these file servers to a fully managed AWS service with the same file system technology and features, without changing the applications. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Move the file servers to Amazon FSx for OpenZFS file systems",
-   "Move the file servers to Amazon FSx for Windows File Server file systems",
-   "Move the files to Amazon S3 and access them through an S3 File Gateway",
-   "Move the files to Amazon EBS volumes and share them over NFS from EC2"
+   "Create Amazon FSx for OpenZFS file systems and copy the data to them. Mount them over NFS in the applications, and continue to use snapshots and clones.",
+   "Create Amazon FSx for Windows File Server file systems and copy the data to them. Mount them over SMB in the applications, and use shadow copies instead of snapshots.",
+   "Create an Amazon S3 bucket and deploy an S3 File Gateway. Mount the file share over NFS in the applications, and use S3 Versioning instead of the snapshots and clones.",
+   "Create EC2 instances with Amazon EBS volumes and install ZFS on them. Export the file systems over NFS to the applications, and create the snapshots and clones with scripts."
   ],
   "answers": [
    0
@@ -9204,7 +9204,7 @@
   "refs": [
    "https://docs.aws.amazon.com/fsx/latest/OpenZFSGuide/what-is-fsx.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "3.1",
@@ -9218,10 +9218,10 @@
   "topic": "sec",
   "question": "A company runs hundreds of Amazon EC2 instances in several VPCs. A security review finds that compromised instances could resolve the domain names of known command-and-control servers and exfiltrate data through DNS queries. The security team wants to block DNS resolution of a list of malicious domains that it maintains, for all VPCs, without deploying or managing any DNS appliances. Which solution meets these requirements?",
   "options": [
-   "AWS WAF web ACLs with a rule group that lists the malicious domains",
-   "Route 53 Resolver DNS Firewall rule groups associated with each VPC",
-   "Network ACL deny rules for the IP ranges behind the malicious domains",
-   "Amazon GuardDuty analysis of the DNS logs generated in each VPC"
+   "Create an AWS WAF web ACL with a rule group that lists the malicious domains. Associate the web ACL with each VPC, and block all of the requests that match a domain.",
+   "Create a domain list and a rule group in Route 53 Resolver DNS Firewall. Set the action of the rule to block, and associate the rule group with each VPC.",
+   "Find the IP address ranges behind the malicious domains with a script. Add a deny rule for each range to the network ACLs in each VPC, and update the rules every day.",
+   "Enable Amazon GuardDuty for the account, so that it analyzes the DNS logs of each VPC. Add the malicious domains to a threat list, and review the findings for blocked queries."
   ],
   "answers": [
    1
@@ -9230,7 +9230,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2"
@@ -9241,10 +9241,10 @@
   "topic": "iam",
   "question": "A company has 40 development teams that each create Amazon EC2 instances and AWS Secrets Manager secrets for their own projects. Every IAM role and every resource is tagged with a project key. The security team wants each role to manage only the resources that carry the same project tag, and it does not want to update policies every time a new project or resource is created. Which approach meets these requirements?",
   "options": [
-   "A separate IAM policy per project that lists each resource ARN",
-   "A separate SCP for each project, attached to one shared organizational unit",
-   "One ABAC policy that matches aws:ResourceTag to aws:PrincipalTag",
-   "A permissions boundary per team that lists the project's ARNs"
+   "Create a separate IAM policy for each project that lists the ARN of every instance and secret. Attach the policy to the roles of the project, and add the ARN of each new resource.",
+   "Create a separate SCP for each project that allows the actions on its resources. Attach all of the SCPs to one organizational unit, and let them grant the permissions to the roles.",
+   "Create one IAM policy for all of the roles that uses attribute-based access control. Allow the actions only when the aws:ResourceTag/project value matches the aws:PrincipalTag/project value of the role.",
+   "Create a permissions boundary for each team that lists the ARNs of the project's resources. Attach the boundary to every role of the team, and update the list when a resource is created."
   ],
   "answers": [
    2
@@ -9254,7 +9254,7 @@
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html",
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
