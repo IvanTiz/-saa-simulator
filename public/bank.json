@@ -4568,10 +4568,10 @@
   "topic": "files",
   "question": "A company's on-premises backup application writes nightly backups to physical tape libraries, and the tapes are shipped offsite every week. The backup volume grows by about 10 TB every month. The company wants to replace the tapes with cloud storage, keep its existing backup software and processes, and avoid managing tape hardware. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Deploy a Volume Gateway with stored volumes and write the backups to them",
-   "Deploy a Tape Gateway and connect the backup software to its virtual tapes",
-   "Deploy an S3 File Gateway and write the backups to one of its file shares",
-   "Create AWS Backup plans and stop using the current backup application"
+   "Deploy an AWS Storage Gateway Volume Gateway with stored volumes. Write the nightly backups to the iSCSI volumes, and keep the EBS snapshots of the volumes in AWS as offsite copies.",
+   "Deploy an AWS Storage Gateway Tape Gateway. Connect the backup software to its virtual tape library, and archive the virtual tapes in the S3 Glacier storage classes.",
+   "Deploy an AWS Storage Gateway S3 File Gateway. Change the backup jobs to write to one of its file shares, and archive the objects with an S3 Lifecycle rule.",
+   "Create AWS Backup plans for the on-premises servers and stop using the current backup application. Keep the recovery points in a backup vault with a cold storage transition."
   ],
   "answers": [
    1
@@ -4580,7 +4580,7 @@
   "refs": [
    "https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.1",
@@ -4672,10 +4672,10 @@
   "topic": "ddb",
   "question": "A gaming company needs a real-time leaderboard that keeps players sorted by score as scores change. The data must survive a node restart, and the cache must keep working if an Availability Zone fails, with replicas in other AZs. The team wants a managed in-memory service. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an ElastiCache for Memcached cluster and use Auto Discovery",
-   "Create an ElastiCache for Valkey or Redis OSS cluster with Multi-AZ",
-   "Create a DynamoDB Accelerator (DAX) cluster with nodes in two AZs",
-   "Create an Amazon CloudFront distribution that caches scores with a short TTL"
+   "Create an ElastiCache for Memcached cluster with nodes in two Availability Zones. Use Auto Discovery in the application, and sort the scores in the code of the game.",
+   "Create an ElastiCache for Valkey or Redis OSS cluster with replicas in other Availability Zones. Turn on Multi-AZ with automatic failover, and store the scores in a sorted set.",
+   "Create a DynamoDB Accelerator (DAX) cluster with nodes in two Availability Zones. Store the scores in the item cache, and let the cluster return the players in order.",
+   "Create an Amazon CloudFront distribution for the leaderboard page. Cache the scores at the edge locations with a short TTL, and use origin failover for high availability."
   ],
   "answers": [
    1
@@ -4684,7 +4684,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -4698,10 +4698,10 @@
   "topic": "ddb",
   "question": "An order management system stores orders in an Amazon DynamoDB table with the order ID as partition key. A new feature must quickly look up all orders for a given customer email address, which is a regular attribute of each item. The table already exists and contains millions of items. What should be created?",
   "options": [
-   "A copy of the table keyed by that attribute",
-   "A global secondary index (GSI) on that attribute",
-   "A local secondary index added after table creation",
-   "A DAX cluster in front of the table"
+   "Create a second table that uses the email address as the partition key. Change the application to write every order to both of the tables, and copy the existing items.",
+   "Create a global secondary index (GSI) with the email address as the partition key. Wait for the backfill of the existing items, and query the index by email address.",
+   "Add a local secondary index (LSI) to the existing table with the email address as the sort key. Query the index with the email address of the customer.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the table. Scan the table through the cluster with a filter on the email address, and keep the results in memory."
   ],
   "answers": [
    1
@@ -4710,7 +4710,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -4724,11 +4724,11 @@
   "topic": "db",
   "question": "A company is migrating its on-premises Oracle database to Amazon Aurora PostgreSQL. The database includes stored procedures and other database code that must be converted to PostgreSQL. The application must keep running during the migration, with only a short cutover window. Which combination of AWS services should be used? (Choose two.)",
   "options": [
-   "AWS SCT or DMS Schema Conversion for the schema",
-   "AWS DMS with ongoing replication (CDC)",
-   "AWS DataSync to copy the Oracle data files",
-   "AWS Application Migration Service for the DB server",
-   "S3 Cross-Region Replication of database exports"
+   "Use the AWS Schema Conversion Tool or AWS DMS Schema Conversion to convert the schema, the stored procedures and the other database code to Aurora PostgreSQL before the data is loaded.",
+   "Use AWS DMS to load the existing data and then replicate the ongoing changes (CDC) to Aurora PostgreSQL until the application is switched during the cutover window.",
+   "Use AWS DataSync to copy the Oracle data files to the storage of the Aurora cluster, and repeat the task every hour until the cutover window begins.",
+   "Use AWS Application Migration Service to replicate the database server to Amazon EC2, and let the service change the database engine to PostgreSQL when the cutover instance is launched.",
+   "Export the Oracle database to Amazon S3 every night, and use S3 Cross-Region Replication to deliver the exported files to the bucket that the Aurora cluster reads."
   ],
   "answers": [
    0,
@@ -4739,7 +4739,7 @@
    "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html",
    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.3",
@@ -4753,10 +4753,10 @@
   "topic": "db",
   "question": "A fraud-detection team needs to find suspicious patterns in relationships between customers, devices, cards and merchants, such as rings of accounts that share the same devices or cards used by many unrelated customers. Queries traverse many levels of relationships and must return results in milliseconds. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the entities and relationships in an Amazon Neptune database",
-   "Store the events of each account in an Amazon Timestream database",
-   "Store the entities as documents in an Amazon DocumentDB cluster",
-   "Store the entities in Amazon Keyspaces tables with wide rows"
+   "Store the customers, devices, cards and merchants as vertices in an Amazon Neptune database. Store the relationships as edges, and traverse them with a graph query language.",
+   "Store the events of each account in an Amazon Timestream database. Group the events by time interval, and compare the accounts that were active in the same period.",
+   "Store the customers with their devices and cards as documents in an Amazon DocumentDB cluster. Create an index on each field, and join the documents in the application code.",
+   "Store the customers in Amazon Keyspaces tables with wide rows. Add one column for each device and card, and read the rows of all related customers in parallel."
   ],
   "answers": [
    0
@@ -4765,7 +4765,7 @@
   "refs": [
    "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -4779,10 +4779,10 @@
   "topic": "elb",
   "question": "A company is splitting a monolithic web application into microservices. Requests for /api must go to one group of containers, requests for /images to another, and requests for the admin.example.com host name to a third. All traffic is HTTP and HTTPS, and each microservice scales independently in its own target group. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create a Network Load Balancer with one listener port for each service",
-   "Create an Application Load Balancer with path and host listener rules",
-   "Create a Gateway Load Balancer with one target group for each service",
-   "Create a Classic Load Balancer for each service with its own DNS name"
+   "Create a Network Load Balancer with one listener port for each microservice. Register the containers in separate target groups, and let the clients choose the port for each request.",
+   "Create an Application Load Balancer with an HTTPS listener. Add listener rules with path and host conditions that forward the requests to the target group of each microservice.",
+   "Create a Gateway Load Balancer with one target group for each microservice. Add routes to the VPC route tables that send each path to the correct load balancer endpoint.",
+   "Create a Classic Load Balancer for each microservice with its own DNS name. Change the web application so that the browser calls the correct name for each type of request."
   ],
   "answers": [
    1
@@ -4791,7 +4791,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -4805,10 +4805,10 @@
   "topic": "elb",
   "question": "A financial company is moving its trading platform to AWS. The platform receives market orders from clients over a custom TCP protocol. It needs ultra-low latency, must handle millions of requests per second, and must provide one static IP address per Availability Zone that clients add to their firewall allow lists. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Application Load Balancer and give clients its DNS name",
-   "Create a Network Load Balancer with a TCP listener in each AZ",
-   "Create a Gateway Load Balancer with an endpoint in each AZ",
-   "Create an Amazon CloudFront distribution with the platform as origin"
+   "Create an Application Load Balancer in several Availability Zones. Give the clients its DNS name, and ask them to resolve the name again each time that an address changes.",
+   "Create a Network Load Balancer with a TCP listener in several Availability Zones. Assign one Elastic IP address for each zone, and give these addresses to the clients.",
+   "Create a Gateway Load Balancer with an endpoint in each Availability Zone. Register the platform as the target, and give the IP addresses of the endpoints to the clients.",
+   "Create an Amazon CloudFront distribution with the platform as a custom origin. Turn off caching, and give the clients the published list of the CloudFront IP address ranges."
   ],
   "answers": [
    1
@@ -4817,7 +4817,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -4831,10 +4831,10 @@
   "topic": "elb",
   "question": "A company's security policy requires all traffic entering and leaving its VPCs to pass transparently through a fleet of third-party virtual firewall appliances. The fleet must scale horizontally and remain highly available, and the applications and their routing must not be changed for each new appliance. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Deploy an Application Load Balancer and register the appliances by IP",
-   "Deploy a Network Load Balancer and register the appliances by instance ID",
-   "Deploy a Gateway Load Balancer and route traffic to it through its endpoints",
-   "Deploy a Classic Load Balancer with a TCP listener in front of the appliances"
+   "Deploy an Application Load Balancer and register the appliances by IP address. Send all of the VPC traffic to the load balancer, and add a listener rule for each application.",
+   "Deploy a Network Load Balancer and register the appliances by instance ID. Change the applications so that they send their outbound traffic to the address of the load balancer.",
+   "Deploy a Gateway Load Balancer and register the appliances as targets. Create Gateway Load Balancer endpoints in the VPCs, and route the inbound and outbound traffic through them.",
+   "Deploy a Classic Load Balancer with a TCP listener in front of the appliances. Use the load balancer as the next hop in the route tables of the VPCs."
   ],
   "answers": [
    2
@@ -4843,7 +4843,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "3.4",
@@ -4857,10 +4857,10 @@
   "topic": "elb",
   "question": "A company hosts five customer websites, each with its own domain name and TLS certificate, on the same fleet of instances behind one Application Load Balancer. The team wants to serve all five domains over HTTPS through a single listener on port 443, without creating additional load balancers. What makes this possible?",
   "options": [
-   "A separate ALB for each domain behind one DNS name",
-   "SNI with a certificate per domain on the listener",
-   "Sticky sessions with a certificate per target group",
-   "Cross-zone load balancing with a wildcard listener"
+   "Create a separate Application Load Balancer for each domain with its own certificate. Use Amazon Route 53 to place all of the load balancers behind one DNS name.",
+   "Add the certificate of each domain to the HTTPS listener. Let the load balancer use Server Name Indication (SNI) to select the certificate that matches the requested host name.",
+   "Create a target group for each domain and attach the certificate to the target group. Turn on sticky sessions, so that each client always receives the same certificate.",
+   "Request one wildcard certificate that covers the five different domain names. Add it to the HTTPS listener, and turn on cross-zone load balancing for all of the target groups."
   ],
   "answers": [
    1
@@ -4869,7 +4869,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/https-listener-certificates.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -4883,10 +4883,10 @@
   "topic": "elb",
   "question": "A company runs a web application in an Auto Scaling group. The operations team wants the group to keep the average CPU utilization of its instances at about 50%, adding instances when load grows and removing them when it drops, with as little configuration and alarm management as possible. Which scaling policy is the simplest?",
   "options": [
-   "A simple scaling policy that is linked to one CloudWatch alarm",
-   "A step scaling policy with several CloudWatch alarm thresholds",
-   "A target tracking scaling policy with a CPU target of 50%",
-   "A scheduled scaling action for each of the expected peaks"
+   "Create a simple scaling policy and a CloudWatch alarm for a CPU utilization above 50%. Create a second policy and a second alarm to remove instances when the load drops.",
+   "Create a step scaling policy with several thresholds above and below 50%. Create the CloudWatch alarms for the policy, and define how many instances each step adds or removes.",
+   "Create a target tracking scaling policy on the average CPU utilization with a target value of 50%. Let the policy create and manage the CloudWatch alarms that it needs.",
+   "Create a scheduled scaling action for each of the expected peaks. Review the average CPU utilization every week, and adjust the times and the desired capacity of the actions."
   ],
   "answers": [
    2
@@ -4895,7 +4895,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -4909,10 +4909,10 @@
   "topic": "mon",
   "question": "An operations team monitors a fleet of Amazon EC2 instances that run several Java applications, which sometimes run out of memory. The default CloudWatch metrics show CPU and network usage, but the team also needs memory utilization and disk space usage for each instance to configure alarms before applications fail. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable detailed monitoring on the instances and wait for 1-minute data",
-   "Install the CloudWatch agent on the instances and collect the metrics",
-   "Enable VPC Flow Logs for the subnets and create metric filters on them",
-   "Create alarms on the default EC2 metrics for memory and disk space"
+   "Enable detailed monitoring on all of the instances. Wait for the metrics with 1-minute data, which include memory and disk usage, and create the alarms on these metrics.",
+   "Install the CloudWatch agent on all of the instances. Configure it to collect the memory and disk metrics, and create the alarms on these custom metrics.",
+   "Enable VPC Flow Logs for the subnets of the instances. Create metric filters that extract the memory usage from the records, and create the alarms on these metrics.",
+   "Open the default EC2 metrics in the CloudWatch console. Create one alarm on the memory metric and one on the disk space metric for each of the instances."
   ],
   "answers": [
    1
@@ -4921,7 +4921,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -4963,10 +4963,10 @@
   "topic": "mon",
   "question": "A team needs to run an AWS Lambda function every night at 02:00 to clean up temporary data. The same team also wants to react automatically whenever an EC2 instance changes state, for example when it stops. The team does not want to manage any servers or cron hosts. What should be used?",
   "options": [
-   "Amazon EventBridge rules and EventBridge Scheduler",
-   "A cron job on a small EC2 instance using the AWS CLI",
-   "AWS CloudTrail with an event data store",
-   "SQS delay queues polled by a Lambda function"
+   "Create a schedule in Amazon EventBridge Scheduler that invokes the function at 02:00. Create an EventBridge rule that matches the EC2 instance state change events and starts the reaction.",
+   "Run a cron job on a small EC2 instance that invokes the function at 02:00 with the AWS CLI. Poll the state of the other instances every minute with a second script.",
+   "Create an AWS CloudTrail Lake event data store for the account. Save a query that runs at 02:00, and let the query invoke the function when it finds a state change.",
+   "Create an Amazon SQS delay queue that a Lambda function polls. Send a message each evening that becomes visible at 02:00, and send another one for every state change."
   ],
   "answers": [
    0
@@ -4976,7 +4976,7 @@
    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html",
    "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -4990,11 +4990,11 @@
   "topic": "msg",
   "question": "A developer is tuning an AWS Lambda function that resizes images and is unsure how memory and CPU are configured. The team lead asks for a short summary of how Lambda memory settings work before the function is moved to production. Which statements about AWS Lambda memory configuration are correct? (Choose two.)",
   "options": [
-   "Memory can be configured from 128 MB up to 10,240 MB",
-   "CPU power is allocated in proportion to the configured memory",
-   "The number of vCPUs is configured separately from the memory size",
-   "The maximum memory that a function can use is 3,008 MB",
-   "Memory can only be configured in increments of 64 MB"
+   "The memory of a function can be configured from 128 MB up to 10,240 MB, and the team can change the value at any time without changing the code.",
+   "Lambda allocates CPU power in proportion to the configured memory, so a function that depends on the CPU can run faster when it has more memory.",
+   "The number of vCPUs is a separate setting of the function, so the team can add more vCPUs for the image processing without paying for more memory.",
+   "The maximum memory of a function is 3,008 MB, so a function that needs more memory must be moved to a container on Amazon ECS with AWS Fargate.",
+   "The memory of a function can be configured only in increments of 64 MB, so the team must round the measured memory usage up to the next increment."
   ],
   "answers": [
    0,
@@ -5004,7 +5004,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "3.2",
@@ -5018,10 +5018,10 @@
   "topic": "msg",
   "question": "A Lambda function generates PDF reports on demand and is CPU-bound. Its duration is long, users wait for the result in the browser, and complaints are growing. The function's code cannot be changed before the next release, and the team wants to improve performance by changing only the function's configuration. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Increase the timeout of the function to the maximum allowed value",
-   "Increase the memory setting of the function and measure the duration",
-   "Add a dead-letter queue to the function for the reports that fail",
-   "Enable AWS X-Ray active tracing for the function and its API"
+   "Increase the timeout of the function to the maximum allowed value of 15 minutes, so that the function has more time to use the CPU for each report.",
+   "Increase the memory setting of the function, which also gives it more CPU power, and measure the duration to find the best value for the reports.",
+   "Add a dead-letter queue to the function, and process the reports that fail again later so that the users do not wait for them in the browser.",
+   "Enable AWS X-Ray active tracing for the function and its API, so that Lambda can find the slow parts of the code and run them faster."
   ],
   "answers": [
    1
@@ -5030,7 +5030,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.2",
@@ -5044,10 +5044,10 @@
   "topic": "data",
   "question": "An online retailer streams website and order events into Amazon Kinesis Data Streams and wants to detect unusual order patterns within seconds. The analytics team wants to compute real-time metrics over the stream, such as rolling 5-minute averages of order values, using SQL or Apache Flink, without managing the underlying servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Run scheduled Amazon Athena queries every 5 minutes on the archived events",
-   "Run the analysis as an Amazon Managed Service for Apache Flink application",
-   "Run an AWS Glue crawler on the stream and query the tables that it creates",
-   "Run an Amazon Redshift COPY command every 5 minutes and query the tables"
+   "Deliver the events to Amazon S3 with Amazon Data Firehose. Run a scheduled Amazon Athena query every 5 minutes, and compute the averages on the archived events.",
+   "Create an Amazon Managed Service for Apache Flink application that reads the data stream. Compute the averages with sliding windows, and send the unusual patterns to a second stream.",
+   "Create an AWS Glue crawler that runs on the data stream every 5 minutes. Query the tables that the crawler creates in the Data Catalog, and compute the averages with SQL.",
+   "Deliver the events to Amazon S3 and load them into an Amazon Redshift cluster. Run the COPY command every 5 minutes, and compute the averages with SQL queries on the tables."
   ],
   "answers": [
    1
@@ -5056,7 +5056,7 @@
   "refs": [
    "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "3.5"
@@ -5067,10 +5067,10 @@
   "topic": "data",
   "question": "A company has finished building a data lake and a data warehouse on AWS. Business users want interactive dashboards and reports on sales data stored in Amazon Redshift and in Amazon S3 (queried through Athena). The company wants a serverless business intelligence service that scales to thousands of users and charges based on usage, without managing BI servers. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Build the dashboards in Amazon QuickSight with Redshift and Athena as sources",
-   "Load the sales data into Amazon OpenSearch Service and build dashboards there",
-   "Prepare the sales data with AWS Glue DataBrew and share its recipes with the users",
-   "Run Amazon EMR Serverless jobs that write a report for each of the users"
+   "Create Amazon QuickSight datasets with Amazon Redshift and Amazon Athena as data sources. Build the dashboards in QuickSight, and share them with the groups of business users.",
+   "Load the sales data from Redshift and S3 into an Amazon OpenSearch Service domain. Build the dashboards in OpenSearch Dashboards, and create an account for each of the users.",
+   "Prepare the sales data from Redshift and S3 with AWS Glue DataBrew. Share the projects and the recipes with the business users, so that they can explore the data profiles.",
+   "Create an Amazon EMR Serverless application that reads the sales data. Run a Spark job every hour that writes a report for each of the users to Amazon S3."
   ],
   "answers": [
    0
@@ -5079,7 +5079,7 @@
   "refs": [
    "https://docs.aws.amazon.com/quicksight/latest/user/welcome.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "3.5"
@@ -5090,10 +5090,10 @@
   "topic": "data",
   "question": "A company is migrating dozens of existing Apache Spark and Hadoop jobs from an old on-premises cluster whose support contract expires soon. The data engineers want to keep their code and need control over the cluster configuration, instance types and installed frameworks, while AWS manages the cluster provisioning. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Run the jobs on Amazon EMR clusters with the needed instance types",
-   "Rewrite the jobs as SQL queries and run them with Amazon Athena",
-   "Rebuild the jobs as AWS Glue DataBrew recipes and schedule them",
-   "Rebuild the job results as Amazon QuickSight datasets and refresh them"
+   "Create Amazon EMR clusters on EC2 with the instance types and the frameworks that the jobs need. Submit the existing Spark and Hadoop jobs to the clusters as steps.",
+   "Copy the data to Amazon S3 and define the tables in the AWS Glue Data Catalog. Rewrite the jobs as SQL queries, and run them with Amazon Athena.",
+   "Copy the data to Amazon S3 and open it in AWS Glue DataBrew. Build the transformations of each job again as visual recipes, and schedule the recipe jobs every night.",
+   "Copy the results of the jobs to Amazon S3. Create Amazon QuickSight datasets with calculated fields that replace the job logic, and refresh the datasets on a schedule."
   ],
   "answers": [
    0
@@ -5102,7 +5102,7 @@
   "refs": [
    "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.5",
@@ -5116,10 +5116,10 @@
   "topic": "data",
   "question": "A company runs Apache Kafka on premises for event streaming between dozens of applications, and the only engineer who maintains the cluster is leaving. The company wants to move to a fully managed service on AWS, but the producers and consumers use Kafka client libraries and must not be rewritten. Which solution meets these requirements with the LEAST operational overhead?",
   "options": [
-   "Create Amazon Kinesis data streams and move the producers to them",
-   "Create an Amazon MSK cluster and point the Kafka clients to it",
-   "Create Amazon SQS queues and replace each Kafka topic with a queue",
-   "Create an Amazon MQ broker and move the topics of the applications to it"
+   "Create Amazon Kinesis data streams that replace the Kafka topics. Move the producers and the consumers to the Kinesis libraries, and choose the number of shards for each stream.",
+   "Create an Amazon Managed Streaming for Apache Kafka (Amazon MSK) cluster. Replicate the existing topics to it, and change the bootstrap broker addresses in the configuration of the clients.",
+   "Create an Amazon SQS queue for each of the Kafka topics. Send the events to the queues, and give every consumer application its own copy of the queue.",
+   "Create an Amazon MQ broker with a standby in another Availability Zone. Create a topic on the broker for each Kafka topic, and connect the existing clients to its endpoint."
   ],
   "answers": [
    1
@@ -5128,7 +5128,7 @@
   "refs": [
    "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "migration",
   "task": "3.5",
@@ -5142,10 +5142,10 @@
   "topic": "data",
   "question": "An operations team wants to search application logs from hundreds of servers with full-text queries, filter by fields such as error codes, and visualize trends on dashboards in near real time. The company wants a managed service for this kind of search and log analytics. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Send the logs to Amazon OpenSearch Service and search them in its dashboards",
-   "Load the logs into Amazon Redshift Serverless and search them with SQL queries",
-   "Load the logs into Amazon RDS for PostgreSQL and add an index for each field",
-   "Load the logs into Amazon Neptune and connect each error to its server"
+   "Create an Amazon OpenSearch Service domain and stream the logs of the servers to it. Search the log entries with full-text queries, and visualize the trends in OpenSearch Dashboards.",
+   "Create an Amazon Redshift Serverless workgroup and load the logs into it every hour. Search the log entries with SQL LIKE conditions, and visualize the trends in Amazon QuickSight.",
+   "Create an Amazon RDS for PostgreSQL database and insert every log entry as a row. Add an index for each field, and build a web page that shows the trends.",
+   "Create an Amazon Neptune database and store each error as a vertex. Connect the errors to their servers, and visualize the trends with graph queries in a notebook."
   ],
   "answers": [
    0
@@ -5154,7 +5154,7 @@
   "refs": [
    "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -5168,10 +5168,10 @@
   "topic": "cont",
   "question": "A team is containerizing a web API. It must run behind an Application Load Balancer with automatic scaling, and the team does not want to provision, patch or scale any EC2 instances or Kubernetes nodes. The team has no Kubernetes experience and prefers the simplest AWS-native option. What should be used?",
   "options": [
-   "Amazon ECS with the AWS Fargate launch type",
-   "Amazon EKS with managed node groups",
-   "Amazon ECS on EC2 with an Auto Scaling group capacity provider",
-   "Docker on EC2 instances in an Auto Scaling group"
+   "Create an Amazon ECS service that uses the AWS Fargate launch type. Register its tasks with the ALB, and configure service auto scaling on the CPU utilization.",
+   "Create an Amazon EKS cluster with managed node groups. Deploy the API with a Kubernetes manifest, and install the controller that connects the services with an ALB.",
+   "Create an Amazon ECS service on EC2 instances. Use an Auto Scaling group as the capacity provider of the cluster, and update the AMI of the instances every month.",
+   "Install Docker on EC2 instances in an Auto Scaling group behind the ALB. Start the containers from the user data script, and scale the group on the CPU utilization."
   ],
   "answers": [
    0
@@ -5181,7 +5181,7 @@
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html",
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -5195,10 +5195,10 @@
   "topic": "cont",
   "question": "A company whose platform team has strong Kubernetes skills runs dozens of applications on Kubernetes in its data center, with Helm charts and existing CI/CD tooling. It wants to move the applications to AWS with a managed Kubernetes control plane, keeping its manifests and tools portable between environments. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Convert the manifests to task definitions and run them on Amazon ECS",
-   "Create an Amazon EKS cluster and deploy the applications with the same tools",
-   "Deploy each application to an AWS Elastic Beanstalk Docker environment",
-   "Convert the applications to AWS Batch jobs with a queue for each team"
+   "Create an Amazon ECS cluster on AWS Fargate. Convert the Kubernetes manifests to task definitions, and change the CI/CD tooling to deploy the applications as ECS services.",
+   "Create an Amazon EKS cluster with a managed control plane. Deploy the applications with the existing manifests and Helm charts, and connect the CI/CD tooling to the new cluster.",
+   "Create an AWS Elastic Beanstalk Docker environment for each application. Move the settings from the Helm charts to configuration files, and deploy new versions with the Elastic Beanstalk CLI.",
+   "Create an AWS Batch compute environment with a job queue for each team. Convert the applications to job definitions, and submit a new job each time that a version is released."
   ],
   "answers": [
    1
@@ -5207,7 +5207,7 @@
   "refs": [
    "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.2",
@@ -5221,10 +5221,10 @@
   "topic": "edge",
   "question": "A media website serves all traffic through Amazon CloudFront. For every viewer request, the company needs lightweight logic at the edge: normalizing headers, adding security headers and rewriting URLs. The logic is short, needs no network calls, and must run with sub-millisecond startup at very high scale and low cost. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Associate Lambda@Edge functions with the origin request event of the distribution",
-   "Associate CloudFront Functions with the viewer request event of the distribution",
-   "Send the requests to Amazon API Gateway with a Lambda proxy integration",
-   "Create listener rules on the Application Load Balancer at the origin"
+   "Create Lambda@Edge functions with the header and URL logic. Associate them with the origin request event, so that the logic runs in a Region before each request reaches the origin.",
+   "Create CloudFront Functions with the header and URL logic. Associate them with the viewer request and viewer response events, so that the logic runs at the edge locations.",
+   "Create an Amazon API Gateway REST API with a Lambda proxy integration as the origin. Let the function apply the header and URL logic, and return the content to CloudFront.",
+   "Create listener rules on the Application Load Balancer at the origin. Use redirect and fixed-response actions for the header and URL logic, and turn off caching in CloudFront."
   ],
   "answers": [
    1
@@ -5233,7 +5233,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -5247,10 +5247,10 @@
   "topic": "edge",
   "question": "A company hosts its website on Amazon EC2 instances behind an Application Load Balancer and manages DNS in Amazon Route 53. Users must be able to reach the site at the apex domain example.com, not only at www.example.com. The DNS rules do not allow a CNAME record at the zone apex. What should be used?",
   "options": [
-   "A CNAME record at the zone apex",
-   "A Route 53 alias record to the ALB",
-   "An MX record pointing to the ALB",
-   "A TXT record with the ALB DNS name"
+   "Create a CNAME record for example.com that points to the DNS name of the ALB. Keep a second CNAME record for www.example.com that points to the same name.",
+   "Create an alias A record for example.com in the Route 53 hosted zone. Select the ALB as the alias target, so that Route 53 returns its current IP addresses.",
+   "Create an MX record for example.com that points to the DNS name of the ALB. Give the record a priority of 10, so that browsers use it before other records.",
+   "Create a TXT record for example.com that contains the DNS name of the ALB. Set a low TTL, so that browsers read the new name when the ALB changes."
   ],
   "answers": [
    1
@@ -5259,7 +5259,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -5273,10 +5273,10 @@
   "topic": "edge",
   "question": "A company serves users worldwide from three Regions and routes them by location with Route 53. A new, larger deployment in us-east-1 should receive more traffic, so the company wants to expand the geographic area that us-east-1 serves while other users still go to the nearest Region. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use geolocation routing with a default record for the us-east-1 deployment",
-   "Use geoproximity routing with a positive bias for the us-east-1 resource",
-   "Use latency-based routing with a health check for each of the Regions",
-   "Use weighted routing with the highest weight for the us-east-1 record"
+   "Create geolocation records for the countries of each Region. Create a default record for the us-east-1 deployment, so that it also receives the users whose location is not known.",
+   "Create geoproximity records for the resources in the three Regions. Set a positive bias on the us-east-1 record, so that it attracts traffic from a larger geographic area.",
+   "Create latency-based records for the resources in the three Regions. Associate a health check with each record, so that more users are sent to us-east-1 when it responds faster.",
+   "Create weighted records for the resources in the three Regions. Give the us-east-1 record the highest weight, so that it receives a larger share of the users from every country."
   ],
   "answers": [
    1
@@ -5285,7 +5285,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geoproximity.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -5299,10 +5299,10 @@
   "topic": "edge",
   "question": "A company uses blue/green deployments for its web application. Before switching fully to the new (green) environment, it wants to send 10% of users to green and 90% to the existing blue environment using DNS, and then increase the share gradually. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use failover routing with blue as primary and green as secondary",
-   "Use weighted routing with a weight of 90 for blue and 10 for green",
-   "Use geolocation routing that sends the users of one country to green",
-   "Use multivalue answer routing with nine blue records and one green record"
+   "Create Route 53 failover records with blue as the primary and green as the secondary environment. Lower the health check threshold of blue step by step to move more users.",
+   "Create Route 53 weighted records with a weight of 90 for blue and 10 for green. Change the two weights gradually until all of the users reach green.",
+   "Create Route 53 geolocation records that send the users of one small country to green and all other users to blue. Add more countries to green every day.",
+   "Create Route 53 multivalue answer records with nine records for blue and one for green. Replace one blue record with a green one each time that the share must grow."
   ],
   "answers": [
    1
@@ -5311,7 +5311,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -5325,10 +5325,10 @@
   "topic": "edge",
   "question": "A company runs internal applications in two VPCs in the same Region. The applications must resolve private DNS names such as db.internal.example to private IP addresses, and these names must not be resolvable from the internet. The company wants a managed DNS solution without running DNS servers. What should be used?",
   "options": [
-   "A public hosted zone with records for the private IPs",
-   "A private hosted zone associated with both VPCs",
-   "A hosts file maintained on each instance",
-   "A CloudFront distribution with a private origin"
+   "Create a public hosted zone for the internal domain in Amazon Route 53. Add records with the private IP addresses, which clients on the internet cannot reach.",
+   "Create a private hosted zone for the internal domain in Amazon Route 53. Associate it with both of the VPCs, and add records with the private IP addresses.",
+   "Create a hosts file with the internal names and the private IP addresses. Copy the file to every instance in both of the VPCs, and update it with AWS Systems Manager.",
+   "Create an Amazon CloudFront distribution with the internal applications as private origins. Add the internal names as alternate domain names, and allow only the addresses of the two VPCs."
   ],
   "answers": [
    1
@@ -5337,7 +5337,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4"
@@ -5371,10 +5371,10 @@
   "topic": "iac",
   "question": "A small team of Java developers wants to deploy a web application to AWS quickly. They want to upload the application and let AWS handle provisioning, load balancing, Auto Scaling and health monitoring, while still being able to access and tune the underlying EC2 instances if needed. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Deploy the application to an AWS Elastic Beanstalk environment",
-   "Write an AWS CloudFormation template for each resource of the application",
-   "Package the application as a container on Amazon ECS with AWS Fargate",
-   "Split the application into AWS Lambda functions behind an API"
+   "Create an AWS Elastic Beanstalk environment for the Java platform. Upload the application, and adjust the load balancer, the scaling and the EC2 instances through the environment configuration.",
+   "Write an AWS CloudFormation template that describes the load balancer, the Auto Scaling group and the alarms. Deploy the stack, and copy the application to the instances with a script.",
+   "Package the application as a container image and store it in Amazon ECR. Create an Amazon ECS service on AWS Fargate, and place it behind an Application Load Balancer.",
+   "Split the application into AWS Lambda functions with a Java runtime. Create an Amazon API Gateway REST API, and map each page of the application to one of the functions."
   ],
   "answers": [
    0
@@ -5383,7 +5383,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
