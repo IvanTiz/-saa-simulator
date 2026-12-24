@@ -1242,10 +1242,10 @@
   "topic": "cont",
   "question": "A company is containerizing a customer-facing microservice. The service must run across multiple Availability Zones so that it survives an AZ failure, and the platform team does not want to patch, scale or manage any servers or cluster nodes. The team wants to use Amazon ECS. What should be used?",
   "options": [
-   "Amazon ECS on EC2 instances in an Auto Scaling group",
-   "An ECS service on Fargate with subnets in several AZs",
-   "Docker Compose on one large EC2 instance with an EIP",
-   "An Elastic Beanstalk single-instance environment"
+   "Create an Amazon ECS cluster on EC2 instances in an Auto Scaling group that spans several Availability Zones. Use a capacity provider to scale the instances with the tasks.",
+   "Create an Amazon ECS service that uses the AWS Fargate launch type. Configure the service with subnets in several Availability Zones, and run at least two tasks.",
+   "Install Docker Compose on one large EC2 instance and run several copies of the container. Associate an Elastic IP address so that the instance can be replaced quickly.",
+   "Create an AWS Elastic Beanstalk single-instance environment for the container. Turn on managed platform updates, so that the operating system of the instance is patched automatically."
   ],
   "answers": [
    1
@@ -1254,7 +1254,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -1268,10 +1268,10 @@
   "topic": "edge",
   "question": "A media company serves images and short videos from an Amazon S3 bucket in us-east-1 to users around the world. Users in Asia and Australia report slow page loads, and the same popular files are downloaded millions of times per day. The company wants to improve load times for all users without managing additional servers. What should be done?",
   "options": [
-   "Replicate the bucket to every Region with S3 CRR",
-   "Serve the content through Amazon CloudFront",
-   "Move the objects to a faster S3 storage class",
-   "Enable S3 Transfer Acceleration for downloads"
+   "Create a bucket in every AWS Region and replicate the files with S3 Cross-Region Replication. Change the application to choose the closest bucket for each user.",
+   "Create an Amazon CloudFront distribution with the S3 bucket as the origin. Cache the popular files at the edge locations, and serve all users through the distribution.",
+   "Move the popular files to the S3 Express One Zone storage class in us-east-1. Update the links in the application to point to the new bucket.",
+   "Enable S3 Transfer Acceleration on the bucket. Change the links in the application so that users in Asia and Australia download the files from the accelerate endpoint."
   ],
   "answers": [
    1
@@ -1280,7 +1280,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "3.4",
@@ -1294,10 +1294,10 @@
   "topic": "edge",
   "question": "A game studio runs multiplayer game servers that communicate with clients over UDP in two AWS Regions. Players' firewalls must allow-list two static IP addresses, traffic should enter the AWS network as close to the player as possible, and if one Region fails, players must be redirected to the other within seconds. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Amazon CloudFront distribution with an origin group for the two Regions",
-   "Create an AWS Global Accelerator accelerator with endpoints in both Regions",
-   "Create Amazon Route 53 latency-based records with health checks for the two Regions",
-   "Create an internet-facing Application Load Balancer in each of the two Regions"
+   "Create an Amazon CloudFront distribution with an origin group that contains the game servers of the two Regions. Configure origin failover, and give the players the distribution domain name.",
+   "Create an AWS Global Accelerator accelerator with a UDP listener. Add an endpoint group in each Region, and give the players the two static IP addresses of the accelerator.",
+   "Create Amazon Route 53 latency-based records for the game servers in the two Regions. Associate health checks with the records, and reduce the TTL to a few seconds.",
+   "Create an internet-facing Application Load Balancer in each of the two Regions. Register the game servers as targets, and give the players the addresses of both load balancers."
   ],
   "answers": [
    1
@@ -1306,7 +1306,7 @@
   "refs": [
    "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -1320,10 +1320,10 @@
   "topic": "ddb",
   "question": "An e-commerce site runs on Amazon RDS for MySQL. The product pages issue the same complex read queries thousands of times per minute, the database CPU stays above 90%, and page load times are increasing. The product data changes only a few times per day. Which solution will MOST improve read performance and reduce the load on the database?",
   "options": [
-   "Increase the allocated storage of the DB instance to raise its IOPS baseline",
-   "Cache the query results in Amazon ElastiCache and read from the cache first",
-   "Convert the DB instance to a Multi-AZ deployment with a standby in another AZ",
-   "Enable automated backups for the DB instance with a longer retention period"
+   "Increase the allocated storage of the DB instance to raise its baseline IOPS. Turn on storage autoscaling, so that the database can absorb more product queries over time.",
+   "Create an Amazon ElastiCache cluster for the results of the product queries. Change the application to read from the cache first, and set a suitable TTL.",
+   "Convert the DB instance to a Multi-AZ DB instance deployment. Keep the standby in another Availability Zone, and let it take over part of the product queries.",
+   "Enable automated backups for the DB instance with a retention period of 35 days. Move the backup window to the night, so that it does not affect the queries."
   ],
   "answers": [
    1
@@ -1332,7 +1332,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.3",
@@ -1346,10 +1346,10 @@
   "topic": "ddb",
   "question": "A mobile game stores its leaderboard in an Amazon DynamoDB table. Reads outnumber writes by 100 to 1, and the game designers now need microsecond read latency for the leaderboard screens. The developers want to keep using the existing DynamoDB API calls and do not want to rewrite the data access logic. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Convert the table to a DynamoDB global table with a replica in a second Region",
-   "Create a DynamoDB Accelerator (DAX) cluster and point the application to it",
-   "Create an ElastiCache for Memcached cluster and load the leaderboard into it",
-   "Switch the table to provisioned capacity and raise the read capacity units"
+   "Convert the table to a DynamoDB global table with a replica in a second Region. Configure the application to read the leaderboard from the replica closest to each player.",
+   "Create a DynamoDB Accelerator (DAX) cluster in the VPC of the application. Use the DAX client in the application, and point it to the cluster endpoint.",
+   "Create an Amazon ElastiCache for Memcached cluster. Load the leaderboard into the cache every minute, and change the application to read the scores with the Memcached protocol.",
+   "Switch the table to provisioned capacity mode. Raise the read capacity units to 100 times the write capacity units, and use strongly consistent reads for the leaderboard."
   ],
   "answers": [
    1
@@ -1358,7 +1358,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -1372,10 +1372,10 @@
   "topic": "ebs",
   "question": "A company is migrating a self-managed, high-transaction database to Amazon EC2. Load tests show that the database needs about 200,000 IOPS on a single volume with sub-millisecond latency, and the database team requires 99.999% volume durability. The company does not want to stripe several volumes together. Which EBS volume type meets these requirements?",
   "options": [
-   "A General Purpose SSD (gp3) volume with the maximum provisioned IOPS",
-   "A Provisioned IOPS SSD (io2 Block Express) volume with 200,000 IOPS",
-   "A Throughput Optimized HDD (st1) volume with the maximum throughput",
-   "An EC2 instance store volume on a storage optimized instance type"
+   "Create a General Purpose SSD (gp3) volume. Provision the maximum IOPS and throughput that the volume type supports, independently of the storage size, for the database files.",
+   "Create a Provisioned IOPS SSD (io2 Block Express) volume with 200,000 provisioned IOPS. Attach it to a Nitro-based instance type that supports this level of performance.",
+   "Create a Throughput Optimized HDD (st1) volume with the maximum size. Use the highest throughput of the volume type to serve the random reads and writes of the database.",
+   "Launch a storage optimized instance with NVMe instance store volumes. Place the database files on one of the local volumes, and copy them to Amazon S3 every night."
   ],
   "answers": [
    1
@@ -1385,7 +1385,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
    "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.1",
@@ -1399,10 +1399,10 @@
   "topic": "ebs",
   "question": "A genomics batch job on Amazon EC2 writes and reads large temporary files during each run. It needs the highest possible I/O performance for this scratch space. The temporary data has no value after the job ends and can be regenerated if an instance fails, so durability is not a requirement. Which storage option is the MOST performant?",
   "options": [
-   "An Amazon EFS file system that uses Elastic throughput mode",
-   "The NVMe instance store volumes of the EC2 instance",
-   "An Amazon EBS Cold HDD (sc1) volume attached to the instance",
-   "An Amazon S3 Standard bucket in the same Region as the instance"
+   "Create an Amazon EFS file system that uses Elastic throughput mode. Mount the file system on the instance, and write the temporary files of each run to it.",
+   "Launch an instance type that includes NVMe instance store volumes. Format and mount the local volumes at startup, and write the temporary files of each run to them.",
+   "Create an Amazon EBS Cold HDD (sc1) volume of the maximum size. Attach the volume to the instance, and delete it together with the temporary files after each run.",
+   "Create an Amazon S3 Standard bucket in the same Region as the instance. Write the temporary files as objects, and delete them with an S3 Lifecycle rule."
   ],
   "answers": [
    1
@@ -1411,7 +1411,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.1",
@@ -1452,10 +1452,10 @@
   "topic": "s3",
   "question": "A video platform uploads recorded lectures, about 5 GB each, from on-premises encoding servers to Amazon S3. The servers use an unreliable internet connection, and when the connection drops, the upload restarts from the beginning and sometimes fails for hours. The company wants uploads to recover efficiently from interruptions and to make better use of the available bandwidth. What should a solutions architect recommend?",
   "options": [
-   "Use S3 multipart upload and retry only the parts that fail",
-   "Compress each video into a ZIP archive before the upload starts",
-   "Use S3 Batch Operations to copy the videos into the bucket every night",
-   "Upload the files from a larger EC2 instance with enhanced networking"
+   "Use S3 multipart upload to send each video in parts that are uploaded in parallel. When the connection drops, retry only the parts that have failed.",
+   "Compress each video into a ZIP archive before the upload starts. Send the archive with a single PUT request, and start again if the connection drops.",
+   "Create an S3 Batch Operations job that runs every night. Provide a manifest with the list of videos, and let the job copy them into the bucket.",
+   "Launch a larger EC2 instance with enhanced networking in the Region of the bucket. Send the videos to the instance first, and upload them to the bucket from there."
   ],
   "answers": [
    0
@@ -1464,7 +1464,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "3.1",
@@ -1478,10 +1478,10 @@
   "topic": "data",
   "question": "A company stores application logs in Amazon S3 as CSV and Parquet files. Analysts occasionally need to run ad hoc SQL queries on these logs to investigate incidents. The company does not want to manage servers or clusters, or load the data into another database first, and wants to pay only for the queries that are run. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Load the logs into an Amazon RDS for PostgreSQL database and query the tables",
-   "Define tables over the S3 data and query the logs with Amazon Athena",
-   "Run an Amazon EMR cluster on Amazon EC2 and query the logs with Hive",
-   "Load the logs into an Amazon Redshift provisioned cluster and query them"
+   "Create an Amazon RDS for PostgreSQL database. Load the logs into tables with a scheduled job, and let the analysts run their SQL queries against the database.",
+   "Define tables over the log files in the AWS Glue Data Catalog. Let the analysts run their SQL queries directly on the S3 data with Amazon Athena.",
+   "Launch an Amazon EMR cluster on Amazon EC2 instances with Apache Hive. Create external tables over the S3 data, and let the analysts submit their queries to the cluster.",
+   "Create an Amazon Redshift provisioned cluster. Load the logs from Amazon S3 with the COPY command every night, and let the analysts run their queries on the cluster."
   ],
   "answers": [
    1
@@ -1490,7 +1490,7 @@
   "refs": [
    "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -1530,10 +1530,10 @@
   "topic": "ec2",
   "question": "A research team runs a tightly coupled high performance computing (HPC) simulation on dozens of Amazon EC2 instances. The nodes exchange large amounts of data constantly, and the simulation is limited by network latency between instances. The team accepts that all nodes run in a single Availability Zone. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Launch the instances in a spread placement group in one Availability Zone",
-   "Launch the instances in a partition placement group with several partitions",
-   "Launch the instances in a cluster placement group in one Availability Zone",
-   "Launch the instances across three Availability Zones without a placement group"
+   "Launch the instances in a spread placement group in one Availability Zone. Place every node on distinct hardware, and use instance types that support enhanced networking.",
+   "Launch the instances in a partition placement group with several partitions. Assign the nodes of the simulation evenly to the partitions, and use instance types with enhanced networking.",
+   "Launch the instances in a cluster placement group in one Availability Zone. Use instance types that support Elastic Fabric Adapter (EFA) for the traffic between the nodes.",
+   "Launch the instances across three Availability Zones without a placement group. Use larger instance types, so that each node has more network bandwidth to reach the other nodes."
   ],
   "answers": [
    2
@@ -1542,7 +1542,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -1556,10 +1556,10 @@
   "topic": "msg",
   "question": "A company exposes a latency-sensitive pricing API through Amazon API Gateway and AWS Lambda. Traffic is low at night, and the first requests each morning, and after other idle periods, are noticeably slow because new execution environments must be initialized. The business requires consistent response times for every request. What should a solutions architect do?",
   "options": [
-   "Increase the timeout of the function to the maximum allowed value",
-   "Configure provisioned concurrency for the function's published version",
-   "Set reserved concurrency on the function to match the morning peak",
-   "Attach the function to private subnets in the company's VPC"
+   "Increase the timeout of the function to the maximum allowed value of 15 minutes, so that the first requests of the morning have enough time to complete.",
+   "Publish a version of the function and configure provisioned concurrency for it, so that initialized execution environments are always ready to respond to the requests of the API.",
+   "Set reserved concurrency on the function to match the morning peak, so that the other functions in the account cannot use the capacity that the API needs.",
+   "Attach the function to private subnets in the company's VPC and create a VPC link in API Gateway, so that the requests travel over the private network."
   ],
   "answers": [
    1
@@ -1568,7 +1568,7 @@
   "refs": [
    "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -1582,10 +1582,10 @@
   "topic": "db",
   "question": "A serverless order API uses AWS Lambda functions that connect to an Amazon RDS for MySQL database. During promotions, thousands of concurrent Lambda invocations each open a new database connection, the database reaches its connection limit, and requests fail. The team wants to fix this without moving to a different database engine. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Move the database to a larger DB instance class with more memory",
-   "Create an Amazon RDS Proxy and connect the Lambda functions through it",
-   "Create a DynamoDB Accelerator (DAX) cluster in front of the database",
-   "Send every database query through an Amazon SQS queue before it runs"
+   "Move the database to a larger DB instance class with more memory. Raise the max_connections parameter, so that each concurrent invocation can open its own connection to the database.",
+   "Create an Amazon RDS Proxy for the database. Connect the Lambda functions to the proxy endpoint, so that they share and reuse a pool of database connections.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the database. Connect the Lambda functions to the cluster, so that it answers the repeated queries from memory.",
+   "Create an Amazon SQS queue for the database queries. Change the Lambda functions to send every query to the queue, and run the queries later with one consumer."
   ],
   "answers": [
    1
@@ -1594,7 +1594,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -1608,10 +1608,10 @@
   "topic": "data",
   "question": "A retail company wants to analyze several years of sales, inventory and customer data, which amounts to petabytes of structured data. Today it runs reports on its transactional database, which slows the database down. Analysts run complex analytical (OLAP) queries with joins and aggregations across billions of rows, and they expect fast results from columnar storage. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Amazon RDS for PostgreSQL read replica and run the reports on it",
-   "Load the data into an Amazon Redshift data warehouse and run the reports there",
-   "Export the data to Amazon DynamoDB tables and run the reports with scans",
-   "Store the report data in Amazon ElastiCache and query it from the cache"
+   "Create an Amazon RDS for PostgreSQL read replica of the transactional database. Choose a larger instance class for the replica, and run the analytical reports on it.",
+   "Create an Amazon Redshift data warehouse. Load the sales, inventory and customer data into it on a schedule, and run the analytical reports on the warehouse.",
+   "Export the sales, inventory and customer data to Amazon DynamoDB tables. Run the analytical reports with parallel scans, and join the results in the code of the application.",
+   "Create an Amazon ElastiCache cluster in front of the transactional database. Store the data for the reports in memory, and let the analysts query it from the cache."
   ],
   "answers": [
    1
@@ -1620,7 +1620,7 @@
   "refs": [
    "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5"
@@ -1631,10 +1631,10 @@
   "topic": "elb",
   "question": "A company runs an internal reporting application on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer. Every weekday, traffic rises sharply at 08:30 when employees start work and drops at 18:00. New instances need about 10 minutes to load data before they can serve requests, so users see slow responses every morning. Which solution will MOST effectively improve performance at the start of the day?",
   "options": [
-   "Configure a target tracking scaling policy on the group's average CPU utilization",
-   "Create scheduled scaling actions that raise capacity shortly before 08:30 each weekday",
-   "Use a simple scaling policy with a longer cooldown period after each scaling activity",
-   "Replace the instances with a larger instance type and keep the group at a fixed size"
+   "Configure a target tracking scaling policy for the Auto Scaling group. Keep the average CPU utilization at 50%, and let the group add instances when the utilization rises.",
+   "Create a scheduled action that raises the desired capacity at 08:15 on every weekday. Create a second scheduled action that lowers it after 18:00.",
+   "Configure a simple scaling policy that is triggered by an Amazon CloudWatch alarm. Use a longer cooldown period, so that new instances can finish loading between scaling activities.",
+   "Replace the instances with a larger instance type. Set the minimum, desired and maximum capacity of the group to the same value, so that its size never changes."
   ],
   "answers": [
    1
@@ -1643,7 +1643,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.4",
@@ -1657,10 +1657,10 @@
   "topic": "files",
   "question": "A research lab runs high performance computing (HPC) simulations on hundreds of EC2 instances. The simulations need a shared, high-performance parallel file system with sub-millisecond latency. The input datasets live in an Amazon S3 bucket, and the results must be written back to S3 when the jobs complete. What should be used?",
   "options": [
-   "Amazon EFS in Max I/O performance mode",
-   "FSx for Lustre linked to the S3 bucket",
-   "Amazon FSx for Windows File Server with SSD",
-   "EBS io2 volumes striped in a RAID 0 array"
+   "Create an Amazon EFS file system in Max I/O performance mode. Mount it on all of the instances, and copy the datasets between Amazon S3 and EFS with a script.",
+   "Create an Amazon FSx for Lustre file system that is linked to the S3 bucket. Mount it on the instances, and export the results to S3 after the jobs.",
+   "Create an Amazon FSx for Windows File Server file system with SSD storage. Share it with the instances over SMB, and copy the results to S3 after the jobs.",
+   "Attach several Amazon EBS io2 volumes to each instance and stripe them in a RAID 0 array. Copy the datasets from S3 to every instance before the jobs."
   ],
   "answers": [
    1
@@ -1669,7 +1669,7 @@
   "refs": [
    "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1",
@@ -1683,10 +1683,10 @@
   "topic": "data",
   "question": "A data team needs to clean and transform raw files that land in Amazon S3 every day, and to keep a central metadata catalog of the tables so that analysts can query them with Amazon Athena. The team does not want to manage servers or clusters for the ETL jobs. What should be used?",
   "options": [
-   "AWS Glue jobs and Data Catalog",
-   "Amazon EMR on EC2 with a Hive metastore",
-   "AWS Batch jobs on EC2 with a DynamoDB catalog",
-   "Amazon MQ with a Lambda consumer"
+   "Create AWS Glue ETL jobs to clean and transform the files. Store the metadata of the tables in the AWS Glue Data Catalog, which Amazon Athena uses.",
+   "Launch an Amazon EMR cluster on EC2 instances to clean and transform the files with Apache Spark. Store the metadata of the tables in a Hive metastore on the cluster.",
+   "Create AWS Batch jobs on EC2 instances to clean and transform the files. Store the metadata of the tables in an Amazon DynamoDB table that the team maintains.",
+   "Send the files to an Amazon MQ broker and transform them with an AWS Lambda consumer. Store the metadata of the tables in the headers of the messages."
   ],
   "answers": [
    0
@@ -1695,7 +1695,7 @@
   "refs": [
    "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -1733,11 +1733,11 @@
   "topic": "db",
   "question": "A news website uses an Amazon RDS for MySQL DB instance. Most traffic consists of read queries for articles, and during breaking news the primary instance becomes overloaded, which also slows down editors who publish new articles. The company wants to reduce the read load on the primary instance. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Create read replicas and send reads to them",
-   "Add an ElastiCache cache for frequent queries",
-   "Send reads to the Multi-AZ standby instance",
-   "Increase allocated storage to raise baseline IOPS",
-   "Take more frequent snapshots of the primary"
+   "Create one or more read replicas of the DB instance, and change the application to send the read queries for the articles to the replica endpoints.",
+   "Create an Amazon ElastiCache cluster, and change the application to read the most requested articles from the cache before it sends a query to the database.",
+   "Convert the DB instance to a Multi-AZ DB instance deployment, and change the application to send the read queries for the articles to the standby instance.",
+   "Increase the allocated storage of the DB instance to raise its baseline IOPS, so that the primary instance can process the read queries and the writes faster.",
+   "Take snapshots of the primary instance every hour, and restore the latest snapshot during breaking news so that the editors can continue to publish new articles."
   ],
   "answers": [
    0,
@@ -1749,7 +1749,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html",
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -1763,10 +1763,10 @@
   "topic": "edge",
   "question": "A SaaS company deploys identical copies of its application in us-east-1 and eu-west-1. Customers connect from all over the world, and network conditions change during the day. Each user should be sent to the Region that currently gives that user the lowest network latency, not simply the closest one on a map. Which Route 53 routing policy should be used?",
   "options": [
-   "Geolocation routing, with one record for each continent of the users",
-   "Latency-based routing, with one record for each of the two Regions",
-   "Weighted routing, with half of the DNS responses sent to each Region",
-   "Simple routing, with the IP addresses of both Regions in one record"
+   "Use a geolocation routing policy. Create one record for each continent, and associate every continent with the Region that is closest to the users who live there.",
+   "Use a latency-based routing policy. Create one record for each of the two Regions, and let Route 53 answer with the Region that has the lowest latency.",
+   "Use a weighted routing policy. Create one record for each of the two Regions with the same weight, so that each Region receives half of the DNS responses.",
+   "Use a simple routing policy. Create one record that contains the IP addresses of both Regions, and let the browser of each user choose one of them."
   ],
   "answers": [
    1
@@ -1775,7 +1775,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -1789,10 +1789,10 @@
   "topic": "s3",
   "question": "A bank must keep application audit logs in Amazon S3 for 7 years to satisfy regulators. After the first month the logs are almost never read. When an auditor requests old logs, the bank can wait up to 12 hours for them. The bank wants to minimize the storage cost of these logs. Which storage option is the MOST cost-effective?",
   "options": [
-   "Store the logs in S3 Standard-IA after the first month",
-   "Store the logs in S3 Glacier Instant Retrieval after the first month",
-   "Transition the logs to S3 Glacier Deep Archive after the first month",
-   "Store the logs in S3 One Zone-IA after the first month"
+   "Create an S3 Lifecycle rule that moves the logs to S3 Standard-IA after the first month. Keep them in this storage class until they expire after 7 years.",
+   "Create an S3 Lifecycle rule that moves the logs to S3 Glacier Instant Retrieval after the first month. Keep them in this storage class until they expire after 7 years.",
+   "Create an S3 Lifecycle rule that moves the logs to S3 Glacier Deep Archive after the first month. Use standard retrievals to restore the logs that an auditor requests.",
+   "Create an S3 Lifecycle rule that moves the logs to S3 One Zone-IA after the first month. Keep them in this storage class until they expire after 7 years."
   ],
   "answers": [
    2
@@ -1801,7 +1801,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -1815,10 +1815,10 @@
   "topic": "s3",
   "question": "A company is building a data lake in Amazon S3. Hundreds of teams will query the data, nobody can predict which datasets will be popular, and access patterns change over time. The company wants to reduce storage costs automatically, without retrieval fees and without anyone having to analyze access patterns or maintain Lifecycle rules. Which storage class should be used?",
   "options": [
-   "S3 Standard for all objects, reviewed every quarter",
-   "S3 Intelligent-Tiering for all objects",
-   "S3 Standard-IA for all objects after 30 days",
-   "S3 Glacier Flexible Retrieval for objects older than 90 days"
+   "Store all objects in S3 Standard. Review the access patterns of every dataset each quarter, and move the datasets that nobody uses to a cheaper storage class.",
+   "Store all objects in S3 Intelligent-Tiering. Let the storage class move each object between its access tiers automatically when the access pattern of the object changes.",
+   "Store all objects in S3 Standard first. Create a Lifecycle rule that moves every object to S3 Standard-IA after 30 days, and keep the objects there.",
+   "Store all objects in S3 Standard first. Create a Lifecycle rule that moves the objects to S3 Glacier Flexible Retrieval after 90 days, and restore them on request."
   ],
   "answers": [
    1
@@ -1827,7 +1827,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -1841,10 +1841,10 @@
   "topic": "ec2",
   "question": "An animation studio renders frames every night with a batch job on Amazon EC2. The job is fault tolerant: it saves progress after each frame, can be interrupted at any time and resumed later, and only has to finish before the next morning. The studio wants to minimize compute cost. Which EC2 purchasing option is the MOST cost-effective?",
   "options": [
-   "On-Demand Instances that are started every evening and stopped every morning",
-   "Spot Instances with progress saved after each frame and automatic restart",
-   "A Dedicated Host that runs the rendering instances and is kept all year",
-   "Reserved Instances with a 3-year term and an All Upfront payment"
+   "Run the job on On-Demand Instances. Start the instances with a schedule every evening, and stop them every morning so that the studio pays only for the night.",
+   "Run the job on Spot Instances. Save the progress after each frame, and resume the job on new Spot Instances when AWS interrupts the current ones.",
+   "Allocate a Dedicated Host for the rendering instances. Keep the host for the whole year, and run other small workloads on it during the day.",
+   "Purchase Reserved Instances with a 3-year term and an All Upfront payment. Run the job on them every night, and leave the instances idle during the day."
   ],
   "answers": [
    1
@@ -1853,7 +1853,7 @@
   "refs": [
    "https://aws.amazon.com/ec2/spot/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.2",
@@ -1893,10 +1893,10 @@
   "topic": "conn",
   "question": "A data analytics application runs on Amazon EC2 instances in private subnets. The instances read and write several terabytes per day to an Amazon DynamoDB table in the same Region, and all of this traffic currently goes through a NAT gateway. The monthly NAT gateway data processing charges have become very high. Which change reduces cost the MOST?",
   "options": [
-   "Add a second NAT gateway and split the DynamoDB traffic between the two",
-   "Create a gateway VPC endpoint for DynamoDB and add it to the route tables",
-   "Move the instances to public subnets and give each one a public IP address",
-   "Create an interface VPC endpoint for DynamoDB in every Availability Zone"
+   "Deploy a second NAT gateway in the VPC. Split the DynamoDB traffic of the private subnets between the two NAT gateways, so that each one processes fewer terabytes.",
+   "Create a gateway VPC endpoint for DynamoDB. Associate it with the route tables of the private subnets, so that the DynamoDB traffic no longer uses the NAT gateway.",
+   "Move the instances to public subnets and assign a public IP address to each one. Remove the NAT gateway, and restrict the inbound traffic with security groups.",
+   "Create an interface VPC endpoint for DynamoDB in every Availability Zone. Configure the application to use the DNS name of the endpoint instead of the public service endpoint."
   ],
   "answers": [
    1
@@ -1905,7 +1905,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.4",
@@ -1919,10 +1919,10 @@
   "topic": "s3",
   "question": "A company generates monthly financial reports and stores them in Amazon S3. The reports are read only a few times a year, but when the finance team needs one it must be available within milliseconds. The reports are business-critical and must remain available even if an Availability Zone is lost. Which solution meets these requirements MOST cost-effectively?",
   "options": [
-   "Keep the reports in the S3 Standard storage class",
-   "Store the reports in the S3 Standard-IA storage class",
-   "Store the reports in the S3 One Zone-IA storage class",
-   "Store the reports in S3 Glacier Deep Archive"
+   "Keep the reports in the S3 Standard storage class. Enable S3 Versioning on the bucket, so that the finance team can always restore an earlier copy of a report.",
+   "Store the reports in the S3 Standard-IA storage class. Pay a retrieval fee only for the few times a year when the finance team reads a report.",
+   "Store the reports in the S3 One Zone-IA storage class. Create the reports again from the source systems if the data in the Availability Zone is lost.",
+   "Store the reports in the S3 Glacier Deep Archive storage class. Start a standard retrieval each time that the finance team needs to read one of the reports."
   ],
   "answers": [
    1
@@ -1931,7 +1931,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -1945,10 +1945,10 @@
   "topic": "s3",
   "question": "An image-sharing application stores original photos in S3 Standard and generates thumbnails from them. The thumbnails are rarely requested after the first week, and if they are lost they can be regenerated from the originals in a few seconds. The company wants to reduce the storage cost of the thumbnails while keeping millisecond access when a user requests one. Which solution meets these requirements MOST cost-effectively?",
   "options": [
-   "Keep the thumbnails in the S3 Standard storage class",
-   "Store the thumbnails in the S3 Standard-IA storage class",
-   "Store the thumbnails in the S3 One Zone-IA storage class",
-   "Store the thumbnails in S3 Glacier Flexible Retrieval"
+   "Keep the thumbnails in the S3 Standard storage class. Create a Lifecycle rule that deletes the noncurrent versions of the thumbnails after the first week.",
+   "Store the thumbnails in the S3 Standard-IA storage class. Keep a copy in at least three Availability Zones, and read each thumbnail directly when a user requests it.",
+   "Store the thumbnails in the S3 One Zone-IA storage class. Generate a thumbnail again from the original photo if the data in the Availability Zone is lost.",
+   "Store the thumbnails in the S3 Glacier Flexible Retrieval storage class. Start an expedited retrieval each time that a user requests one of the older thumbnails."
   ],
   "answers": [
    2
@@ -1957,7 +1957,7 @@
   "refs": [
    "https://aws.amazon.com/s3/storage-classes/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.1",
@@ -1971,10 +1971,10 @@
   "topic": "cost",
   "question": "A project team has a monthly AWS budget of 20,000 USD. The finance department wants to receive an email alert as soon as the forecast for the month shows that spending will exceed the budget, so that the team can act before the money is actually spent. The solution must not require custom code. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Save a monthly AWS Cost Explorer report and share it with the finance team",
-   "Create a monthly budget in AWS Budgets with an alert on the forecasted cost",
-   "Review the cost optimization checks of AWS Trusted Advisor every week",
-   "Create a CloudWatch billing alarm on the actual estimated charges"
+   "Save a monthly report with a forecast in AWS Cost Explorer. Share the link with the finance department, and ask the team to compare it with the budget.",
+   "Create a monthly cost budget of 20,000 USD in AWS Budgets. Add an alert on the forecasted cost, and enter the email addresses of the finance department.",
+   "Review the cost optimization checks of AWS Trusted Advisor every week. Send the finance department an email with the list of idle resources and the estimated savings.",
+   "Create an Amazon CloudWatch billing alarm on the actual estimated charges with a threshold of 20,000 USD. Send the notification to the finance department through Amazon SNS."
   ],
   "answers": [
    1
@@ -1983,7 +1983,7 @@
   "refs": [
    "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -1997,10 +1997,10 @@
   "topic": "cost",
   "question": "A company runs workloads for several departments and projects in a shared set of AWS accounts. The finance team wants the monthly billing reports and Cost Explorer to show costs broken down by department and by project, so that each department can be charged back for its usage. What should the company do?",
   "options": [
-   "Create a separate VPC for each department and move its resources there",
-   "Tag the resources and activate the tags as cost allocation tags",
-   "Enable detailed CloudWatch monitoring on the resources of each department",
-   "Create AWS Config rules that record the resources of each department"
+   "Create a separate VPC for each department and each project. Move the resources to the new VPCs, and use the VPC identifiers to group the costs in the reports.",
+   "Apply department and project tags to the resources. Activate the tags as cost allocation tags in the Billing console, and group the costs by tag in the reports.",
+   "Enable detailed Amazon CloudWatch monitoring on the resources of each department. Build a dashboard for each project, and calculate the costs from the usage metrics every month.",
+   "Create AWS Config rules that record the resources of each department. Export the configuration history every month, and multiply the number of resources by their list price."
   ],
   "answers": [
    1
@@ -2009,7 +2009,7 @@
   "refs": [
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -2023,10 +2023,10 @@
   "topic": "cost",
   "question": "A company migrated hundreds of applications to Amazon EC2 by matching the size of the on-premises servers. A cost review suggests that many instances are over-provisioned, but nobody knows which ones. The company wants data-driven right-sizing recommendations based on the actual utilization of each instance, without building its own analysis. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable AWS Compute Optimizer and review its instance recommendations",
-   "Download the reports in AWS Artifact and compare the instance sizes",
-   "Enable Amazon Inspector and review the findings for each instance",
-   "Set up AWS Control Tower and enable its controls for EC2 instances"
+   "Enable AWS Compute Optimizer for the accounts. Review its recommendations for the EC2 instances, which are based on utilization metrics, and resize the over-provisioned ones.",
+   "Download the reports that are available in AWS Artifact. Compare the instance sizes in the reports with the current instances, and resize the ones that are different.",
+   "Enable Amazon Inspector for all of the EC2 instances. Review the findings for each instance, and resize the instances that have a low risk score.",
+   "Set up AWS Control Tower for the accounts. Enable its controls for EC2 instances, and resize the instances that the dashboard reports as noncompliant with the controls."
   ],
   "answers": [
    0
@@ -2035,7 +2035,7 @@
   "refs": [
    "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "4.2",
@@ -2049,10 +2049,10 @@
   "topic": "msg",
   "question": "A company runs a small image-validation script on an always-on Amazon EC2 instance. The script runs a few hundred times per day when files arrive, and each run lasts less than 2 seconds. The instance sits idle more than 99% of the time, and the team would also like to stop patching the server. Which option is the MOST cost-effective?",
   "options": [
-   "Move the script to the smallest EC2 instance type that can run it",
-   "Move the script to an AWS Lambda function that runs when files arrive",
-   "Buy a 1-year Reserved Instance for the server that runs the script",
-   "Move the script to an instance that runs on an EC2 Dedicated Host"
+   "Move the script to the smallest EC2 instance type that can run it. Keep the instance running, and schedule the patches with AWS Systems Manager Patch Manager.",
+   "Move the script to an AWS Lambda function. Invoke the function with an event each time that a file arrives, and terminate the EC2 instance.",
+   "Purchase a 1-year Reserved Instance that matches the server. Keep the script on the same instance, and use the discount to reduce the cost of the idle time.",
+   "Allocate an EC2 Dedicated Host and move the instance to it. Run the script there, and use the remaining capacity of the host for future applications."
   ],
   "answers": [
    1
@@ -2061,7 +2061,7 @@
   "refs": [
    "https://aws.amazon.com/lambda/pricing/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.2",
@@ -2075,10 +2075,10 @@
   "topic": "db",
   "question": "A company is launching a new internal application backed by a relational database. Usage is unpredictable: the database is idle most of the day, with short, intense spikes when reports are generated. The company wants to avoid capacity planning and pay mostly for the capacity it actually uses, while keeping PostgreSQL compatibility. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create an Amazon RDS for PostgreSQL instance that is sized for the peak load",
-   "Create an Amazon Aurora PostgreSQL cluster that uses Aurora Serverless v2",
-   "Install MySQL on an Amazon EC2 instance in an Auto Scaling group",
-   "Create an Amazon Redshift provisioned cluster and resize it for the reports"
+   "Create an Amazon RDS for PostgreSQL instance that is sized for the peak load. Keep it running all day, so that the reports always have enough capacity.",
+   "Create an Amazon Aurora PostgreSQL cluster that uses Aurora Serverless v2. Set a low minimum and a suitable maximum capacity, and let the cluster scale with the load.",
+   "Install MySQL on an Amazon EC2 instance in an Auto Scaling group. Add instances when the CPU utilization rises, and remove them when the reports have finished.",
+   "Create an Amazon Redshift provisioned cluster for the application. Resize the cluster before the reports are generated, and return to the smaller size when they have finished."
   ],
   "answers": [
    1
@@ -2087,7 +2087,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.3",
@@ -2101,10 +2101,10 @@
   "topic": "ddb",
   "question": "A startup is launching a new mobile app that stores user data in Amazon DynamoDB. Nobody knows how much traffic the app will get, and marketing campaigns could cause sudden, very large spikes. The team wants to avoid capacity planning and throttling, and to pay only for the requests that the app actually makes. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use provisioned capacity mode with fixed read and write capacity units",
-   "Use on-demand capacity mode for the DynamoDB tables of the app",
-   "Use provisioned capacity mode and purchase DynamoDB reserved capacity",
-   "Use the DynamoDB Standard-IA table class with provisioned capacity"
+   "Use provisioned capacity mode for the tables. Set fixed read and write capacity units from an estimate of the traffic, and review the values after each campaign.",
+   "Use on-demand capacity mode for the tables. Let DynamoDB adapt to the traffic of the app, and pay for each read and write request.",
+   "Use provisioned capacity mode for the tables. Purchase DynamoDB reserved capacity for one year, so that the campaigns can use the reserved units at a lower price.",
+   "Use the DynamoDB Standard-IA table class with provisioned capacity. Lower the storage cost of the user data, and use the savings to pay for more capacity units."
   ],
   "answers": [
    1
@@ -2113,7 +2113,7 @@
   "refs": [
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.3",
@@ -2127,10 +2127,10 @@
   "topic": "edge",
   "question": "A software company distributes large installation files and documentation directly from Amazon S3 and from web servers on Amazon EC2 to customers worldwide. The monthly data transfer out bill has become the largest item on the AWS invoice, and customers far from the Region complain about slow downloads. What should a solutions architect do?",
   "options": [
-   "Enable S3 Versioning on the content bucket",
-   "Use CloudFront in front of S3 and EC2",
-   "Move the static content to EBS volumes",
-   "Enable S3 Requester Pays for all users"
+   "Enable S3 Versioning on the content bucket. Delete the old versions of the installation files with a Lifecycle rule, so that customers download only the latest files.",
+   "Create an Amazon CloudFront distribution with the S3 bucket and the EC2 web servers as origins. Cache the files at the edge locations closest to the customers.",
+   "Move the installation files from Amazon S3 to EBS volumes that are attached to the web servers. Serve all of the downloads directly from the EC2 instances.",
+   "Enable Requester Pays on the content bucket. Require all of the customers to sign their requests, so that the data transfer cost moves to their own accounts."
   ],
   "answers": [
    1
@@ -2139,7 +2139,7 @@
   "refs": [
    "https://aws.amazon.com/cloudfront/pricing/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.4",
