@@ -32,6 +32,7 @@
   </div>
   <div class="card ready" id="ready" role="region" aria-label="Pronto all'esame?"></div>
   <div class="card resume hide" id="resume" role="region" aria-label="Esame in corso"></div>
+  <div class="card resume hide" id="resumeP" role="region" aria-label="Pratica in corso"></div>
   <div class="cards">
     <div class="card"><h2>Esame completo</h2><p>65 domande con i pesi ufficiali (30/26/24/20%), prima quelle che non hai ancora visto. Timer di 130 minuti, domande da segnare, pagina di revisione prima della consegna e correzione con spiegazioni. Se chiudi l'app, l'esame riprende da dove eri.</p><p class="note">Esame con testi lunghi: 65 domande con opzioni in più passaggi, lunghe come quelle dell'esame AWS.</p><p class="note">Esame finale: 65 domande a tempo, prima i tuoi errori e i dubbi, poi i punti deboli e le domande mai viste.</p><div class="row" style="margin-top:auto"><button class="btn pri" id="goExam" disabled>Inizia esame</button><button class="btn" id="goLong" disabled>Esame con testi lunghi</button><button class="btn" id="goFinal" disabled>Esame finale</button><button class="btn" id="goSprint" disabled>Sprint · 10 domande in 20 min</button></div></div>
     <div class="card"><h2>Pratica mirata</h2><p>Feedback immediato con spiegazione, schema e pagine della dispensa.</p>
@@ -43,7 +44,7 @@
       <select id="pN" aria-label="Numero domande"><option>10</option><option selected>20</option><option>30</option><option value="999">Tutte</option></select></div>
       <button class="btn pri" id="goPrac" disabled>Inizia pratica</button></div>
       <p class="pmsg bad hide" id="pMsg" role="status"></p>
-    <div class="card"><h2>Ripassa errori</h2><p>Le domande sbagliate e quelle indovinate con «Non sono sicuro». Una domanda esce dalla lista dopo 2 risposte giuste e sicure, in giorni diversi.</p><p class="num" style="font-size:28px;color:var(--co2)" id="wrongN">0</p><p class="note" id="wrongDue" style="margin:-4px 0 10px"></p><button class="btn pri" id="goWrong">Ripassa</button></div>
+    <div class="card"><h2>Ripassa errori</h2><p>Le domande sbagliate e quelle indovinate con «Non sono sicuro». Una domanda esce dalla lista dopo 2 risposte giuste e sicure, in giorni diversi.</p><p class="num" style="font-size:28px;color:var(--co2)" id="wrongN">0</p><p class="note" id="wrongDue" style="margin:-4px 0 10px"></p><div class="row"><button class="btn pri" id="goWrong">Ripassa</button><button class="btn hide" id="goSch">Il mio schema</button></div></div>
   </div>
   <div class="hist" id="cov"></div>
   <div class="hist" id="weak"></div>
@@ -69,7 +70,7 @@
     <p class="qt" id="qText"></p>
     <div class="opts" id="opts" role="group" aria-label="Risposte"></div>
     <p class="pick" id="pickInfo" aria-live="polite"></p>
-    <div class="exp hide" id="exp"></div>
+    <div class="exp hide" id="exp" tabindex="-1"></div>
   </div>
   <div class="ctrl" id="ctrl">
     <button class="btn" id="prev">← Indietro</button>
@@ -90,7 +91,7 @@
   <details class="nav" id="nav" open><summary>Navigatore domande</summary>
     <div class="grid" id="grid"></div>
     <p class="legend">Bordo blu = risposta data · punto giallo = da rivedere</p>
-    <div class="row" style="margin-top:10px"><button class="btn ghost" id="quit">Esci senza salvare</button><span style="flex:1"></span><button class="btn pri" id="finish">Consegna</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="quit">Abbandona esame</button><span style="flex:1"></span><button class="btn pri" id="finish">Consegna</button></div>
     <div class="confirm hide" id="conf"></div>
   </details>
 </main>
@@ -103,7 +104,7 @@
   <div class="tw" id="srcs"></div>
   <div class="tw" id="tweak"></div>
   <div class="tw" id="slow"></div>
-  <div class="row"><select id="filt" aria-label="Filtro revisione"><option value="w">Solo sbagliate</option><option value="f">Segnate o non sicure</option><option value="s">Più lente</option><option value="a">Tutte</option></select><button class="btn pri" id="home2">Torna alla home</button></div>
+  <div class="row"><select id="filt" aria-label="Filtro revisione"><option value="w">Solo sbagliate</option><option value="f">Segnate o non sicure</option><option value="s">Più lente</option><option value="a">Tutte</option></select><button class="btn pri hide" id="moreW">Altri errori</button><button class="btn pri" id="home2">Torna alla home</button></div>
   <div class="rev" id="rev"></div>
 </main>
 
@@ -169,8 +170,8 @@
   <div class="row glf"><input type="search" class="inp" id="glQ" placeholder="Cerca un servizio o una funzionalità" aria-label="Cerca nel glossario" autocomplete="off">
     <select id="glCat" aria-label="Categoria"><option value="">Tutte le categorie</option></select>
     <select id="glTop" aria-label="Argomento"><option value="">Tutti gli argomenti</option></select></div>
-  <div class="row glt" id="glTabs" role="group" aria-label="Sezione del glossario"><button class="btn on" data-gt="c" aria-pressed="true">Schede</button><button class="btn" data-gt="s" aria-pressed="false">Sintesi</button><button class="btn" data-gt="f" aria-pressed="false">FAQ</button><button class="btn" data-gt="p" aria-pressed="false">Pattern</button></div>
-  <div class="row glx"><span class="note" id="glN" role="status"></span><span style="flex:1"></span><button class="btn" id="glMd">Esporta Markdown</button><button class="btn" id="glPr">Stampa / PDF</button></div>
+  <div class="row glt" id="glTabs" role="group" aria-label="Sezione del glossario"><button class="btn" data-gt="m" aria-pressed="false">Il mio schema</button><button class="btn on" data-gt="c" aria-pressed="true">Schede</button><button class="btn" data-gt="s" aria-pressed="false">Sintesi</button><button class="btn" data-gt="f" aria-pressed="false">FAQ</button><button class="btn" data-gt="p" aria-pressed="false">Pattern</button></div>
+  <div class="row glx"><span class="note" id="glN" role="status"></span><button class="btn" id="glMine" aria-pressed="false">Dai miei errori</button><span style="flex:1"></span><button class="btn" id="glMd">Esporta Markdown</button><button class="btn" id="glPr">Stampa / PDF</button></div>
   <div id="glList"></div>
 </main>
 

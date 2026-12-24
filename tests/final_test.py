@@ -135,8 +135,8 @@ async def run(browser, scheme, failures):
     async with page.expect_download() as dl:
         await page.tap("#expBtn")
     exp = json.loads(open(await (await dl.value).path(), encoding="utf-8").read())
-    # The final exam adds no key; saa_path is the domain path of spec 032.
-    if set(exp["data"]) != {"saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check", "saa_path"} or exp["format"] != 1:
+    # The final exam adds no key; saa_path is the domain path of spec 032, saa_note the schema of spec 039.
+    if set(exp["data"]) != {"saa_ver", "saa_wrong", "saa_topic", "saa_hist", "saa_q", "saa_date", "saa_check", "saa_path", "saa_note"} or exp["format"] != 1:
         fail(f"export keys changed: {sorted(exp['data'])}")
     if "Finale" not in await page.text_content("#hist"):
         fail("history table without 'Finale'")
