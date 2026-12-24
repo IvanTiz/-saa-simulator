@@ -1,18 +1,18 @@
 {
  "id": "q-0601",
- "h": "3e0527cc",
- "updated": "2026-12-13",
+ "h": "c1284f91",
+ "updated": "2026-12-24",
  "diff": "base",
  "main": "Visibility timeout più lungo + dead-letter queue",
  "topics": "Togliere i doppioni e isolare i messaggi rotti",
  "tr": {
   "q": "Un servizio ordini manda messaggi a una coda Amazon SQS standard. Le istanze worker elaborano ogni messaggio in un massimo di 4 minuti. Il visibility timeout è di 30 secondi. Alcuni ordini vengono elaborati due volte, e alcuni messaggi malformati vengono ritentati per giorni e bloccano i worker. Il team vuole che ogni ordine sia elaborato una volta in condizioni normali e che i messaggi rotti vengano messi da parte. Quale combinazione di modifiche va fatta? (Scegline due.)",
   "o": [
-   "Impostare il visibility timeout sopra il tempo massimo di elaborazione di un messaggio",
-   "Configurare una dead-letter queue con una redrive policy e un maxReceiveCount",
-   "Attivare il long polling così che i worker ricevano ogni messaggio una volta sola",
-   "Ridurre a un minuto il periodo di retention della coda",
-   "Sostituire la coda con un topic Amazon SNS che consegna ai worker"
+   "Aumentare il visibility timeout della coda a un valore superiore a 4 minuti. Un messaggio resta poi nascosto agli altri worker finché il primo non lo ha elaborato e cancellato.",
+   "Creare una dead-letter queue e aggiungere alla coda di origine una redrive policy con un maxReceiveCount. Un messaggio malformato si sposta poi lì dopo pochi tentativi falliti.",
+   "Attivare il long polling con un tempo di attesa di 20 secondi per tutti i worker. Amazon SQS consegna poi ogni messaggio una sola volta e rimuove dalla coda i messaggi malformati.",
+   "Ridurre a un minuto il message retention period della coda per tutti i messaggi. I messaggi malformati scadono poi in fretta e non possono più bloccare i worker per giorni.",
+   "Sostituire la coda con un topic Amazon SNS e iscrivervi i worker. Il topic invia poi ogni ordine a un solo worker e scarta i messaggi che non si possono elaborare."
   ]
  },
  "ok": {

@@ -14725,11 +14725,11 @@
   "topic": "mon",
   "question": "A company uses AWS Organizations with 40 member accounts. The security team must record API activity for every account in one central place. Administrators of the member accounts have full IAM permissions in their own accounts. They must not be able to stop or delete this logging. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Create a separate trail in each account with an IAM policy that denies deletion",
-   "Attach an SCP that denies cloudtrail:StopLogging and cloudtrail:DeleteTrail",
-   "Attach the SCP only to the management account so it applies to all members",
-   "Create an AWS Config rule that turns CloudTrail back on after it is stopped",
-   "Create an organization trail in CloudTrail from the management account"
+   "Create a separate CloudTrail trail in each of the member accounts. Attach an IAM policy to the administrators in every account that denies them the deletion of the trail.",
+   "Create an SCP that denies the cloudtrail:StopLogging and cloudtrail:DeleteTrail actions. Attach it to the organizational units that contain the member accounts, so that their administrators cannot use them.",
+   "Create an SCP that denies all changes to AWS CloudTrail. Attach it only to the management account, so that the member accounts inherit the restriction from this account.",
+   "Create an AWS Config rule in each account that detects when CloudTrail logging is stopped. Add an automatic remediation that turns the trail on again after a few minutes.",
+   "Create an organization trail in AWS CloudTrail from the management account. Deliver the events of all member accounts to one Amazon S3 bucket that belongs to the security team."
   ],
   "answers": [
    1,
@@ -14740,7 +14740,7 @@
    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html",
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14755,11 +14755,11 @@
   "topic": "db",
   "question": "A company runs an Amazon RDS for PostgreSQL DB instance that was created without encryption. A new compliance rule requires encryption at rest with an AWS KMS key for all databases. The database holds 400 GB, and a short maintenance window of two hours is allowed for the change. Which combination of steps encrypts the database? (Choose two.)",
   "options": [
-   "Modify the DB instance and select the encryption option with a KMS key",
-   "Create an encrypted read replica of the instance and promote the replica",
-   "Take a snapshot and copy it with encryption enabled using a KMS key",
-   "Restore a new DB instance from the encrypted snapshot and switch the app",
-   "Enable encryption on the EBS volumes that the RDS instance uses directly"
+   "Modify the DB instance during the maintenance window and select the encryption option with the KMS key. Apply the change immediately, so that Amazon RDS encrypts the existing storage.",
+   "Create an encrypted read replica of the unencrypted DB instance in the same Region. Promote the replica during the maintenance window, and point the application to its new endpoint.",
+   "Stop the writes of the application and take a snapshot of the DB instance. Copy the snapshot, and enable encryption with the KMS key for the new copy.",
+   "Restore a new DB instance from the encrypted copy of the snapshot. Point the application to the new endpoint, and delete the unencrypted instance after a successful test.",
+   "Find the EBS volumes that the DB instance uses for its storage. Enable encryption directly on these volumes with the KMS key, and restart the DB instance afterwards."
   ],
   "answers": [
    2,
@@ -14770,7 +14770,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CopySnapshot.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14784,11 +14784,11 @@
   "topic": "elb",
   "question": "A company runs a public web application on EC2 instances behind an Application Load Balancer that has only an HTTP listener on port 80. Users now enter payment details, so all traffic from browsers must be encrypted. Users who type the address with http must still reach the site. The team does not want to renew certificates manually. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Request a public certificate in ACM and use it on an HTTPS listener on 443",
-   "Import a certificate from another provider into ACM and renew it yearly",
-   "Replace the ALB with a Network Load Balancer that passes TCP traffic through",
-   "Install a self-signed certificate on each EC2 instance behind the ALB",
-   "Change the port 80 listener to a redirect action that sends users to HTTPS"
+   "Request a public certificate in AWS Certificate Manager and validate the domain with DNS. Add an HTTPS listener on port 443 to the load balancer that uses this certificate.",
+   "Buy a certificate from another provider and import it into AWS Certificate Manager. Use it on an HTTPS listener, and import a new certificate every year before the old one expires.",
+   "Replace the load balancer with a Network Load Balancer that has a TCP listener on port 443. Pass the traffic to the instances, and install a certificate on each of them.",
+   "Create a self-signed certificate and install it on each EC2 instance behind the load balancer. Change the target group to HTTPS, so that the browsers trust the encrypted connection.",
+   "Change the default action of the HTTP listener on port 80 to a redirect. Send each request to the same address over HTTPS on port 443 with status code 301."
   ],
   "answers": [
    0,
@@ -14800,7 +14800,7 @@
    "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html",
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14814,11 +14814,11 @@
   "topic": "s3",
   "question": "A company runs analytics jobs on EC2 instances in private subnets of a VPC. The jobs read data from an Amazon S3 bucket that holds confidential files. The security team requires that the bucket can only be accessed from this VPC and that the traffic does not use the internet. No other network path may be used. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Add a bucket policy that denies requests when aws:SourceVpce is not the endpoint",
-   "Route the S3 traffic through a NAT gateway with a fixed Elastic IP address",
-   "Attach a security group to the S3 bucket that allows only the VPC CIDR block",
-   "Create a gateway VPC endpoint for Amazon S3 and add it to the route tables",
-   "Add a bucket policy that denies requests when aws:SourceIp is a private range"
+   "Add a statement to the bucket policy that denies all requests from other network paths. Use a condition on aws:SourceVpce that compares the request with the ID of the endpoint.",
+   "Create a NAT gateway with a fixed Elastic IP address in a public subnet. Route the S3 traffic of the private subnets through it, and allow only this address in the bucket policy.",
+   "Create a security group that allows inbound HTTPS only from the CIDR block of the VPC. Attach it to the S3 bucket, so that requests from other networks are rejected.",
+   "Create a gateway VPC endpoint for Amazon S3 in the VPC. Associate it with the route tables of the private subnets, so that the jobs reach the bucket without the internet.",
+   "Add a statement to the bucket policy that denies all requests from outside the company. Use a condition on aws:SourceIp that compares the request with the private range of the VPC."
   ],
   "answers": [
    0,
@@ -14829,7 +14829,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html",
    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -14844,11 +14844,11 @@
   "topic": "sec",
   "question": "An AWS Lambda function connects to an Amazon RDS for MySQL database. The user name and password are stored in plain text in the environment variables of the function. A new policy requires that database credentials are rotated every 30 days without downtime and that they are never visible in the function configuration. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Store the credentials in a Parameter Store SecureString with native rotation",
-   "Allow secretsmanager:GetSecretValue in the execution role of the function",
-   "Store the credentials in AWS Secrets Manager and enable automatic rotation",
-   "Store the credentials in an S3 object and rotate them with a lifecycle rule",
-   "Encrypt the environment variables with a KMS key and rotate the key yearly"
+   "Store the credentials as a SecureString in AWS Systems Manager Parameter Store. Turn on the native rotation of the parameter with a period of 30 days for the database user.",
+   "Allow the secretsmanager:GetSecretValue action for this secret in the execution role of the function. Change the code to read the credentials at runtime, and remove the environment variables.",
+   "Store the database credentials as a secret in AWS Secrets Manager. Enable automatic rotation every 30 days, so that the password changes in the secret and in the database.",
+   "Store the credentials in an encrypted object in an Amazon S3 bucket. Add a lifecycle rule that replaces the object after 30 days with a new version that has another password.",
+   "Encrypt the environment variables of the function with a customer managed key in AWS KMS. Enable automatic rotation of this key, so that the credentials change together with the key."
   ],
   "answers": [
    1,
@@ -14859,7 +14859,7 @@
    "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html",
    "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -14873,11 +14873,11 @@
   "topic": "elb",
   "question": "A web application runs on EC2 instances in an Auto Scaling group behind an Application Load Balancer. All instances are in one Availability Zone. Last month the application process hung on some instances, but they kept running and stayed in service, so users received errors. The company wants the application to survive the loss of a zone and to replace broken instances automatically. Which combination of changes should be made? (Choose two.)",
   "options": [
-   "Turn on Elastic Load Balancing health checks for the Auto Scaling group",
-   "Move the instances into a cluster placement group in the current zone",
-   "Add a scheduled scaling action that replaces all instances every night",
-   "Replace the instances with a larger instance type to avoid the hangs",
-   "Configure the Auto Scaling group to launch instances in at least two zones"
+   "Turn on the Elastic Load Balancing health checks for the Auto Scaling group. The group then replaces each instance whose application no longer responds to the load balancer.",
+   "Move all of the instances into a cluster placement group in the current Availability Zone. The low network latency between them then prevents the application process from hanging again.",
+   "Add a scheduled scaling action that replaces all instances of the group every night. The new instances then start with a fresh application process before the users return in the morning.",
+   "Change the launch template to a larger instance type with more memory and CPU. The application process then has enough resources and no longer hangs when many users are connected.",
+   "Add subnets from at least one more Availability Zone to the Auto Scaling group and the load balancer. The group then launches the instances evenly across all of these zones."
   ],
   "answers": [
    0,
@@ -14888,7 +14888,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.2",
@@ -14903,11 +14903,11 @@
   "topic": "db",
   "question": "A company runs its order database on Amazon Aurora MySQL in us-east-1. Today the cluster has a single writer instance. The company needs automatic failover within the Region in less than a minute. It also needs a copy in eu-west-1 with a recovery point objective of seconds, which can be promoted if the whole Region fails. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Replicate the tables to Amazon DynamoDB global tables in both Regions",
-   "Copy automated snapshots to eu-west-1 every hour with AWS Backup",
-   "Convert the cluster to an Aurora global database with a secondary Region",
-   "Add an Aurora Replica in a different Availability Zone of the cluster",
-   "Enable Multi-AZ on the writer instance as for an RDS DB instance"
+   "Replicate the order tables to Amazon DynamoDB global tables in both of the Regions. Point the application to the table in the other Region when the first Region fails.",
+   "Create an AWS Backup plan that copies a snapshot of the cluster to eu-west-1 every hour. Restore the latest snapshot as a new cluster when the first Region fails.",
+   "Convert the cluster to an Aurora global database and add eu-west-1 as a secondary Region. Promote the secondary cluster there when the whole primary Region becomes unavailable.",
+   "Add an Aurora Replica to the cluster in a different Availability Zone of us-east-1. Aurora promotes it automatically to the new writer when the current writer instance fails.",
+   "Enable the Multi-AZ option on the writer instance in the same way as for an RDS DB instance. Aurora then keeps a synchronous standby instance that cannot be used for reads."
   ],
   "answers": [
    2,
@@ -14918,7 +14918,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -14932,11 +14932,11 @@
   "topic": "msg",
   "question": "An order service sends messages to an Amazon SQS standard queue. Worker instances process each message in up to 4 minutes. The visibility timeout is 30 seconds. Some orders are processed twice, and a few malformed messages are retried for days and block the workers. The team wants each order processed once in normal conditions and bad messages set aside. Which combination of changes should be made? (Choose two.)",
   "options": [
-   "Set the visibility timeout above the maximum processing time of a message",
-   "Configure a dead-letter queue with a redrive policy and a maxReceiveCount",
-   "Turn on long polling so that the workers receive each message only once",
-   "Reduce the message retention period of the queue to one minute",
-   "Replace the queue with an Amazon SNS topic that delivers to the workers"
+   "Increase the visibility timeout of the queue to a value above 4 minutes. A message then stays hidden from the other workers until the first worker has processed and deleted it.",
+   "Create a dead-letter queue and add a redrive policy with a maxReceiveCount to the source queue. A malformed message then moves there after a small number of failed attempts.",
+   "Turn on long polling with a wait time of 20 seconds for all of the workers. Amazon SQS then delivers each message only once and removes the malformed messages from the queue.",
+   "Reduce the message retention period of the queue to one minute for all messages. The malformed messages then expire quickly and can no longer block the workers for several days.",
+   "Replace the queue with an Amazon SNS topic and subscribe the workers to it. The topic then pushes each order to one worker and discards the messages that cannot be processed."
   ],
   "answers": [
    0,
@@ -14947,7 +14947,7 @@
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -14961,11 +14961,11 @@
   "topic": "dr",
   "question": "A company runs a web application in us-east-1 behind an Application Load Balancer. The domain is hosted in Amazon Route 53. For disaster recovery, a static maintenance site is stored in an Amazon S3 bucket configured for website hosting in us-west-2. Users must be sent to the maintenance site automatically only when the main application is unhealthy. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Create a latency record for each Region without any health evaluation",
-   "Create a secondary failover record that points to the S3 website endpoint",
-   "Create a primary failover record for the ALB with Evaluate Target Health",
-   "Create two weighted records with weight 50 for the ALB and for the site",
-   "Create a simple routing record with both endpoints as multiple values"
+   "Create a latency alias record for each of the two Regions with the same domain name. Turn off Evaluate Target Health, so that Route 53 always selects the fastest Region.",
+   "Create a failover alias record of type secondary with the same domain name. Point it to the S3 website endpoint in us-west-2, which contains the static maintenance site.",
+   "Create a failover alias record of type primary that points to the Application Load Balancer. Turn on Evaluate Target Health, so that Route 53 notices when the main application is unhealthy.",
+   "Create two weighted records with the same domain name for the load balancer and the maintenance site. Give each of them a weight of 50, so that one can replace the other.",
+   "Create one simple record that contains the endpoints of the load balancer and the maintenance site as values. Let the browser of the user try the next value after a failure."
   ],
   "answers": [
    1,
@@ -14976,7 +14976,7 @@
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html",
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -14990,11 +14990,11 @@
   "topic": "s3",
   "question": "A design team stores project files in an Amazon S3 bucket. Users sometimes overwrite or delete files by mistake and ask for the previous version days later. The company wants to restore any overwritten or deleted file for 30 days. Users must still be able to delete files, and the company does not want to pay for old copies kept longer than needed. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Configure Cross-Region Replication to a second bucket in another Region",
-   "Add a lifecycle rule that expires noncurrent versions after 30 days",
-   "Turn on S3 Object Lock in compliance mode with a 30-day retention period",
-   "Enable Requester Pays so that users pay for their own old file copies",
-   "Enable S3 Versioning on the bucket that stores the project files"
+   "Configure Cross-Region Replication from this bucket to a second bucket in another Region. Copy a file back from the second bucket when a user has overwritten or deleted it by mistake.",
+   "Add an S3 Lifecycle rule for the noncurrent versions of the files. Let the rule delete each old version permanently 30 days after it has become noncurrent in the bucket.",
+   "Turn on S3 Object Lock in compliance mode with a retention period of 30 days. Every version of a file is then protected, and no user can delete it during this time.",
+   "Enable Requester Pays on the bucket that stores the project files. The users then pay for the old copies of their own files, and the company keeps every copy without a limit.",
+   "Enable S3 Versioning on the bucket that stores the project files. An overwrite then creates a new version, and a deletion only adds a delete marker that can be removed."
   ],
   "answers": [
    1,
@@ -15005,7 +15005,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -15019,11 +15019,11 @@
   "topic": "dr",
   "question": "A company runs critical EC2 instances with Amazon EBS volumes in eu-central-1. The volumes are tagged with backup=daily. Today an engineer takes snapshots by hand. The company wants automatic daily backups kept for 35 days, and a copy of each backup in eu-west-1 so the instances can be rebuilt if the whole Region becomes unavailable. Which combination of steps meets these requirements? (Choose two.)",
   "options": [
-   "Turn on fast snapshot restore only in eu-central-1 for each new snapshot",
-   "Create an AWS Backup plan with a daily rule that selects the tagged resources",
-   "Build a RAID 1 array from two volumes in the same Availability Zone",
-   "Enable EBS Multi-Attach so that a second instance shares the volumes",
-   "Add a copy action in the backup rule to a backup vault in eu-west-1"
+   "Turn on fast snapshot restore in eu-central-1 for each new snapshot of the volumes. The instances can then be rebuilt in every Region immediately and with full disk performance.",
+   "Create an AWS Backup plan with a daily rule and a retention period of 35 days. Assign all resources that have the tag backup=daily to the plan, including new ones.",
+   "Attach a second EBS volume to each instance in the same Availability Zone. Configure both volumes as a RAID 1 array, so that each block of data is always stored twice.",
+   "Enable EBS Multi-Attach on the volumes that have the tag backup=daily. Attach them to a second group of instances, which can continue the work after a failure of the first group.",
+   "Add a copy action to the rule of the AWS Backup plan. Select a backup vault in eu-west-1 as the destination, so that each daily backup is also stored there."
   ],
   "answers": [
    1,
@@ -15034,7 +15034,7 @@
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html",
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -15048,11 +15048,11 @@
   "topic": "cont",
   "question": "A company is moving a containerized REST API from one EC2 instance that runs Docker to AWS. When the instance stopped last month, the API was down for hours. The company wants the API to keep running if a task or an Availability Zone fails. It does not want to manage servers or operating system patches. Which combination of steps should the architect take? (Choose two.)",
   "options": [
-   "Run an Amazon ECS service on Fargate with tasks spread over two zones",
-   "Register the ECS service with an Application Load Balancer target group",
-   "Package the API as a single container that runs on a Dedicated Host",
-   "Replicate the images in Amazon ECR to another Region every hour",
-   "Run the containers on one larger EC2 instance with a Docker restart policy"
+   "Create an Amazon ECS service that runs the API on AWS Fargate with several tasks. Use subnets in two Availability Zones, so that the service replaces and spreads the tasks automatically.",
+   "Create an Application Load Balancer in both of the Availability Zones for the API. Register the ECS service with its target group, so that only healthy tasks receive the requests.",
+   "Package the API and its dependencies as one container and run it on a Dedicated Host. The physical server is then reserved for the API and is not affected by other customers.",
+   "Store the image of the API in Amazon ECR and replicate it to another Region every hour. The other Region can then answer the requests when the first instance stops again.",
+   "Run the containers on one larger EC2 instance with a restart policy in Docker. The Docker daemon then starts each container again when the process of the API ends with an error."
   ],
   "answers": [
    0,
@@ -15063,7 +15063,7 @@
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html",
    "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-load-balancing.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -15077,11 +15077,11 @@
   "topic": "infra",
   "question": "A new team is writing internal guidelines for highly available designs on AWS. One page explains Availability Zones, and the reviewer, a solutions architect, must check each statement before the page is published. The draft contains statements about isolation, networking and naming of zones across accounts. Which statements about Availability Zones are correct? (Choose two.)",
   "options": [
-   "A zone name such as us-east-1a maps to the same location in every account",
-   "Each zone is one or more data centers with redundant power and networking",
-   "A single Availability Zone can span two Regions to improve the availability",
-   "Zones in a Region are connected by low-latency, high-bandwidth networking",
-   "An Amazon EBS volume is replicated automatically across all zones of a Region"
+   "A zone name such as us-east-1a always refers to the same physical location in every AWS account, so two companies can use the name to place their resources in the same zone.",
+   "Each Availability Zone consists of one or more discrete data centers with redundant power, networking and connectivity, and it is isolated from failures in the other zones of the Region.",
+   "A single Availability Zone can span two neighboring Regions, so a workload that runs in this zone stays available even when one of the two Regions has a complete failure.",
+   "The Availability Zones in a Region are connected with high-bandwidth, low-latency and redundant networking, which makes synchronous replication between the zones possible for services such as Amazon RDS.",
+   "An Amazon EBS volume is replicated automatically across all Availability Zones of a Region, so it can be attached to an instance in another zone immediately after a zone failure."
   ],
   "answers": [
    1,
@@ -15092,7 +15092,7 @@
    "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html",
    "https://docs.aws.amazon.com/ram/latest/userguide/working-with-az-ids.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "concept",
   "task": "2.2"
@@ -15103,11 +15103,11 @@
   "topic": "iac",
   "question": "A company manages its production environment with AWS CloudFormation. The stack includes an Amazon RDS DB instance. Last month an update replaced the DB instance by mistake, and data was lost. The team wants to see exactly which resources an update will modify or replace before it runs. The database must also survive if someone deletes the stack. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Create a change set and review it before executing each stack update",
-   "Set the DeletionPolicy attribute of the DB instance to Snapshot or Retain",
-   "Run drift detection after each update to find resources that changed",
-   "Disable rollback on failure so that partial updates are not undone",
-   "Deploy the same template to other accounts with CloudFormation StackSets"
+   "Create a change set for each update of the stack and review it before the execution. It lists the resources that the update will add, modify, replace or remove.",
+   "Set the DeletionPolicy attribute of the DB instance in the template to Snapshot or Retain. The data then still exists when somebody deletes the whole stack by mistake.",
+   "Run drift detection on the stack after each of the updates is complete. It lists the resources that CloudFormation has replaced, so that the team can restore the data in time.",
+   "Disable the rollback on failure for all updates of the production stack. The resources that were changed before an error then stay as they are, and no DB instance is deleted.",
+   "Deploy the same template to two other accounts with AWS CloudFormation StackSets. The database then also exists in these accounts when somebody deletes the stack in the production account."
   ],
   "answers": [
    0,
@@ -15118,7 +15118,7 @@
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html",
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -15132,11 +15132,11 @@
   "topic": "msg",
   "question": "A company publishes order events from several microservices to a custom event bus in Amazon EventBridge. The shipping service must receive only events whose detail-type is OrderPaid, and the audit service must receive all of them. Last week a target failed for hours and events were lost. The company wants to resend past events to a target after a failure. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Turn on dynamic partitioning in Amazon Data Firehose to route each event type",
-   "Send the events to an Amazon SQS FIFO queue with one message group per service",
-   "Create an archive on the event bus and replay events from it after a failure",
-   "Replace the bus with an AWS Step Functions workflow that calls each service",
-   "Create rules on the bus with an event pattern that matches the detail-type"
+   "Send the events to an Amazon Data Firehose stream and turn on dynamic partitioning. Let Firehose use the detail-type as the partition key to route each event to the correct service.",
+   "Send the events to an Amazon SQS FIFO queue with one message group for each service. Let each service read its own group, and keep the messages for up to 14 days.",
+   "Create an archive for the custom event bus with a suitable retention period. Start a replay for the time range of the failure, and select the rule of the affected target.",
+   "Replace the event bus with an AWS Step Functions workflow that calls each service in turn. Let the workflow check the type of the event, and start it again after a failure.",
+   "Create a rule for the shipping service with an event pattern that matches the detail-type OrderPaid. Create a second rule for the audit service that matches all of the order events."
   ],
   "answers": [
    2,
@@ -15147,7 +15147,7 @@
    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html",
    "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -15161,11 +15161,11 @@
   "topic": "ddb",
   "question": "A mobile game stores player profiles in an Amazon DynamoDB table with provisioned capacity. Reads take single-digit milliseconds, but the game now needs microsecond read latency for the most popular profiles. Traffic is unpredictable: new features cause sudden spikes, and reads are throttled. The team wants minimal changes to the application code, which uses the DynamoDB API. Which combination of actions should the architect take? (Choose two.)",
   "options": [
-   "Switch the table to on-demand capacity mode to absorb sudden spikes",
-   "Convert the table to a global table so reads spread across Regions",
-   "Place Amazon ElastiCache in front and rewrite reads as cache-aside logic",
-   "Add a DynamoDB Accelerator (DAX) cluster in front of the table",
-   "Switch all reads to strongly consistent reads to reduce the latency"
+   "Change the capacity mode of the table from provisioned to on-demand. DynamoDB then adapts to the sudden spikes, and the team does not have to plan the read capacity.",
+   "Convert the table to a global table with replicas in two additional Regions. The reads are then spread across all replicas, and each player receives the profile within a few microseconds.",
+   "Create an Amazon ElastiCache cluster in front of the table for the popular profiles. Rewrite all of the reads in the application with cache-aside logic, and delete old entries after each update.",
+   "Create a DynamoDB Accelerator (DAX) cluster and use the DAX client in the application. The popular profiles then come from memory, while the calls to the DynamoDB API stay the same.",
+   "Change all reads in the application to strongly consistent reads with the ConsistentRead parameter. DynamoDB then answers from the leader node, which reduces the latency and avoids the throttling of the reads."
   ],
   "answers": [
    0,
@@ -15176,7 +15176,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "3.3",
@@ -15191,11 +15191,11 @@
   "topic": "edge",
   "question": "A video sharing company keeps all files in one Amazon S3 bucket in us-east-1. Users in Asia and Europe complain about slow downloads of popular thumbnails. Creators on the same continents upload video files of 2 to 5 GB directly to the bucket, and the uploads are slow and sometimes fail. Which combination of actions improves performance for these users? (Choose two.)",
   "options": [
-   "Put AWS Global Accelerator in front of the S3 bucket for downloads",
-   "Serve the thumbnails through an Amazon CloudFront distribution",
-   "Enable S3 Transfer Acceleration and use its endpoint for the uploads",
-   "Create latency-based Route 53 records that point to the same bucket",
-   "Move the bucket to the S3 Express One Zone storage class in us-east-1"
+   "Create an AWS Global Accelerator accelerator with the S3 bucket as its endpoint. Let the users download the thumbnails and upload the videos through the two static IP addresses of the accelerator.",
+   "Create an Amazon CloudFront distribution with the S3 bucket as its origin. Serve the popular thumbnails through it, so that they are cached at edge locations close to the users.",
+   "Enable S3 Transfer Acceleration on the bucket and use its accelerate endpoint for the video files. Upload each file in multiple parts, so that a failed part can be sent again.",
+   "Create latency-based records in Amazon Route 53 for Asia, Europe and North America. Point all of them to the same bucket, so that each user reaches it over the fastest route.",
+   "Move the thumbnails and the videos to the S3 Express One Zone storage class in us-east-1. Its single-digit millisecond latency then makes all requests from Asia and Europe much faster."
   ],
   "answers": [
    1,
@@ -15206,7 +15206,7 @@
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.4",
@@ -15221,11 +15221,11 @@
   "topic": "ec2",
   "question": "A research team runs a tightly coupled computational fluid dynamics simulation on 32 EC2 instances. The nodes exchange messages with MPI all the time, and the run time depends on network latency between nodes. All data fits in one Availability Zone, and the team accepts that a zone failure stops the job. Which combination of actions gives the lowest latency between the nodes? (Choose two.)",
   "options": [
-   "Launch the instances in a cluster placement group in one zone",
-   "Launch the instances in a partition placement group with 7 partitions",
-   "Attach an Elastic Fabric Adapter to each instance for MPI traffic",
-   "Spread the instances over three zones behind a Network Load Balancer",
-   "Launch the instances in a spread placement group across zones"
+   "Launch all of the instances in one cluster placement group in a single Availability Zone. They are then placed close together, with low latency and high throughput between the nodes.",
+   "Launch the instances in a partition placement group with 7 partitions in one zone. Each partition then has its own racks, which shortens the network path between the nodes of the simulation.",
+   "Attach an Elastic Fabric Adapter to each of the instances in the cluster. MPI messages can then bypass the kernel of the operating system, which lowers the latency between the nodes.",
+   "Launch the instances in three Availability Zones behind a Network Load Balancer. The load balancer then selects the fastest node for each MPI message and keeps the job running after a zone failure.",
+   "Launch the instances in a spread placement group across several Availability Zones. Each node then runs on separate hardware, so that no other node can slow down its network traffic."
   ],
   "answers": [
    0,
@@ -15236,7 +15236,7 @@
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "performance",
   "kind": "qualifier",
   "task": "3.2",
@@ -15250,11 +15250,11 @@
   "topic": "db",
   "question": "An API runs on AWS Lambda and queries an Amazon RDS for MySQL DB instance. During traffic spikes thousands of concurrent function instances open new connections, and the database reaches its connection limit. At the same time, analysts run heavy reporting queries on the same database every hour and slow down the API. Which combination of actions should the architect take? (Choose two.)",
   "options": [
-   "Send the reporting queries to the Multi-AZ standby DB instance",
-   "Create a read replica and point the reporting tool at the replica",
-   "Raise max_connections in the parameter group to the largest value",
-   "Turn on DynamoDB Streams to copy the data for the reporting tool",
-   "Put Amazon RDS Proxy between the functions and the DB instance"
+   "Enable a Multi-AZ deployment with one standby for the DB instance. Send the reporting queries of the analysts to the standby instance, so that the primary instance serves only the API.",
+   "Create a read replica of the DB instance for the analysts. Point the reporting tool to the endpoint of the replica, so that its heavy queries no longer slow down the API.",
+   "Raise max_connections in the DB parameter group to the largest possible value. Restart the DB instance, so that every concurrent instance of the function can open its own database connection.",
+   "Turn on DynamoDB Streams for the tables that the reporting tool uses. Copy each change to a separate table with a Lambda function, and let the analysts query this table instead.",
+   "Create an Amazon RDS Proxy between the Lambda functions and the DB instance. Let the functions connect to the proxy, which shares a small pool of database connections among them."
   ],
   "answers": [
    1,
@@ -15265,7 +15265,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.3",
@@ -15280,11 +15280,11 @@
   "topic": "data",
   "question": "A retail website produces 20,000 clickstream events per second. A fraud model and a recommendation engine must both read every event within seconds, and each must be able to reprocess the last 24 hours after a bug. The raw events must also land in Amazon S3 in batches for later analysis, with no custom delivery code. Which combination of services should be used? (Choose two.)",
   "options": [
-   "Write each event as a row to an Amazon RDS table and export it every day",
-   "Ingest the events into Amazon Kinesis Data Streams for both consumers",
-   "Ingest the events into an Amazon SQS standard queue for both consumers",
-   "Use Amazon Data Firehose with the stream as source to write batches to S3",
-   "Write each event as an S3 object and let both consumers poll the bucket"
+   "Write each event as a row to a table in Amazon RDS with Provisioned IOPS storage. Let both applications query the table, and export it to Amazon S3 every day.",
+   "Send the events to Amazon Kinesis Data Streams and register both applications as consumers. Each of them reads every event, and can start again from an earlier position after a bug.",
+   "Send the events to an Amazon SQS standard queue that both applications poll. Keep the messages for one day, so that each of them can read an event again after a bug.",
+   "Create an Amazon Data Firehose stream that uses the data stream as its source. Let it collect the raw events in batches, and deliver them to an Amazon S3 bucket.",
+   "Write each event as a separate object to an Amazon S3 bucket. Let both applications list the bucket every second, and read the objects of the last 24 hours after a bug."
   ],
   "answers": [
    1,
@@ -15295,7 +15295,7 @@
    "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
    "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.5",
@@ -15310,11 +15310,11 @@
   "topic": "files",
   "question": "An engineering company is moving two workloads to AWS. Windows desktops use SMB file shares with permissions from the company's Active Directory. A simulation cluster of Linux instances needs a shared file system with hundreds of GB/s of throughput that reads input data from an Amazon S3 bucket. The company wants fully managed storage. Which combination of services should be used? (Choose two.)",
   "options": [
-   "EBS Multi-Attach io2 volumes shared by all nodes of the simulation cluster",
-   "Amazon FSx for Windows File Server for the shares of the desktops",
-   "Amazon FSx for Lustre linked to the S3 bucket for the simulation cluster",
-   "An S3 File Gateway on premises for the simulation cluster in the cloud",
-   "Amazon EFS file systems mounted as SMB shares on the Windows desktops"
+   "Create EBS io2 volumes with Multi-Attach enabled for the simulation cluster. Attach the same volumes to all of the nodes, and copy the input data from the bucket before each run.",
+   "Create an Amazon FSx for Windows File Server file system for the Windows desktops. Join it to the Active Directory, so that the SMB shares keep the existing user permissions.",
+   "Create an Amazon FSx for Lustre file system for the simulation cluster. Link it to the S3 bucket, so that the Linux nodes can read the input data as files.",
+   "Deploy an Amazon S3 File Gateway in the data center for the simulation cluster. Let the Linux nodes in AWS mount its NFS share, and read the input data through the gateway.",
+   "Create an Amazon EFS file system with a mount target in each Availability Zone. Mount it as an SMB share on the Windows desktops, and copy the permissions from the Active Directory."
   ],
   "answers": [
    1,
@@ -15325,7 +15325,7 @@
    "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html",
    "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-dra-linked-data-repo.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.1",
@@ -15340,11 +15340,11 @@
   "topic": "elb",
   "question": "A ticket sales website runs on EC2 instances in an Auto Scaling group. A concert sale starts at 09:00 on 15 January, and the team knows that traffic will grow tenfold at that moment. On normal days traffic changes during the day in ways that are hard to predict. The team wants enough capacity at 09:00 and automatic adjustment at other times. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Add a target tracking policy that keeps average CPU utilization at 50%",
-   "Use a step scaling policy that adds instances when disk space is low",
-   "Create a scheduled action that raises the minimum capacity before 09:00",
-   "Configure simple scaling with a 60-minute cooldown on CPU utilization",
-   "Turn off scaling during the sale and add instances manually when needed"
+   "Add a target tracking policy to the Auto Scaling group that keeps the average CPU utilization at 50 percent. The group then adds and removes instances automatically on normal days.",
+   "Add a step scaling policy to the Auto Scaling group for the free disk space of the instances. The group then adds more instances when the disks become full during the sale.",
+   "Create a scheduled action that raises the minimum capacity of the group shortly before 09:00 on 15 January. Create another action that lowers it again after the sale is over.",
+   "Add a simple scaling policy for the CPU utilization with a cooldown of 60 minutes. The long cooldown then prevents the group from adding too many instances when the sale starts.",
+   "Suspend the scaling processes of the group for the whole day of the sale. Let an engineer watch the traffic after 09:00, and add instances manually when the response time increases."
   ],
   "answers": [
    0,
@@ -15355,7 +15355,7 @@
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -15369,11 +15369,11 @@
   "topic": "msg",
   "question": "A company exposes a public REST API with Amazon API Gateway, AWS Lambda and Amazon DynamoDB. Most calls are GET requests for a product catalog that changes once an hour. One partner sends far more requests than all the others and causes throttling of DynamoDB for every client. Each partner calls the API with its own API key. Which combination of actions should the architect take? (Choose two.)",
   "options": [
-   "Configure provisioned concurrency for the Lambda function behind the API",
-   "Enable API Gateway caching for the stage with a TTL of up to one hour",
-   "Change the endpoint type of the API from Regional to edge-optimized",
-   "Create usage plans with throttling limits for each partner API key",
-   "Raise the reserved concurrency of the Lambda function to the limit"
+   "Configure provisioned concurrency for the Lambda function behind the API. The function then has no cold starts, and it can send the requests of all partners to DynamoDB without any delay.",
+   "Enable API caching for the stage in Amazon API Gateway with a TTL of up to one hour. Most catalog requests are then answered without a call to the function.",
+   "Change the endpoint type of the API from Regional to edge-optimized. The edge locations of Amazon CloudFront then store the catalog, so that fewer of the requests reach the DynamoDB table.",
+   "Create usage plans in Amazon API Gateway and associate the API key of each partner. Set a rate limit and a burst limit, so that no partner can use all the capacity.",
+   "Raise the reserved concurrency of the Lambda function to the limit of the account. The requests of all partners can then run in parallel, and none of them waits for another partner."
   ],
   "answers": [
    1,
@@ -15384,7 +15384,7 @@
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html",
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -15398,11 +15398,11 @@
   "topic": "ebs",
   "question": "A video processing application on EC2 writes large temporary files while it transcodes each video. The files are needed only during the job and are rebuilt if lost. The job needs the highest possible disk throughput at the lowest cost. A developer proposes an instance type with NVMe instance store volumes and asks how this storage behaves. Which statements about instance store are correct? (Choose two.)",
   "options": [
-   "Data on the volumes is kept automatically when the instance is stopped",
-   "The data is lost when the instance is stopped, hibernated or terminated",
-   "The volumes can be detached and attached to another running instance",
-   "The disks are physically attached to the host and give very high I/O",
-   "EBS snapshots can back up instance store volumes to S3 on a schedule"
+   "The data on the instance store volumes is kept automatically when the instance is stopped, and it is available again as soon as the instance has started on a new host.",
+   "The data on the instance store volumes is lost when the instance is stopped, hibernated or terminated, so it is suitable only for files that the application can create again.",
+   "The instance store volumes can be detached from a running instance and attached to another one in the same zone, so a second instance can continue with the temporary files.",
+   "The instance store disks are physically attached to the host computer of the instance and are included in its price, so they offer very high I/O performance at a low cost.",
+   "The instance store volumes can be included in scheduled EBS snapshots that are stored in Amazon S3, so the temporary files can be restored to a new instance after a failure."
   ],
   "answers": [
    1,
@@ -15412,7 +15412,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "concept",
   "task": "3.1",
@@ -15426,11 +15426,11 @@
   "topic": "ddb",
   "question": "An online game shows a global leaderboard that is read millions of times per hour. The scores come from an Amazon RDS database, and the leaderboard query is slow and loads the database. The team wants to keep the top 100 players in memory, ordered by score, and it accepts data that is up to 60 seconds old. Which combination of actions should the architect take? (Choose two.)",
   "options": [
-   "Use Amazon ElastiCache for Memcached sorted sets to keep the ranking",
-   "Add a DynamoDB Accelerator (DAX) cluster in front of the RDS database",
-   "Use Amazon ElastiCache for Redis OSS sorted sets to keep the ranking",
-   "Cache the results with write-through and no TTL so entries never expire",
-   "Cache the results with lazy loading and a TTL of 60 seconds on each key"
+   "Create an Amazon ElastiCache for Memcached cluster with several nodes in the same VPC. Store the scores in its sorted sets, and let the application read the top 100 players from it.",
+   "Create a DynamoDB Accelerator (DAX) cluster in front of the RDS database. Send the leaderboard query to the cluster, so that the top 100 players are returned from memory within microseconds.",
+   "Create an Amazon ElastiCache for Redis OSS cluster in the same VPC. Store the scores in a sorted set, so that the top 100 players are always available in the correct order.",
+   "Write each new score to the cache and to the database at the same time without a TTL. The entries then never expire, and the cache keeps the scores of all players.",
+   "Load the result from the database only when it is not in the cache. Give each key a TTL of 60 seconds, so that the players never see older data than allowed."
   ],
   "answers": [
    2,
@@ -15441,7 +15441,7 @@
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "3.3",
@@ -15456,11 +15456,11 @@
   "topic": "cost",
   "question": "A company runs a web platform on 20 EC2 instances around the clock, and this baseline has been stable for two years. Every night a batch job runs for 3 hours on 100 extra instances. The job saves checkpoints and can restart if instances are interrupted. The company may move the web tier to AWS Fargate next year. Which combination of purchasing options is the MOST cost-effective? (Choose two.)",
   "options": [
-   "Create On-Demand Capacity Reservations for the baseline instances",
-   "Run the batch job on Dedicated Hosts so that capacity is guaranteed",
-   "Buy a Compute Savings Plan that covers the 24/7 baseline usage",
-   "Buy Standard Reserved Instances for the 100 nightly batch instances",
-   "Run the nightly batch job on Spot Instances with checkpointing"
+   "Create On-Demand Capacity Reservations for the 20 instances of the web platform. Keep the reservations active all the time, so that the stable baseline always has enough capacity in its zone.",
+   "Run the nightly batch job on Dedicated Hosts that are allocated every evening. Release the hosts after 3 hours, so that the capacity is guaranteed and the job is never interrupted.",
+   "Buy a Compute Savings Plan with a commitment for the usage of the 20 instances. The discount also applies to AWS Fargate, if the web tier moves there next year.",
+   "Buy Standard Reserved Instances for the 100 additional instances of the batch job. Choose a term of one year, so that the job receives the discount in each of its 3 hours.",
+   "Run the 100 additional instances of the nightly batch job as Spot Instances. Save the checkpoints outside the instances, so that the job can continue after an interruption."
   ],
   "answers": [
    2,
@@ -15471,7 +15471,7 @@
    "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html",
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.2",
@@ -15486,11 +15486,11 @@
   "topic": "vpc",
   "question": "A data processing platform runs on EC2 instances in private subnets. Every day the instances read 10 TB from Amazon S3 and write results to Amazon DynamoDB in the same Region. All traffic goes through a NAT gateway, and the NAT data processing charges are now the largest item on the bill. The company wants to remove these charges without exposing the instances. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Create an interface VPC endpoint for Amazon S3 in each private subnet",
-   "Create a gateway VPC endpoint for Amazon S3 in the route tables",
-   "Move the instances to public subnets and give them public IP addresses",
-   "Replace the NAT gateway with a larger NAT instance in a public subnet",
-   "Create a gateway VPC endpoint for Amazon DynamoDB in the route tables"
+   "Create an interface VPC endpoint for Amazon S3 in each of the private subnets. Let the instances use its private DNS name, and pay for each hour and each gigabyte of data.",
+   "Create a gateway VPC endpoint for Amazon S3 in the VPC of the platform. Associate it with the route tables of the private subnets, so that the reads avoid the NAT gateway.",
+   "Move the instances to public subnets and give each of them a public IP address. Remove the NAT gateway, and let the instances reach both services through the internet gateway.",
+   "Replace the NAT gateway with a large NAT instance in a public subnet. Change the route tables of the private subnets, and increase the size of the instance when the traffic grows.",
+   "Create a gateway VPC endpoint for Amazon DynamoDB in the VPC of the platform. Associate it with the route tables of the private subnets, so that the writes avoid the NAT gateway."
   ],
   "answers": [
    1,
@@ -15501,7 +15501,7 @@
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.4",
@@ -15515,11 +15515,11 @@
   "topic": "cost",
   "question": "A company has 12 product teams that share one AWS account. Finance wants to see the monthly cost of each team, and every team lead must receive an email when the team's forecasted cost for the month exceeds its budget. All resources already have a team tag with the name of the team. Which combination of actions meets these requirements? (Choose two.)",
   "options": [
-   "Activate the team tag as a cost allocation tag in the Billing console",
-   "Create a CloudTrail trail that records the cost of each team's API calls",
-   "Review the AWS Trusted Advisor cost checks every week for each team",
-   "Create a Cost Explorer forecast and share a screenshot with each lead",
-   "Create a budget for each team filtered by tag with a forecasted alert"
+   "Activate the team tag as a cost allocation tag in the AWS Billing console. The finance team can then group the monthly costs by the value of this tag.",
+   "Create an AWS CloudTrail trail that records the API calls of each team in the account. Deliver the logs to Amazon S3, and calculate the monthly cost from the number of calls.",
+   "Review the cost optimization checks of AWS Trusted Advisor every week for each team. Send an email to the team lead when the estimated savings are higher than the budget of the team.",
+   "Create a forecast for the current month in AWS Cost Explorer for the whole account. Send a screenshot of it to each team lead, and repeat this step at the start of every week.",
+   "Create a monthly cost budget in AWS Budgets for each team with a filter on the team tag. Add an alert on the forecasted cost that sends an email to the team lead."
   ],
   "answers": [
    0,
@@ -15530,7 +15530,7 @@
    "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html",
    "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",
@@ -15545,11 +15545,11 @@
   "topic": "ddb",
   "question": "A company has two Amazon DynamoDB tables in on-demand mode. The orders table has steady and predictable traffic all day. The archive table stores 40 TB of old orders that are read a few times per month, and storage is most of its cost. The company wants to lower the DynamoDB bill without changing the application. Which combination of actions is the MOST cost-effective? (Choose two.)",
   "options": [
-   "Switch the orders table to provisioned capacity with auto scaling",
-   "Add a DAX cluster in front of the orders table to reduce read costs",
-   "Convert the archive table to a global table in a cheaper Region",
-   "Change the archive table to the DynamoDB Standard-IA table class",
-   "Switch all reads of the orders table to strongly consistent reads"
+   "Change the orders table from on-demand to provisioned capacity mode. Turn on auto scaling for reads and writes, because its traffic is steady and the capacity can be planned well.",
+   "Create a DynamoDB Accelerator (DAX) cluster with three nodes in front of the orders table. Let the application read from the cluster, so that fewer read request units are charged each month.",
+   "Convert the archive table to a global table with a replica in a cheaper Region. Let the application read the old orders there, and keep the original table in the current Region.",
+   "Change the table class of the archive table to DynamoDB Standard-Infrequent Access. The price for its storage is then lower, and the application can use the table without any changes.",
+   "Change all reads of the orders table to strongly consistent reads. Each request then returns the latest data at the first attempt, so that the application needs fewer read operations in total."
   ],
   "answers": [
    0,
@@ -15560,7 +15560,7 @@
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html",
    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "4.3",
@@ -15574,11 +15574,11 @@
   "topic": "ec2",
   "question": "A company runs 200 Linux EC2 instances on x86 instance types for a Java application. Monitoring shows that most instances use less than 20% CPU and memory. The application was recently tested on ARM and works without changes. The company wants to reduce compute cost while keeping the same performance and without rewriting the application. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Move the instances to Dedicated Hosts to use the existing licenses",
-   "Downsize the instances with AWS Compute Optimizer recommendations",
-   "Change all EBS volumes of the instances to Provisioned IOPS io2",
-   "Move the instances to AWS Graviton-based instance types such as M7g",
-   "Replace the instances with fewer instances of the largest x86 size"
+   "Move all of the instances to Dedicated Hosts in the same Region. Use the existing software licenses on these hosts, and place as many of the instances as possible on each of them.",
+   "Review the recommendations of AWS Compute Optimizer for the 200 instances. Change the instances with low CPU and memory utilization to a smaller size that still fits the workload.",
+   "Change all EBS volumes of the instances to Provisioned IOPS io2 volumes. The faster storage reduces the waiting time of the CPU, so that each instance can finish its work at a lower cost.",
+   "Move the application to instance types with AWS Graviton processors, such as M7g. They offer a better price-performance ratio than x86 instances, and the application already runs on ARM.",
+   "Replace the 200 instances with a small number of instances of the largest x86 size. Run several copies of the application on each of them, and keep the same total capacity as today."
   ],
   "answers": [
    1,
@@ -15589,7 +15589,7 @@
    "https://aws.amazon.com/ec2/graviton/",
    "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
   ],
-  "updated": "2026-12-08",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.2",

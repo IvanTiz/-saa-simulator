@@ -1,18 +1,18 @@
 {
  "id": "q-0612",
- "h": "eed8153a",
- "updated": "2026-12-13",
+ "h": "c6074e9c",
+ "updated": "2026-12-24",
  "diff": "intermedia",
  "main": "RDS Proxy per Lambda + read replica per i report",
  "topics": "Due problemi diversi sullo stesso database",
  "tr": {
   "q": "Un'API gira su AWS Lambda e interroga un'istanza Amazon RDS for MySQL. Durante i picchi migliaia di istanze di funzione aprono nuove connessioni, e il database raggiunge il limite di connessioni. Allo stesso tempo, gli analisti eseguono ogni ora query di report pesanti sullo stesso database e rallentano l'API. Quale combinazione di azioni deve scegliere l'architetto? (Scegline due.)",
   "o": [
-   "Mandare le query di report all'istanza standby Multi-AZ",
-   "Creare una read replica e puntarci lo strumento di report",
-   "Alzare max_connections nel parameter group al valore più alto",
-   "Attivare DynamoDB Streams per copiare i dati per i report",
-   "Mettere Amazon RDS Proxy tra le funzioni e l'istanza DB"
+   "Abilitare un deployment Multi-AZ con uno standby per l'istanza DB. Inviare le query di report degli analisti all'istanza standby, così che la primaria serva solo l'API.",
+   "Creare una read replica dell'istanza DB per gli analisti. Puntare lo strumento di report all'endpoint della replica, così che le sue query pesanti non rallentino più l'API.",
+   "Aumentare max_connections nel DB parameter group al valore massimo possibile. Riavviare l'istanza DB, così che ogni istanza concorrente della funzione possa aprire la propria connessione al database.",
+   "Attivare DynamoDB Streams per le tabelle usate dallo strumento di report. Copiare ogni modifica in una tabella separata con una funzione Lambda e lasciare che gli analisti interroghino quella tabella.",
+   "Creare un Amazon RDS Proxy tra le funzioni Lambda e l'istanza DB. Lasciare che le funzioni si connettano al proxy, che condivide tra loro un piccolo pool di connessioni al database."
   ]
  },
  "ok": {
