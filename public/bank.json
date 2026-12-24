@@ -5,10 +5,10 @@
   "topic": "conn",
   "question": "A company runs a data-processing application on Amazon EC2 instances in private subnets of a VPC in us-east-1. Every night the instances download several terabytes of input files from an Amazon S3 bucket in the same Region through a NAT gateway. The security team requires that this traffic does not traverse the internet, and the finance team wants to reduce the high NAT gateway charges. Which solution is the MOST cost-effective?",
   "options": [
-   "Add a second NAT gateway so that each Availability Zone uses its own NAT gateway",
-   "Create a gateway VPC endpoint for Amazon S3 and add it to the private subnets' route tables",
-   "Create an interface VPC endpoint for Amazon S3 in each private subnet and use its DNS name",
-   "Set up an AWS Site-to-Site VPN connection and route the S3 traffic through the VPN tunnel"
+   "Deploy a second NAT gateway in another Availability Zone. Update the route tables so that the instances in each Availability Zone reach Amazon S3 through their own NAT gateway.",
+   "Create a gateway VPC endpoint for Amazon S3. Associate the endpoint with the route tables of the private subnets so that the S3 traffic bypasses the NAT gateway.",
+   "Create an interface VPC endpoint for Amazon S3 in each private subnet. Configure the application to download the files through the DNS name of the endpoint.",
+   "Set up an AWS Site-to-Site VPN connection for the VPC. Update the route tables of the private subnets to send the S3 traffic through the encrypted VPN tunnel."
   ],
   "answers": [
    1
@@ -17,7 +17,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "1.2",
@@ -31,10 +31,10 @@
   "topic": "sgnacl",
   "question": "A company's web servers run in a public subnet of a VPC. The security team detects malicious traffic from a specific IP address range that is probing the servers for vulnerabilities. The team must block the whole range immediately for every instance in the subnet, without changing the security groups that the application teams manage. What should the team use?",
   "options": [
-   "A deny rule for the range in the instances' security group",
-   "A deny rule for the range in the subnet's network ACL",
-   "Enable AWS Shield Standard on the public subnet",
-   "Remove the route to the internet gateway from the subnet"
+   "Add an inbound deny rule for the IP address range to the security group of the instances. Give the rule a higher priority than the existing allow rules.",
+   "Add an inbound deny rule for the IP address range to the network ACL of the subnet. Give the rule a lower number than the existing allow rules.",
+   "Enable AWS Shield Standard for the public subnet. Add the IP address range to the list of sources that Shield Standard blocks for all of the instances.",
+   "Remove the route to the internet gateway from the route table of the subnet. Restore the route after the scans from the IP address range have stopped."
   ],
   "answers": [
    1
@@ -43,7 +43,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -57,10 +57,10 @@
   "topic": "sgnacl",
   "question": "A company placed its web servers in a public subnet with a custom network ACL. The NACL allows inbound TCP 443 from 0.0.0.0/0 and outbound TCP 443 to 0.0.0.0/0, and the security groups allow inbound HTTPS. Users still cannot load the website, although the servers are running correctly and receive the requests. What is the fix?",
   "options": [
-   "Allow outbound TCP 443 in the security group",
-   "Allow inbound ephemeral ports 1024-65535 in the network ACL",
-   "Allow outbound ephemeral ports 1024-65535 in the network ACL",
-   "Attach an Elastic IP address to each instance"
+   "Add an outbound rule to the security group that allows TCP port 443 to 0.0.0.0/0, so that the servers can return the HTTPS responses to the users.",
+   "Add an inbound rule to the network ACL that allows TCP ports 1024-65535 from 0.0.0.0/0, so that the return traffic from the users can enter the subnet.",
+   "Add an outbound rule to the network ACL that allows TCP ports 1024-65535 to 0.0.0.0/0, so that the responses to the users can leave the subnet.",
+   "Allocate an Elastic IP address for each instance and associate it with the primary network interface, so that the users can reach the servers through a static public address."
   ],
   "answers": [
    2
@@ -69,7 +69,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -83,10 +83,10 @@
   "topic": "conn",
   "question": "A SaaS company exposes an internal pricing API that runs in its own VPC. Hundreds of customers want to call the API privately from their own VPCs, and many of those VPCs use the same or overlapping CIDR ranges as the SaaS VPC. Customers must be able to reach only this API, not any other resource in the SaaS VPC. Which solution meets these requirements?",
   "options": [
-   "VPC peering between the API VPC and each customer VPC",
-   "AWS Transit Gateway connecting all of the customer VPCs",
-   "A PrivateLink endpoint service behind a Network Load Balancer",
-   "A public API Gateway endpoint with an IP allow list"
+   "Create a VPC peering connection between the API VPC and each customer VPC. Add routes to the API subnets and restrict access with the security group of the API.",
+   "Create an AWS Transit Gateway and share it with the customers. Attach the API VPC and all customer VPCs, and use a separate route table for each customer.",
+   "Place the API behind a Network Load Balancer and create an AWS PrivateLink endpoint service. Have each customer create an interface VPC endpoint in its own VPC.",
+   "Publish the API through a public Amazon API Gateway endpoint. Attach a resource policy that allows only the public IP addresses of the NAT gateways of each customer."
   ],
   "answers": [
    2
@@ -95,7 +95,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -109,10 +109,10 @@
   "topic": "sec",
   "question": "A company stores customer contracts in Amazon S3 and must encrypt them at rest. The security team requires control over the key policy, an audit record of every use of the encryption key, and automatic rotation of the key material, without managing any key infrastructure on premises. Which encryption option meets these requirements with the LEAST operational overhead?",
   "options": [
-   "SSE-S3 with keys managed and rotated by Amazon S3",
-   "SSE-KMS with a customer managed key and rotation",
-   "SSE-C with keys stored and rotated on premises",
-   "Client-side encryption with a custom library"
+   "Use server-side encryption with Amazon S3 managed keys (SSE-S3). Let Amazon S3 rotate the keys, and use S3 server access logs to record the use of the keys.",
+   "Use server-side encryption with AWS KMS keys (SSE-KMS). Create a customer managed key, define its key policy and turn on automatic rotation of the key material.",
+   "Use server-side encryption with customer-provided keys (SSE-C). Store the keys in an on-premises key management system that rotates them and records every use of a key.",
+   "Use client-side encryption with a custom library in the application. Generate a new key every year, and write a log entry each time that the library uses a key."
   ],
   "answers": [
    1
@@ -122,7 +122,7 @@
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
    "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "1.3",
@@ -136,10 +136,10 @@
   "topic": "sec",
   "question": "An application on Amazon EC2 connects to an Amazon RDS for MySQL database, and the database password is stored in plain text in a configuration file on each instance. After an audit, the security team requires the credentials to be stored securely, retrieved by the application at runtime, and rotated automatically every 30 days without downtime. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Store the credentials in AWS Secrets Manager and turn on automatic rotation",
-   "Store the credentials in a Systems Manager Parameter Store standard parameter",
-   "Store the credentials in an encrypted S3 object that the application reads at startup",
-   "Store the credentials in environment variables that the EC2 user data script sets"
+   "Store the credentials as a secret in AWS Secrets Manager and turn on automatic rotation every 30 days. Change the application to retrieve the secret at runtime.",
+   "Store the credentials as a standard String parameter in AWS Systems Manager Parameter Store. Change the application to read the parameter, and update its value manually every 30 days.",
+   "Store the credentials in an encrypted object in an Amazon S3 bucket. Change the application to download the object at startup, and replace the object every 30 days.",
+   "Store the credentials in the EC2 user data script, which sets them as environment variables. Update the script and launch new instances every 30 days to rotate the password."
   ],
   "answers": [
    0
@@ -148,7 +148,7 @@
   "refs": [
    "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -162,10 +162,10 @@
   "topic": "sec",
   "question": "An online store runs its web application on Amazon EC2 instances behind an Application Load Balancer. The security team's logs show frequent SQL injection and cross-site scripting attempts in HTTP requests, and the company wants these requests blocked before they reach the application, using managed rules where possible. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Rely on AWS Shield Standard to inspect the requests that reach the ALB",
-   "Enable Amazon GuardDuty with Runtime Monitoring on the EC2 instances",
-   "Run Amazon Inspector scans on the EC2 instances and fix the findings",
-   "Associate an AWS WAF web ACL that uses managed rule groups with the ALB"
+   "Rely on AWS Shield Standard, which is active by default for the ALB. Configure it to inspect the HTTP requests and drop those that contain malicious code.",
+   "Enable Amazon GuardDuty with Runtime Monitoring on the EC2 instances. Use the findings to identify the malicious requests and notify the security team through Amazon SNS.",
+   "Run Amazon Inspector scans on the EC2 instances every day. Patch the vulnerable packages that the findings report, so that the malicious requests no longer have any effect.",
+   "Create an AWS WAF web ACL that uses the AWS managed rule groups for SQL injection and common threats. Associate the web ACL with the ALB."
   ],
   "answers": [
    3
@@ -174,7 +174,7 @@
   "refs": [
    "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -188,10 +188,10 @@
   "topic": "iam",
   "question": "A company manages 30 accounts with AWS Organizations and uses AWS CloudTrail in every account for auditing. After an incident in which an administrator turned off logging, the security team requires that no user or role in any member account, including the member account root user, can stop or delete CloudTrail trails. What should be done?",
   "options": [
-   "An IAM policy denying cloudtrail:StopLogging to all users",
-   "An SCP that denies the CloudTrail stop and delete actions",
-   "The AWS Config rule cloudtrail-enabled with auto remediation",
-   "A bucket policy on the CloudTrail log bucket"
+   "Create an IAM policy that denies the cloudtrail:StopLogging and cloudtrail:DeleteTrail actions. Attach the policy to every IAM user and role in all of the member accounts.",
+   "Create a service control policy (SCP) that denies the cloudtrail:StopLogging and cloudtrail:DeleteTrail actions. Attach the SCP to the organizational units that contain the member accounts.",
+   "Deploy the AWS Config managed rule cloudtrail-enabled to all of the member accounts. Configure automatic remediation that turns the trail on again each time that logging is stopped.",
+   "Add a bucket policy to the Amazon S3 bucket that stores the CloudTrail logs. Deny the delete actions on the log files to every principal in the member accounts."
   ],
   "answers": [
    1
@@ -200,7 +200,7 @@
   "refs": [
    "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -240,10 +240,10 @@
   "topic": "edge",
   "question": "A company hosts the static assets of its website (images, CSS and JavaScript) in an Amazon S3 bucket and distributes them through an Amazon CloudFront distribution. A security review found that users can also download the objects directly from the S3 bucket URL, bypassing CloudFront and its caching. The bucket must remain private and reachable only through the distribution. What is the recommended approach?",
   "options": [
-   "Make the bucket public and require CloudFront signed URLs",
-   "Origin access control (OAC) on the distribution",
-   "Use the S3 website endpoint with a secret Referer header check",
-   "Enable S3 Transfer Acceleration on the bucket"
+   "Make the bucket public so that CloudFront can read the objects. Configure the distribution to require signed URLs, and generate a signed URL for each static asset.",
+   "Create an origin access control (OAC) and add it to the S3 origin. Update the bucket policy to allow read access only from the CloudFront distribution.",
+   "Use the S3 website endpoint as a custom origin. Configure CloudFront to send a secret Referer header, and allow only requests with that header in the bucket policy.",
+   "Enable S3 Transfer Acceleration on the bucket. Change the origin of the distribution to the accelerate endpoint, so that all downloads pass through the AWS edge locations."
   ],
   "answers": [
    1
@@ -252,7 +252,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -317,10 +317,10 @@
   "topic": "iam",
   "question": "A company's employees sign in with their corporate Microsoft Active Directory credentials. The company now has 25 AWS accounts in AWS Organizations, and employees need single sign-on to the accounts they work with. Permissions must be managed centrally and assigned by AD group, without creating IAM users in each account. What should be implemented with the LEAST operational overhead?",
   "options": [
-   "IAM users in each account that mirror the AD users",
-   "Amazon Cognito user pools federated with AD",
-   "IAM Identity Center connected to AD, with permission sets",
-   "Root credentials shared through a password vault"
+   "Create IAM users in each account that mirror the AD users. Run a scheduled script that synchronizes the passwords and the group memberships between AD and the accounts.",
+   "Create an Amazon Cognito user pool and federate it with AD through SAML. Map each AD group to an IAM role in the accounts through an identity pool.",
+   "Enable AWS IAM Identity Center and connect it to AD. Create permission sets, and assign the AD groups to the accounts with the permission sets that they need.",
+   "Store the root user credentials of each account in a corporate password vault. Grant access to the vault entries based on the AD group of each employee."
   ],
   "answers": [
    2
@@ -329,7 +329,7 @@
   "refs": [
    "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "1.1",
@@ -344,10 +344,10 @@
   "topic": "vpc",
   "question": "A company runs IPv4 EC2 instances in private subnets in two Availability Zones. Every night the instances must download operating system patches from the internet. The instances must not be reachable from the internet, and the patching design must keep working if one Availability Zone fails. Which highly available design should a solutions architect implement?",
   "options": [
-   "One NAT gateway per AZ, each used by the subnets in its AZ",
-   "One NAT gateway in a single public subnet, shared by both AZs",
-   "A route from the private subnets to the internet gateway",
-   "An egress-only internet gateway attached to the VPC"
+   "Create a NAT gateway in a public subnet of each Availability Zone. Configure the private subnets in each Availability Zone to route internet traffic to the local NAT gateway.",
+   "Create one NAT gateway in a public subnet of the first Availability Zone. Configure the private subnets in both Availability Zones to route internet traffic to this NAT gateway.",
+   "Attach an internet gateway to the VPC. Add a default route to the internet gateway in the route tables of the private subnets, and deny inbound traffic with security groups.",
+   "Attach an egress-only internet gateway to the VPC. Add a default route for IPv4 traffic to the egress-only internet gateway in the route tables of the private subnets."
   ],
   "answers": [
    0
@@ -357,7 +357,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "1.2",
@@ -371,10 +371,10 @@
   "topic": "iam",
   "question": "An analytics application running in AWS Account B must read objects from an Amazon S3 bucket in AWS Account A, which belongs to another business unit. The security team forbids sharing long-term credentials between accounts and wants every access to be traceable to the application's identity. What is the MOST secure solution?",
   "options": [
-   "An IAM user in Account A whose access keys go to Account B",
-   "A role in Account A trusting Account B, assumed via STS",
-   "Make the bucket public under a long random prefix",
-   "Copy the objects to Account B with a nightly job"
+   "Create an IAM user in Account A with read permissions on the bucket. Generate access keys for the user and store them in the application configuration in Account B.",
+   "Create an IAM role in Account A that can read the bucket and trusts the application role in Account B. Configure the application to assume the role through AWS STS.",
+   "Turn off S3 Block Public Access for the bucket and allow public reads. Store the objects under a long random prefix that is shared only with the application team.",
+   "Schedule a nightly job in Account A that copies the objects to a bucket in Account B. Configure the application to read the objects from the local copy."
   ],
   "answers": [
    1
@@ -383,7 +383,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "secure",
   "kind": "qualifier",
   "task": "1.1",
@@ -397,10 +397,10 @@
   "topic": "sec",
   "question": "A large e-commerce company was hit by a DDoS attack during its biggest sale of the year, and its AWS bill spiked because of the scaling caused by the attack. The company now wants enhanced protection against large DDoS attacks, 24/7 access to the AWS Shield Response Team, and protection against scaling charges caused by attacks. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use AWS Shield Standard, and open a support case when an attack starts",
-   "Subscribe to AWS Shield Advanced and protect the exposed resources with it",
-   "Create AWS WAF web ACLs with rate-based rules on the exposed resources",
-   "Enable Amazon GuardDuty in all accounts and send the findings to the team"
+   "Use AWS Shield Standard on the exposed resources. Create an Amazon CloudWatch alarm for traffic spikes, and open a support case with AWS each time that an attack starts.",
+   "Subscribe to AWS Shield Advanced and add the exposed resources as protected resources. Grant the Shield Response Team access, and request credits for scaling charges after an attack.",
+   "Create AWS WAF web ACLs with rate-based rules for the exposed resources. Block every source IP address that exceeds the request limit, and review the blocked requests each day.",
+   "Enable Amazon GuardDuty in all of the accounts of the company. Send the findings to an Amazon SNS topic so that the operations team can respond to the attacks."
   ],
   "answers": [
    1
@@ -409,7 +409,7 @@
   "refs": [
    "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-capabilities.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -423,10 +423,10 @@
   "topic": "sec",
   "question": "A healthcare company stores millions of documents across hundreds of Amazon S3 buckets owned by different teams. A new privacy regulation requires the company to discover where personally identifiable information (PII) is stored and to keep this inventory up to date automatically, without building custom scanning tools. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Run Amazon Inspector scans on the accounts that own the S3 buckets",
-   "Enable Amazon Macie with automated sensitive data discovery for the buckets",
-   "Enable AWS Security Hub and review the S3 control findings every week",
-   "Use Amazon Detective to investigate how the objects in the buckets are used"
+   "Activate Amazon Inspector in the accounts that own the S3 buckets. Schedule continuous scans of the buckets, and export the findings that contain PII to a central report.",
+   "Enable Amazon Macie for the accounts that own the S3 buckets. Turn on automated sensitive data discovery, and use the findings and statistics as the inventory of PII.",
+   "Enable AWS Security Hub in the accounts that own the S3 buckets. Review the findings of the S3 controls every week, and record the buckets that contain PII.",
+   "Enable Amazon Detective for the accounts that own the S3 buckets. Use its behavior graph to investigate how the objects are accessed, and identify those that contain PII."
   ],
   "answers": [
    1
@@ -435,7 +435,7 @@
   "refs": [
    "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -475,10 +475,10 @@
   "topic": "s3",
   "question": "A healthcare company stores patient documents in an Amazon S3 bucket. An audit found that some internal applications still access the bucket over plain HTTP. The security team requires every request to the bucket to use encryption in transit, and requests that do not meet this requirement must be rejected automatically, not only reported. Which solution meets these requirements?",
   "options": [
-   "Enable default encryption on the bucket with SSE-S3 managed keys",
-   "Add a bucket policy that denies requests where aws:SecureTransport is false",
-   "Enable S3 Transfer Acceleration and require the accelerate endpoint",
-   "Enable S3 server access logging and alert when HTTP requests appear"
+   "Enable default encryption on the bucket with Amazon S3 managed keys (SSE-S3). Re-upload the existing documents so that every object in the bucket is encrypted.",
+   "Add a statement to the bucket policy that denies all S3 actions on the bucket and its objects when the aws:SecureTransport condition key is false.",
+   "Enable S3 Transfer Acceleration on the bucket. Change the internal applications so that they send all of their requests to the accelerate endpoint of the bucket.",
+   "Enable S3 server access logging on the bucket. Analyze the logs with Amazon Athena every hour, and send an alert when a request that uses plain HTTP appears."
   ],
   "answers": [
    1
@@ -487,7 +487,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -501,10 +501,10 @@
   "topic": "iam",
   "question": "A photo-sharing mobile app lets users sign in with their Google or Apple accounts. After signing in, the app must upload photos directly to Amazon S3 using temporary AWS credentials that allow access only to each user's own prefix. The company does not want to create IAM users or embed keys in the app. What should be used?",
   "options": [
-   "An IAM user created for each app user at sign-up",
-   "Cognito identity pools federated with the social IdPs",
-   "AWS IAM Identity Center with the social providers",
-   "Hard-coded access keys in the app, protected with obfuscation"
+   "Create an IAM user for each app user at sign-up. Attach a policy that allows access to the user's own prefix, and deliver the access keys to the app.",
+   "Create an Amazon Cognito identity pool that trusts Google and Apple as identity providers. Attach an IAM role with a policy that limits each identity to its own prefix.",
+   "Enable AWS IAM Identity Center and configure Google and Apple as external identity providers. Create a permission set that limits each app user to one prefix of the bucket.",
+   "Create one IAM user with access to the bucket and embed its access keys in the app. Obfuscate the keys, and build the prefix from the user name."
   ],
   "answers": [
    1
@@ -513,7 +513,7 @@
   "refs": [
    "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -527,11 +527,11 @@
   "topic": "sgnacl",
   "question": "A company runs a three-tier application in a VPC: a public web tier, an application tier and a MySQL database tier, each in its own security group. A security review found that several rules are too permissive. The company wants the rules to follow least privilege while the application keeps working. Which combination of rules should be used? (Choose two.)",
   "options": [
-   "Database SG: allow TCP 3306 from the app tier SG",
-   "Database SG: allow inbound TCP 3306 from 0.0.0.0/0",
-   "Web SG: allow inbound TCP 443 from 0.0.0.0/0",
-   "App SG: allow all inbound traffic from 0.0.0.0/0",
-   "Place the database in a public subnet with an Elastic IP"
+   "Configure the database security group to allow inbound TCP port 3306 only from the security group of the application tier, and remove any other inbound rules.",
+   "Configure the database security group to allow inbound TCP port 3306 from 0.0.0.0/0, and rely on the MySQL user name and password to protect the data.",
+   "Configure the web security group to allow inbound TCP port 443 from 0.0.0.0/0, so that the users on the internet can reach the public web tier.",
+   "Configure the application security group to allow all inbound traffic from 0.0.0.0/0, so that the web tier can reach the application on any port that it needs.",
+   "Move the database to a public subnet and associate an Elastic IP address with it, so that the application tier can connect to a static and predictable address."
   ],
   "answers": [
    0,
@@ -541,7 +541,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "secure",
   "kind": "qualifier",
   "task": "1.2",
@@ -555,10 +555,10 @@
   "topic": "sec",
   "question": "A Lambda function must encrypt uploaded files of about 50 MB with a customer managed AWS KMS key before storing them in Amazon S3. When the function calls the KMS Encrypt API with the file contents, KMS rejects the request. The security team requires the KMS key to remain in control of the encryption. What should the solutions architect do?",
   "options": [
-   "Request a quota increase for the KMS Encrypt payload size",
-   "Envelope encryption with a data key from GenerateDataKey",
-   "Split each file into 4 KB chunks and call Encrypt on each",
-   "Switch to an AWS managed key, which has no size limit"
+   "Request a quota increase for the payload size of the KMS Encrypt operation. Keep the current function code, and send each complete file to KMS in a single call.",
+   "Call the KMS GenerateDataKey operation to get a data key. Encrypt the file locally with the plaintext data key, and store the encrypted data key with the file.",
+   "Split each file into chunks of 4 KB. Call the KMS Encrypt operation for each chunk, and store the encrypted chunks as separate objects in Amazon S3.",
+   "Replace the customer managed key with an AWS managed key, which has no limit on the size of the data. Call the KMS Encrypt operation with the complete file."
   ],
   "answers": [
    1
@@ -568,7 +568,7 @@
    "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html",
    "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -582,10 +582,10 @@
   "topic": "iac",
   "question": "A company runs its production workloads in private subnets for security reasons. Administrators need shell access to EC2 instances in private subnets to troubleshoot production issues. Company policy forbids bastion hosts and open inbound SSH ports, and every session must be logged for auditing. The company does not want to distribute or rotate SSH keys. What should be used?",
   "options": [
-   "A bastion host with a restricted security group",
-   "AWS Systems Manager Session Manager",
-   "EC2 Instance Connect with port 22 open to the office IP",
-   "A Site-to-Site VPN with SSH"
+   "Launch a bastion host in a public subnet with a security group that allows SSH only from the office. Forward the SSH session logs to Amazon CloudWatch Logs.",
+   "Use AWS Systems Manager Session Manager to connect to the instances. Attach an instance role with the required permissions, and send the session logs to Amazon S3 or CloudWatch Logs.",
+   "Use EC2 Instance Connect with temporary SSH keys. Open port 22 on the instances to the IP address range of the office, and record the connections with AWS CloudTrail.",
+   "Create an AWS Site-to-Site VPN connection between the office and the VPC. Allow the administrators to open SSH sessions to the private IP addresses with their own keys."
   ],
   "answers": [
    1
@@ -594,7 +594,7 @@
   "refs": [
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -608,11 +608,11 @@
   "topic": "iam",
   "question": "A startup created its AWS account a year ago, and the founders have been using the root user for daily administration with a password only. An external audit flags this as a high risk and asks the company to follow AWS best practices for the account root user. Which combination of actions should be taken? (Choose two.)",
   "options": [
-   "Enable multi-factor authentication (MFA) for the root user",
-   "Delete the root user access keys, or never create them",
-   "Share the root password with all of the administrators",
-   "Keep using the root user for the daily administration tasks",
-   "Disable the AWS CloudTrail logging of root user activity"
+   "Enable multi-factor authentication (MFA) for the root user, and keep the MFA device in a safe place that only the founders of the company can access.",
+   "Delete any access keys that exist for the root user, and create administrative identities with their own permissions for the daily work of the founders.",
+   "Share the root user password with all of the administrators through a password manager, so that every administrator can act quickly in case of an emergency.",
+   "Continue to use the root user for the daily administration tasks, but change its password every 30 days and require a password of 20 characters.",
+   "Turn off the AWS CloudTrail logging of the root user activity, so that the details of the root user sessions are not visible to other administrators."
   ],
   "answers": [
    0,
@@ -622,7 +622,7 @@
   "refs": [
    "https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1"
@@ -633,10 +633,10 @@
   "topic": "sec",
   "question": "A company is launching a public website on Amazon EC2 instances behind an Application Load Balancer. The site will receive traffic from customers in many countries and must be served over HTTPS with a publicly trusted certificate. The operations team does not want to track certificate expiration dates or pay for certificates. What should be used?",
   "options": [
-   "A self-signed certificate uploaded to the IAM certificate store",
-   "A public ACM certificate on the HTTPS listener",
-   "A certificate and private key stored in Secrets Manager",
-   "A third-party certificate renewed manually every year"
+   "Generate a self-signed certificate with a validity of 10 years. Upload it to the IAM certificate store, and select it on the HTTPS listener of the ALB.",
+   "Request a public certificate in AWS Certificate Manager (ACM) and validate the domain with DNS. Associate the certificate with the HTTPS listener of the ALB.",
+   "Store a certificate and its private key as a secret in AWS Secrets Manager. Turn on automatic rotation, and reference the secret in the HTTPS listener of the ALB.",
+   "Buy a certificate from a third-party certificate authority. Import it into AWS Certificate Manager (ACM), and repeat the purchase and the import every year before it expires."
   ],
   "answers": [
    1
@@ -646,7 +646,7 @@
    "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html",
    "https://aws.amazon.com/certificate-manager/pricing/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.3",
@@ -660,10 +660,10 @@
   "topic": "mon",
   "question": "An application running on Amazon EC2 intermittently fails to connect to a database in another subnet of the same VPC. The team suspects that a security group or network ACL is blocking some of the traffic, and it needs to see which connections are ACCEPTED or REJECTED at the network-interface level, without installing agents on the instances. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable AWS CloudTrail data events and search them for denied connections",
-   "Enable VPC Flow Logs for the network interfaces and review the records",
-   "Enable Amazon Route 53 Resolver query logs for the VPC and review the queries",
-   "Enable AWS X-Ray tracing in the application and review the service map"
+   "Enable AWS CloudTrail data events for the VPC. Send the events to Amazon CloudWatch Logs, and search them for the connections that the security groups have denied.",
+   "Enable VPC Flow Logs for the network interfaces of the application and the database. Publish the records to Amazon CloudWatch Logs, and filter them by action.",
+   "Enable Amazon Route 53 Resolver query logging for the VPC. Send the logs to Amazon S3, and review the queries that the application makes for the database name.",
+   "Enable AWS X-Ray tracing in the application code. Open the service map to find the failed calls to the database, and identify the network rule that blocks them."
   ],
   "answers": [
    1
@@ -672,7 +672,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "1.3",
@@ -686,10 +686,10 @@
   "topic": "msg",
   "question": "A retail company runs an order-taking web tier on Amazon EC2 instances that sends each order directly to a backend processing tier, also on EC2. During flash sales the backend cannot keep up, requests time out, and orders are lost when backend instances fail. The company must not lose any orders, and the backend must scale with the number of pending orders. Which solution meets these requirements?",
   "options": [
-   "Move the backend tier to larger instance types and enable detailed monitoring on every instance",
-   "Place an Amazon SQS queue between the tiers and scale the backend on the queue backlog per instance",
-   "Place an Amazon SNS topic between the tiers with HTTP subscriptions that deliver orders to the backend",
-   "Add an Application Load Balancer with sticky sessions in front of the backend tier instances"
+   "Move the backend tier to larger EC2 instance types. Enable detailed monitoring on every instance, and add more memory when the number of pending orders grows during a flash sale.",
+   "Send the orders to an Amazon SQS queue that the backend tier polls. Scale the Auto Scaling group of the backend on the queue backlog per instance.",
+   "Publish the orders to an Amazon SNS topic. Subscribe the HTTP endpoints of the backend instances to the topic, and scale the backend on the number of published messages.",
+   "Place an Application Load Balancer with sticky sessions in front of the backend tier. Scale the Auto Scaling group of the backend on the average CPU utilization of the instances."
   ],
   "answers": [
    1
@@ -699,7 +699,7 @@
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.1",
@@ -713,10 +713,10 @@
   "topic": "msg",
   "question": "A fintech company is building a payments platform. Transactions for the same account must be processed exactly once and in the order they were submitted, but transactions for different accounts can and should be processed in parallel to keep up with volume. The team wants a managed messaging solution and does not want to write its own ordering or deduplication logic. Which solution has the LEAST operational overhead?",
   "options": [
-   "SQS standard queue, with duplicate messages filtered out in the consumer code",
-   "SNS standard topic with a separate Lambda subscription for each account",
-   "SQS FIFO queue with the account ID as message group ID",
-   "EventBridge rule on a custom event bus that targets one Lambda function"
+   "Send the transactions to an Amazon SQS standard queue. Add a sequence number to each message, and filter out the duplicate messages in the code of the consumers.",
+   "Publish the transactions to an Amazon SNS standard topic. Create a separate AWS Lambda subscription for each account, with a filter policy that matches the account ID.",
+   "Send the transactions to an Amazon SQS FIFO queue. Use the account ID as the message group ID, and turn on content-based deduplication for the queue.",
+   "Send the transactions to a custom Amazon EventBridge event bus. Create a rule that matches every transaction and invokes one AWS Lambda function to process it."
   ],
   "answers": [
    2
@@ -725,7 +725,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.1",
@@ -739,10 +739,10 @@
   "topic": "dr",
   "question": "A company runs a critical application in one AWS Region. Its disaster recovery plan requires a second Region with an RPO of a few minutes and an RTO of less than 1 hour, at the LOWEST possible cost. The databases can be replicated continuously, but application servers do not need to run in the DR Region until a disaster happens. Which solution meets these requirements MOST cost-effectively?",
   "options": [
-   "Use backup and restore, and rebuild the databases and servers from backups",
-   "Use a pilot light, with replicated databases and servers launched at failover",
-   "Use a warm standby, with a smaller copy of the full stack that always runs",
-   "Use a multi-site active/active design, with user traffic in both Regions"
+   "Use a backup and restore strategy. Copy the backups to the second Region every day, and rebuild the databases and the application servers from them after a disaster.",
+   "Use a pilot light strategy. Replicate the databases to the second Region continuously, and launch the application servers from prepared images and templates during the failover.",
+   "Use a warm standby strategy. Replicate the databases to the second Region continuously, and keep a smaller copy of the application servers running there at all times.",
+   "Use a multi-site active/active strategy. Run the full stack in both Regions, and use Amazon Route 53 to distribute the user traffic between them all the time."
   ],
   "answers": [
    1
@@ -751,7 +751,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "cost",
   "kind": "qualifier",
   "task": "2.2",
@@ -765,10 +765,10 @@
   "topic": "db",
   "question": "A travel booking company runs its reservation system on an Amazon Aurora MySQL cluster in us-east-1. The board requires a disaster recovery plan for a full Regional outage: the database must be recoverable in another Region with an RPO of about 1 second and an RTO of less than 1 minute. The team wants a managed solution with minimal custom tooling. What should be used?",
   "options": [
-   "Aurora Replicas in the same Region",
-   "Hourly snapshot copies to another Region",
-   "Aurora Global Database with a secondary Region",
-   "AWS DMS replication to RDS for MySQL in another Region"
+   "Add Aurora Replicas in three Availability Zones of the current Region. Configure the failover priority so that one of the replicas is promoted automatically during an outage.",
+   "Create a snapshot of the cluster every hour with AWS Backup. Copy the snapshots to another Region, and restore the most recent copy during an outage.",
+   "Convert the cluster to an Amazon Aurora Global Database. Add a secondary cluster in another Region, and promote the secondary cluster during a Regional outage.",
+   "Create an Amazon RDS for MySQL instance in another Region. Use AWS DMS with change data capture to replicate the data, and redirect the application during an outage."
   ],
   "answers": [
    2
@@ -778,7 +778,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html",
    "https://aws.amazon.com/rds/aurora/global-database/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -818,10 +818,10 @@
   "topic": "edge",
   "question": "A company runs its public website on Amazon EC2 instances behind an Application Load Balancer in us-east-1. If the website becomes unavailable, visitors must be sent automatically to a static maintenance page hosted in an Amazon S3 bucket in another Region, and back to the website when it recovers. Which Amazon Route 53 configuration meets this requirement?",
   "options": [
-   "Weighted routing with weights 100/0 and no health checks",
-   "Latency-based routing between the ALB and the S3 Region",
-   "Failover routing with a health check on the primary",
-   "Geolocation routing with a default record"
+   "Create weighted records with a weight of 100 for the ALB and a weight of 0 for the S3 website endpoint. Do not associate health checks with the records.",
+   "Create latency-based records for the ALB in us-east-1 and for the S3 website endpoint in the other Region, so that visitors reach the faster endpoint.",
+   "Create a primary failover record for the ALB with a health check. Create a secondary failover record that points to the S3 website endpoint in the other Region.",
+   "Create a geolocation record that sends the visitors from each country to the ALB. Create a default geolocation record that points to the S3 website endpoint."
   ],
   "answers": [
    2
@@ -830,7 +830,7 @@
   "refs": [
    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -844,11 +844,11 @@
   "topic": "elb",
   "question": "A company runs a web application on a single Amazon EC2 instance that keeps user sessions in memory. When the instance fails, all users are signed out, and the instance cannot handle traffic peaks. The company wants the application to become highly available across Availability Zones and to scale horizontally without losing sessions. Which combination of steps should be taken? (Choose two.)",
   "options": [
-   "An Auto Scaling group across multiple AZs behind an ALB",
-   "Move session state to Amazon ElastiCache or DynamoDB",
-   "Use a larger instance type with enhanced networking",
-   "Rely only on ALB sticky sessions to keep users on one instance",
-   "Share sessions on an EBS Multi-Attach volume"
+   "Create an Auto Scaling group that launches the instances in multiple Availability Zones, and place the group behind an Application Load Balancer that distributes the traffic.",
+   "Move the session state out of the instance memory to Amazon ElastiCache or Amazon DynamoDB, so that every instance can read the session of any user.",
+   "Change the instance to a larger type with enhanced networking and more memory, so that it can keep more sessions and absorb the traffic peaks without failing.",
+   "Turn on sticky sessions for the target group of an Application Load Balancer, so that each user always returns to the instance that holds the session in memory.",
+   "Store the sessions on an Amazon EBS Multi-Attach volume, and attach the volume to the instances in all Availability Zones so that they share the same files."
   ],
   "answers": [
    0,
@@ -859,7 +859,7 @@
    "https://aws.amazon.com/caching/session-management/",
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "available",
   "kind": "qualifier",
   "task": "2.1",
@@ -901,10 +901,10 @@
   "topic": "msg",
   "question": "A photo-sharing application stores uploaded images in an Amazon S3 bucket. For every new image, three independent services must run: a thumbnail generator, a content moderation service and a metadata indexer. Each service is owned by a different team, scales on its own, and must be able to retry failed processing without affecting the other two services. Which design meets these requirements?",
   "options": [
-   "S3 event notification to one SQS queue that all three services poll",
-   "S3 event notification to an SNS topic that fans out to three SQS queues",
-   "S3 Cross-Region Replication to three buckets, one for each service",
-   "A cron job on EC2 that lists new objects every minute and calls each service"
+   "Configure an S3 event notification that sends each new object event to one Amazon SQS queue. Configure all three services to poll the queue and delete the messages after processing.",
+   "Configure an S3 event notification that publishes to an Amazon SNS topic. Subscribe three Amazon SQS queues to the topic, one queue for each of the services.",
+   "Configure S3 Cross-Region Replication from the bucket to three destination buckets. Assign one bucket to each service, and let each service process the new objects in its bucket.",
+   "Run a cron job on an Amazon EC2 instance that lists the new objects in the bucket every minute. Call the API of each service for every new object."
   ],
   "answers": [
    1
@@ -913,7 +913,7 @@
   "refs": [
    "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -950,10 +950,10 @@
   "topic": "msg",
   "question": "A bank is automating its loan-approval process. The process validates the uploaded documents, runs a credit check with an external provider, waits for a human underwriter whose approval can take several days, and then notifies the customer. Each automated step needs retries and error handling, and the bank wants visibility into where every application is. Which solution has the LEAST operational overhead?",
   "options": [
-   "Lambda functions that invoke each other synchronously, with retries in each function",
-   "Step Functions Standard workflow with a task token for the approval",
-   "SQS queues between the steps, processed by EC2 workers in Auto Scaling groups",
-   "Step Functions Express workflow with a Wait state for the human approval"
+   "Create AWS Lambda functions that invoke each other synchronously for each step. Write the retries and the error handling in each function, and poll a database for the approval.",
+   "Create an AWS Step Functions Standard workflow with retries for each step. Use a callback with a task token to pause the workflow until the underwriter approves.",
+   "Create an Amazon SQS queue between each pair of steps. Process the messages with Amazon EC2 workers in Auto Scaling groups, and store the state of each application in a database.",
+   "Create an AWS Step Functions Express workflow with retries for each step. Add a Wait state that pauses the workflow for several days until the underwriter has approved."
   ],
   "answers": [
    1
@@ -963,7 +963,7 @@
    "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html",
    "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "2.1",
@@ -1003,11 +1003,11 @@
   "topic": "s3",
   "question": "A company stores design files in an Amazon S3 bucket in eu-west-1. Engineers sometimes overwrite or delete files by mistake, and the company needs to recover earlier versions of those files. A new business continuity plan also requires a copy of every file in a bucket in another AWS Region. Which combination of steps meets these requirements? (Choose two.)",
   "options": [
-   "Enable S3 Versioning on the source and destination buckets",
-   "Configure S3 Cross-Region Replication to the other Region",
-   "Enable S3 Transfer Acceleration on the source bucket",
-   "Move all objects to the S3 Intelligent-Tiering storage class",
-   "Enable server access logging to a bucket in the other Region"
+   "Enable S3 Versioning on the source bucket and on the destination bucket, so that the engineers can restore an earlier version of an overwritten or deleted file.",
+   "Configure S3 Cross-Region Replication to a bucket in the other Region, and run S3 Batch Replication once to copy the files that already exist.",
+   "Enable S3 Transfer Acceleration on the source bucket, so that the edge locations keep a copy of every file that the engineers upload from their offices.",
+   "Create an S3 Lifecycle rule that moves all of the files to the S3 Intelligent-Tiering storage class, so that earlier versions remain available at a lower cost.",
+   "Enable S3 server access logging on the source bucket, and deliver the logs to a bucket in the other Region so that the deleted files can be recovered."
   ],
   "answers": [
    0,
@@ -1017,7 +1017,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -1032,10 +1032,10 @@
   "topic": "elb",
   "question": "A web application runs on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer, and the group uses default health check settings. Sometimes an instance hangs and returns HTTP 500 errors; the ALB marks it unhealthy and stops sending traffic, but the Auto Scaling group never replaces it, so capacity shrinks. What should be done?",
   "options": [
-   "Increase the idle timeout of the ALB",
-   "Turn on ELB health checks for the group",
-   "Replace the ALB with a Network Load Balancer",
-   "Enable detailed monitoring on the instances"
+   "Increase the idle timeout of the ALB to 300 seconds, so that the instances have more time to recover before the load balancer marks them as unhealthy.",
+   "Turn on Elastic Load Balancing health checks for the Auto Scaling group, so that the group terminates and replaces the instances that the ALB marks as unhealthy.",
+   "Replace the ALB with a Network Load Balancer that uses TCP health checks, so that the Auto Scaling group receives the health status of each instance directly.",
+   "Enable detailed monitoring on the instances, so that the Auto Scaling group receives metrics every minute and can detect the HTTP 500 errors that the instances return."
   ],
   "answers": [
    1
@@ -1044,7 +1044,7 @@
   "refs": [
    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -1058,10 +1058,10 @@
   "topic": "mon",
   "question": "A licensed legacy application runs on a single Amazon EC2 instance and cannot be scaled out or clustered. The license is bound to the instance ID and private IP address. If the underlying hardware fails, the instance must recover automatically, keeping the same instance ID, private IP address and EBS volumes, at minimal cost. What should be done?",
   "options": [
-   "An Auto Scaling group with min and max set to 1",
-   "A StatusCheckFailed_System alarm with the recover action",
-   "Hourly EBS snapshots restored manually after a failure",
-   "A second instance in another AZ with Route 53 failover"
+   "Create an Auto Scaling group with a minimum and maximum size of 1. Launch the application from a custom AMI, so that a failed instance is replaced automatically.",
+   "Create an Amazon CloudWatch alarm on the StatusCheckFailed_System metric of the instance. Configure the EC2 recover action for the alarm, so that the instance moves to healthy hardware.",
+   "Take snapshots of the EBS volumes every hour with Amazon Data Lifecycle Manager. Launch a new instance and restore the volumes manually from the latest snapshots after a failure.",
+   "Launch a second instance in another Availability Zone with a copy of the application. Configure Amazon Route 53 failover records to send users to it when the first instance fails."
   ],
   "answers": [
    1
@@ -1070,7 +1070,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "2.2",
@@ -1084,10 +1084,10 @@
   "topic": "dr",
   "question": "A company runs workloads on Amazon EC2, Amazon RDS, Amazon DynamoDB and Amazon EFS in 30 accounts. Each team currently writes its own backup scripts, and auditors found inconsistent retention. The company needs centrally managed backup schedules, retention rules and cross-Region copies for all these services, with the LEAST effort. Which solution meets these requirements with the LEAST effort?",
   "options": [
-   "Write AWS Lambda functions that call the snapshot API of each service",
-   "Create AWS Backup plans and apply them to the accounts with AWS Organizations",
-   "Create Amazon Data Lifecycle Manager policies in each of the accounts",
-   "Export the data of each service to Amazon S3 and replicate the bucket"
+   "Write AWS Lambda functions that call the snapshot API of each service. Deploy them to every account with a schedule, and delete the expired snapshots with another function.",
+   "Create AWS Backup plans with the schedules, the retention rules and the cross-Region copies. Apply the plans to all of the accounts through backup policies in AWS Organizations.",
+   "Create Amazon Data Lifecycle Manager policies in each of the accounts. Tag the resources of all four services, and configure the policies to copy the snapshots to another Region.",
+   "Export the data of each service to an Amazon S3 bucket every night. Configure S3 Lifecycle rules for the retention, and replicate the bucket to another Region."
   ],
   "answers": [
    1
@@ -1096,7 +1096,7 @@
   "refs": [
    "https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "2.2",
@@ -1110,10 +1110,10 @@
   "topic": "msg",
   "question": "A Lambda function consumes order messages from an Amazon SQS standard queue. A few malformed messages cause the function to fail every time. They return to the queue again and again, consume capacity and delay valid orders. The team wants failing messages set aside automatically for later analysis while the rest of the queue keeps flowing. What should be done?",
   "options": [
-   "Increase the Lambda function timeout so the malformed messages can finish",
-   "Set a redrive policy to a dead-letter queue with a maxReceiveCount",
-   "Switch to an SQS FIFO queue so that failed messages are retried in order",
-   "Lower the queue's message retention period to 1 minute so failures expire"
+   "Increase the timeout of the Lambda function to its maximum value. Set the visibility timeout of the queue to six times this value, so that the malformed messages can finish.",
+   "Create a second SQS queue as a dead-letter queue. Configure a redrive policy on the source queue with a maxReceiveCount that moves the messages after several failed attempts.",
+   "Replace the queue with an SQS FIFO queue. Use one message group for all of the orders, so that the failed messages are retried in order before the next ones.",
+   "Reduce the message retention period of the queue to 1 minute. Let the malformed messages expire automatically, and ask the senders to submit the affected orders again."
   ],
   "answers": [
    1
@@ -1122,7 +1122,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -1136,10 +1136,10 @@
   "topic": "msg",
   "question": "A video transcoding service runs worker instances that poll an Amazon SQS standard queue. Each job takes about 2 minutes to process. The operations team notices that many videos are transcoded twice, which wastes compute and produces duplicate files. The queue was created with default settings, and the workers delete each message only after the job completes. What is the MOST likely fix?",
   "options": [
-   "Enable long polling with a 20-second receive wait time",
-   "Increase the visibility timeout above the processing time",
-   "Replace the queue with an SNS topic pushing to workers",
-   "Reduce the number of workers that poll the queue"
+   "Enable long polling on the queue with a receive wait time of 20 seconds, so that each worker waits longer before it asks for the next message.",
+   "Increase the visibility timeout of the queue to a value above the processing time, so that a message stays hidden until the worker deletes it.",
+   "Replace the queue with an Amazon SNS topic that pushes each job to the workers over HTTP, so that the workers no longer poll for the same messages.",
+   "Reduce the number of worker instances that poll the queue, so that two workers are less likely to receive the same message at the same time."
   ],
   "answers": [
    1
@@ -1148,7 +1148,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.1",
@@ -1162,10 +1162,10 @@
   "topic": "dr",
   "question": "A financial services company needs a disaster recovery environment in another AWS Region that can take over full production traffic within minutes. Management accepts the cost of running a scaled-down but fully functional copy of the whole stack continuously in the DR Region, which is scaled up during a disaster. Which DR strategy is this?",
   "options": [
-   "Backup and restore, with recovery points copied to the DR Region",
-   "Pilot light, with replicated data and application servers switched off",
-   "Warm standby, with a smaller copy of the stack that is always running",
-   "Cold site, with templates ready to create the stack after a disaster"
+   "Backup and restore. The recovery points are copied to the DR Region on a schedule, and the whole stack is rebuilt from them after a disaster is declared.",
+   "Pilot light. The data is replicated to the DR Region continuously, but the application servers remain switched off until they are started during a disaster.",
+   "Warm standby. A smaller copy of the whole stack is always running in the DR Region, and it is scaled up to production capacity during a disaster.",
+   "Cold site. The infrastructure templates are stored in the DR Region, and they are used to create the network, the servers and the databases after a disaster."
   ],
   "answers": [
    2
@@ -1174,7 +1174,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "2.2",
@@ -1188,10 +1188,10 @@
   "topic": "db",
   "question": "A company runs its customer-facing application on an Amazon Aurora PostgreSQL cluster with a single writer instance. Every afternoon, analysts run heavy reporting queries against the same database, and during that time the application slows down and some transactions time out. The company wants to isolate the reporting load with the LEAST changes to the application and the database. What should be done?",
   "options": [
-   "Increase the instance class of the writer",
-   "Add Aurora Replicas and use the reader endpoint",
-   "Enable Multi-AZ for the writer instance",
-   "Export the data to S3 every night for reports"
+   "Change the writer instance to a larger instance class. Schedule the change before the afternoon, so that both the application and the reports have enough CPU and memory.",
+   "Add one or more Aurora Replicas to the cluster. Point the reporting tools to the reader endpoint, and keep the application on the cluster endpoint.",
+   "Convert the database to a Multi-AZ deployment with a standby instance. Point the reporting tools to the standby, and keep the application on the writer instance.",
+   "Export the data of the cluster to an Amazon S3 bucket every night. Rewrite the reporting queries for Amazon Athena, and run them against the exported files."
   ],
   "answers": [
    1
@@ -1201,7 +1201,7 @@
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html",
    "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "qualifier",
   "task": "2.1",
