@@ -6193,10 +6193,10 @@
   "topic": "wa",
   "question": "A company that has never formally reviewed its AWS architecture wants to review an important workload against AWS Well-Architected best practices before a major launch. The team needs to answer the review questions pillar by pillar, record the high and medium risks it finds, track improvements over time, and produce an improvement plan. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Define the workload in the AWS Well-Architected Tool and answer its questions",
-   "Deploy AWS Config conformance packs and track the compliance score over time",
-   "Review the AWS Trusted Advisor checks for each pillar and export the results",
-   "Review the events in the AWS Health Dashboard and record the open risks"
+   "Define the workload in the AWS Well-Architected Tool. Answer the questions of each pillar, save milestones to track the progress, and use the generated improvement plan.",
+   "Deploy one AWS Config conformance pack for each of the pillars. Track the compliance score of the workload over time, and treat every noncompliant rule as a high risk in the plan.",
+   "Review the AWS Trusted Advisor checks that match each of the pillars. Export the results to a spreadsheet every month, and write the improvement plan from the checks that are red.",
+   "Review the events in the AWS Health Dashboard for the services of the workload. Record the open events as risks, and close each risk when AWS reports that the event is resolved."
   ],
   "answers": [
    0
@@ -6206,7 +6206,7 @@
    "https://aws.amazon.com/well-architected-tool/",
    "https://docs.aws.amazon.com/wellarchitected/latest/userguide/well-architected.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "4.2"
@@ -6240,11 +6240,11 @@
   "topic": "data",
   "question": "A company keeps several years of web server logs in a data lake. Analysts query terabytes of CSV log files in Amazon S3 with Amazon Athena. Most queries filter by date and read only a few columns, but the cost per query is high because each query scans the whole files. Which combination of changes reduces Athena cost? (Choose two.)",
   "options": [
-   "Convert the CSV files to a compressed columnar format such as Parquet",
-   "Partition the data by date and filter on the partition column",
-   "Move the CSV files to the S3 Glacier Deep Archive storage class",
-   "Spread the CSV files across more S3 buckets in the same Region",
-   "Run the Athena queries from larger Amazon EC2 instances"
+   "Convert the CSV files to a compressed columnar format such as Apache Parquet, so that each query reads only the columns that it needs.",
+   "Partition the data in Amazon S3 by date, and filter the queries on the partition column so that Athena skips the files of all other days.",
+   "Move the CSV files to the S3 Glacier Deep Archive storage class with a Lifecycle rule, so that Athena scans the older log files at a lower price per terabyte.",
+   "Spread the CSV files across several S3 buckets in the same Region, so that Athena reads them in parallel and is charged for a shorter time per query.",
+   "Run the Athena queries from larger Amazon EC2 instances with enhanced networking, so that the analysts receive the results faster and each query uses less compute capacity."
   ],
   "answers": [
    0,
@@ -6256,7 +6256,7 @@
    "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html",
    "https://docs.aws.amazon.com/athena/latest/ug/partitions.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -6270,10 +6270,10 @@
   "topic": "ebs",
   "question": "A company takes daily EBS snapshots of hundreds of volumes with custom scripts, and old snapshots are never deleted, so snapshot costs keep growing. The company wants to keep recent backups automatically, delete older ones on a schedule, and keep a few long-term copies as cheaply as possible. What should be used?",
   "options": [
-   "Data Lifecycle Manager policies plus EBS Snapshots Archive",
-   "A Lambda function that deletes every snapshot older than one day",
-   "Convert old snapshots into AMIs to stop snapshot charges",
-   "Move the snapshots to Amazon EFS Infrequent Access"
+   "Create Amazon Data Lifecycle Manager policies that take the daily snapshots and delete the old ones. Move the few long-term copies to the EBS Snapshots Archive tier.",
+   "Create an AWS Lambda function that runs every night and deletes every snapshot older than one day. Keep the current scripts, and take a new snapshot when a long-term copy is needed.",
+   "Convert the old snapshots into Amazon Machine Images and delete the originals from the list. Keep the images as long-term copies, because AWS does not charge for the storage of private AMIs.",
+   "Create an Amazon EFS file system with the Infrequent Access storage class. Move the snapshots to the file system with a script, and delete the older ones with EFS lifecycle management."
   ],
   "answers": [
    0
@@ -6283,7 +6283,7 @@
    "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html",
    "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "4.1",
@@ -6297,10 +6297,10 @@
   "topic": "ebs",
   "question": "A company runs development environments that are created and destroyed every week. A cost review finds several EBS volumes that remained in the account after the instances they were attached to were terminated. Nobody uses them, but a team lead believes that volumes that are not attached to an instance do not cost anything. Which statement is correct?",
   "options": [
-   "Unattached EBS volumes are free of charge",
-   "Unattached volumes are billed until they are deleted",
-   "EBS volumes are deleted automatically after 7 days",
-   "Only the snapshots of the volume incur charges"
+   "Unattached EBS volumes are free of charge, because AWS bills the provisioned storage only for the hours in which the volume is attached to a running instance.",
+   "Unattached EBS volumes are billed for their provisioned storage until they are deleted, so the team should take a snapshot if necessary and delete the volumes.",
+   "Unattached EBS volumes are deleted automatically 7 days after their instance is terminated, so the charges for the volumes will disappear from the bill without any action by the team.",
+   "Unattached EBS volumes do not incur charges themselves, but their snapshots do, so the team should delete the snapshots and keep the volumes for the next development environment."
   ],
   "answers": [
    1
@@ -6309,7 +6309,7 @@
   "refs": [
    "https://aws.amazon.com/ebs/pricing/"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "4.1",
@@ -6323,10 +6323,10 @@
   "topic": "conn",
   "question": "A company has three VPCs. VPC A is peered with VPC B, and VPC B is peered with VPC C. Route tables and security groups are configured for all peering connections. Instances in VPC A can reach VPC B, but they cannot reach any instance in VPC C. Why does this happen?",
   "options": [
-   "Peering is not transitive; A needs its own peering with C",
-   "VPC C must enable DNS resolution support for peered VPCs",
-   "Peering connections must be created in different Regions",
-   "VPC B needs a NAT gateway to forward the traffic to C"
+   "VPC peering is not transitive, so VPC B does not forward the traffic. VPC A needs its own peering connection with VPC C and the matching routes.",
+   "DNS resolution support is not enabled for the peering connections. VPC C must turn it on, so that the instances in VPC A can find the network path to its private addresses.",
+   "The peering connections were created in the same Region. Traffic can cross a second connection only when the VPCs are in different Regions, so VPC C must be created again elsewhere.",
+   "VPC B has no NAT gateway to forward the traffic. A NAT gateway in VPC B with routes to both peering connections would let the instances in VPC A reach VPC C."
   ],
   "answers": [
    0
@@ -6335,7 +6335,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "troubleshoot",
   "task": "1.2",
@@ -6349,10 +6349,10 @@
   "topic": "conn",
   "question": "A company is acquiring another business and wants to connect one of its VPCs with a VPC in the acquired company's AWS account using VPC peering. Before planning the connection, the network team checks the prerequisites and the IP addressing of both VPCs. Which requirement must be met to create a VPC peering connection?",
   "options": [
-   "Both VPCs must be in the same AWS account",
-   "The VPCs must not have overlapping CIDR blocks",
-   "Both VPCs must be in the same Region",
-   "Both VPCs must use the same network ACL rules"
+   "Both of the VPCs must be in the same AWS account, so the company must first move the VPC of the acquired business to one of its own accounts.",
+   "The two VPCs must not have matching or overlapping CIDR blocks, so the network team must compare the address ranges of both VPCs before it creates the connection.",
+   "Both of the VPCs must be in the same AWS Region, so a VPC in another Region must first be copied to the Region of the company.",
+   "Both of the VPCs must use the same network ACL rules, so the two network teams must first agree on one common set of inbound and outbound rules."
   ],
   "answers": [
    1
@@ -6361,7 +6361,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -6375,10 +6375,10 @@
   "topic": "conn",
   "question": "A company uses a single AWS Transit Gateway to connect production VPCs, development VPCs and a shared-services VPC. Both production and development VPCs must reach the shared-services VPC, but production and development must never communicate with each other. The network team wants to manage this centrally in one place. Which solution is the MOST manageable?",
   "options": [
-   "Separate prod and dev TGW route tables with only shared-services routes",
-   "Security groups in the shared-services VPC referencing prod and dev groups",
-   "A separate Transit Gateway for every VPC, peered with each other",
-   "Network ACLs in every VPC with deny rules for the other environment"
+   "Create separate transit gateway route tables for the production and the development attachments. Add only the route to the shared-services VPC to each of them.",
+   "Keep one transit gateway route table for all of the VPCs. Reference the production and development security groups in the shared-services VPC, and deny the traffic between them there.",
+   "Create a separate transit gateway for every VPC. Peer the transit gateways with the one of the shared-services VPC, and do not create any peering between production and development.",
+   "Keep one transit gateway route table for all of the VPCs. Add deny rules for the CIDR blocks of the other environment to the network ACLs of every production and development subnet."
   ],
   "answers": [
    0
@@ -6388,7 +6388,7 @@
    "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html",
    "https://docs.aws.amazon.com/vpc/latest/tgw/transit-gateway-isolated-shared.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "1.2",
@@ -6402,10 +6402,10 @@
   "topic": "conn",
   "question": "A company connects its data center to AWS with a single AWS Direct Connect connection. A recent fiber cut took the connection down for a day, and all hybrid applications failed. The company needs a backup path to its VPCs if the Direct Connect link fails, and the budget for the backup is small. What should be done?",
   "options": [
-   "A second DX connection at the same DX location",
-   "A Site-to-Site VPN as a backup connection",
-   "VPC peering with a VPC in another Region",
-   "A CloudFront distribution in front of the VPC"
+   "Order a second Direct Connect connection at the same Direct Connect location. Use both of the connections at the same time, and move the traffic when one of them fails.",
+   "Create an AWS Site-to-Site VPN connection to the same VPCs as a backup. Use BGP routing, so that the traffic moves to the VPN when Direct Connect fails.",
+   "Create a VPC peering connection with a VPC in another Region. Send the traffic of the data center to the second VPC when the Direct Connect connection is not available.",
+   "Create an Amazon CloudFront distribution in front of the applications in the VPC. Let the data center reach the applications through the edge locations when the Direct Connect connection fails."
   ],
   "answers": [
    1
@@ -6414,7 +6414,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-site-to-site-vpn.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.2",
@@ -6428,10 +6428,10 @@
   "topic": "conn",
   "question": "A company must connect its data center to its new VPC by tomorrow for a migration test. The traffic must be encrypted, and the connection must use the company's existing internet links, because there is no time to order new circuits from a telecom provider or a partner. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Order an AWS Direct Connect dedicated connection and attach it to the VPC",
-   "Create an AWS Site-to-Site VPN connection to a virtual private gateway",
-   "Create a VPC peering connection between the VPC and the data center",
-   "Create an AWS Global Accelerator accelerator with the VPC as endpoint"
+   "Order an AWS Direct Connect dedicated connection for the data center. Create a private virtual interface to the VPC, and use the existing internet links until the connection is available.",
+   "Create a virtual private gateway for the VPC and a customer gateway for the data center router. Create an AWS Site-to-Site VPN connection between them over the internet.",
+   "Create a VPC peering connection between the VPC and the network of the data center. Add the on-premises CIDR block to the route tables, and allow it in the security groups.",
+   "Create an AWS Global Accelerator accelerator with the VPC as an endpoint. Send the traffic of the data center to its static IP addresses, which encrypt the data on the internet."
   ],
   "answers": [
    1
@@ -6440,7 +6440,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "migration",
   "task": "2.1",
@@ -6454,10 +6454,10 @@
   "topic": "msg",
   "question": "A data team uses Amazon Kinesis Data Streams for transaction events. Auditors want the team to be able to reprocess events from the past several months after a bug is found in a consumer. The team lead asks how long Kinesis Data Streams can retain records for replay. Which statement is correct?",
   "options": [
-   "24 hours, and the retention period cannot be changed",
-   "24 hours by default, extendable up to 365 days",
-   "Up to 14 days, the same maximum as Amazon SQS",
-   "Records are deleted as soon as one consumer reads them"
+   "A data stream keeps the records for 24 hours and this period cannot be changed, so the team must copy every record to Amazon S3 for a later replay.",
+   "A data stream keeps the records for 24 hours by default, and the team can increase the retention period up to 365 days to replay older events.",
+   "A data stream keeps the records for up to 14 days, which is the same maximum as in Amazon SQS, so older events can be replayed only from a backup.",
+   "A data stream deletes each record as soon as one consumer has read it, so the team needs one additional stream for every consumer that may replay the events."
   ],
   "answers": [
    1
@@ -6466,7 +6466,7 @@
   "refs": [
    "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "2.1",
@@ -6480,10 +6480,10 @@
   "topic": "msg",
   "question": "An Amazon API Gateway REST API returns the product catalog of an online store. The catalog changes only a few times per day, but the same responses are requested thousands of times per minute, and the backend Lambda function's cost and latency are high. The company wants a quick improvement without code changes. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Enable API Gateway caching for the stage and set a suitable TTL",
-   "Increase the timeout of the Lambda function to its maximum value",
-   "Replace the REST API with an API Gateway WebSocket API",
-   "Put an Amazon SQS queue between the API and the Lambda function"
+   "Enable API Gateway caching for the stage of the API. Set a TTL that fits the few catalog changes per day, so that repeated requests do not invoke the function.",
+   "Increase the timeout of the Lambda function to its maximum value. Let each request use more time, so that fewer of the invocations fail and have to be repeated by the clients.",
+   "Replace the REST API with an API Gateway WebSocket API. Keep one connection open for each customer, so that the function sends the catalog again only when a product has changed.",
+   "Put an Amazon SQS queue between the API and the Lambda function. Process the catalog requests in batches, so that one invocation of the function can answer many of the customers."
   ],
   "answers": [
    0
@@ -6492,7 +6492,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.2",
@@ -6506,10 +6506,10 @@
   "topic": "msg",
   "question": "A mobile app authenticates its users with an Amazon Cognito user pool. The app calls an Amazon API Gateway REST API, and the API must accept only requests from users who have signed in to that user pool. The team wants a managed solution without writing custom authentication code. What should be configured?",
   "options": [
-   "A Cognito user pool authorizer on the API methods",
-   "An IAM user per end user with IAM authorization",
-   "A resource policy allowing 0.0.0.0/0",
-   "An API key required on every method"
+   "Create an authorizer of the Cognito user pool type in API Gateway. Attach it to the methods of the API, and let the app send the user's token with each request.",
+   "Create an IAM user for each user of the mobile app. Turn on IAM authorization for the methods of the API, and let the app sign each request with the access keys.",
+   "Attach a resource policy to the API that allows the requests from 0.0.0.0/0. Let the mobile app check that the user has signed in before it sends a request to the API.",
+   "Require an API key on every method of the API and create a usage plan. Store the key in the mobile app, so that only requests from the app are accepted."
   ],
   "answers": [
    0
@@ -6518,7 +6518,7 @@
   "refs": [
    "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -6532,10 +6532,10 @@
   "topic": "infra",
   "question": "A company runs a latency-sensitive workload that is split between two of its AWS accounts, and it wants the resources in both accounts placed in the same physical Availability Zone to minimize cross-AZ latency. Both accounts show an AZ named us-east-1a. What should the architect use to align the placement?",
   "options": [
-   "The AZ name us-east-1a, which is identical in all accounts",
-   "The AZ ID, such as use1-az1, shown in each account",
-   "A VPC peering connection between the two accounts",
-   "The subnet CIDR block, which identifies the physical AZ"
+   "Use the AZ name us-east-1a in both of the accounts, because AWS maps each Availability Zone name to the same physical location for every account in the Region.",
+   "Use the AZ ID, such as use1-az1, that each account shows for its zones, and create the subnets in the zone with the same AZ ID in both accounts.",
+   "Create a VPC peering connection between the two accounts, because AWS then moves the instances on both sides of the connection to the closest physical Availability Zone in the Region.",
+   "Use the same subnet CIDR block in both of the accounts, because the address range of a subnet identifies the physical Availability Zone in which AWS creates the subnet."
   ],
   "answers": [
    1
@@ -6544,7 +6544,7 @@
   "refs": [
    "https://docs.aws.amazon.com/ram/latest/userguide/working-with-az-ids.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4"
@@ -6582,10 +6582,10 @@
   "topic": "infra",
   "question": "A startup is building an augmented-reality app for users in large cities whose smartphones connect through 5G mobile networks. The app streams sensor data to application servers and needs the lowest possible latency between the mobile devices and those servers. The startup wants to run the servers on AWS compute. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Run the servers in AWS Local Zones in the nearest large cities",
-   "Run the servers in one Region behind CloudFront with Lambda@Edge",
-   "Run the servers in AWS Wavelength Zones in the carrier network",
-   "Run the servers on AWS Outposts racks in the company data center"
+   "Enable AWS Local Zones in the nearest large cities. Extend the VPC to the Local Zones, and run the application servers on EC2 instances that the smartphones reach over the internet.",
+   "Run the application servers in one Region behind an Amazon CloudFront distribution. Process the sensor data with Lambda@Edge functions, so that the smartphones connect to the closest edge location.",
+   "Enable AWS Wavelength Zones in the network of the mobile carrier. Extend the VPC to the Wavelength Zones, and run the application servers on EC2 instances there.",
+   "Install AWS Outposts racks in the data center of the company. Run the application servers on EC2 instances there, and connect the data center to the internet with a faster link."
   ],
   "answers": [
    2
@@ -6595,7 +6595,7 @@
    "https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html",
    "https://aws.amazon.com/wavelength/"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -6609,11 +6609,11 @@
   "topic": "infra",
   "question": "A company is designing the architecture of a new website for a global audience. To plan it, the team wants to understand which AWS services answer users from edge locations close to them rather than only from a Region. Which AWS services use the global network of edge locations to serve end users? (Choose two.)",
   "options": [
-   "Amazon CloudFront",
-   "Amazon RDS Multi-AZ",
-   "Amazon Route 53",
-   "Amazon EBS snapshots",
-   "Amazon EFS One Zone"
+   "Amazon CloudFront, which caches copies of the website content at edge locations and answers each viewer from a location with a low latency for that viewer.",
+   "Amazon RDS Multi-AZ, which keeps a standby copy of the website database in an edge location and answers the queries of each viewer from the closest copy.",
+   "Amazon Route 53, which answers the DNS queries for the website domain from a global network of DNS servers that are located at edge locations around the world.",
+   "Amazon EBS snapshots, which store incremental copies of the website volumes at edge locations so that viewers can download the content from the closest copy of a volume.",
+   "Amazon EFS One Zone, which stores the website files in a single edge location that is close to most of the viewers and mounts them on the web servers."
   ],
   "answers": [
    0,
@@ -6624,7 +6624,7 @@
    "https://aws.amazon.com/cloudfront/features/",
    "https://aws.amazon.com/route53/faqs/"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4"
@@ -6635,10 +6635,10 @@
   "topic": "infra",
   "question": "A company is expanding from one AWS Region to two. The company runs the same workloads in eu-west-1 and us-east-1, deployed by a pipeline. An administrator asks whether the IAM roles used by these workloads must be created separately in each Region, because the pipeline currently creates them twice. Which statement is correct?",
   "options": [
-   "IAM roles are Regional and must be created in each Region",
-   "IAM roles must be copied to other Regions with AWS RAM",
-   "IAM roles work only in the Region where they were created",
-   "IAM is a global service; a role is usable in every Region"
+   "IAM roles are Regional resources, so the pipeline must create each role in both of the Regions and keep the two copies of its policies synchronized.",
+   "IAM roles belong to one Region, so the pipeline must create each role once and share it with the second Region through AWS Resource Access Manager.",
+   "IAM roles work only in the Region where they were created, so the workloads in us-east-1 must assume the roles in eu-west-1 through a Regional AWS STS endpoint.",
+   "IAM is a global service, so the pipeline must create each role only once and the workloads can use the same role in both of the Regions."
   ],
   "answers": [
    3
@@ -6647,7 +6647,7 @@
   "refs": [
    "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "1.1"
@@ -6658,10 +6658,10 @@
   "topic": "infra",
   "question": "A European company must keep customer data inside the EU and deploys all its workloads in eu-central-1. While preparing for a data protection audit, the data protection officer asks whether AWS might copy this content to other Regions on its own, for example for durability. Which statement about where AWS keeps this content is correct?",
   "options": [
-   "Content stays in the chosen Region unless the customer moves it",
-   "AWS may replicate it to other Regions for extra durability",
-   "It is mirrored to us-east-1 to back up the global services",
-   "It stays in the EU only if Global Accelerator is enabled"
+   "The content stays in the Region that the customer has chosen, unless the customer moves it or configures a feature that copies it to another Region.",
+   "AWS may replicate the content to other Regions on its own, because a service such as Amazon S3 needs copies in several Regions to reach its durability.",
+   "AWS mirrors the content to us-east-1, because the global services such as IAM and Amazon Route 53 keep a backup of all the customer data there.",
+   "The content stays in the EU only if the customer enables AWS Global Accelerator, because the accelerator limits the storage and the network traffic to the selected Regions."
   ],
   "answers": [
    0
@@ -6670,7 +6670,7 @@
   "refs": [
    "https://aws.amazon.com/compliance/data-privacy-faq/"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "concept",
   "task": "1.3"
@@ -6681,10 +6681,10 @@
   "topic": "vpc",
   "question": "A company is preparing for growth and wants to avoid running out of IPv4 addresses. The company is adopting IPv6 in a dual-stack VPC. Instances in private subnets must initiate outbound IPv6 connections to the internet to download updates, but must not accept IPv6 connections initiated from the internet. What should be used?",
   "options": [
-   "A NAT gateway in a public subnet, with an IPv6 route from the private subnets",
-   "An internet gateway, with a ::/0 route in the private subnets' route tables",
-   "An egress-only internet gateway, with a ::/0 route from the private subnets",
-   "A virtual private gateway, with route propagation to the private subnets"
+   "Create a NAT gateway in a public subnet of the VPC. Add a ::/0 route to the NAT gateway in the route tables of the private subnets.",
+   "Attach an internet gateway to the VPC. Add a ::/0 route to the internet gateway in the route tables of the private subnets, and keep the default network ACL.",
+   "Attach an egress-only internet gateway to the VPC. Add a ::/0 route to the egress-only internet gateway in the route tables of the private subnets.",
+   "Attach a virtual private gateway to the VPC. Turn on route propagation for the private subnets, so that the ::/0 route is learned from AWS over the gateway automatically."
   ],
   "answers": [
    2
@@ -6693,7 +6693,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -6707,10 +6707,10 @@
   "topic": "vpc",
   "question": "A VPC was created years ago with a /24 CIDR block for a small application, which has grown steadily since then, and the VPC is now running out of private IPv4 addresses. The company wants more addresses for new subnets with the LEAST disruption to the resources that are already running. What should be done?",
   "options": [
-   "Resize the VPC's primary CIDR block to a /16",
-   "Create a new VPC and migrate every instance to it",
-   "Enable IPv6 and remove the IPv4 CIDR from the VPC",
-   "Associate a secondary IPv4 CIDR block and add subnets"
+   "Modify the primary IPv4 CIDR block of the VPC from a /24 to a /16. Increase the size of the existing subnets afterward, so that they can hold more resources.",
+   "Create a new VPC with a /16 CIDR block and the same subnets. Migrate every instance to the new VPC with AMIs, and delete the old VPC when the migration is complete.",
+   "Associate an IPv6 CIDR block with the VPC and assign IPv6 addresses to the instances. Remove the IPv4 CIDR block from the VPC when all applications use IPv6.",
+   "Associate a secondary IPv4 CIDR block with the VPC that does not overlap with the existing ranges. Create new subnets from it, and launch the new resources there."
   ],
   "answers": [
    3
@@ -6720,7 +6720,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/add-ipv4-cidr.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "fastest",
   "kind": "config",
   "task": "2.1",
@@ -6734,11 +6734,11 @@
   "topic": "vpc",
   "question": "A company wants its applications to call AWS services without using the internet. Instances in a VPC send messages to Amazon SQS through an interface VPC endpoint that has private DNS enabled. The instances must resolve the default SQS hostname to the private IP addresses of the endpoint, without changes in the application. Which VPC attributes must be enabled? (Choose two.)",
   "options": [
-   "Network Address Usage metrics",
-   "DNS hostnames (enableDnsHostnames)",
-   "A DHCP options set with a custom DNS server",
-   "DNS resolution (enableDnsSupport)",
-   "Instance tenancy set to dedicated"
+   "Enable the Network Address Usage metrics of the VPC, so that the VPC reports how many of its private IP addresses the interface endpoint is using.",
+   "Enable the DNS hostnames attribute of the VPC (enableDnsHostnames), which is one of the two VPC settings that private DNS for an interface endpoint requires.",
+   "Associate a DHCP options set with a custom DNS server, so that the instances send the query for the SQS hostname to a server that the company manages.",
+   "Enable the DNS resolution attribute of the VPC (enableDnsSupport), so that the instances can resolve names through the DNS server that Amazon provides for the VPC.",
+   "Set the instance tenancy attribute of the VPC to dedicated, so that the instances and the interface endpoint use the same physical hardware and private name space."
   ],
   "answers": [
    1,
@@ -6749,7 +6749,7 @@
    "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns-updating.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "3.4",
@@ -6763,10 +6763,10 @@
   "topic": "vpc",
   "question": "A new engineer has just built a VPC for a test environment. Instances in a private subnet cannot reach the internet to download updates. Their route table sends 0.0.0.0/0 to a public NAT gateway, but that NAT gateway was created in a private subnet whose route table has no route to the internet gateway. What fixes this?",
   "options": [
-   "Add an Elastic IP address to each private instance",
-   "Allow 0.0.0.0/0 in the NAT gateway's security group",
-   "Create the NAT gateway in a public subnet instead",
-   "Change the NAT gateway to a private NAT gateway"
+   "Allocate an Elastic IP address for each instance in the private subnet. Associate the addresses with the instances, and keep the default route to the existing NAT gateway.",
+   "Open the security group of the NAT gateway and allow all traffic from 0.0.0.0/0. Keep the NAT gateway in its subnet, so that the existing route stays valid.",
+   "Create a new NAT gateway in a public subnet that has a route to the internet gateway. Point the default route of the private subnet to it.",
+   "Replace the public NAT gateway with a private NAT gateway in the same subnet. Point the default route of the private subnet to the private NAT gateway instead."
   ],
   "answers": [
    2
@@ -6777,7 +6777,7 @@
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html",
    "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html"
   ],
-  "updated": "2026-12-06",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "2.2",
@@ -6791,10 +6791,10 @@
   "topic": "vpc",
   "question": "A company wants consistent network design and security across all its accounts. The company uses AWS Organizations with dozens of accounts. A central network team must own and manage the VPCs, subnets and routing, while application teams in other accounts launch EC2 instances and databases directly into those subnets without creating their own VPCs. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Share the subnets with the application accounts through AWS RAM",
-   "Create a VPC in each application account and peer it with the central VPC",
-   "Create a VPC in each application account and attach it to a transit gateway",
-   "Create cross-account IAM roles for each team in the network account"
+   "Create the VPCs and the subnets in the network account. Share the subnets with the application accounts through AWS Resource Access Manager (AWS RAM), so that the teams launch resources in them.",
+   "Create a VPC with the same subnets in each of the application accounts. Peer each VPC with the central VPC, and let the network team manage the peering routes in one account.",
+   "Create a VPC in each of the application accounts and attach it to a central transit gateway. Let the network team own the transit gateway, and give the teams control of their subnets.",
+   "Create a cross-account IAM role for each application team in the network account. Let the teams assume the role, and launch all of their instances and databases in the network account."
   ],
   "answers": [
    0
@@ -6803,7 +6803,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -6817,10 +6817,10 @@
   "topic": "iac",
   "question": "A company creates several new AWS accounts every month. A security baseline of IAM roles, AWS Config rules and logging settings is defined in an AWS CloudFormation template. It must be deployed to every account in the organization, and automatically to every account added to the organization later, without manual steps. What should be used?",
   "options": [
-   "A CloudFormation stack deployed manually in each account",
-   "CloudFormation StackSets with automatic deployment to the OUs",
-   "CloudFormation stacks launched by each account owner after creation",
-   "An AWS Config conformance pack in the management account"
+   "Deploy the template as a CloudFormation stack in each of the existing accounts. Sign in to every new account after its creation, and create the same stack there manually.",
+   "Create a CloudFormation StackSet with service-managed permissions. Target the organizational units of the organization, and turn on automatic deployment for the accounts that are added later.",
+   "Store the template in an Amazon S3 bucket that all accounts can read. Ask the owner of each new account to launch the stack, and check the result every month.",
+   "Deploy an AWS Config conformance pack in the management account with the rules of the baseline. Review the accounts that are not compliant, and let their owners correct the settings."
   ],
   "answers": [
    1
@@ -6830,7 +6830,7 @@
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html",
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html"
   ],
-  "updated": "2026-12-12",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.1",
@@ -6844,10 +6844,10 @@
   "topic": "iac",
   "question": "A company manages all of its infrastructure as code. During an incident, engineers changed security group rules directly in the AWS console for resources that are managed by AWS CloudFormation. A week later, the team needs to find which resources no longer match their template definitions before the next deployment. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Create a CloudFormation change set for each stack and review the changes",
-   "Search the AWS CloudTrail event history for calls that changed the groups",
-   "Run CloudFormation drift detection on the stacks and review the results",
-   "Set CloudFormation stack policies that deny updates to the security groups"
+   "Create a CloudFormation change set for each stack with the current template. Review the changes that it lists, because they show every manual edit since the last deployment.",
+   "Search the AWS CloudTrail event history for the calls that changed the security groups. Compare each call with the template manually, and write a list of the affected resources.",
+   "Run CloudFormation drift detection on the stacks. Review the resources with a modified or deleted status, and compare their expected and actual property values.",
+   "Set CloudFormation stack policies that deny updates to the security groups. Start the next deployment, and review the resources for which CloudFormation reports a denied update in the events."
   ],
   "answers": [
    2
@@ -6856,7 +6856,7 @@
   "refs": [
    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "2.2",
@@ -6870,10 +6870,10 @@
   "topic": "iac",
   "question": "Security audits found many unpatched instances in the company's accounts. The company runs hundreds of Amazon EC2 instances with different operating systems. They must receive operating system security patches automatically every week during an approved maintenance window, and the security team wants a compliance report of missing patches. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Use AWS Systems Manager Patch Manager with a weekly maintenance window",
-   "Use Amazon Inspector to scan the instances and export the findings each week",
-   "Add a weekly cron job that installs updates to each instance's user data",
-   "Use EC2 Image Builder to rebuild the AMIs every week with the latest patches"
+   "Use AWS Systems Manager Patch Manager with patch baselines for the operating systems. Install the patches in a weekly maintenance window, and review the patch compliance report.",
+   "Use Amazon Inspector to scan all of the instances continuously. Export the findings with the missing patches each week, and let Inspector install the updates in the approved time window.",
+   "Add a weekly cron job to the user data of each instance that installs the available updates. Write the result to a log file, and copy the files to Amazon S3.",
+   "Use EC2 Image Builder to build new AMIs with the latest patches every week. Keep the running instances, and report the version of the AMI that each of them was launched from."
   ],
   "answers": [
    0
@@ -6882,7 +6882,7 @@
   "refs": [
    "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
@@ -6896,10 +6896,10 @@
   "topic": "iac",
   "question": "The security team requires every instance to start from an approved, hardened image. A company wants an automated pipeline that builds hardened Amazon Machine Images every month with the latest patches, runs tests on them, and distributes the approved images to several AWS Regions. The team wants the LEAST custom code to maintain. What should a solutions architect do to meet these requirements?",
   "options": [
-   "Build the images with AWS CodePipeline and custom Packer scripts",
-   "Back up a reference instance with AWS Backup and copy it to the Regions",
-   "Create an EC2 Image Builder pipeline with a monthly schedule",
-   "Harden a running instance with AWS Systems Manager Session Manager"
+   "Create a pipeline in AWS CodePipeline that runs custom Packer scripts every month. Write the hardening steps and the tests as scripts, and copy the images to each Region with the AWS CLI.",
+   "Create an AWS Backup plan for a hardened reference instance. Take a backup every month after the patches are installed, and copy the recovery points to the other Regions as images.",
+   "Create an EC2 Image Builder pipeline with a monthly schedule. Define the hardening and test components in a recipe, and distribute the AMIs to the Regions with the distribution settings.",
+   "Connect to a running instance every month with AWS Systems Manager Session Manager. Apply the patches and the hardening steps, create an AMI, and share it with the other Regions."
   ],
   "answers": [
    2
@@ -6908,7 +6908,7 @@
   "refs": [
    "https://docs.aws.amazon.com/imagebuilder/latest/userguide/what-is-image-builder.html"
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "qual": "overhead",
   "kind": "qualifier",
   "task": "1.2",
@@ -6922,10 +6922,10 @@
   "topic": "sgnacl",
   "question": "A company runs a public website on Amazon EC2. A web server's security group allows inbound TCP 443 from 0.0.0.0/0. To reduce the attack surface, an administrator removes all outbound rules from the security group. The network ACL allows all traffic. What happens to HTTPS requests from users to the web server?",
   "options": [
-   "They still work: response traffic is allowed automatically",
-   "They fail until outbound ephemeral ports are allowed again",
-   "They work only if the network ACL allows outbound 443",
-   "They fail, because each inbound rule needs an outbound rule"
+   "The requests still work, because security groups are stateful and the responses to an allowed inbound request can leave the instance without any outbound rule.",
+   "The requests fail until the administrator adds an outbound rule for the ephemeral ports 1024-65535, because the security group must allow the responses to the users separately.",
+   "The requests work only if the network ACL has an explicit outbound rule for TCP port 443, because the network ACL replaces the missing outbound rules of the security group.",
+   "The requests fail, because every inbound rule of a security group needs a matching outbound rule with the same port and the same destination before a connection can be opened."
   ],
   "answers": [
    0
@@ -6934,7 +6934,7 @@
   "refs": [
    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "config",
   "task": "1.2",
@@ -6948,10 +6948,10 @@
   "topic": "sgnacl",
   "question": "A company runs a public web application on AWS. The company runs EC2 instances behind an internet-facing Application Load Balancer. The instances must accept HTTP traffic only from the load balancer, never directly from the internet, and the solution must keep working as the load balancer scales. What is the simplest secure configuration?",
   "options": [
-   "Allow port 80 from 0.0.0.0/0 in the instances' security group",
-   "Allow port 80 from the public IP addresses of the ALB",
-   "Allow port 80 only from the ALB's security group",
-   "Add a network ACL that allows only the ALB subnets"
+   "Add an inbound rule for TCP port 80 from 0.0.0.0/0 to the security group of the instances. Keep the instances in private subnets, so that only the ALB can find them.",
+   "Add an inbound rule for TCP port 80 from the current public IP addresses of the ALB. Run a script that updates the rule each time that the addresses change.",
+   "Add an inbound rule for TCP port 80 to the security group of the instances. Use the security group of the ALB as the only source of the rule.",
+   "Add a network ACL to the subnets of the instances that allows only the CIDR blocks of the ALB subnets. Keep a security group that allows port 80 from any source."
   ],
   "answers": [
    2
@@ -6960,7 +6960,7 @@
   "refs": [
    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html"
   ],
-  "updated": "2026-12-05",
+  "updated": "2026-12-24",
   "qual": "none",
   "kind": "service",
   "task": "1.2",
